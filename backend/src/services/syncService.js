@@ -6,6 +6,7 @@ const { decodePolyline } = require('../utils/polylineDecoder');
 const syncJobsRepo = require('../features/activities/SyncJobsRepository');
 const { processActivityStreams } = require('./stravaStreamProcessor');
 const { refreshUserGamificationSummary } = require('../controllers/gamificationController');
+const { invalidateAthleteStoryCache } = require('../controllers/aiController');
 const { randomUUID } = require('crypto');
 
 const QUEUE_CONCURRENCY = 3;
@@ -290,6 +291,7 @@ class SyncService {
         if (!context.skipGamificationRefresh) {
           refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
         }
+        invalidateAthleteStoryCache(connection.user_id);
         console.log(`Activity ${stravaActivityId} already synced`);
 
         try {
@@ -360,6 +362,7 @@ class SyncService {
       if (!context.skipGamificationRefresh) {
         refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
       }
+      invalidateAthleteStoryCache(connection.user_id);
 
       try {
         await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
@@ -559,6 +562,7 @@ class SyncService {
 
     if (syncedCount > 0) {
       refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
+      invalidateAthleteStoryCache(connection.user_id);
     }
   }
 }

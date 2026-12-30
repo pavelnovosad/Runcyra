@@ -364,10 +364,30 @@ const ATHLETE_STORY_CACHE_TTL_MS = 10 * 60 * 1000;
 const ATHLETE_STORY_CACHE_MAX_ENTRIES = 500;
 const athleteStoryCache = new Map();
 const athleteStoryInFlight = new Map();
+const athleteStoryGeneration = new Map();
+
+function bumpAthleteStoryGeneration(userId) {
+  if (!userId) return;
+  const key = String(userId);
+  athleteStoryGeneration.set(key, (athleteStoryGeneration.get(key) || 0) + 1);
+  if (athleteStoryGeneration.size > ATHLETE_STORY_CACHE_MAX_ENTRIES * 2) {
+    const oldestKey = athleteStoryGeneration.keys().next().value;
+    if (oldestKey !== undefined) athleteStoryGeneration.delete(oldestKey);
+  }
+}
+
+function invalidateAthleteStoryCache(userId) {
+  if (!userId) return;
+  const key = String(userId);
+  bumpAthleteStoryGeneration(key);
+  athleteStoryCache.delete(`${key}:en`);
+  athleteStoryCache.delete(`${key}:cs`);
+}
 
 function clearAthleteStoryCache() {
   athleteStoryCache.clear();
   athleteStoryInFlight.clear();
+  athleteStoryGeneration.clear();
 }
 
 const USER_AI_PROFILE_SELECT_SQL = `
@@ -1216,27 +1236,91 @@ const postCoachChat = async (req, res) => {
       sleepQuality: 7.5,
     };
 
-    // Reuse req.userProfile when hydrated by subscriptionGuard (only 1 metrics query in the common path)
-    try {
-      const [user, metricsResult] = await Promise.all([
-        req.userProfile
-          ? Promise.resolve(req.userProfile)
-          : pool
-              .query(
-                'GetUserInfoForChat',
-                'SELECT id, estimated_vo2max, threshold_pace, current_phase, sleep_quality FROM users WHERE id = $1',
-                [userId]
-              )
-              .then((r) => r?.rows?.[0] || null),
-        pool.query(
-          'GetUserMetricsForChat',
-          'SELECT vo2max, threshold_pace, fatigue_score, form_score FROM user_metrics WHERE user_id = $1 LIMIT 1',
-          [userId]
-        ),
-      ]);
+    let isDbOperational = true;
+    let finalSessionId = sessionId;
+    const isNewSession =
+      !finalSessionId || finalSessionId === 'new' || finalSessionId === 'fallback-session-id';
+    const title = isNewSession ? message.substring(0, 30) + (message.length > 30 ? '...' : '') : '';
 
-      const metrics = metricsResult?.rows?.[0];
+    // Execute user profile/metrics lookup and session+message(+bounded history) writable CTE
+    // concurrently in a single database round trip before calling AWS Bedrock.
+    const userInfoPromise = req.userProfile
+      ? Promise.resolve(req.userProfile)
+      : pool
+          .query(
+            'GetUserInfoForChat',
+            'SELECT id, estimated_vo2max, threshold_pace, current_phase, sleep_quality FROM users WHERE id = $1',
+            [userId]
+          )
+          .then((r) => r?.rows?.[0] || null);
+    const metricsPromise = pool.query(
+      'GetUserMetricsForChat',
+      'SELECT vo2max, threshold_pace, fatigue_score, form_score FROM user_metrics WHERE user_id = $1 LIMIT 1',
+      [userId]
+    );
+    const sessionMessagePromise = isNewSession
+      ? pool.query(
+          'CreateChatSessionAndSaveMessage',
+          `
+          WITH created_session AS (
+            INSERT INTO chat_sessions (user_id, title)
+            VALUES ($1, $2)
+            RETURNING id
+          ),
+          saved_message AS (
+            INSERT INTO chat_messages (session_id, sender, message)
+            SELECT id, 'user', $3 FROM created_session
+            RETURNING session_id
+          )
+          SELECT id AS session_id FROM created_session
+        `,
+          [userId, title, message]
+        )
+      : pool.query(
+          'VerifyOwnerSaveMessageAndGetContext',
+          `
+          WITH session_owner AS (
+            SELECT id, user_id AS owner_id
+            FROM chat_sessions
+            WHERE id = $1
+          ),
+          inserted AS (
+            INSERT INTO chat_messages (session_id, sender, message)
+            SELECT id, 'user', $3
+            FROM session_owner
+            WHERE owner_id = $2
+            RETURNING id
+          ),
+          recent_history AS (
+            SELECT sender, message, created_at
+            FROM chat_messages
+            WHERE session_id = $1
+              AND EXISTS (SELECT 1 FROM session_owner WHERE owner_id = $2)
+            ORDER BY created_at DESC
+            LIMIT 7
+          )
+          SELECT
+            so.owner_id,
+            rh.sender,
+            rh.message,
+            rh.created_at
+          FROM session_owner so
+          LEFT JOIN recent_history rh ON true
+          ORDER BY rh.created_at DESC NULLS LAST
+        `,
+          [finalSessionId, userId, message]
+        );
 
+    const [userSettled, metricsSettled, sessionSettled] = await Promise.allSettled([
+      userInfoPromise,
+      metricsPromise,
+      sessionMessagePromise,
+    ]);
+
+    if (userSettled.status === 'fulfilled' || metricsSettled.status === 'fulfilled') {
+      const user = userSettled.status === 'fulfilled' ? userSettled.value : null;
+      const metrics =
+        metricsSettled.status === 'fulfilled' ? metricsSettled.value?.rows?.[0] : null;
       userProfile = {
         vo2max: metrics?.vo2max || user?.estimated_vo2max || 48,
         thresholdPace: metrics?.threshold_pace || user?.threshold_pace || '5:00',
@@ -1245,89 +1329,50 @@ const postCoachChat = async (req, res) => {
         formScore: metrics?.form_score || 50,
         sleepQuality: user?.sleep_quality || 7.5,
       };
-    } catch (e) {
-      console.warn('Failed to load user profile for chat context, using fallbacks:', e.message);
+    } else {
+      const errMsg =
+        metricsSettled.reason?.message || userSettled.reason?.message || 'unknown error';
+      console.warn('Failed to load user profile for chat context, using fallbacks:', errMsg);
     }
 
-    let isDbOperational = true;
-    let finalSessionId = sessionId;
-
-    // Resolve or create session
-    if (!finalSessionId || finalSessionId === 'new' || finalSessionId === 'fallback-session-id') {
-      const title = message.substring(0, 30) + (message.length > 30 ? '...' : '');
-      try {
-        const result = await pool.query(
-          'CreateChatSession',
-          `
-          INSERT INTO chat_sessions (user_id, title) 
-          VALUES ($1, $2) 
-          RETURNING id
-        `,
-          [userId, title]
-        );
-        finalSessionId = result.rows[0].id;
-      } catch (e) {
-        console.warn(
-          'Failed to create new chat session in DB, using fallback-session-id:',
-          e.message
-        );
+    let historyMessages = [];
+    if (isNewSession) {
+      if (sessionSettled.status === 'fulfilled' && sessionSettled.value?.rows?.[0]?.session_id) {
+        finalSessionId = sessionSettled.value.rows[0].session_id;
+      } else {
+        const errMsg =
+          sessionSettled.status === 'rejected'
+            ? sessionSettled.reason?.message
+            : 'missing created session id';
+        console.warn('Failed to create new chat session in DB, using fallback-session-id:', errMsg);
         finalSessionId = 'fallback-session-id';
         isDbOperational = false;
       }
     } else {
-      // Verify caller owns the requested session (fail closed) before reading context or posting messages
-      const authorized = await verifyChatSessionOwnership(
-        pool,
-        finalSessionId,
-        userId,
-        res,
-        'postCoachChat'
-      );
-      if (!authorized) return;
-    }
-
-    // Save user message and fetch recent conversation history in a single writable CTE round trip
-    let historyMessages = [];
-    if (isDbOperational) {
-      try {
-        const historyResult = await pool.query(
-          'SaveUserMessageAndGetContext',
-          `
-          WITH inserted AS (
-            INSERT INTO chat_messages (session_id, sender, message)
-            VALUES ($1, 'user', $2)
-            RETURNING id, sender, message, created_at
-          )
-          SELECT sender, message, created_at
-          FROM (
-            SELECT sender, message, created_at FROM chat_messages WHERE session_id = $1
-            UNION ALL
-            SELECT sender, message, created_at FROM inserted
-          ) combined
-          ORDER BY created_at DESC
-          LIMIT 8
-        `,
-          [finalSessionId, message]
+      if (sessionSettled.status === 'rejected') {
+        console.warn(
+          'Failed to verify chat session ownership in DB:',
+          sessionSettled.reason?.message
         );
-
-        const historyRows = [...(historyResult?.rows || [])].reverse();
-        historyMessages = historyRows
-          .map((row) => ({
-            role: row.sender === 'user' ? 'user' : 'assistant',
-            content: sanitizeForPrompt(row.message),
-          }))
-          .filter((item) => item.content.length > 0);
-        if (
-          historyMessages.length > 0 &&
-          historyMessages[historyMessages.length - 1].role === 'user' &&
-          historyMessages[historyMessages.length - 1].content === message
-        ) {
-          historyMessages.pop();
-        }
-      } catch (e) {
-        console.warn('Failed to save user message or load chat history context:', e.message);
-        isDbOperational = false;
+        return res.status(503).json({
+          error: 'Unable to verify chat session ownership right now.',
+        });
       }
+      const rows = sessionSettled.value?.rows || [];
+      if (rows.length === 0) {
+        return res.status(404).json({ error: 'Chat session not found' });
+      }
+      const ownerId = rows[0].owner_id;
+      if (!ownerId || String(ownerId) !== String(userId)) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+      const historyRows = rows.filter((row) => row.sender != null).reverse();
+      historyMessages = historyRows
+        .map((row) => ({
+          role: row.sender === 'user' ? 'user' : 'assistant',
+          content: sanitizeForPrompt(row.message),
+        }))
+        .filter((item) => item.content.length > 0);
     }
 
     // Construct Bedrock prompts with strict system/user channel separation
@@ -1400,117 +1445,125 @@ const getAthleteStory = async (req, res) => {
   try {
     const userId = req.userId; // from the verified token, never the request
     const pool = req.app.get('db');
-
-    let statsRow = {
-      runs_count: 0,
-      total_distance_meters: 0,
-      total_moving_time_sec: 0,
-      total_load: 0,
-      avg_heartrate: null,
-      recent_loads: [],
-    };
-    let userProfile = {
-      vo2max: 48,
-      thresholdPace: '5:00',
-      sleepQuality: 7.5,
-      fatigueLevel: 50,
-      formScore: 50,
-    };
-
-    // 1. Push 7-day activity aggregation into SQL and load profile/metrics in parallel
-    try {
-      const [aggResult, user, metricsResult] = await Promise.all([
-        pool.query(
-          'GetRecentActivityStatsForStory',
-          `
-          SELECT
-            COUNT(*)::int AS runs_count,
-            COALESCE(SUM(distance), 0)::float AS total_distance_meters,
-            COALESCE(SUM(moving_time), 0)::int AS total_moving_time_sec,
-            COALESCE(SUM(training_load), 0)::float AS total_load,
-            AVG(average_heartrate)::float AS avg_heartrate,
-            COALESCE(
-              ARRAY_AGG(COALESCE(training_load, 40) ORDER BY start_date ASC),
-              ARRAY[]::float[]
-            ) AS recent_loads
-          FROM activities
-          WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
-        `,
-          [userId]
-        ),
-        req.userProfile
-          ? Promise.resolve(req.userProfile)
-          : pool
-              .query(
-                'GetUserForStory',
-                `SELECT id, estimated_vo2max, threshold_pace, sleep_quality
-                 FROM users WHERE id = $1 LIMIT 1`,
-                [userId]
-              )
-              .then((r) => r?.rows?.[0] || null),
-        pool.query(
-          'GetUserMetricsForStory',
-          `SELECT vo2max, threshold_pace, fatigue_score, form_score
-           FROM user_metrics WHERE user_id = $1 LIMIT 1`,
-          [userId]
-        ),
-      ]);
-
-      if (aggResult?.rows?.[0]) {
-        statsRow = aggResult.rows[0];
-      }
-
-      const metrics = metricsResult?.rows?.[0];
-
-      if (user) {
-        userProfile = {
-          vo2max: metrics?.vo2max || user.estimated_vo2max || 48,
-          thresholdPace: metrics?.threshold_pace || user.threshold_pace || '5:00',
-          sleepQuality: user.sleep_quality || 7.5,
-          fatigueLevel: metrics?.fatigue_score || 50,
-          formScore: metrics?.form_score || 50,
-        };
-      }
-    } catch (e) {
-      console.warn('Failed to load DB context for athlete story, using fallbacks:', e.message);
-    }
-
-    // 2. Compute sports-science aggregates (never inject synthetic HR/load on empty history)
     const locale = String(req.body?.locale || 'en').toLowerCase();
     const isCzech = locale.startsWith('cs');
-    const runsCount = Number(statsRow.runs_count) || 0;
-    const totalDistance = (Number(statsRow.total_distance_meters) || 0) / 1000; // in km
-    const totalMovingTimeSec = Number(statsRow.total_moving_time_sec) || 0;
-    const totalLoad = Number(statsRow.total_load) || 0;
-    const avgHeartRate =
-      runsCount > 0 && statsRow.avg_heartrate != null
-        ? Math.round(Number(statsRow.avg_heartrate))
-        : 0;
+    const localeKey = isCzech ? 'cs' : 'en';
+    const storyCacheKey = `${userId}:${localeKey}`;
 
-    const hours = Math.floor(totalMovingTimeSec / 3600);
-    const minutes = Math.floor((totalMovingTimeSec % 3600) / 60);
-    const timeFormatted = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-
-    const recentLoads =
-      Array.isArray(statsRow.recent_loads) && statsRow.recent_loads.length > 0
-        ? statsRow.recent_loads.map((v) => Number(v) || 0)
-        : [];
-    const totalRecentLoad = recentLoads.reduce((a, b) => a + b, 0);
-    const acwr =
-      recentLoads.length > 0 && totalRecentLoad > 0
-        ? recentLoads.slice(-7).reduce((a, b) => a + b, 0) / (totalRecentLoad / 4)
-        : 0;
-
-    // 3. Bounded TTL cache + single-flight coalescing to prevent duplicate Bedrock calls
-    const storyCacheKey = `${userId}:${isCzech ? 'cs' : 'en'}:${runsCount}:${totalDistance.toFixed(1)}:${Math.round(totalLoad)}:${avgHeartRate}:${userProfile.fatigueLevel}:${userProfile.sleepQuality}`;
+    // Check bounded TTL cache BEFORE any PostgreSQL queries
     const cachedStory = athleteStoryCache.get(storyCacheKey);
-    if (cachedStory && Date.now() < cachedStory.expiresAt) {
-      return res.json(cachedStory.payload);
+    if (cachedStory) {
+      if (Date.now() < cachedStory.expiresAt) {
+        return res.json(cachedStory.payload);
+      }
+      athleteStoryCache.delete(storyCacheKey);
     }
 
+    // Coalesce concurrent cold requests (DB queries + Bedrock completion)
     let inFlight = athleteStoryInFlight.get(storyCacheKey);
     if (!inFlight) {
+      const startGeneration = athleteStoryGeneration.get(String(userId)) || 0;
       inFlight = (async () => {
+        let statsRow = {
+          runs_count: 0,
+          total_distance_meters: 0,
+          total_moving_time_sec: 0,
+          total_load: 0,
+          avg_heartrate: null,
+          recent_loads: [],
+        };
+        let userProfile = {
+          vo2max: 48,
+          thresholdPace: '5:00',
+          sleepQuality: 7.5,
+          fatigueLevel: 50,
+          formScore: 50,
+        };
+        let dbLoadFailed = false;
+
+        // 1. Push 7-day activity aggregation into SQL and load profile/metrics in parallel
+        try {
+          const [aggResult, user, metricsResult] = await Promise.all([
+            pool.query(
+              'GetRecentActivityStatsForStory',
+              `
+              SELECT
+                COUNT(*)::int AS runs_count,
+                COALESCE(SUM(distance), 0)::float AS total_distance_meters,
+                COALESCE(SUM(moving_time), 0)::int AS total_moving_time_sec,
+                COALESCE(SUM(training_load), 0)::float AS total_load,
+                AVG(average_heartrate)::float AS avg_heartrate,
+                COALESCE(
+                  ARRAY_AGG(COALESCE(training_load, 40) ORDER BY start_date ASC),
+                  ARRAY[]::float[]
+                ) AS recent_loads
+              FROM activities
+              WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
+            `,
+              [userId]
+            ),
+            req.userProfile
+              ? Promise.resolve(req.userProfile)
+              : pool
+                  .query(
+                    'GetUserForStory',
+                    `SELECT id, estimated_vo2max, threshold_pace, sleep_quality
+                     FROM users WHERE id = $1 LIMIT 1`,
+                    [userId]
+                  )
+                  .then((r) => r?.rows?.[0] || null),
+            pool.query(
+              'GetUserMetricsForStory',
+              `SELECT vo2max, threshold_pace, fatigue_score, form_score
+               FROM user_metrics WHERE user_id = $1 LIMIT 1`,
+              [userId]
+            ),
+          ]);
+
+          if (aggResult?.rows?.[0]) {
+            statsRow = aggResult.rows[0];
+          }
+
+          const metrics = metricsResult?.rows?.[0];
+
+          if (user) {
+            userProfile = {
+              vo2max: metrics?.vo2max || user.estimated_vo2max || 48,
+              thresholdPace: metrics?.threshold_pace || user.threshold_pace || '5:00',
+              sleepQuality: user.sleep_quality || 7.5,
+              fatigueLevel: metrics?.fatigue_score || 50,
+              formScore: metrics?.form_score || 50,
+            };
+          }
+        } catch (e) {
+          dbLoadFailed = true;
+          console.warn('Failed to load DB context for athlete story, using fallbacks:', e.message);
+        }
+
+        // 2. Compute sports-science aggregates (never inject synthetic HR/load on empty history)
+        const runsCount = Number(statsRow.runs_count) || 0;
+        const totalDistance = (Number(statsRow.total_distance_meters) || 0) / 1000; // in km
+        const totalMovingTimeSec = Number(statsRow.total_moving_time_sec) || 0;
+        const totalLoad = Number(statsRow.total_load) || 0;
+        const avgHeartRate =
+          runsCount > 0 && statsRow.avg_heartrate != null
+            ? Math.round(Number(statsRow.avg_heartrate))
+            : 0;
+
+        const hours = Math.floor(totalMovingTimeSec / 3600);
+        const minutes = Math.floor((totalMovingTimeSec % 3600) / 60);
+        const timeFormatted = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+
+        const recentLoads =
+          Array.isArray(statsRow.recent_loads) && statsRow.recent_loads.length > 0
+            ? statsRow.recent_loads.map((v) => Number(v) || 0)
+            : [];
+        const totalRecentLoad = recentLoads.reduce((a, b) => a + b, 0);
+        const acwr =
+          recentLoads.length > 0 && totalRecentLoad > 0
+            ? recentLoads.slice(-7).reduce((a, b) => a + b, 0) / (totalRecentLoad / 4)
+            : 0;
+
         const bedrockPrompt = isCzech
           ? `Vygeneruj zajímavé a motivující shrnutí běžeckého mikrocylu (posledních 7 dní) pro atleta na základě těchto dat. Odpověz v češtině.
 Data z mikrocylu:
@@ -1590,16 +1643,20 @@ Write 3-4 sentences in the tone of an experienced sports scientist with one conc
           timestamp: new Date().toISOString(),
         };
 
-        if (athleteStoryCache.has(storyCacheKey)) {
-          athleteStoryCache.delete(storyCacheKey);
-        } else if (athleteStoryCache.size >= ATHLETE_STORY_CACHE_MAX_ENTRIES) {
-          const oldestKey = athleteStoryCache.keys().next().value;
-          if (oldestKey !== undefined) athleteStoryCache.delete(oldestKey);
+        // Do not cache transient DB-error fallbacks or stale pre-invalidation results
+        const currentGeneration = athleteStoryGeneration.get(String(userId)) || 0;
+        if (!dbLoadFailed && currentGeneration === startGeneration) {
+          if (athleteStoryCache.has(storyCacheKey)) {
+            athleteStoryCache.delete(storyCacheKey);
+          } else if (athleteStoryCache.size >= ATHLETE_STORY_CACHE_MAX_ENTRIES) {
+            const oldestKey = athleteStoryCache.keys().next().value;
+            if (oldestKey !== undefined) athleteStoryCache.delete(oldestKey);
+          }
+          athleteStoryCache.set(storyCacheKey, {
+            payload,
+            expiresAt: Date.now() + ATHLETE_STORY_CACHE_TTL_MS,
+          });
         }
-        athleteStoryCache.set(storyCacheKey, {
-          payload,
-          expiresAt: Date.now() + ATHLETE_STORY_CACHE_TTL_MS,
-        });
 
         return payload;
       })().finally(() => {
@@ -1644,5 +1701,6 @@ module.exports = {
   getChatMessages,
   postCoachChat,
   getAthleteStory,
+  invalidateAthleteStoryCache,
   clearAthleteStoryCache,
 };

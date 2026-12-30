@@ -435,7 +435,9 @@ class ActivitiesRepository extends BaseRepository {
       const {
         refreshUserGamificationSummary,
       } = require('../../controllers/gamificationController');
+      const { invalidateAthleteStoryCache } = require('../../controllers/aiController');
       refreshUserGamificationSummary(null, userId).catch(() => {});
+      invalidateAthleteStoryCache(userId);
     }
   }
 }

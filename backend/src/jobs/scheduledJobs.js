@@ -3,6 +3,7 @@
  */
 
 const SportsScienceModels = require('../services/ai/sportsScienceModels');
+const { invalidateAthleteStoryCache } = require('../controllers/aiController');
 
 /**
  * Daily analytics job - runs at midnight
@@ -91,6 +92,9 @@ const dailyAnalyticsJob = async (pool) => {
       `,
         [userIds, fatigueScores, formScores]
       );
+      for (const uid of userIds) {
+        invalidateAthleteStoryCache(uid);
+      }
     }
 
     await pool.query("DELETE FROM system_alerts WHERE created_at < NOW() - INTERVAL '30 days'");

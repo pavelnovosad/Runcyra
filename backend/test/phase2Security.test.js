@@ -3788,10 +3788,11 @@ test('Batch 163: subscriptionGuard caches per pool, aiController has zero SELECT
   assert.equal(chatMsgQueries, 1, 'getChatMessages must issue 1 query total');
   assert.equal(chatRes.body.length, 1);
 
-  // getAthleteStory single-flight coalescing & cache
+  // getAthleteStory single-flight coalescing & pre-DB cache
   aiController.clearAthleteStoryCache();
   const origCompletion = bedrockService.getCompletion;
   let bedrockCalls = 0;
+  let storyQueryCalls = 0;
   bedrockService.getCompletion = async () => {
     bedrockCalls++;
     await new Promise((r) => setTimeout(r, 20));
@@ -3799,6 +3800,7 @@ test('Batch 163: subscriptionGuard caches per pool, aiController has zero SELECT
   };
   const storyDb = {
     query: async (name) => {
+      storyQueryCalls++;
       if (name === 'GetRecentActivityStatsForStory') {
         return {
           rows: [
@@ -3834,8 +3836,80 @@ test('Batch 163: subscriptionGuard caches per pool, aiController has zero SELECT
       1,
       'Concurrent getAthleteStory requests must coalesce into 1 Bedrock call'
     );
+    assert.equal(
+      storyQueryCalls,
+      2,
+      'Concurrent cold getAthleteStory requests must coalesce into 1 DB fetch (2 parallel queries)'
+    );
     assert.equal(rA.body.stats.runsCount, 4);
     assert.equal(rB.body.stats.runsCount, 4);
+
+    // Follow-up warm request for same (userId, locale) must execute 0 DB queries and 0 Bedrock calls
+    storyQueryCalls = 0;
+    bedrockCalls = 0;
+    const rWarm = makeRes();
+    await aiController.getAthleteStory(
+      { userId: 'u-ai-1', userProfile: req2.userProfile, app: { get: () => storyDb } },
+      rWarm
+    );
+    assert.equal(storyQueryCalls, 0, 'Warm getAthleteStory hit must skip PostgreSQL completely');
+    assert.equal(bedrockCalls, 0, 'Warm getAthleteStory hit must skip Bedrock completely');
+    assert.equal(rWarm.body.stats.runsCount, 4);
+
+    // Different locale ('cs' vs 'en') misses independently
+    storyQueryCalls = 0;
+    bedrockCalls = 0;
+    const rCs = makeRes();
+    await aiController.getAthleteStory(
+      {
+        userId: 'u-ai-1',
+        body: { locale: 'cs' },
+        userProfile: req2.userProfile,
+        app: { get: () => storyDb },
+      },
+      rCs
+    );
+    assert.equal(storyQueryCalls, 2, 'Different locale must miss cache and query DB');
+    assert.equal(bedrockCalls, 1, 'Different locale must call Bedrock once');
+
+    // Targeted per-user invalidation triggers a fresh DB fetch
+    aiController.invalidateAthleteStoryCache('u-ai-1');
+    storyQueryCalls = 0;
+    bedrockCalls = 0;
+    const rAfterInv = makeRes();
+    await aiController.getAthleteStory(
+      { userId: 'u-ai-1', userProfile: req2.userProfile, app: { get: () => storyDb } },
+      rAfterInv
+    );
+    assert.equal(storyQueryCalls, 2, 'Invalidated user must re-query PostgreSQL');
+    assert.equal(bedrockCalls, 1, 'Invalidated user must call Bedrock once');
+
+    // Transient DB error fallback must NOT be cached
+    let errCalls = 0;
+    const failingDb = {
+      query: async () => {
+        errCalls++;
+        throw new Error('temporary db outage');
+      },
+    };
+    bedrockService.getCompletion = async () => null;
+    const rErr1 = makeRes();
+    await aiController.getAthleteStory(
+      { userId: 'u-ai-err', body: { locale: 'en' }, app: { get: () => failingDb } },
+      rErr1
+    );
+    assert.equal(errCalls > 0, true);
+    const firstErrCalls = errCalls;
+    const rErr2 = makeRes();
+    await aiController.getAthleteStory(
+      { userId: 'u-ai-err', body: { locale: 'en' }, app: { get: () => failingDb } },
+      rErr2
+    );
+    assert.equal(
+      errCalls > firstErrCalls,
+      true,
+      'DB query error fallback must not be cached across requests'
+    );
 
     // Empty history must return 0s instead of synthetic 145 bpm / ACWR 4.00
     const emptyDb = {

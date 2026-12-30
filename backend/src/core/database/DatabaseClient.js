@@ -3,7 +3,7 @@
  */
 
 const { Pool } = require('pg');
-const { isProductionLikeEnv } = require('../../utils/runtimeEnv');
+const { isLocalDevEnv, isProductionLikeEnv } = require('../../utils/runtimeEnv');
 const {
   DbClientDataError,
   DbConnectionError,
@@ -31,6 +31,13 @@ class DatabaseClient {
     const statementTimeout = process.env.DB_STATEMENT_TIMEOUT
       ? parseInt(process.env.DB_STATEMENT_TIMEOUT, 10)
       : 5000;
+    const parsedSlowQueryMs = process.env.DB_SLOW_QUERY_MS
+      ? parseInt(process.env.DB_SLOW_QUERY_MS, 10)
+      : 250;
+    this.statementTimeout =
+      Number.isFinite(statementTimeout) && statementTimeout > 0 ? statementTimeout : 5000;
+    this.slowQueryMs =
+      Number.isFinite(parsedSlowQueryMs) && parsedSlowQueryMs >= 0 ? parsedSlowQueryMs : 250;
 
     this.pool = new Pool({
       connectionString: process.env.DATABASE_URL,
@@ -40,7 +47,7 @@ class DatabaseClient {
       max: poolMax,
       idleTimeoutMillis: poolIdleTimeout,
       connectionTimeoutMillis: poolConnTimeout,
-      statement_timeout: statementTimeout,
+      statement_timeout: this.statementTimeout,
     });
 
     this.pool.on('error', (err) => {
@@ -132,9 +139,10 @@ class DatabaseClient {
     }
 
     const r = typeof actualRetries === 'number' ? actualRetries : 2;
-    const t = typeof actualTimeout === 'number' ? actualTimeout : 1500;
-
-    const options = { retries: r, timeoutMs: t };
+    const options = { retries: r };
+    if (typeof actualTimeout === 'number') {
+      options.timeoutMs = actualTimeout;
+    }
 
     if (actualCallback) {
       this.executeResilientQuery('LegacyAnonymousQuery', sqlText, actualParams, options)
@@ -155,7 +163,12 @@ class DatabaseClient {
       throw err;
     }
     const retries = options.retries ?? 2;
-    const timeoutMs = options.timeoutMs ?? 1500;
+    const hasExplicitTimeout =
+      typeof options.timeoutMs === 'number' &&
+      Number.isFinite(options.timeoutMs) &&
+      options.timeoutMs > 0;
+    const safetyTimeoutMs = hasExplicitTimeout ? options.timeoutMs : this.statementTimeout + 1000;
+    const reportedTimeoutMs = hasExplicitTimeout ? options.timeoutMs : this.statementTimeout;
 
     let attempt = 0;
     const start = Date.now();
@@ -170,7 +183,7 @@ class DatabaseClient {
         const timeoutPromise = new Promise((_, reject) => {
           timeoutId = setTimeout(() => {
             reject(new Error('DATABASE_TIMEOUT'));
-          }, timeoutMs);
+          }, safetyTimeoutMs);
         });
 
         const queryPromise = client.query(sqlText, params);
@@ -180,17 +193,26 @@ class DatabaseClient {
         client.release();
 
         const duration = Date.now() - start;
-        console.log(
-          `[DB QUERY] [${operationName}] Duration: ${duration}ms | Attempt: ${attempt}/${retries}`
-        );
+        if (duration >= this.slowQueryMs) {
+          console.warn(
+            `[DB SLOW QUERY] [${operationName}] Duration: ${duration}ms | Attempt: ${attempt}/${retries}`
+          );
+        } else if (isLocalDevEnv() || process.env.DB_QUERY_DEBUG === 'true') {
+          console.log(
+            `[DB QUERY] [${operationName}] Duration: ${duration}ms | Attempt: ${attempt}/${retries}`
+          );
+        }
         return result;
       } catch (error) {
         if (timeoutId) clearTimeout(timeoutId);
-        const isTimeoutError = error.message === 'DATABASE_TIMEOUT' || error.code === '57014';
+        const isClientTimeout = error.message === 'DATABASE_TIMEOUT';
+        const isServerCancel = error.code === '57014';
+        const isTimeoutError = isClientTimeout || isServerCancel;
         if (client) {
           try {
-            // Destroy timed-out clients instead of returning busy connections to the pool.
-            client.release(isTimeoutError);
+            // Destroy only clients whose client-side timer expired while still in flight.
+            // Server-side PostgreSQL statement_timeout (57014) leaves the connection reusable.
+            client.release(isClientTimeout);
           } catch (_) {}
         }
 
@@ -242,9 +264,9 @@ class DatabaseClient {
           ).catch(() => {});
         } catch (_) {}
 
-        if (error.message === 'DATABASE_TIMEOUT') {
+        if (isTimeoutError) {
           const timeoutErr = new DbTimeoutError(
-            `Query [${operationName}] timed out after ${timeoutMs}ms`,
+            `Query [${operationName}] timed out after ${reportedTimeoutMs}ms`,
             error
           );
           throw timeoutErr;
