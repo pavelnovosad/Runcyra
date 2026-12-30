@@ -423,10 +423,18 @@ test('Express leaderboard route requires authenticate and strips userId/email fr
   const server = app.listen(0);
   try {
     const port = server.address().port;
-    for (const ep of ['/api/gamification/leaderboard', '/api/v1/gamification/leaderboard']) {
-      const res = await fetch(`http://127.0.0.1:${port}${ep}`);
-      assert.equal(res.status, 401, `${ep} must reject unauthenticated requests`);
-    }
+    const v1Res = await fetch(`http://127.0.0.1:${port}/api/v1/gamification/leaderboard`);
+    assert.equal(
+      v1Res.status,
+      401,
+      '/api/v1/gamification/leaderboard must reject unauthenticated requests'
+    );
+    const legacyRes = await fetch(`http://127.0.0.1:${port}/api/gamification/leaderboard`);
+    assert.equal(
+      legacyRes.status,
+      404,
+      'legacy /api/gamification/leaderboard must be removed (404)'
+    );
   } finally {
     await new Promise((r) => server.close(r));
   }

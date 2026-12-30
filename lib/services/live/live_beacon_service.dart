@@ -450,7 +450,7 @@ class LiveBeaconService {
         queryParams['since'] = _lastCheerSeenAt!.toUtc().toIso8601String();
       }
       final resp = await _client.get(
-        '/api/social/beacon/${Uri.encodeComponent(current.token)}/cheers',
+        '/api/v1/social/beacon/${Uri.encodeComponent(current.token)}/cheers',
         queryParams: queryParams.isEmpty ? null : queryParams,
         requiresAuth: false,
       );
@@ -548,7 +548,10 @@ class LiveBeaconService {
         'currentPaceLabel': paceLabel,
         'isActive': session.isActive,
       };
-      final response = await _client.post('/api/social/beacon', body: payload);
+      final response = await _client.post(
+        '/api/v1/social/beacon',
+        body: payload,
+      );
       if (epoch != _cacheEpoch) return false;
       final serverToken = response is Map
           ? (response['token'] as String?)?.trim()

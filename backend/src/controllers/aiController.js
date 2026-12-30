@@ -115,22 +115,6 @@ const getPacingStrategy = async (req, res) => {
 };
 
 /**
- * Get AI coach response
- * POST /api/ai/coach
- */
-const getCoachResponse = async (req, res) => {
-  try {
-    const { question, athleteProfile, currentStatus } = req.body;
-
-    const response = AICoachService.answerQuestion(question, athleteProfile);
-
-    res.json({ response });
-  } catch (error) {
-    return safeAiError(res, error);
-  }
-};
-
-/**
  * Get daily training recommendation
  * POST /api/ai/daily-recommendation
  */
@@ -829,41 +813,6 @@ const PERSONA_PROMPT_DIRECTIVES = {
   zen: 'Styl osobnosti: Zen Master — komunikuj klidně, soustřeď se na vědomý dech, dlouhodobou rovnováhu, techniku a kvalitní regeneraci.',
   cheerleader:
     'Styl osobnosti: Cheerleader — buď vysoce motivující, pozitivní a povzbuzující, oslav každý pokrok a udrž vysokou morálku.',
-};
-
-/**
- * AI Coach chat endpoint
- * POST /api/ai/coach/message
- */
-const coachMessage = async (req, res) => {
-  try {
-    const { message, context } = req.body;
-    const userId = req.userId;
-    const pool = req.app.get('db');
-
-    // Reuse req.userProfile hydrated by subscriptionGuard when available (0 extra DB queries)
-    const user = await getUserProfileForAi(req, pool, userId, null);
-
-    const athleteProfile = {
-      vo2max: user?.estimated_vo2max || 50,
-      thresholdPace: user?.threshold_pace || '5:00',
-      trainingPhase: user?.current_phase || 'build',
-      fatigueLevel: context?.fatigueLevel || 50,
-      formScore: context?.formScore || 50,
-      sleepQuality: user?.sleep_quality || 7,
-      recentWorkouts: context?.recentWorkouts || [],
-    };
-
-    const response = AICoachService.answerQuestion(message, athleteProfile);
-
-    res.json({
-      response,
-      timestamp: new Date().toISOString(),
-      suggestions: getCoachSuggestions(message, req.body?.locale),
-    });
-  } catch (error) {
-    return safeAiError(res, error);
-  }
 };
 
 /**
@@ -1670,7 +1619,6 @@ module.exports = {
   analyzeAthlete,
   predictPerformance,
   getPacingStrategy,
-  getCoachResponse,
   getDailyRecommendation,
   getWeeklySummary,
   getInjuryRisk,
@@ -1686,7 +1634,6 @@ module.exports = {
   getDailyAI,
   getWeeklyAI,
   analyzeNutrition,
-  coachMessage,
   getRaceStrategy,
   getRaceSplits,
   handleMissedSession,

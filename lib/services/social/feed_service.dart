@@ -115,7 +115,7 @@ class FeedService {
       return local;
     }
     try {
-      final response = await _client.get('/api/social/feed');
+      final response = await _client.get('/api/v1/social/feed');
       if (_cacheEpoch != epoch ||
           AwsBackupService.instance.wipeEpoch != wipeEpoch) {
         return const <FeedActivityEntry>[];
@@ -202,7 +202,7 @@ class FeedService {
     if (ApiConfig.isBackendConfigured && !ApiConfig.isOfflineMode) {
       unawaited(
         _client
-            .post('/api/social/feed', body: entry.toJson())
+            .post('/api/v1/social/feed', body: entry.toJson())
             .then((_) {})
             .catchError((Object e) {
               debugPrint('[FeedService] Remote publish failed: $e');
@@ -293,7 +293,7 @@ class FeedService {
       unawaited(
         _client
             .post(
-              '/api/social/feed/$activityId/kudos',
+              '/api/v1/social/feed/$activityId/kudos',
               body: {'userId': currentUserId, 'liked': !isLiked},
             )
             .then((_) {})
@@ -336,7 +336,7 @@ class FeedService {
       unawaited(
         _client
             .post(
-              '/api/social/feed/$activityId/comments',
+              '/api/v1/social/feed/$activityId/comments',
               body: {'comment': commentText.trim()},
             )
             .then((_) {})

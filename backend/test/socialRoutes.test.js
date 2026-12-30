@@ -243,12 +243,12 @@ async function run() {
 
   try {
     // 1. Unauthenticated GET/POST /feed rejected with 401
-    const unauthGet = await request(baseUrl, { path: '/api/social/feed' });
+    const unauthGet = await request(baseUrl, { path: '/api/v1/social/feed' });
     assert.equal(unauthGet.status, 401);
 
     const unauthPost = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/feed',
+      path: '/api/v1/social/feed',
       body: { title: 'Test run' },
     });
     assert.equal(unauthPost.status, 401);
@@ -256,7 +256,7 @@ async function run() {
     // 2. Authenticated POST /feed returns 201 and appears in GET /feed
     const postRes = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/feed',
+      path: '/api/v1/social/feed',
       headers: authHeader,
       body: {
         id: 'feed_social_1',
@@ -282,7 +282,7 @@ async function run() {
     ]) {
       const badAvatarRes = await request(baseUrl, {
         method: 'POST',
-        path: '/api/social/feed',
+        path: '/api/v1/social/feed',
         headers: authHeader,
         body: {
           title: 'Bad avatar test',
@@ -292,7 +292,7 @@ async function run() {
       assert.equal(badAvatarRes.status, 400, `Expected 400 for unsafe avatar URL: ${badAvatar}`);
     }
 
-    const feedRes = await request(baseUrl, { path: '/api/social/feed', headers: authHeader });
+    const feedRes = await request(baseUrl, { path: '/api/v1/social/feed', headers: authHeader });
     assert.equal(feedRes.status, 200);
     assert.ok(Array.isArray(feedRes.json));
     assert.equal(feedRes.json[0].id, 'feed_social_1');
@@ -304,7 +304,7 @@ async function run() {
     // 3. Kudos and Comments
     const kudosRes = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/feed/feed_social_1/kudos',
+      path: '/api/v1/social/feed/feed_social_1/kudos',
       headers: authHeader,
       body: { liked: true },
     });
@@ -312,7 +312,7 @@ async function run() {
 
     const emptyComment = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/feed/feed_social_1/comments',
+      path: '/api/v1/social/feed/feed_social_1/comments',
       headers: authHeader,
       body: { comment: '   ' },
     });
@@ -320,13 +320,16 @@ async function run() {
 
     const okComment = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/feed/feed_social_1/comments',
+      path: '/api/v1/social/feed/feed_social_1/comments',
       headers: authHeader,
       body: { authorName: 'Jana', comment: 'Skvělý výkon!' },
     });
     assert.equal(okComment.status, 201);
 
-    const feedAfterRes = await request(baseUrl, { path: '/api/social/feed', headers: authHeader });
+    const feedAfterRes = await request(baseUrl, {
+      path: '/api/v1/social/feed',
+      headers: authHeader,
+    });
     assert.equal(feedAfterRes.status, 200);
     assert.equal(feedAfterRes.json[0].kudosCount, 1);
     assert.equal(feedAfterRes.json[0].likedByMe, true);
@@ -336,7 +339,7 @@ async function run() {
     // 4. Live Beacon server-minted create & public read + 404 unknown/client-chosen token
     const beaconPost = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon',
+      path: '/api/v1/social/beacon',
       headers: authHeader,
       body: {
         athleteName: 'Pavel',
@@ -355,7 +358,7 @@ async function run() {
     // Client-chosen unknown tokens must never be created or leak existence
     const clientChosenPost = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon',
+      path: '/api/v1/social/beacon',
       headers: authHeader,
       body: { token: 'client_chosen_tok', athleteName: 'Pavel', latitude: 50.0, longitude: 14.4 },
     });
@@ -365,7 +368,7 @@ async function run() {
     // Owner update with server-minted token succeeds
     const beaconUpdate = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon',
+      path: '/api/v1/social/beacon',
       headers: authHeader,
       body: {
         token: beaconToken,
@@ -388,7 +391,7 @@ async function run() {
     assert.equal(beaconGet.json.distance_km, 4.8);
 
     const beaconMissing = await request(baseUrl, {
-      path: '/api/social/beacon/unknown_token',
+      path: '/api/v1/social/beacon/unknown_token',
     });
     assert.equal(beaconMissing.status, 404);
 
@@ -409,7 +412,7 @@ async function run() {
 
     const unknownCheer = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon/unknown_token/cheer',
+      path: '/api/v1/social/beacon/unknown_token/cheer',
       body: { senderName: 'Máma', message: 'Pojď!' },
     });
     assert.equal(unknownCheer.status, 404);
@@ -440,7 +443,7 @@ async function run() {
 
     const idorFeedOverwrite = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/feed',
+      path: '/api/v1/social/feed',
       headers: otherAuth,
       body: { id: 'feed_social_1', title: 'Hijacked title' },
     });
@@ -448,7 +451,7 @@ async function run() {
 
     const idorBeaconHijack = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon',
+      path: '/api/v1/social/beacon',
       headers: otherAuth,
       body: { token: beaconToken, athleteName: 'Attacker', latitude: 0, longitude: 0 },
     });
@@ -457,20 +460,20 @@ async function run() {
 
     const badTokenPost = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon',
+      path: '/api/v1/social/beacon',
       headers: authHeader,
       body: { token: 'bad token/../../x' },
     });
     assert.equal(badTokenPost.status, 400);
 
     const badTokenGet = await request(baseUrl, {
-      path: '/api/social/beacon/bad!token',
+      path: '/api/v1/social/beacon/bad!token',
     });
     assert.equal(badTokenGet.status, 400);
 
     const badCoords = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon',
+      path: '/api/v1/social/beacon',
       headers: authHeader,
       body: { latitude: 999, longitude: 14.4 },
     });
@@ -479,7 +482,7 @@ async function run() {
     // 7. Stopped Live Beacon deletes row immediately & returns 404
     const stopBeaconPost = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon',
+      path: '/api/v1/social/beacon',
       headers: authHeader,
       body: {
         token: beaconToken,
@@ -510,7 +513,7 @@ async function run() {
     // 8. Batch 481: GET /api/social/feed executes a single bounded LATERAL query (LIMIT 50 comments)
     queryLog.length = 0;
     const singleQueryFeed = await request(baseUrl, {
-      path: '/api/social/feed',
+      path: '/api/v1/social/feed',
       headers: authHeader,
     });
     assert.equal(singleQueryFeed.status, 200);

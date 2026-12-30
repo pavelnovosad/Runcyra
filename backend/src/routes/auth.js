@@ -22,6 +22,9 @@ router.post('/oidc/exchange', authController.exchangeOidcIdentity);
 // GET /auth/strava/status - Get connection status
 router.get('/strava/status', authenticate, authController.getStatus);
 
+// POST /api/v1/auth/strava/disconnect - Disconnect Strava account
+router.post('/strava/disconnect', authenticate, authController.disconnect);
+
 // POST /auth/logout - Logout and revoke active JWT token session
 router.post('/logout', authenticate, authController.logout);
 

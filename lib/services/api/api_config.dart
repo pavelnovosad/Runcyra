@@ -41,14 +41,14 @@ class ApiConfig {
   static const String stravaTokenUrl = 'https://www.strava.com/oauth/token';
   static const String stravaApiUrl = 'https://www.strava.com/api/v3';
 
-  // Endpoints
+  // Endpoints (canonical /api/v1 contract)
   static const String healthEndpoint = '/health';
-  static const String stravaConnectEndpoint = '/auth/strava/connect';
-  static const String stravaCallbackEndpoint = '/auth/strava/callback';
-  static const String stravaExchangeEndpoint = '/auth/strava/exchange';
-  static const String stravaStatusEndpoint = '/auth/strava/status';
-  static const String disconnectEndpoint = '/disconnect/strava';
-  static const String activitiesEndpoint = '/activities';
-  static const String statsEndpoint = '/stats';
-  static const String syncEndpoint = '/activities/sync';
+  static const String stravaConnectEndpoint = '/api/v1/auth/strava/connect';
+  static const String stravaCallbackEndpoint = '/api/v1/auth/strava/callback';
+  static const String stravaExchangeEndpoint = '/api/v1/auth/strava/exchange';
+  static const String stravaStatusEndpoint = '/api/v1/auth/strava/status';
+  static const String disconnectEndpoint = '/api/v1/auth/strava/disconnect';
+  static const String activitiesEndpoint = '/api/v1/activities';
+  static const String statsEndpoint = '/api/v1/stats';
+  static const String syncEndpoint = '/api/v1/activities/sync';
 }

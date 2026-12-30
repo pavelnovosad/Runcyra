@@ -57,24 +57,8 @@ router.post(
   aiController.postCoachChat
 );
 
-// POST /api/ai/athlete-story - Get weekly microcycle athlete story
+// POST /api/v1/ai/athlete-story - Get weekly microcycle athlete story
 router.post('/athlete-story', requireSubscription('ai_coaching'), aiController.getAthleteStory);
-
-// POST /api/ai/coach/message - AI Coach chat endpoint (guarded against prompt injection)
-router.post(
-  '/coach/message',
-  validateAiMessage,
-  requireSubscription('ai_coaching'),
-  aiController.coachMessage
-);
-
-// Legacy coach endpoint
-router.post(
-  '/coach',
-  validateAiMessage,
-  requireSubscription('ai_coaching'),
-  aiController.getCoachResponse
-);
 
 // ============ RACE STRATEGY AI ============
 

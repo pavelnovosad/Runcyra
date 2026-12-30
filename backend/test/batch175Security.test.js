@@ -63,7 +63,7 @@ test('Batch 175: rateLimiter ignores mismatched clientKey and revoked JWT does n
     // 1. Downstream rateLimiter must ignore precomputed counts with mismatched clientKey
     const mismatchReq = {
       method: 'POST',
-      path: '/privacy/export',
+      path: '/api/v1/privacy/export',
       originalUrl: '/api/privacy/export',
       ip: '203.0.113.9',
       userId: undefined,
@@ -134,7 +134,7 @@ test('Batch 175: rateLimiter ignores mismatched clientKey and revoked JWT does n
     });
     const revReq = {
       method: 'GET',
-      path: '/privacy/export',
+      path: '/api/v1/privacy/export',
       originalUrl: '/api/privacy/export',
       ip: '203.0.113.10',
       headers: { authorization: `Bearer ${token}` },

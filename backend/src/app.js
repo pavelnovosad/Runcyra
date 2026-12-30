@@ -243,14 +243,19 @@ function createApp(dbPool) {
       version: '2.0.0',
       description: 'Full sports science backend with AI coaching',
       endpoints: {
-        auth: '/auth/*',
-        activities: '/activities/*',
-        stats: '/stats/*',
-        webhooks: '/webhook/*',
-        ai: '/api/ai/*',
-        gamification: '/api/gamification/*',
+        auth: '/api/v1/auth/*',
+        activities: '/api/v1/activities/*',
+        stats: '/api/v1/stats/*',
+        webhooks: '/api/v1/webhook/*',
+        ai: '/api/v1/ai/*',
+        gamification: '/api/v1/gamification/*',
+        nutrition: '/api/v1/nutrition/*',
+        social: '/api/v1/social/*',
+        meets: '/api/v1/meets/*',
+        privacy: '/api/v1/privacy/*',
+        crashReports: '/api/v1/crash-reports/*',
         mapy: '/api/v1/mapy/*',
-        subscription: '/api/gamification/subscription/*',
+        subscription: '/api/v1/gamification/subscription/*',
       },
     });
   });
@@ -286,27 +291,6 @@ function createApp(dbPool) {
   v1Router.use('/mapy', mapyRoutes);
   v1Router.use('/dev/control', requireDevControl, devRoutes);
   app.use('/api/v1', v1Router);
-
-  // Mount legacy routes for backward compatibility
-  app.use('/auth', authRoutes);
-  app.use('/activities', activityRoutes);
-  app.use('/stats', statsRoutes);
-  app.use('/webhook', webhookRoutes);
-  app.use('/api/ai', aiRoutes);
-  app.use('/api/gamification', gamificationRoutes);
-  app.use('/api/nutrition', nutritionRoutes);
-  app.use('/api/social', socialRoutes);
-  app.use('/api/mapy', mapyRoutes);
-  app.use('/meets', meetsRoutes);
-  app.use('/privacy', privacyRoutes);
-  app.use('/dev/control', requireDevControl, devRoutes);
-
-  // Disconnect endpoint (mounted at root level for Flutter compatibility)
-  app.post(
-    '/disconnect/strava',
-    require('./middleware/auth').authenticate,
-    require('./controllers/authController').disconnect
-  );
 
   // Leaderboard sync endpoint (internal use).
   //

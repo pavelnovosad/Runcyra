@@ -491,7 +491,7 @@ async function runTests() {
       console.warn('Skipping test user tier seed:', seedErr.message);
     }
     const res = await client.post(
-      '/api/ai/predict',
+      '/api/v1/ai/predict',
       {
         vo2max: 54,
         lactateThresholdPace: 4.2,
@@ -574,7 +574,7 @@ async function runTests() {
       assert.ok(resProf.data.level);
 
       // Test Degraded Leaderboard
-      const resLead = await client.get('/api/gamification/leaderboard', authHeaders8);
+      const resLead = await client.get('/api/v1/gamification/leaderboard', authHeaders8);
       assert.equal(resLead.status, 503);
       assert.equal(resLead.data.degraded, true);
       assert.ok(Array.isArray(resLead.data.top200));
@@ -596,7 +596,7 @@ async function runTests() {
     const authHeaders = { headers: { Authorization: `Bearer ${testToken}` } };
 
     await withDomainDbOutage(async () => {
-      const res = await client.get('/activities/sync/history', authHeaders);
+      const res = await client.get('/api/v1/activities/sync/history', authHeaders);
       assert.equal(res.status, 503);
       assert.equal(res.data.degraded, true);
       assert.ok(Array.isArray(res.data.history));
@@ -642,7 +642,7 @@ async function runTests() {
 
     // 1. Missed workout session endpoint
     const resMissed = await client.post(
-      '/api/ai/training/missed-session',
+      '/api/v1/ai/training/missed-session',
       {
         plan: {
           weeks: [
@@ -666,7 +666,7 @@ async function runTests() {
 
     // 2. Fueling Windows advice endpoint
     const resFuel = await client.post(
-      '/api/ai/nutrition/fueling-windows',
+      '/api/v1/ai/nutrition/fueling-windows',
       {
         workoutType: 'long_run',
         trainingLoad: 140,
@@ -723,7 +723,7 @@ async function runTests() {
 
     // 1. Post message in chat (creating new session)
     const resChat = await client.post(
-      '/api/ai/coach/chat',
+      '/api/v1/ai/coach/chat',
       {
         userId: AI_USER_ID,
         message: 'Ahoj, jak funguje superkompenzace?',
@@ -740,7 +740,7 @@ async function runTests() {
     // 2. Get chat sessions list
     // axios' get() takes (url, config) — a third argument is silently dropped,
     // which is how the token went missing here.
-    const resSessions = await client.get('/api/ai/coach/chat/sessions', {
+    const resSessions = await client.get('/api/v1/ai/coach/chat/sessions', {
       params: { userId: AI_USER_ID },
       ...aiAuth(),
     });
@@ -756,7 +756,7 @@ async function runTests() {
 
     // 4. Post message to existing session
     const resChatFollowUp = await client.post(
-      '/api/ai/coach/chat',
+      '/api/v1/ai/coach/chat',
       {
         userId: AI_USER_ID,
         sessionId: sessionId,
@@ -770,7 +770,7 @@ async function runTests() {
 
     // 5. Get Athlete Story
     const resStory = await client.post(
-      '/api/ai/athlete-story',
+      '/api/v1/ai/athlete-story',
       {
         userId: AI_USER_ID,
       },

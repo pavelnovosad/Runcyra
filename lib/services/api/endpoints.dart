@@ -27,7 +27,7 @@ class Endpoints {
       '${ApiConfig.statsEndpoint}/$userId/daily';
 
   // AI Coach Chat & Athlete Story endpoints (Stage 8)
-  static const String coachChat = '/api/ai/coach/chat';
-  static const String chatSessions = '/api/ai/coach/chat/sessions';
-  static const String athleteStory = '/api/ai/athlete-story';
+  static const String coachChat = '/api/v1/ai/coach/chat';
+  static const String chatSessions = '/api/v1/ai/coach/chat/sessions';
+  static const String athleteStory = '/api/v1/ai/athlete-story';
 }

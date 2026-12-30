@@ -83,12 +83,15 @@ void main() {
           extraHeaders: {'x-test': '1'},
         );
         await client.post(
-          '/auth/oidc/exchange',
+          '/api/v1/auth/oidc/exchange',
           body: {'provider': 'apple'},
           requiresAuth: false,
         );
         await client.put('/users/me', body: {'name': 'Pavel'});
-        await client.delete('/privacy/me', authTokenOverride: 'override-jwt');
+        await client.delete(
+          '/api/v1/privacy/me',
+          authTokenOverride: 'override-jwt',
+        );
 
         expect(recorded.map((r) => r.method), ['GET', 'POST', 'PUT', 'DELETE']);
         expect(recorded[0].headers['Authorization'], 'Bearer global-token');
@@ -113,7 +116,10 @@ void main() {
       addTearDown(client.dispose);
 
       await expectLater(client.get('/health'), throwsA(isA<ApiException>()));
-      final res = await client.delete('/privacy/me', skipOfflineCheck: true);
+      final res = await client.delete(
+        '/api/v1/privacy/me',
+        skipOfflineCheck: true,
+      );
       expect(res, isA<Map<String, dynamic>>());
     });
 

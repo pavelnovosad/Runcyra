@@ -1719,6 +1719,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
             final double est1RM = (!isIso && weight > 0 && reps > 0)
                 ? (reps == 1 ? weight : weight * (1.0 + reps / 30.0))
                 : 0.0;
+            final String volumeUnitLabel = isIso ? 's' : 'reps'.tr(ctx);
 
             return Padding(
               padding: EdgeInsets.only(
@@ -1961,9 +1962,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                           .trWith({
                                             'sets': '$sets',
                                             'reps': '$reps',
-                                            'unit': isIso
-                                                ? 's'
-                                                : 'reps'.tr(ctx),
+                                            'unit': volumeUnitLabel,
                                           }, ctx),
                                 style: const TextStyle(
                                   color: Color(0xFFFF5E3A),

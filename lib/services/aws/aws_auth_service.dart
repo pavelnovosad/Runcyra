@@ -840,7 +840,7 @@ class AwsAuthService {
           } else {
             try {
               await ApiClient.shared.delete(
-                '/privacy/me',
+                '/api/v1/privacy/me',
                 authTokenOverride: backendToken,
                 timeout: const Duration(seconds: 6),
                 skipOfflineCheck: true,
@@ -1055,7 +1055,7 @@ class AwsAuthService {
 
     try {
       final decoded = await ApiClient.shared.post(
-        '/auth/oidc/exchange',
+        '/api/v1/auth/oidc/exchange',
         body: {'provider': provider, 'idToken': idToken.trim()},
         requiresAuth: false,
         timeout: const Duration(seconds: 6),

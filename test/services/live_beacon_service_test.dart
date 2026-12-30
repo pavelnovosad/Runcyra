@@ -26,11 +26,11 @@ void main() {
 
   group('LiveBeaconService authentication', () {
     test(
-      'attaches Bearer token from ApiClient.setGlobalAuthToken on POST /api/social/beacon and clears on reset',
+      'attaches Bearer token from ApiClient.setGlobalAuthToken on POST /api/v1/social/beacon and clears on reset',
       () async {
         final capturedAuthHeaders = <String?>[];
         final mockHttp = MockClient((http.Request request) async {
-          if (request.url.path == '/api/social/beacon' &&
+          if (request.url.path == '/api/v1/social/beacon' &&
               request.method == 'POST') {
             capturedAuthHeaders.add(request.headers['Authorization']);
             return http.Response(jsonEncode({'ok': true}), 200);
@@ -63,7 +63,7 @@ void main() {
         ApiClient.setGlobalAuthToken(null);
         final unauthedHeaders = <String?>[];
         final unauthedMock = MockClient((http.Request request) async {
-          if (request.url.path == '/api/social/beacon' &&
+          if (request.url.path == '/api/v1/social/beacon' &&
               request.method == 'POST') {
             unauthedHeaders.add(request.headers['Authorization']);
             return http.Response(jsonEncode({'ok': true}), 200);
@@ -90,7 +90,7 @@ void main() {
       'shareBeaconLink refuses to share when backend publish fails (401/error) or offline (a1393869)',
       () async {
         final failMock = MockClient((http.Request request) async {
-          if (request.url.path == '/api/social/beacon' &&
+          if (request.url.path == '/api/v1/social/beacon' &&
               request.method == 'POST') {
             return http.Response(jsonEncode({'error': 'Unauthorized'}), 401);
           }
@@ -122,7 +122,7 @@ void main() {
         const serverToken = 'srvToken_12345678901234567890123';
         final bodies = <Map<String, dynamic>>[];
         final mockHttp = MockClient((http.Request request) async {
-          if (request.url.path == '/api/social/beacon' &&
+          if (request.url.path == '/api/v1/social/beacon' &&
               request.method == 'POST') {
             bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
             return http.Response(
@@ -175,7 +175,7 @@ void main() {
         final createGate = Completer<void>();
         String? sharedText;
         final mockHttp = MockClient((http.Request request) async {
-          if (request.url.path == '/api/social/beacon' &&
+          if (request.url.path == '/api/v1/social/beacon' &&
               request.method == 'POST') {
             await createGate.future;
             return http.Response(
@@ -223,7 +223,7 @@ void main() {
         final createGate = Completer<void>();
         final bodies = <Map<String, dynamic>>[];
         final mockHttp = MockClient((http.Request request) async {
-          if (request.url.path == '/api/social/beacon' &&
+          if (request.url.path == '/api/v1/social/beacon' &&
               request.method == 'POST') {
             final body = jsonDecode(request.body) as Map<String, dynamic>;
             bodies.add(body);
