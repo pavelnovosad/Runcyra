@@ -7227,6 +7227,7 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
   final FocusNode _limitFocus = FocusNode();
   bool _setAsDefault = true;
   bool _isSaving = false;
+  DateTime _addedAt = DateTime.now();
   String? _errorText;
   String? _limitError;
 
@@ -7306,7 +7307,7 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
       category: widget.isCycling
           ? EquipmentCategory.bike
           : EquipmentCategory.runningShoes,
-      addedAt: DateTime.now(),
+      addedAt: _addedAt,
       isDefault: _setAsDefault,
       defaultFor: _setAsDefault
           ? (widget.isCycling
@@ -7318,6 +7319,7 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
 
     try {
       await UserProfileService().addEquipment(item);
+      unawaited(TrainingService().recalculateEquipmentMileage());
       if (mounted) {
         Navigator.of(context).pop(item);
       }
@@ -7425,6 +7427,36 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
               ),
             ),
             const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(
+                Icons.calendar_today_rounded,
+                color: Color(0xFF007AFF),
+                size: 20,
+              ),
+              title: Text(
+                'Start date'.tr(context),
+                style: const TextStyle(color: Color(0xFF1C1C1E), fontSize: 14),
+              ),
+              subtitle: Text(
+                '${_addedAt.year}-${_addedAt.month.toString().padLeft(2, '0')}-${_addedAt.day.toString().padLeft(2, '0')}',
+                style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 12),
+              ),
+              trailing: TextButton(
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _addedAt,
+                    firstDate: DateTime(2010),
+                    lastDate: DateTime.now(),
+                  );
+                  if (picked != null && mounted) {
+                    setState(() => _addedAt = picked);
+                  }
+                },
+                child: Text('Change'.tr(context)),
+              ),
+            ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: Text(

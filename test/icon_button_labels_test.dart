@@ -131,6 +131,23 @@ void main() {
           ),
         ),
       );
+
+      final planner = File(
+        'lib/screens/map/mapy_route_planner_screen.dart',
+      ).readAsStringSync();
+      expect(planner, contains("tooltip: 'Map layers'.tr(context),"));
+      expect(planner, contains("tooltip: 'Mapy menu'.tr(context),"));
+      expect(planner, contains('message: tooltip,'));
+      expect(planner, contains('semanticLabel: tooltip,'));
+      expect(planner, isNot(contains("message: 'Map controls'.tr(context),")));
+      expect(planner, contains("message: 'Align north'.tr(context),"));
+      expect(planner, contains("semanticLabel: 'Align north'.tr(context),"));
+      expect(
+        planner,
+        contains(
+          "ExcludeSemantics(\n                          child: Text(\n                            'N',",
+        ),
+      );
     },
   );
 

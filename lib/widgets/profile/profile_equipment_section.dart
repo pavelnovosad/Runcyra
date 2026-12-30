@@ -11,6 +11,7 @@ import '../../localization/app_strings.dart';
 import '../../models/equipment_intelligence_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../services/training/training_service.dart';
 import '../../utils/numeric_form_validators.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
 import '../cyra/cyra_disclosure_toggle.dart';
@@ -66,6 +67,18 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
   // Expanded items for deep telemetry details
   final Set<String> _expandedEquipmentIds = {};
 
+  // Unlinked external Strava gear IDs discovered on synced sessions
+  List<
+    ({
+      String externalGearId,
+      String? displayName,
+      int sessionCount,
+      double totalDistanceKm,
+    })
+  >
+  _unlinkedExternalGear = const [];
+  bool _dismissedUnlinkedGearBanner = false;
+
   // Memoized filtered/sorted equipment lists (recomputed only when inputs change)
   List<EquipmentItem>? _cachedSourceEquipment;
   Map<String, EquipmentUsageSummary>? _cachedEquipmentStats;
@@ -86,6 +99,20 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     UnitPreferencesService.instance.isImperialNotifier.addListener(
       _onUnitsChanged,
     );
+    unawaited(_loadUnlinkedExternalGear());
+  }
+
+  Future<void> _loadUnlinkedExternalGear() async {
+    try {
+      final summaries = await TrainingService()
+          .getUnlinkedExternalGearSummaries();
+      if (!mounted) return;
+      setState(() {
+        _unlinkedExternalGear = summaries;
+      });
+    } catch (e) {
+      debugPrint('[ProfileEquipmentSection] Failed to load unlinked gear: $e');
+    }
   }
 
   @override
@@ -230,6 +257,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
         // 2. Intelligence Signals & Rotation Guidelines
         _buildIntelligenceAndGuidelinesSection(),
         const SizedBox(height: 18),
+
+        // 2b. Dismissible Unlinked Strava Gear Banner
+        if (_unlinkedExternalGear.isNotEmpty &&
+            !_dismissedUnlinkedGearBanner) ...[
+          _buildUnlinkedExternalGearBanner(),
+          const SizedBox(height: 16),
+        ],
 
         // 3. Category Filter Tabs & Search / Sort Bar
         _buildFilterAndSortBar(
@@ -1855,9 +1889,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             Text(
               range,
               style: TextStyle(
-                color: isActive
-                    ? const Color(0xFF1C1C1E)
-                    : const Color(0xFF8E8E93),
+                color: isActive ? const Color(0xFF1C1C1E) : AppTheme.shellMuted,
                 fontSize: 8.5,
                 fontFeatures: const [ui.FontFeature.tabularFigures()],
               ),
@@ -2065,6 +2097,181 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     _openEquipmentFormSheet(itemToEdit: null);
   }
 
+  Widget _buildUnlinkedExternalGearBanner() {
+    final unitPrefs = UnitPreferencesService.instance;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.link_rounded,
+                color: Color(0xFF007AFF),
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Unlinked Strava gear'.tr(context),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Dismiss'.tr(context),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: Color(0xFF6C6C70),
+                ),
+                onPressed: () =>
+                    setState(() => _dismissedUnlinkedGearBanner = true),
+              ),
+            ],
+          ),
+          for (final gear in _unlinkedExternalGear.take(5))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${gear.displayName ?? gear.externalGearId} • ${gear.sessionCount} • ${unitPrefs.formatDistance(gear.totalDistanceKm, decimals: 1)}',
+                      style: const TextStyle(
+                        color: Color(0xFF3A3A3C),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    onPressed: () => _showLinkExternalGearSheet(
+                      externalGearId: gear.externalGearId,
+                      displayName: gear.displayName,
+                    ),
+                    child: Text('Link'.tr(context)),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showLinkExternalGearSheet({
+    required String externalGearId,
+    String? displayName,
+  }) async {
+    final activeShoes = widget.profile.equipment
+        .where((e) => !e.isRetired)
+        .toList(growable: false);
+    if (activeShoes.isEmpty) return;
+
+    final selectedId = await showCyraModalBottomSheet<String>(
+      context: context,
+      semanticLabel: 'Link Strava gear'.tr(context),
+      backgroundColor: const Color(0xFFF2F2F7),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Link Strava gear'.tr(sheetContext),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1C1C1E),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  displayName ?? externalGearId,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF6C6C70),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final shoe in activeShoes)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.directions_run_rounded,
+                      color: Color(0xFF007AFF),
+                    ),
+                    title: Text(
+                      shoe.name,
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      UnitPreferencesService.instance.formatDistance(
+                        shoe.totalDistance,
+                        decimals: 1,
+                      ),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12,
+                      ),
+                    ),
+                    onTap: () => Navigator.of(sheetContext).pop(shoe.id),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selectedId == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await TrainingService().linkExternalGearToEquipment(
+      externalGearId: externalGearId,
+      equipmentId: selectedId,
+    );
+    if (!mounted) return;
+    widget.onReloadProfile();
+    await _loadUnlinkedExternalGear();
+    if (!mounted) return;
+    messenger.showSnackBar(
+      CyraSnackBar.build(
+        message: 'Linked Strava gear ({n} runs updated).'.trWith({
+          'n': result.updatedSessions,
+        }, context),
+        backgroundColor: const Color(0xFF10B981),
+      ),
+    );
+  }
+
   void _showEditEquipmentSheet(EquipmentItem item) {
     _openEquipmentFormSheet(itemToEdit: item);
   }
@@ -2131,6 +2338,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     bool isCarbon = itemToEdit?.isCarbonPlated ?? false;
     String selectedRole = itemToEdit?.shoeRole ?? 'daily';
     bool setAsDefault = itemToEdit?.isDefault ?? false;
+    DateTime selectedAddedAt = itemToEdit?.addedAt ?? DateTime.now();
 
     showCyraModalBottomSheet(
       context: context,
@@ -2824,6 +3032,59 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         ),
                         const SizedBox(height: 18),
 
+                        // 8b. Start / Purchase Date Picker
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Colors.black.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(
+                              Icons.calendar_today_rounded,
+                              color: Color(0xFF007AFF),
+                              size: 20,
+                            ),
+                            title: Text(
+                              'Start date'.tr(sheetContext),
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${selectedAddedAt.year}-${selectedAddedAt.month.toString().padLeft(2, '0')}-${selectedAddedAt.day.toString().padLeft(2, '0')}',
+                              style: const TextStyle(
+                                color: Color(0xFF6C6C70),
+                                fontSize: 12,
+                              ),
+                            ),
+                            trailing: TextButton(
+                              onPressed: () async {
+                                final picked = await showDatePicker(
+                                  context: sheetContext,
+                                  initialDate: selectedAddedAt,
+                                  firstDate: DateTime(2010),
+                                  lastDate: DateTime.now(),
+                                );
+                                if (picked != null) {
+                                  setModalState(() => selectedAddedAt = picked);
+                                }
+                              },
+                              child: Text('Change'.tr(sheetContext)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
                         // 9. Default Switch
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -3009,6 +3270,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   name: fullName,
                                   category: selectedCategory,
                                   brand: selectedBrand,
+                                  addedAt: selectedAddedAt,
                                   initialDistance: initialKm,
                                   totalDistance: math.max(
                                     itemToEdit.totalDistance,
@@ -3042,7 +3304,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   name: fullName,
                                   category: selectedCategory,
                                   brand: selectedBrand,
-                                  addedAt: DateTime.now(),
+                                  addedAt: selectedAddedAt,
                                   initialDistance: initialKm,
                                   totalDistance: initialKm,
                                   maxDistanceKm: maxKm,
@@ -3063,9 +3325,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 }
                               }
 
+                              await TrainingService()
+                                  .recalculateEquipmentMileage();
                               if (!context.mounted) return;
                               Navigator.pop(sheetContext);
                               widget.onReloadProfile();
+                              unawaited(_loadUnlinkedExternalGear());
                               messenger.showSnackBar(
                                 CyraSnackBar.build(
                                   message: isEditing

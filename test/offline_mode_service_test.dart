@@ -51,7 +51,7 @@ void main() {
 
       await service.setOfflineMode(false);
       expect(service.statusTitle, contains('Online'));
-      expect(service.statusDescription, contains('cloud services'));
+      expect(service.statusDescription, contains('allowlisted cloud backups'));
       expect(service.statusDescription, isNot(contains('localhost')));
     });
   });

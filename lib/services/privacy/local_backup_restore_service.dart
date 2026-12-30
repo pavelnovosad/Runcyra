@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
@@ -103,17 +104,15 @@ class LocalBackupRestoreService {
     try {
       decoded = jsonDecode(rawJson);
     } catch (_) {
-      throw const FormatException('Záložní soubor neobsahuje platný JSON.');
+      throw FormatException('Backup file does not contain valid JSON.'.tr());
     }
     if (decoded is! Map) {
-      throw const FormatException(
-        'Záložní soubor musí být platný JSON objekt.',
-      );
+      throw FormatException('Backup file must be a valid JSON object.'.tr());
     }
 
     final map = Map<String, dynamic>.from(decoded);
     if (!map.keys.any(_recognizedKeys.contains)) {
-      throw const FormatException('Soubor neobsahuje data zálohy RUNCYRA.');
+      throw FormatException('File does not contain RUNCYRA backup data.'.tr());
     }
 
     final exportDate = map['exportDate'] is String

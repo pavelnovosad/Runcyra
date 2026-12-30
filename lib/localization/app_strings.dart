@@ -1679,7 +1679,6 @@ class AppStrings {
       'Map location': 'Pozice na mapě',
       'Destination': 'Cíl',
       'Close weather': 'Zavřít počasí',
-      'Map controls': 'Ovládání mapy',
       'Basic': 'Základní (Basic)',
       'Aerial': 'Letecká (Aerial)',
       'Runcyra Runner': 'Běžec Runcyra',
@@ -5481,6 +5480,29 @@ class AppStrings {
           'Odhlášení vymaže lokální data z tohoto zařízení po synchronizaci nastavení účtu a povolených cloudových záloh. Šifrované záznamy pouze v zařízení (tréninky, GPS trasy, posilovna, režim plánu a zdravotní/výživové záznamy) se do cloudu nenahrávají a budou smazány.',
       'Account settings and allowlisted cloud backups are encrypted and synced to AWS when signed in with Google or Apple. Workouts, GPS routes, gym sessions, and health or nutrition logs stay encrypted on-device; export them from Settings → Privacy & Data.':
           'Nastavení účtu a povolené cloudové zálohy se šifrovaně synchronizují do AWS po přihlášení přes Google nebo Apple. Tréninky, GPS trasy, posilovna a zdravotní či výživové záznamy zůstávají šifrované v zařízení; exportujete je v Nastavení → Soukromí a data.',
+      'Mapy menu': 'Menu Mapy',
+      'Imported {n} new ({skipped} duplicates skipped)':
+          'Importováno {n} nových ({skipped} duplicit přeskočeno)',
+      'Backup file does not contain valid JSON.':
+          'Záložní soubor neobsahuje platný JSON.',
+      'Backup file must be a valid JSON object.':
+          'Záložní soubor musí být platný JSON objekt.',
+      'File does not contain RUNCYRA backup data.':
+          'Soubor neobsahuje data zálohy RUNCYRA.',
+      'Duplicate': 'Duplicita',
+      'Exported local data only (server data unavailable).':
+          'Exportována pouze lokální data (serverová data nejsou dostupná).',
+      'Start date': 'Datum začátku',
+      'Change': 'Změnit',
+      'Unlinked Strava gear': 'Nepropojená výbava ze Stravy',
+      'Link': 'Propojit',
+      'Link Strava gear': 'Propojit výbavu ze Stravy',
+      'Linked Strava gear ({n} runs updated).':
+          'Výbava ze Stravy propojena ({n} běhů aktualizováno).',
+      'Link "{gear}" to this shoe for all matching runs?':
+          'Propojit „{gear}“ s touto botou pro všechny odpovídající běhy?',
+      'This run only': 'Jen tento běh',
+      'Link all': 'Propojit vše',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -6803,7 +6825,6 @@ class AppStrings {
       'Map location': 'Kartenposition',
       'Destination': 'Ziel',
       'Close weather': 'Wetter schließen',
-      'Map controls': 'Kartensteuerung',
       'Basic': 'Standard',
       'Aerial': 'Luftbild',
       'Runcyra Runner': 'Runcyra-Läufer',
@@ -10935,6 +10956,29 @@ class AppStrings {
           'Beim Abmelden werden lokale Daten auf diesem Gerät nach der Synchronisierung von Kontoeinstellungen und freigegebenen Cloud-Backups gelöscht. Nur lokal verschlüsselte Daten (Workouts, GPS-Routen, Krafttraining, Planmodus sowie Gesundheits-/Ernährungsdaten) werden nicht hochgeladen und entfernt.',
       'Account settings and allowlisted cloud backups are encrypted and synced to AWS when signed in with Google or Apple. Workouts, GPS routes, gym sessions, and health or nutrition logs stay encrypted on-device; export them from Settings → Privacy & Data.':
           'Kontoeinstellungen und freigegebene Cloud-Backups werden bei Anmeldung mit Google oder Apple verschlüsselt mit AWS synchronisiert. Workouts, GPS-Routen, Krafttraining sowie Gesundheits- und Ernährungsdaten bleiben verschlüsselt auf dem Gerät; Export unter Einstellungen → Datenschutz & Daten.',
+      'Mapy menu': 'Mapy-Menü',
+      'Imported {n} new ({skipped} duplicates skipped)':
+          '{n} neu importiert ({skipped} Duplikate übersprungen)',
+      'Backup file does not contain valid JSON.':
+          'Die Sicherungsdatei enthält kein gültiges JSON.',
+      'Backup file must be a valid JSON object.':
+          'Die Sicherungsdatei muss ein gültiges JSON-Objekt sein.',
+      'File does not contain RUNCYRA backup data.':
+          'Die Datei enthält keine RUNCYRA-Sicherungsdaten.',
+      'Duplicate': 'Duplikat',
+      'Exported local data only (server data unavailable).':
+          'Nur lokale Daten exportiert (Serverdaten nicht verfügbar).',
+      'Start date': 'Startdatum',
+      'Change': 'Ändern',
+      'Unlinked Strava gear': 'Nicht verknüpfte Strava-Ausrüstung',
+      'Link': 'Verknüpfen',
+      'Link Strava gear': 'Strava-Ausrüstung verknüpfen',
+      'Linked Strava gear ({n} runs updated).':
+          'Strava-Ausrüstung verknüpft ({n} Läufe aktualisiert).',
+      'Link "{gear}" to this shoe for all matching runs?':
+          '„{gear}“ für alle passenden Läufe mit diesem Schuh verknüpfen?',
+      'This run only': 'Nur dieser Lauf',
+      'Link all': 'Alle verknüpfen',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -12159,7 +12203,6 @@ class AppStrings {
       'Map location': 'Ubicación en el mapa',
       'Destination': 'Destino',
       'Close weather': 'Cerrar clima',
-      'Map controls': 'Controles del mapa',
       'Basic': 'Básico',
       'Aerial': 'Aéreo',
       'Runcyra Runner': 'Corredor Runcyra',
@@ -16411,6 +16454,29 @@ class AppStrings {
           'Al cerrar sesión se borran los datos locales tras sincronizar los ajustes de cuenta y el estado de copia en la nube permitido. Los registros cifrados solo en el dispositivo (entrenamientos, rutas GPS, gimnasio, modo de plan y registros de salud/nutrición) no se suben a la nube y se eliminarán.',
       'Account settings and allowlisted cloud backups are encrypted and synced to AWS when signed in with Google or Apple. Workouts, GPS routes, gym sessions, and health or nutrition logs stay encrypted on-device; export them from Settings → Privacy & Data.':
           'Los ajustes de la cuenta y las copias en la nube permitidas se cifran y sincronizan con AWS al iniciar sesión con Google o Apple. Los entrenamientos, rutas GPS, gimnasio y registros de salud o nutrición permanecen cifrados en el dispositivo; expórtalos en Ajustes → Privacidad y datos.',
+      'Mapy menu': 'Menú de Mapy',
+      'Imported {n} new ({skipped} duplicates skipped)':
+          'Se importaron {n} nuevas ({skipped} duplicadas omitidas)',
+      'Backup file does not contain valid JSON.':
+          'El archivo de copia no contiene JSON válido.',
+      'Backup file must be a valid JSON object.':
+          'El archivo de copia debe ser un objeto JSON válido.',
+      'File does not contain RUNCYRA backup data.':
+          'El archivo no contiene datos de copia de RUNCYRA.',
+      'Duplicate': 'Duplicado',
+      'Exported local data only (server data unavailable).':
+          'Solo se exportaron datos locales (datos del servidor no disponibles).',
+      'Start date': 'Fecha de inicio',
+      'Change': 'Cambiar',
+      'Unlinked Strava gear': 'Equipamiento de Strava sin vincular',
+      'Link': 'Vincular',
+      'Link Strava gear': 'Vincular equipamiento de Strava',
+      'Linked Strava gear ({n} runs updated).':
+          'Equipamiento de Strava vinculado ({n} carreras actualizadas).',
+      'Link "{gear}" to this shoe for all matching runs?':
+          '¿Vincular "{gear}" a esta zapatilla para todas las carreras coincidentes?',
+      'This run only': 'Solo esta carrera',
+      'Link all': 'Vincular todas',
     },
   };
 

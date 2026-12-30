@@ -40,6 +40,8 @@ String _serializeAndEncodeExportIsolate(
     List<dynamic> goals,
     double? weeklyGoalKm,
     double? monthlyGoalKm,
+    Map<String, dynamic>? serverData,
+    String? serverDataUnavailableReason,
   })
   args,
 ) {
@@ -57,6 +59,9 @@ String _serializeAndEncodeExportIsolate(
       if (args.weeklyGoalKm != null) 'weeklyGoalKm': args.weeklyGoalKm,
       if (args.monthlyGoalKm != null) 'monthlyGoalKm': args.monthlyGoalKm,
     },
+    if (args.serverData != null) 'serverData': args.serverData,
+    if (args.serverDataUnavailableReason != null)
+      'serverDataUnavailableReason': args.serverDataUnavailableReason,
   };
   return const JsonEncoder.withIndent('  ').convert(exportPayload);
 }
@@ -386,12 +391,14 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         ),
       );
       final volumeGoalsFuture = const VolumeGoalService().load();
+      final serverExportFuture = AwsAuthService.instance.fetchPrivacyExport();
 
       final consents = await consentsFuture;
       final profile = await profileFuture;
       final trainingSessions = await sessionsFuture;
       final nutritionData = await nutritionFuture;
       final volumeGoals = await volumeGoalsFuture;
+      final serverExport = await serverExportFuture;
 
       final consentMap = consents.map((k, v) => MapEntry(k.name, v));
       final jsonStr = await compute(_serializeAndEncodeExportIsolate, (
@@ -404,6 +411,8 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         goals: nutritionData.goals,
         weeklyGoalKm: volumeGoals.weeklyGoalKm,
         monthlyGoalKm: volumeGoals.monthlyGoalKm,
+        serverData: serverExport.data,
+        serverDataUnavailableReason: serverExport.unavailableReason,
       ));
       final tempDir = await getTemporaryDirectory();
       final fileName =
@@ -411,7 +420,20 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       final exportFile = File('${tempDir.path}/$fileName');
       await exportFile.writeAsString(jsonStr, flush: true);
 
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        if (serverExport.unavailableReason != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Exported local data only (server data unavailable).'.tr(
+                  context,
+                ),
+              ),
+            ),
+          );
+        }
+      }
 
       try {
         await SharePlus.instance.share(

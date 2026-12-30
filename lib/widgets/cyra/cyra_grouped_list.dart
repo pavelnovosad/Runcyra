@@ -342,7 +342,7 @@ class _CyraGroupedTileState extends State<CyraGroupedTile> {
             const Icon(
               Icons.chevron_right_rounded,
               size: 20.0,
-              color: Color(0xFFAEAEB2),
+              color: AppTheme.shellMuted,
             ),
           ],
         );
@@ -358,7 +358,7 @@ class _CyraGroupedTileState extends State<CyraGroupedTile> {
         trailingWidget = const Icon(
           Icons.chevron_right_rounded,
           size: 20.0,
-          color: Color(0xFFAEAEB2),
+          color: AppTheme.shellMuted,
         );
       }
     }

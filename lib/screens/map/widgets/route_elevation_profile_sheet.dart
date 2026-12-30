@@ -5,6 +5,7 @@ import '../../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../../models/map/route_planning_models.dart';
 import '../../../services/haptic_service.dart';
 import '../../../services/preferences/unit_preferences_service.dart';
+import '../../../theme/app_theme.dart';
 import '../../../widgets/common/accessible_chart_scope.dart';
 
 /// Sheet displaying Mapy.cz Elevation Profile, Terrain Slopes, and Surface breakdown.
@@ -550,18 +551,18 @@ class _RouteElevationProfileSheetState
           children: [
             Text(
               '0 ${UnitPreferencesService.instance.distanceUnit}',
-              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+              style: const TextStyle(fontSize: 10, color: AppTheme.shellMuted),
             ),
             Text(
               UnitPreferencesService.instance.formatDistance(
                 route.totalDistanceKm / 2,
                 decimals: 0,
               ),
-              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+              style: const TextStyle(fontSize: 10, color: AppTheme.shellMuted),
             ),
             Text(
               route.formattedDistance,
-              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+              style: const TextStyle(fontSize: 10, color: AppTheme.shellMuted),
             ),
           ],
         ),

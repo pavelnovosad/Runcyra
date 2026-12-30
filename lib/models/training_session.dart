@@ -182,6 +182,8 @@ class TrainingSession {
   final bool isRace;
   final String? trainingTag;
   final String? equipmentId; // linked equipment (shoes, bike)
+  final String? externalGearId; // raw external gear ID (e.g. Strava gear_id)
+  final String? externalGearName; // human-readable external gear name if known
   final ZoneBreakdown? zoneBreakdown; // detailed zone time blocks
   final SplitsData? splitsData; // splits (laps) data
   // Time-series data for graphs (stored as JSON-compatible lists)
@@ -226,6 +228,8 @@ class TrainingSession {
     this.isRace = false,
     this.trainingTag,
     this.equipmentId,
+    this.externalGearId,
+    this.externalGearName,
     this.zoneBreakdown,
     this.splitsData,
     this.heartRateBySecond,
@@ -290,6 +294,8 @@ class TrainingSession {
     bool? isRace,
     String? trainingTag,
     String? equipmentId,
+    String? externalGearId,
+    String? externalGearName,
     ZoneBreakdown? zoneBreakdown,
     SplitsData? splitsData,
     List<double>? heartRateBySecond,
@@ -311,6 +317,8 @@ class TrainingSession {
     bool clearRoute = false,
     bool clearTrainingTag = false,
     bool clearEquipmentId = false,
+    bool clearExternalGearId = false,
+    bool clearExternalGearName = false,
   }) {
     return TrainingSession(
       id: id ?? this.id,
@@ -337,6 +345,12 @@ class TrainingSession {
       isRace: isRace ?? this.isRace,
       trainingTag: clearTrainingTag ? null : (trainingTag ?? this.trainingTag),
       equipmentId: clearEquipmentId ? null : (equipmentId ?? this.equipmentId),
+      externalGearId: clearExternalGearId
+          ? null
+          : (externalGearId ?? this.externalGearId),
+      externalGearName: clearExternalGearName
+          ? null
+          : (externalGearName ?? this.externalGearName),
       zoneBreakdown: zoneBreakdown ?? this.zoneBreakdown,
       splitsData: splitsData ?? this.splitsData,
       heartRateBySecond: heartRateBySecond ?? this.heartRateBySecond,
@@ -424,6 +438,8 @@ class TrainingSession {
           _deriveIsRaceFromTrainingTag(json['trainingTag'] as String?),
       trainingTag: json['trainingTag'] as String?,
       equipmentId: json['equipmentId'] as String?,
+      externalGearId: json['externalGearId'] as String?,
+      externalGearName: json['externalGearName'] as String?,
       zoneBreakdown: json['zoneBreakdown'] != null
           ? ZoneBreakdown.fromJson(
               json['zoneBreakdown'] as Map<String, dynamic>,
@@ -521,6 +537,8 @@ class TrainingSession {
       'isRace': isRace,
       'trainingTag': trainingTag,
       'equipmentId': equipmentId,
+      if (externalGearId != null) 'externalGearId': externalGearId,
+      if (externalGearName != null) 'externalGearName': externalGearName,
       'zoneBreakdown': zoneBreakdown?.toJson(),
       'splitsData': splitsData?.toJson(),
       'heartRateBySecond': heartRateBySecond,

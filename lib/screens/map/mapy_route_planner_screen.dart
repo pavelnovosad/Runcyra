@@ -1339,7 +1339,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           // 1. Layer Picker Button (white circular with overlapping diamonds)
           _buildFloatingWhiteButton(
             icon: Icons.layers_outlined,
-            tooltip: 'Vrstvy mapy',
+            tooltip: 'Map layers'.tr(context),
             onTap: _showLayerPickerSheet,
           ),
           const SizedBox(height: 10),
@@ -1351,7 +1351,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           // 3. Menu Button ☰ (opens Mapy.com menu sheet - IMG_8077.PNG)
           _buildFloatingWhiteButton(
             icon: Icons.menu_rounded,
-            tooltip: 'Menu Mapy',
+            tooltip: 'Mapy menu'.tr(context),
             onTap: _showMapyMenuSheet,
           ),
         ],
@@ -1382,9 +1382,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         color: Colors.transparent,
         shape: const CircleBorder(),
         child: Tooltip(
-          message: 'Map controls'.tr(context),
+          message: tooltip,
           child: CyraFocusableTap(
             useMaterialInk: true,
+            semanticLabel: tooltip,
             customBorder: const CircleBorder(),
             onTap: () {
               HapticService.selection();
@@ -1415,45 +1416,51 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       child: Material(
         color: Colors.transparent,
         shape: const CircleBorder(),
-        child: CyraFocusableTap(
-          useMaterialInk: true,
-          customBorder: const CircleBorder(),
-          onTap: () {
-            HapticService.selection();
-            _mapController.rotate(0.0);
-            _mapRotationNotifier.value = 0.0;
-          },
-          child: Center(
-            child: ValueListenableBuilder<double>(
-              valueListenable: _mapRotationNotifier,
-              builder: (context, rotationDeg, child) {
-                final bool isOffNorth = rotationDeg.abs() > 2.0;
-                return Transform.rotate(
-                  angle: -rotationDeg * math.pi / 180.0,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'N',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
+        child: Tooltip(
+          message: 'Align north'.tr(context),
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            semanticLabel: 'Align north'.tr(context),
+            customBorder: const CircleBorder(),
+            onTap: () {
+              HapticService.selection();
+              _mapController.rotate(0.0);
+              _mapRotationNotifier.value = 0.0;
+            },
+            child: Center(
+              child: ValueListenableBuilder<double>(
+                valueListenable: _mapRotationNotifier,
+                builder: (context, rotationDeg, child) {
+                  final bool isOffNorth = rotationDeg.abs() > 2.0;
+                  return Transform.rotate(
+                    angle: -rotationDeg * math.pi / 180.0,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ExcludeSemantics(
+                          child: Text(
+                            'N',
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                              color: isOffNorth
+                                  ? const Color(0xFFE53935)
+                                  : Colors.black87,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.navigation_rounded,
+                          size: 16,
                           color: isOffNorth
                               ? const Color(0xFFE53935)
-                              : Colors.black87,
+                              : Colors.black45,
                         ),
-                      ),
-                      Icon(
-                        Icons.navigation_rounded,
-                        size: 16,
-                        color: isOffNorth
-                            ? const Color(0xFFE53935)
-                            : Colors.black45,
-                      ),
-                    ],
-                  ),
-                );
-              },
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -1857,7 +1864,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       trailing: const Icon(
         Icons.arrow_forward_ios_rounded,
         size: 14,
-        color: Colors.black38,
+        color: AppTheme.shellMuted,
       ),
       onTap: () {
         HapticService.selection();
@@ -2153,7 +2160,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           ),
                           icon: const Icon(
                             Icons.delete_outline_rounded,
-                            color: Colors.black38,
+                            color: AppTheme.shellMuted,
                             size: 20,
                           ),
                           onPressed: () {
@@ -2374,10 +2381,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             Center(
               child: Text(
                 'Tap anywhere on the map to set your destination'.tr(context),
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade500,
+                  color: AppTheme.shellMuted,
                 ),
               ),
             ),
@@ -3544,8 +3551,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                         container: true,
                                         child: Text(
                                           'No results found'.tr(context),
-                                          style: TextStyle(
-                                            color: Colors.grey.shade500,
+                                          style: const TextStyle(
+                                            color: AppTheme.shellMuted,
                                           ),
                                         ),
                                       ),

@@ -1450,6 +1450,7 @@ class EquipmentItem {
   final String?
   shoeRole; // 'daily', 'tempo', 'race', 'recovery', 'trail', 'track'
   final String? notes;
+  final String? externalGearId;
 
   EquipmentItem({
     required this.id,
@@ -1469,6 +1470,7 @@ class EquipmentItem {
     this.heelToeDropMm,
     this.shoeRole,
     this.notes,
+    this.externalGearId,
   });
 
   EquipmentItem copyWith({
@@ -1489,6 +1491,8 @@ class EquipmentItem {
     double? heelToeDropMm,
     String? shoeRole,
     String? notes,
+    String? externalGearId,
+    bool clearExternalGearId = false,
   }) {
     return EquipmentItem(
       id: id ?? this.id,
@@ -1508,6 +1512,9 @@ class EquipmentItem {
       heelToeDropMm: heelToeDropMm ?? this.heelToeDropMm,
       shoeRole: shoeRole ?? this.shoeRole,
       notes: notes ?? this.notes,
+      externalGearId: clearExternalGearId
+          ? null
+          : (externalGearId ?? this.externalGearId),
     );
   }
 
@@ -1574,6 +1581,7 @@ class EquipmentItem {
       heelToeDropMm: (json['heelToeDropMm'] as num?)?.toDouble(),
       shoeRole: json['shoeRole'] as String?,
       notes: json['notes'] as String?,
+      externalGearId: json['externalGearId'] as String?,
     );
   }
 
@@ -1596,6 +1604,7 @@ class EquipmentItem {
       if (heelToeDropMm != null) 'heelToeDropMm': heelToeDropMm,
       if (shoeRole != null) 'shoeRole': shoeRole,
       if (notes != null) 'notes': notes,
+      if (externalGearId != null) 'externalGearId': externalGearId,
     };
   }
 }

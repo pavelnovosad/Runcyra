@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:fit_tool/fit_tool.dart' as fit;
@@ -21,6 +22,25 @@ class ActivityImportService {
   // small enough to prevent zip-bomb / DoS attacks.
   static const int _maxFileSizeBytes = 50 * 1024 * 1024;
   static const Set<String> _allowedExtensions = {'gpx', 'tcx', 'fit'};
+  static int _importIdSequence = 0;
+
+  /// Generates a collision-free deterministic session ID using SHA-256 over
+  /// the activity's key fields so synchronous multi-file imports in the same
+  /// millisecond never overwrite each other.
+  static String buildImportedSessionId(
+    ParsedActivity activity, {
+    int? disambiguator,
+  }) {
+    final seed =
+        '${activity.date.toUtc().toIso8601String()}|'
+        '${activity.distanceKm.toStringAsFixed(4)}|'
+        '${activity.movingTime.inSeconds}|'
+        '${activity.activityType.name}|'
+        '${activity.name}|'
+        '${disambiguator ?? 0}';
+    final digest = sha256.convert(utf8.encode(seed)).toString();
+    return 'imported_${digest.substring(0, 16)}';
+  }
 
   static final List<RegExp> _runningKeywordRegexes = _compileWordRegexes(const [
     'run',
@@ -1603,7 +1623,7 @@ class ActivityImportService {
     }
 
     return TrainingSession(
-      id: 'imported_${DateTime.now().millisecondsSinceEpoch}',
+      id: buildImportedSessionId(activity, disambiguator: _importIdSequence++),
       dateTime: activity.date,
       distance: activity.distanceKm,
       duration: duration,

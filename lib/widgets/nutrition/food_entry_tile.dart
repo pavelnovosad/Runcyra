@@ -3,6 +3,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 
 class FoodEntryTile extends StatelessWidget {
   final FoodEntry entry;
@@ -215,7 +216,7 @@ class FoodEntryTile extends StatelessWidget {
                 icon: const Icon(
                   Icons.delete_outline_rounded,
                   size: 18,
-                  color: Color(0xFF8E8E93),
+                  color: AppTheme.shellMuted,
                 ),
                 onPressed: () async {
                   if (await _confirmDelete(context)) {
@@ -232,6 +233,12 @@ class FoodEntryTile extends StatelessWidget {
   }
 
   Widget _buildMacroPill(String tag, double value, Color color) {
+    final fg = AppTheme.resolveLightForeground(
+      color,
+      AppTheme.shellBackground,
+      tintAlpha: 0.10,
+      minRatio: 4.5,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       decoration: BoxDecoration(
@@ -243,7 +250,7 @@ class FoodEntryTile extends StatelessWidget {
         style: TextStyle(
           fontSize: 9.5,
           fontWeight: FontWeight.w700,
-          color: color,
+          color: fg,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),

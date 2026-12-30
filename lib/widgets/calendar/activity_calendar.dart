@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
+import '../../theme/app_theme.dart';
 import '../../models/training_plan.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
@@ -600,11 +601,15 @@ class StravaWeeklyLogView extends StatelessWidget {
                           weekDistance,
                           decimals: 1,
                         ),
-                        style: const TextStyle(
-                          color: StravaSportPalette.runOrange,
+                        style: TextStyle(
+                          color: AppTheme.resolveLightForeground(
+                            StravaSportPalette.runOrange,
+                            AppTheme.shellBackground,
+                            minRatio: 4.5,
+                          ),
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
                         ),
                       ),
                       Text(
@@ -766,7 +771,9 @@ class StravaWeeklyLogView extends StatelessWidget {
                       ? FontWeight.w800
                       : (hasTraining ? FontWeight.w700 : FontWeight.w500),
                   color: isToday
-                      ? Colors.white
+                      ? AppTheme.onSurfaceForBackground(
+                          StravaSportPalette.runOrange,
+                        )
                       : (isCurrentMonth
                             ? (isSelected || hasTraining
                                   ? const Color(0xFF1C1C1E)
@@ -1138,10 +1145,15 @@ class ActivityMonthCalendar extends StatelessWidget {
                     ),
                     child: Text(
                       'Today'.tr(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: StravaSportPalette.runOrange,
+                        color: AppTheme.resolveLightForeground(
+                          StravaSportPalette.runOrange,
+                          AppTheme.shellSurface,
+                          tintAlpha: 0.16,
+                          minRatio: 4.5,
+                        ),
                       ),
                     ),
                   ),
@@ -1542,7 +1554,12 @@ class ActivityMonthCalendar extends StatelessWidget {
                     ? FontWeight.w800
                     : (hasTraining ? FontWeight.w700 : FontWeight.w500),
                 color: isToday
-                    ? StravaSportPalette.runOrange
+                    ? AppTheme.resolveLightForeground(
+                        StravaSportPalette.runOrange,
+                        AppTheme.shellSurface,
+                        tintAlpha: 0.10,
+                        minRatio: 4.5,
+                      )
                     : (isSelected || hasTraining
                           ? const Color(0xFF1C1C1E)
                           : const Color(0xFF6C6C70)),
@@ -1751,11 +1768,15 @@ class ActivityMonthCalendar extends StatelessWidget {
           if (hasSessions) ...[
             Text(
               RunCyraFormatters.formatDistanceKm(dist, decimals: 1),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
-                color: StravaSportPalette.runOrange,
-                fontFeatures: [ui.FontFeature.tabularFigures()],
+                color: AppTheme.resolveLightForeground(
+                  StravaSportPalette.runOrange,
+                  AppTheme.shellSurface,
+                  minRatio: 4.5,
+                ),
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
               ),
             ),
             const Text(' · ', style: TextStyle(color: Color(0xFFAEAEB2))),
@@ -1783,7 +1804,7 @@ class ActivityMonthCalendar extends StatelessWidget {
           ] else ...[
             const Text(
               'Odpočinek',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8E8E93)),
+              style: TextStyle(fontSize: 12, color: AppTheme.shellMuted),
             ),
           ],
         ],
@@ -2239,7 +2260,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
               SizedBox(height: 6),
               Text(
                 'Klepnutím na tlačítko výše můžeš přidat nový záznam',
-                style: TextStyle(color: Color(0xFF8E8E93), fontSize: 12),
+                style: TextStyle(color: AppTheme.shellMuted, fontSize: 12),
               ),
             ],
           ),
@@ -2584,7 +2605,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                 const Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 12,
-                  color: Color(0xFFAEAEB2),
+                  color: AppTheme.shellMuted,
                 ),
               ],
             ),

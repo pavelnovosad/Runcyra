@@ -607,6 +607,96 @@ class AwsAuthService {
     return _isSignedIn;
   }
 
+  /// Fetches the authenticated user's server-side GDPR Article 20 privacy
+  /// export (`GET /api/v1/privacy/me`) using a verified HS256 backend JWT.
+  ///
+  /// Never throws: offline/auth failures return a non-null `unavailableReason`
+  /// so local-device exports always succeed.
+  Future<({Map<String, dynamic>? data, String? unavailableReason})>
+  fetchPrivacyExport({Duration timeout = const Duration(seconds: 10)}) async {
+    final backendUrl = ApiConfig.resolvedBaseUrl;
+    if (backendUrl == null) {
+      return (data: null, unavailableReason: 'server_not_configured');
+    }
+    if (!_isSignedIn) {
+      return (data: null, unavailableReason: 'not_signed_in');
+    }
+
+    String? storedStravaJwt;
+    try {
+      storedStravaJwt = await _secureStorage.read(key: 'strava_access_token');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_privacy_export_read_strava_token',
+        ),
+      );
+    }
+
+    String? backendToken =
+        ApiClient.globalAuthToken ??
+        SecureStorageService.instance.getString('auth_token') ??
+        SecureStorageService.instance.getString('strava_access_token') ??
+        storedStravaJwt ??
+        _accessToken;
+    if (backendToken == null ||
+        backendToken.isEmpty ||
+        !_isHs256Jwt(backendToken)) {
+      await ensureBackendUserUuid(allowOfflineOverride: true);
+      backendToken =
+          ApiClient.globalAuthToken ??
+          SecureStorageService.instance.getString('auth_token') ??
+          _accessToken;
+    }
+    if (backendToken == null ||
+        backendToken.isEmpty ||
+        !_isHs256Jwt(backendToken)) {
+      return (data: null, unavailableReason: 'missing_backend_jwt');
+    }
+
+    try {
+      final response = await ApiClient.shared.get(
+        '/api/v1/privacy/me',
+        authTokenOverride: backendToken,
+        timeout: timeout,
+      );
+      if (response is Map) {
+        return (
+          data: Map<String, dynamic>.from(response),
+          unavailableReason: null,
+        );
+      }
+      return (data: null, unavailableReason: 'unexpected_response');
+    } on ApiException catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: e.statusCode != null
+              ? 'aws_auth_privacy_export_http_error'
+              : 'aws_auth_privacy_export_network_error',
+        ),
+      );
+      return (
+        data: null,
+        unavailableReason: e.statusCode != null
+            ? 'http_${e.statusCode}'
+            : 'network_error',
+      );
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_privacy_export_failed',
+        ),
+      );
+      return (data: null, unavailableReason: 'network_error');
+    }
+  }
+
   Future<bool> signOut({bool forceWipeWithoutBackup = false}) async {
     _lastSignOutBackupFailed = false;
 

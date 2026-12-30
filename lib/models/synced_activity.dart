@@ -47,6 +47,7 @@ class SyncedActivity {
   final double? averageCadence;
   final double? averageGapPace;
   final String? gearId;
+  final String? gearName;
   final String? deviceName;
 
   SyncedActivity({
@@ -90,6 +91,7 @@ class SyncedActivity {
     this.averageCadence,
     this.averageGapPace,
     this.gearId,
+    this.gearName,
     this.deviceName,
   });
 
@@ -161,6 +163,12 @@ class SyncedActivity {
       isRace: isRace,
       trainingTag: trainingTag,
       equipmentId: gearId,
+      externalGearId: (gearId != null && gearId!.trim().isNotEmpty)
+          ? gearId!.trim()
+          : null,
+      externalGearName: (gearName != null && gearName!.trim().isNotEmpty)
+          ? gearName!.trim()
+          : null,
       splitsData: resolvedSplitsData,
       zoneBreakdown: hrInts != null && hrInts.isNotEmpty && maxHeartRate != null
           ? ZoneBreakdown.fromHRBySecond(hrInts, maxHeartRate!.round())
@@ -358,6 +366,9 @@ class SyncedActivity {
           (json['average_cadence'] as num?)?.toDouble(),
       averageGapPace: (json['averageGapPace'] as num?)?.toDouble(),
       gearId: json['gearId']?.toString() ?? json['gear_id']?.toString(),
+      gearName:
+          json['gearName']?.toString() ??
+          (json['gear'] is Map ? json['gear']['name']?.toString() : null),
       deviceName:
           json['deviceName']?.toString() ?? json['device_name']?.toString(),
     );

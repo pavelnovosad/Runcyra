@@ -399,7 +399,7 @@ class RouteItinerarySheet extends StatelessWidget {
                               icon: const Icon(
                                 Icons.delete_outline_rounded,
                                 size: 20,
-                                color: Colors.black38,
+                                color: AppTheme.shellMuted,
                               ),
                               onPressed: () async {
                                 HapticService.selection();
@@ -1161,7 +1161,7 @@ class RouteItinerarySheet extends StatelessWidget {
           const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
-            color: Colors.black38,
+            color: AppTheme.shellMuted,
           ),
         ],
       ),
@@ -1320,7 +1320,7 @@ class RouteItinerarySheet extends StatelessWidget {
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
-            color: Colors.black38,
+            color: AppTheme.shellMuted,
           ),
           onTap: () => _showExportSheet(context),
         ),
@@ -1334,7 +1334,7 @@ class RouteItinerarySheet extends StatelessWidget {
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
-            color: Colors.black38,
+            color: AppTheme.shellMuted,
           ),
           onTap: onOpenElevationProfile,
         ),
@@ -1349,7 +1349,7 @@ class RouteItinerarySheet extends StatelessWidget {
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
-            color: Colors.black38,
+            color: AppTheme.shellMuted,
           ),
           onTap: onShoeAdvisor,
         ),
@@ -1385,7 +1385,7 @@ class RouteItinerarySheet extends StatelessWidget {
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
-            color: Colors.black38,
+            color: AppTheme.shellMuted,
           ),
           onTap: onOfflineDownload,
         ),
@@ -1399,7 +1399,7 @@ class RouteItinerarySheet extends StatelessWidget {
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
-            color: Colors.black38,
+            color: AppTheme.shellMuted,
           ),
           onTap: onGenerateLoop,
         ),
@@ -1413,7 +1413,7 @@ class RouteItinerarySheet extends StatelessWidget {
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
-            color: Colors.black38,
+            color: AppTheme.shellMuted,
           ),
           onTap: onLiveTracking,
         ),

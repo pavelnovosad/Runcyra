@@ -763,7 +763,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-            color: isActive ? const Color(0xFF111111) : const Color(0xFF8E8E93),
+            color: isActive ? const Color(0xFF111111) : AppTheme.shellMuted,
           ),
         ),
       ),
@@ -790,7 +790,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-            color: isActive ? const Color(0xFF111111) : const Color(0xFF8E8E93),
+            color: isActive ? const Color(0xFF111111) : AppTheme.shellMuted,
           ),
         ),
       ),
@@ -805,6 +805,12 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   }) {
     final isSelected = _sportFilter == filter;
     final activeColor = color ?? const Color(0xFFFF5E3A);
+    final selectedFg = AppTheme.resolveLightForeground(
+      activeColor,
+      AppTheme.shellBackground,
+      tintAlpha: 0.14,
+      minRatio: 4.5,
+    );
 
     return CyraFocusableTap(
       selected: isSelected,
@@ -838,7 +844,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
               Icon(
                 icon,
                 size: 12,
-                color: isSelected ? activeColor : AppTheme.shellMuted,
+                color: isSelected ? selectedFg : AppTheme.shellMuted,
               ),
               const SizedBox(width: 4),
             ],
@@ -847,7 +853,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? activeColor : const Color(0xFF3C3C43),
+                color: isSelected ? selectedFg : const Color(0xFF3C3C43),
               ),
             ),
           ],
@@ -913,10 +919,15 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                 ),
                 child: Text(
                   'Today'.tr(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: StravaSportPalette.runOrange,
+                    color: AppTheme.resolveLightForeground(
+                      StravaSportPalette.runOrange,
+                      AppTheme.shellBackground,
+                      tintAlpha: 0.16,
+                      minRatio: 4.5,
+                    ),
                   ),
                 ),
               ),

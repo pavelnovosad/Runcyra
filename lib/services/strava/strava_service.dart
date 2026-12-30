@@ -1222,6 +1222,9 @@ Map<String, dynamic> _parseDetailedActivityDirectIsolate(
       detail['gear_id']?.toString() ??
       detail['gear']?['id']?.toString() ??
       summary['gearId']?.toString();
+  final gearName =
+      (detail['gear'] is Map ? detail['gear']['name']?.toString() : null) ??
+      summary['gearName']?.toString();
   final deviceName =
       detail['device_name']?.toString() ?? summary['deviceName']?.toString();
 
@@ -1275,6 +1278,7 @@ Map<String, dynamic> _parseDetailedActivityDirectIsolate(
     'trainingTag': trainingTag,
     'sufferScore': sufferScore,
     'gearId': gearId,
+    if (gearName != null && gearName.isNotEmpty) 'gearName': gearName,
     'deviceName': deviceName,
     'splits': resolvedSplits,
     'splitAnalysis': splitAnalysis,

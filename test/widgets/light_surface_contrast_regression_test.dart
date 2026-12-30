@@ -880,4 +880,177 @@ void main() {
       );
     });
   });
+
+  group('Batch 821 calendar, food, route, and list contrast (dd46b848)', () {
+    test('all remediated token pairings pass WCAG 2.2 AA', () {
+      const white = AppTheme.shellSurface;
+      const bg = AppTheme.shellBackground;
+      const lodging = Color(0xFFF4F6F9);
+      const tileBg = Color(0xFFF9FAFB);
+      const runOrange = Color(0xFFFC4C02);
+
+      final textPairings = <(String, Color, Color)>[
+        ('Calendar inactive mode/metric tab', AppTheme.shellMuted, bg),
+        (
+          'Calendar Today pill on bg',
+          AppTheme.resolveLightForeground(
+            runOrange,
+            bg,
+            tintAlpha: 0.16,
+            minRatio: 4.5,
+          ),
+          Color.alphaBlend(runOrange.withValues(alpha: 0.16), bg),
+        ),
+        (
+          'Calendar weekly rollup distance',
+          AppTheme.resolveLightForeground(runOrange, bg, minRatio: 4.5),
+          bg,
+        ),
+        (
+          'Calendar today badge text',
+          AppTheme.onSurfaceForBackground(runOrange),
+          runOrange,
+        ),
+        (
+          'Calendar Today pill on white',
+          AppTheme.resolveLightForeground(
+            runOrange,
+            white,
+            tintAlpha: 0.16,
+            minRatio: 4.5,
+          ),
+          Color.alphaBlend(runOrange.withValues(alpha: 0.16), white),
+        ),
+        (
+          'Calendar month grid today day',
+          AppTheme.resolveLightForeground(
+            runOrange,
+            white,
+            tintAlpha: 0.10,
+            minRatio: 4.5,
+          ),
+          Color.alphaBlend(runOrange.withValues(alpha: 0.10), white),
+        ),
+        ('Calendar rest day on white', AppTheme.shellMuted, white),
+        ('Calendar empty guidance on bg', AppTheme.shellMuted, bg),
+        (
+          'FoodEntryTile P macro pill',
+          AppTheme.resolveLightForeground(
+            const Color(0xFFFF6B6B),
+            bg,
+            tintAlpha: 0.10,
+            minRatio: 4.5,
+          ),
+          Color.alphaBlend(const Color(0xFFFF6B6B).withValues(alpha: 0.10), bg),
+        ),
+        (
+          'FoodEntryTile S macro pill',
+          AppTheme.resolveLightForeground(
+            const Color(0xFF38BDF8),
+            bg,
+            tintAlpha: 0.10,
+            minRatio: 4.5,
+          ),
+          Color.alphaBlend(const Color(0xFF38BDF8).withValues(alpha: 0.10), bg),
+        ),
+        (
+          'FoodEntryTile T macro pill',
+          AppTheme.resolveLightForeground(
+            const Color(0xFFFBBF24),
+            bg,
+            tintAlpha: 0.10,
+            minRatio: 4.5,
+          ),
+          Color.alphaBlend(const Color(0xFFFBBF24).withValues(alpha: 0.10), bg),
+        ),
+        ('Route planner hint/empty text', AppTheme.shellMuted, white),
+        ('Elevation profile axis ticks', AppTheme.shellMuted, white),
+        ('Equipment inactive lifespan pill', AppTheme.shellMuted, bg),
+      ];
+      for (final (name, fg, surface) in textPairings) {
+        expect(
+          AppTheme.contrastRatio(fg, surface),
+          greaterThanOrEqualTo(4.5),
+          reason: '$name failed 4.5:1',
+        );
+      }
+
+      final nonTextPairings = <(String, Color, Color)>[
+        ('Calendar card chevron', AppTheme.shellMuted, white),
+        ('FoodEntryTile delete icon', AppTheme.shellMuted, bg),
+        ('Route planner chevron & delete', AppTheme.shellMuted, white),
+        ('Itinerary lodging chevron', AppTheme.shellMuted, lodging),
+        ('Itinerary action tile chevrons', AppTheme.shellMuted, tileBg),
+        ('CyraListRow chevrons', AppTheme.shellMuted, white),
+      ];
+      for (final (name, fg, surface) in nonTextPairings) {
+        expect(
+          AppTheme.contrastRatio(fg, surface),
+          greaterThanOrEqualTo(3.0),
+          reason: '$name failed 3.0:1',
+        );
+      }
+    });
+
+    test('all 8 Batch 821 files drop remediated low-contrast literals', () {
+      final itinerary = File(
+        'lib/screens/map/widgets/route_itinerary_sheet.dart',
+      ).readAsStringSync();
+      expect(itinerary, isNot(contains('color: Colors.black38')));
+
+      final elevation = File(
+        'lib/screens/map/widgets/route_elevation_profile_sheet.dart',
+      ).readAsStringSync();
+      expect(elevation, isNot(contains('color: Colors.grey.shade500')));
+
+      final listRow = File(
+        'lib/widgets/cyra/cyra_grouped_list.dart',
+      ).readAsStringSync();
+      expect(listRow, isNot(contains('color: Color(0xFFAEAEB2)')));
+
+      final foodTile = File(
+        'lib/widgets/nutrition/food_entry_tile.dart',
+      ).readAsStringSync();
+      expect(foodTile, contains('AppTheme.resolveLightForeground('));
+      expect(foodTile, isNot(contains('color: Color(0xFF8E8E93)')));
+
+      final calendar = File(
+        'lib/widgets/calendar/activity_calendar.dart',
+      ).readAsStringSync();
+      expect(calendar, contains('AppTheme.resolveLightForeground('));
+      expect(calendar, contains('AppTheme.onSurfaceForBackground('));
+
+      final calScreen = File(
+        'lib/screens/training/training_calendar_screen.dart',
+      ).readAsStringSync();
+      expect(calScreen, contains('AppTheme.resolveLightForeground('));
+      expect(calScreen, isNot(contains(': const Color(0xFF8E8E93)')));
+
+      final planner = File(
+        'lib/screens/map/mapy_route_planner_screen.dart',
+      ).readAsStringSync();
+      expect(
+        planner,
+        isNot(
+          contains(
+            'Icons.arrow_forward_ios_rounded,\n        size: 14,\n        color: Colors.black38,',
+          ),
+        ),
+      );
+      expect(
+        planner,
+        isNot(
+          contains(
+            'Icons.delete_outline_rounded,\n                            color: Colors.black38,',
+          ),
+        ),
+      );
+      expect(planner, isNot(contains('color: Colors.grey.shade500')));
+
+      final equip = File(
+        'lib/widgets/profile/profile_equipment_section.dart',
+      ).readAsStringSync();
+      expect(equip, contains(': AppTheme.shellMuted,'));
+    });
+  });
 }

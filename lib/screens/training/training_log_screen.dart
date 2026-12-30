@@ -494,10 +494,20 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         backgroundColor: Colors.transparent,
         builder: (ctx) => _ImportPreviewSheet(
           activities: activities,
+          existingSessions: _sessions,
           onImport: (selected) async {
             var sheetClosed = false;
+            var skippedDuplicates = 0;
             final sessionsToImport = <TrainingSession>[];
+            final existingForDedup = List<TrainingSession>.from(_sessions);
             for (final activity in selected) {
+              final isDuplicate = existingForDedup.any(
+                (existing) => _isDuplicateActivity(activity, existing),
+              );
+              if (isDuplicate) {
+                skippedDuplicates++;
+                continue;
+              }
               if (activity.requiresManualEntry) {
                 // Show form for activities that need manual data
                 if (ctx.mounted) {
@@ -515,6 +525,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   zoneConfig: _profile?.zoneConfig,
                 );
                 sessionsToImport.add(session);
+                existingForDedup.add(session);
               }
             }
             if (sessionsToImport.isNotEmpty) {
@@ -529,11 +540,17 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             }
             await _loadSessions();
             if (!mounted) return;
+            final savedCount = sessionsToImport.length;
+            final summaryMsg = skippedDuplicates > 0
+                ? 'Imported {n} new ({skipped} duplicates skipped)'.trWith({
+                    'n': savedCount,
+                    'skipped': skippedDuplicates,
+                  })
+                : 'Imported {n} activity|Imported {n} activities|Imported {n} activities'
+                      .trPlural(savedCount);
             ScaffoldMessenger.of(context).showSnackBar(
               CyraSnackBar.build(
-                message:
-                    'Imported {n} activity|Imported {n} activities|Imported {n} activities'
-                        .trPlural(selected.length),
+                message: summaryMsg,
                 backgroundColor: Colors.green,
               ),
             );
@@ -3317,11 +3334,26 @@ class _WorkoutSparklinePainter extends CustomPainter {
   }
 }
 
+bool _isDuplicateActivity(ParsedActivity activity, TrainingSession existing) {
+  final timeDiff = existing.dateTime.difference(activity.date).inSeconds.abs();
+  if (timeDiff > 60) return false;
+  final maxDist = existing.distance > activity.distanceKm
+      ? existing.distance
+      : activity.distanceKm;
+  if (maxDist <= 0) return true;
+  return ((existing.distance - activity.distanceKm).abs() / maxDist) <= 0.02;
+}
+
 class _ImportPreviewSheet extends StatefulWidget {
   final List<ParsedActivity> activities;
+  final List<TrainingSession> existingSessions;
   final Function(List<ParsedActivity>) onImport;
 
-  const _ImportPreviewSheet({required this.activities, required this.onImport});
+  const _ImportPreviewSheet({
+    required this.activities,
+    required this.existingSessions,
+    required this.onImport,
+  });
 
   @override
   State<_ImportPreviewSheet> createState() => _ImportPreviewSheetState();
@@ -3329,14 +3361,23 @@ class _ImportPreviewSheet extends StatefulWidget {
 
 class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
   late Set<int> _selectedIndices;
+  late Set<int> _duplicateIndices;
 
   @override
   void initState() {
     super.initState();
-    // Select all by default except those requiring manual entry
+    _duplicateIndices = {};
+    // Select all by default except manual-entry and duplicate activities
     _selectedIndices = {};
     for (int i = 0; i < widget.activities.length; i++) {
-      if (!widget.activities[i].requiresManualEntry) {
+      final activity = widget.activities[i];
+      final isDuplicate = widget.existingSessions.any(
+        (existing) => _isDuplicateActivity(activity, existing),
+      );
+      if (isDuplicate) {
+        _duplicateIndices.add(i);
+      }
+      if (!activity.requiresManualEntry && !isDuplicate) {
         _selectedIndices.add(i);
       }
     }
@@ -3480,12 +3521,24 @@ class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        if (activity.requiresManualEntry)
+                                        if (_duplicateIndices.contains(
+                                          index,
+                                        )) ...[
+                                          const SizedBox(width: 6),
+                                          CyraBadge(
+                                            label: 'Duplicate'.tr(),
+                                            variant: CyraBadgeVariant.outline,
+                                            accent: const Color(0xFF94A3B8),
+                                          ),
+                                        ],
+                                        if (activity.requiresManualEntry) ...[
+                                          const SizedBox(width: 6),
                                           CyraBadge(
                                             label: 'Manual'.tr(),
                                             variant: CyraBadgeVariant.outline,
                                             accent: const Color(0xFFF59E0B),
                                           ),
+                                        ],
                                       ],
                                     ),
                                     const SizedBox(height: 4),

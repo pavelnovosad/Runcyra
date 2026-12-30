@@ -6021,6 +6021,60 @@ class _TrainingSessionDetailScreenState
 
     if (result == null || !result.changed || result.id == currentId) return;
 
+    final rawExternalGearId = widget.session.externalGearId?.trim();
+    final isUnmappedExternalGear =
+        result.id != null &&
+        rawExternalGearId != null &&
+        rawExternalGearId.isNotEmpty &&
+        !(_profile?.equipment.any(
+              (item) => item.externalGearId?.trim() == rawExternalGearId,
+            ) ??
+            false);
+
+    if (isUnmappedExternalGear && mounted) {
+      final gearLabel =
+          widget.session.externalGearName?.trim().isNotEmpty == true
+          ? widget.session.externalGearName!.trim()
+          : rawExternalGearId;
+      final linkAll = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text('Link Strava gear'.tr(dialogCtx)),
+          content: Text(
+            'Link "{gear}" to this shoe for all matching runs?'.trWith({
+              'gear': gearLabel,
+            }, dialogCtx),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: Text('This run only'.tr(dialogCtx)),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: Text('Link all'.tr(dialogCtx)),
+            ),
+          ],
+        ),
+      );
+      if (linkAll == true) {
+        await TrainingService().linkExternalGearToEquipment(
+          externalGearId: rawExternalGearId,
+          equipmentId: result.id!,
+        );
+        if (!mounted) return;
+        setState(() {
+          _selectedEquipmentId = result.id;
+        });
+        await _loadProfile();
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gear updated'.tr(context))));
+        return;
+      }
+    }
+
     final updatedSession = widget.session.copyWith(
       equipmentId: result.id,
       clearEquipmentId: result.id == null,

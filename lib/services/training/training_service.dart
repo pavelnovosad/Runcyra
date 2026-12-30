@@ -408,6 +408,9 @@ class TrainingService {
       knownEquipmentIds: {
         for (final item in equipmentProfile.equipment) item.id,
       },
+      externalGearToEquipmentId: _buildExternalGearMap(
+        equipmentProfile.equipment,
+      ),
     );
     final previousById = <String, TrainingSession>{
       for (final existing in sessions) existing.id: existing,
@@ -616,7 +619,9 @@ class TrainingService {
     TrainingSession session, {
     ({EquipmentItem? running, EquipmentItem? cycling})? preloadedDefaults,
   }) async {
-    if (session.equipmentId != null || session.distance <= 0) {
+    if (session.equipmentId != null ||
+        (session.externalGearId?.trim().isNotEmpty ?? false) ||
+        session.distance <= 0) {
       return session;
     }
 
@@ -662,12 +667,24 @@ class TrainingService {
     return true;
   }
 
+  static Map<String, String> _buildExternalGearMap(
+    Iterable<EquipmentItem> equipment,
+  ) {
+    return {
+      for (final item in equipment)
+        if (item.externalGearId != null &&
+            item.externalGearId!.trim().isNotEmpty)
+          item.externalGearId!.trim(): item.id,
+    };
+  }
+
   Future<List<TrainingSession>> _repairEquipmentAssignments(
     List<TrainingSession> sessions, {
     EquipmentItem? runningDefault,
     EquipmentItem? cyclingDefault,
     bool defaultsPreloaded = false,
     Set<String>? knownEquipmentIds,
+    Map<String, String>? externalGearToEquipmentId,
   }) async {
     if (sessions.isEmpty) {
       return sessions;
@@ -694,6 +711,30 @@ class TrainingService {
                   knownEquipmentIds.contains(existingId));
           if (hasKnownEquipment || session.distance <= 0) {
             return session;
+          }
+
+          final rawExternalGearId = session.externalGearId?.trim();
+          if (rawExternalGearId != null && rawExternalGearId.isNotEmpty) {
+            final mappedId = externalGearToEquipmentId?[rawExternalGearId];
+            if (mappedId != null &&
+                mappedId.isNotEmpty &&
+                (knownEquipmentIds == null ||
+                    knownEquipmentIds.contains(mappedId))) {
+              return session.copyWith(equipmentId: mappedId);
+            }
+            // Preserve unmapped external Strava gear IDs instead of collapsing
+            // multi-shoe rotations onto the single default shoe.
+            return session;
+          }
+
+          if (existingId != null && existingId.isNotEmpty) {
+            final legacyMappedId = externalGearToEquipmentId?[existingId];
+            if (legacyMappedId != null &&
+                legacyMappedId.isNotEmpty &&
+                (knownEquipmentIds == null ||
+                    knownEquipmentIds.contains(legacyMappedId))) {
+              return session.copyWith(equipmentId: legacyMappedId);
+            }
           }
 
           if (session.activityType.isRunningLike &&
@@ -733,6 +774,7 @@ class TrainingService {
       return;
     }
     final equipmentById = {for (final item in profile.equipment) item.id: item};
+    final externalGearToEquipmentId = _buildExternalGearMap(profile.equipment);
     final repairedSessions = alreadyRepaired
         ? sessions
         : await _repairEquipmentAssignments(
@@ -741,6 +783,7 @@ class TrainingService {
             cyclingDefault: preloadedDefaults?.cycling,
             defaultsPreloaded: preloadedDefaults != null,
             knownEquipmentIds: equipmentById.keys.toSet(),
+            externalGearToEquipmentId: externalGearToEquipmentId,
           );
     if (epoch != _cacheEpoch) return;
     if (expectedCacheVersion != null &&
@@ -834,6 +877,138 @@ class TrainingService {
       expectedEpoch: expectedEpoch,
     ).whenComplete(() => _equipmentSyncFuture = null);
     unawaited(_equipmentSyncFuture);
+  }
+
+  /// Recalculates equipment assignment fallbacks and total mileage across all
+  /// stored sessions (e.g. after editing a shoe's start date `addedAt`).
+  Future<void> recalculateEquipmentMileage() async {
+    final sessions = await getAllTrainingSessions();
+    await _syncEquipmentState(sessions, alreadyRepaired: false);
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
+  }
+
+  /// Returns summaries of external Strava gear IDs present on stored sessions
+  /// that are not yet linked to any local [EquipmentItem].
+  Future<
+    List<
+      ({
+        String externalGearId,
+        String? displayName,
+        int sessionCount,
+        double totalDistanceKm,
+      })
+    >
+  >
+  getUnlinkedExternalGearSummaries() async {
+    final profile = await UserProfileService().getProfile();
+    final mappedExternalIds = <String>{
+      for (final item in profile.equipment)
+        if (item.externalGearId != null &&
+            item.externalGearId!.trim().isNotEmpty)
+          item.externalGearId!.trim(),
+    };
+    final sessions = await getAllTrainingSessions();
+    final counts = <String, int>{};
+    final distances = <String, double>{};
+    final names = <String, String>{};
+    for (final session in sessions) {
+      final extId = session.externalGearId?.trim();
+      if (extId == null || extId.isEmpty || mappedExternalIds.contains(extId)) {
+        continue;
+      }
+      counts.update(extId, (v) => v + 1, ifAbsent: () => 1);
+      distances.update(
+        extId,
+        (v) => v + session.distance,
+        ifAbsent: () => session.distance,
+      );
+      final name = session.externalGearName?.trim();
+      if (name != null && name.isNotEmpty && !names.containsKey(extId)) {
+        names[extId] = name;
+      }
+    }
+    final result = [
+      for (final entry in counts.entries)
+        (
+          externalGearId: entry.key,
+          displayName: names[entry.key],
+          sessionCount: entry.value,
+          totalDistanceKm: distances[entry.key] ?? 0.0,
+        ),
+    ]..sort((a, b) => b.totalDistanceKm.compareTo(a.totalDistanceKm));
+    return result;
+  }
+
+  /// Binds an external Strava gear ID to a local [EquipmentItem] and
+  /// retroactively reassigns all matching sessions, updating shoe mileage.
+  Future<({int updatedSessions, double totalDistanceKm})>
+  linkExternalGearToEquipment({
+    required String externalGearId,
+    required String equipmentId,
+  }) async {
+    final trimmedExternalId = externalGearId.trim();
+    if (trimmedExternalId.isEmpty || equipmentId.trim().isEmpty) {
+      return (updatedSessions: 0, totalDistanceKm: 0.0);
+    }
+
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final profileService = UserProfileService();
+    final profile = await profileService.getProfile();
+    final updatedProfileEquipment = profile.equipment
+        .map((item) {
+          if (item.id == equipmentId) {
+            return item.copyWith(externalGearId: trimmedExternalId);
+          }
+          if (item.externalGearId?.trim() == trimmedExternalId) {
+            return item.copyWith(clearExternalGearId: true);
+          }
+          return item;
+        })
+        .toList(growable: false);
+    final updatedProfile = profile.copyWith(equipment: updatedProfileEquipment);
+    await profileService.saveProfile(updatedProfile);
+
+    final sessions = await getAllTrainingSessions();
+    final changedSessions = <TrainingSession>[];
+    final nextSessions = sessions
+        .map((session) {
+          final matchesExternal =
+              session.externalGearId?.trim() == trimmedExternalId;
+          final matchesLegacy =
+              (session.externalGearId?.trim().isEmpty ?? true) &&
+              session.equipmentId == trimmedExternalId;
+          if ((matchesExternal || matchesLegacy) &&
+              session.equipmentId != equipmentId) {
+            final updated = session.copyWith(
+              equipmentId: equipmentId,
+              externalGearId: trimmedExternalId,
+            );
+            changedSessions.add(updated);
+            return updated;
+          }
+          return session;
+        })
+        .toList(growable: false);
+
+    if (changedSessions.isNotEmpty) {
+      await _saveSessionsSharded(
+        changedSessions,
+        expectedEpoch: epoch,
+        expectedStorageEpoch: storageEpoch,
+      );
+    }
+
+    await _syncEquipmentState(nextSessions, alreadyRepaired: true);
+    final refreshedProfile = await profileService.getProfile();
+    final refreshedItem = refreshedProfile.equipment
+        .where((item) => item.id == equipmentId)
+        .firstOrNull;
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
+    return (
+      updatedSessions: changedSessions.length,
+      totalDistanceKm: refreshedItem?.totalDistance ?? 0.0,
+    );
   }
 
   /// Save training session locally and enqueue encrypted cloud backup sync.
@@ -935,6 +1110,9 @@ class TrainingService {
       knownEquipmentIds: {
         for (final item in equipmentProfile.equipment) item.id,
       },
+      externalGearToEquipmentId: _buildExternalGearMap(
+        equipmentProfile.equipment,
+      ),
     );
     if (!isEpochValid()) return;
     final upsertIds = upserts.map((u) => u.id).toSet();
@@ -1035,6 +1213,9 @@ class TrainingService {
       knownEquipmentIds: {
         for (final item in equipmentProfile.equipment) item.id,
       },
+      externalGearToEquipmentId: _buildExternalGearMap(
+        equipmentProfile.equipment,
+      ),
     );
     if (!isEpochValid()) return;
     final importIds = sessions.map((s) => s.id).toSet();
