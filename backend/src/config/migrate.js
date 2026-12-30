@@ -770,7 +770,7 @@ const MIGRATIONS = [
     up: async (client) => {
       await client.query(`
         CREATE INDEX IF NOT EXISTS idx_live_beacons_inactive_partial
-        ON public.live_beacons(id)
+        ON public.live_beacons(token)
         WHERE is_active = false;
       `);
       await client.query(`

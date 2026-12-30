@@ -68,6 +68,10 @@ test('Batch 801 (b79137a8, b8515e06, e96724e0): versioned migrations apply forwa
     assert.ok(joinedUp.includes(colName), `up() must add/backfill ${colName}`);
     assert.ok(joinedDown.includes(colName), `down() must drop ${colName}`);
   }
+  assert.ok(
+    joinedUp.includes('ON public.live_beacons(token)'),
+    'live_beacons partial index must target primary key column token (not id)'
+  );
 });
 
 test('Batch 801 (b8515e06): sync-state lookup avoids JSONB columns and create/update maintain has_detailed_streams', async () => {
