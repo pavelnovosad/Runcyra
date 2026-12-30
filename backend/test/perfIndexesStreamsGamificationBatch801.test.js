@@ -14,6 +14,8 @@ const StravaService = require('../src/services/stravaService');
 const SyncService = require('../src/services/syncService');
 const syncJobsRepo = require('../src/features/activities/SyncJobsRepository');
 const gamificationController = require('../src/controllers/gamificationController');
+const redisService = require('../src/services/redisService');
+const db = require('../src/config/database');
 
 function makeRes() {
   return {
@@ -312,4 +314,9 @@ test('Batch 801 (e96724e0): getProfile coalesces concurrent misses, reads summar
   assert.equal(lbOutRes.body.aroundUser.length, 5);
 
   gamificationController.clearGamificationCaches();
+});
+
+test.after(async () => {
+  gamificationController.clearGamificationCaches();
+  await Promise.allSettled([redisService.closeRedisClient(), db.pool.end()]);
 });
