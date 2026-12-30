@@ -384,7 +384,7 @@ async function run() {
     assert.equal(beaconUpdate.status, 200);
 
     const beaconGet = await request(baseUrl, {
-      path: `/api/social/beacon/${beaconToken}`,
+      path: `/api/v1/social/beacon/${beaconToken}`,
     });
     assert.equal(beaconGet.status, 200);
     assert.equal(beaconGet.json.athlete_name, 'Pavel');
@@ -398,14 +398,14 @@ async function run() {
     // 5. Spectator cheers validation, creation, and retrieval
     const emptyCheer = await request(baseUrl, {
       method: 'POST',
-      path: `/api/social/beacon/${beaconToken}/cheer`,
+      path: `/api/v1/social/beacon/${beaconToken}/cheer`,
       body: { senderName: 'Máma', message: '   ' },
     });
     assert.equal(emptyCheer.status, 400);
 
     const longCheer = await request(baseUrl, {
       method: 'POST',
-      path: `/api/social/beacon/${beaconToken}/cheer`,
+      path: `/api/v1/social/beacon/${beaconToken}/cheer`,
       body: { senderName: 'Máma', message: 'x'.repeat(141) },
     });
     assert.equal(longCheer.status, 400);
@@ -419,21 +419,21 @@ async function run() {
 
     const validCheer = await request(baseUrl, {
       method: 'POST',
-      path: `/api/social/beacon/${beaconToken}/cheer`,
+      path: `/api/v1/social/beacon/${beaconToken}/cheer`,
       body: { senderName: 'Trenér Petr', message: 'Drž tempo, vypadáš skvěle!' },
     });
     assert.equal(validCheer.status, 201);
     assert.equal(validCheer.json.cheer.sender_name, 'Trenér Petr');
 
     const cheersList = await request(baseUrl, {
-      path: `/api/social/beacon/${beaconToken}/cheers`,
+      path: `/api/v1/social/beacon/${beaconToken}/cheers`,
     });
     assert.equal(cheersList.status, 200);
     assert.equal(cheersList.json.cheers.length, 1);
     assert.equal(cheersList.json.cheers[0].message, 'Drž tempo, vypadáš skvěle!');
 
     const badSince = await request(baseUrl, {
-      path: `/api/social/beacon/${beaconToken}/cheers?since=not-a-date`,
+      path: `/api/v1/social/beacon/${beaconToken}/cheers?since=not-a-date`,
     });
     assert.equal(badSince.status, 400);
 
@@ -497,7 +497,7 @@ async function run() {
     assert.equal(storedBeacons.has(beaconToken), false, 'Stopped beacon row must be deleted');
 
     const stoppedBeaconGet = await request(baseUrl, {
-      path: `/api/social/beacon/${beaconToken}`,
+      path: `/api/v1/social/beacon/${beaconToken}`,
     });
     assert.equal(
       stoppedBeaconGet.status,
@@ -506,7 +506,7 @@ async function run() {
     );
 
     const stoppedBeaconCheers = await request(baseUrl, {
-      path: `/api/social/beacon/${beaconToken}/cheers`,
+      path: `/api/v1/social/beacon/${beaconToken}/cheers`,
     });
     assert.equal(stoppedBeaconCheers.status, 404, 'Stopped beacon cheers must return 404');
 

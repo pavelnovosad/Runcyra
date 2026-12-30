@@ -551,7 +551,7 @@ async function runTests() {
 
     await withDomainDbOutage(async () => {
       // Test Degraded Activities
-      const resAct = await client.get(`/activities/${DEGRADED_USER_ID}`, authHeaders8);
+      const resAct = await client.get(`/api/v1/activities/${DEGRADED_USER_ID}`, authHeaders8);
       assert.equal(resAct.status, 503);
       assert.equal(resAct.data.degraded, true);
       assert.equal(resAct.data.code, 'DB_CONNECTION_FAILURE');
@@ -559,14 +559,17 @@ async function runTests() {
       assert.equal(resAct.data.activities.length, 0);
 
       // Test Degraded Nutrition History
-      const resNut = await client.get(`/api/nutrition/history/${DEGRADED_USER_ID}`, authHeaders8);
+      const resNut = await client.get(
+        `/api/v1/nutrition/history/${DEGRADED_USER_ID}`,
+        authHeaders8
+      );
       assert.equal(resNut.status, 503);
       assert.equal(resNut.data.degraded, true);
       assert.ok(Array.isArray(resNut.data.history));
 
       // Test Degraded Gamification Profile
       const resProf = await client.get(
-        `/api/gamification/profile/${DEGRADED_USER_ID}`,
+        `/api/v1/gamification/profile/${DEGRADED_USER_ID}`,
         authHeaders8
       );
       assert.equal(resProf.status, 503);
@@ -601,7 +604,10 @@ async function runTests() {
       assert.equal(res.data.degraded, true);
       assert.ok(Array.isArray(res.data.history));
 
-      const resStatus = await client.get(`/activities/sync/status/${DEGRADED_JOB_ID}`, authHeaders);
+      const resStatus = await client.get(
+        `/api/v1/activities/sync/status/${DEGRADED_JOB_ID}`,
+        authHeaders
+      );
       assert.equal(resStatus.status, 503);
       assert.equal(resStatus.data.degraded, true);
     });
@@ -749,7 +755,7 @@ async function runTests() {
     assert.ok(resSessions.data.length > 0);
 
     // 3. Get chat messages history
-    const resMessages = await client.get(`/api/ai/coach/chat/sessions/${sessionId}`, aiAuth());
+    const resMessages = await client.get(`/api/v1/ai/coach/chat/sessions/${sessionId}`, aiAuth());
     assert.equal(resMessages.status, 200);
     assert.ok(Array.isArray(resMessages.data));
     assert.ok(resMessages.data.length >= 2); // User message and coach response

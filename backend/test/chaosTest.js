@@ -40,7 +40,7 @@ async function executeChaosTest() {
   try {
     // 2. Execute core queries expecting graceful degraded state recovery
     console.log('  2. Verifying graceful degradation of activities endpoint...');
-    const resAct = await client.get(`/activities/${chaosUserId}`, chaosAuth);
+    const resAct = await client.get(`/api/v1/activities/${chaosUserId}`, chaosAuth);
 
     assert.equal(resAct.status, 503, 'Should degrade gracefully returning 503 Service Unavailable');
     assert.equal(resAct.data.degraded, true, 'Response must identify itself as degraded');
@@ -55,7 +55,7 @@ async function executeChaosTest() {
     );
 
     console.log('  3. Verifying graceful degradation of gamification profiles...');
-    const resProf = await client.get(`/api/gamification/profile/${chaosUserId}`, chaosAuth);
+    const resProf = await client.get(`/api/v1/gamification/profile/${chaosUserId}`, chaosAuth);
 
     assert.equal(resProf.status, 503);
     assert.equal(resProf.data.degraded, true);
