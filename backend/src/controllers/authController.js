@@ -8,6 +8,7 @@ const StravaService = require('../services/stravaService');
 const TokenService = require('../services/tokenService');
 const SyncService = require('../services/syncService');
 const { invalidateAthleteStoryCache } = require('./aiController');
+const { refreshUserGamificationSummary } = require('./gamificationController');
 const db = require('../config/database');
 
 const OAUTH_EXCHANGE_TTL_MS = 120 * 1000;
@@ -106,6 +107,8 @@ async function migrateLegacyStravaData({ fromUserId, toUserId }) {
   ]);
   invalidateAthleteStoryCache(fromUserId);
   invalidateAthleteStoryCache(toUserId);
+  refreshUserGamificationSummary(null, fromUserId).catch(() => {});
+  refreshUserGamificationSummary(null, toUserId).catch(() => {});
 }
 
 /**

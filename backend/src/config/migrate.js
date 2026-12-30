@@ -763,6 +763,96 @@ const MIGRATIONS = [
       await client.query('DROP INDEX IF EXISTS idx_live_beacons_expires_at;');
     },
   },
+  {
+    version: '2026-12-30_scheduled_jobs_and_privacy_indexes',
+    description:
+      'Add missing partial and composite indexes for scheduled maintenance jobs and GDPR privacy exports',
+    up: async (client) => {
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_live_beacons_inactive_partial
+        ON public.live_beacons(id)
+        WHERE is_active = false;
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_user_metrics_discipline_updated
+        ON user_metrics(discipline, updated_at DESC);
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_training_plans_user_created
+        ON training_plans(user_id, created_at DESC);
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_user_achievements_user_unlocked
+        ON user_achievements(user_id, unlocked_at DESC);
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_social_feed_activities_user_created
+        ON public.social_feed_activities(user_id, created_at DESC);
+      `);
+    },
+    down: async (client) => {
+      await client.query('DROP INDEX IF EXISTS idx_social_feed_activities_user_created;');
+      await client.query('DROP INDEX IF EXISTS idx_user_achievements_user_unlocked;');
+      await client.query('DROP INDEX IF EXISTS idx_training_plans_user_created;');
+      await client.query('DROP INDEX IF EXISTS idx_user_metrics_discipline_updated;');
+      await client.query('DROP INDEX IF EXISTS idx_live_beacons_inactive_partial;');
+    },
+  },
+  {
+    version: '2026-12-30_streams_flag_and_gamification_prs',
+    description:
+      'Add backfilled has_detailed_streams boolean flag on activities and PR columns on user_gamification_summary',
+    up: async (client) => {
+      await client.query(`
+        ALTER TABLE activities
+        ADD COLUMN IF NOT EXISTS has_detailed_streams BOOLEAN NOT NULL DEFAULT FALSE;
+      `);
+      await client.query(`
+        UPDATE activities
+        SET has_detailed_streams = TRUE
+        WHERE has_detailed_streams = FALSE
+          AND (
+            (jsonb_typeof(heart_rate_by_second) = 'array' AND jsonb_array_length(heart_rate_by_second) > 0) OR
+            (jsonb_typeof(pace_by_second) = 'array' AND jsonb_array_length(pace_by_second) > 0) OR
+            (jsonb_typeof(speed_by_second) = 'array' AND jsonb_array_length(speed_by_second) > 0) OR
+            (jsonb_typeof(power_by_second) = 'array' AND jsonb_array_length(power_by_second) > 0) OR
+            (jsonb_typeof(elevation_by_second) = 'array' AND jsonb_array_length(elevation_by_second) > 0) OR
+            (jsonb_typeof(distance_by_second) = 'array' AND jsonb_array_length(distance_by_second) > 0)
+          );
+      `);
+      await client.query(`
+        ALTER TABLE user_gamification_summary
+        ADD COLUMN IF NOT EXISTS best_5k_seconds INTEGER;
+      `);
+      await client.query(`
+        ALTER TABLE user_gamification_summary
+        ADD COLUMN IF NOT EXISTS best_marathon_seconds INTEGER;
+      `);
+      await client.query(`
+        UPDATE user_gamification_summary
+        SET best_5k_seconds = agg.best_5k_seconds,
+            best_marathon_seconds = agg.best_marathon_seconds
+        FROM (
+          SELECT
+            user_id,
+            MIN(moving_time) FILTER (WHERE distance >= 5000) AS best_5k_seconds,
+            MIN(moving_time) FILTER (WHERE distance >= 42195) AS best_marathon_seconds
+          FROM activities
+          GROUP BY user_id
+        ) agg
+        WHERE user_gamification_summary.user_id = agg.user_id;
+      `);
+    },
+    down: async (client) => {
+      await client.query(
+        'ALTER TABLE user_gamification_summary DROP COLUMN IF EXISTS best_marathon_seconds;'
+      );
+      await client.query(
+        'ALTER TABLE user_gamification_summary DROP COLUMN IF EXISTS best_5k_seconds;'
+      );
+      await client.query('ALTER TABLE activities DROP COLUMN IF EXISTS has_detailed_streams;');
+    },
+  },
 ];
 
 async function ensureMigrationsTable(client) {

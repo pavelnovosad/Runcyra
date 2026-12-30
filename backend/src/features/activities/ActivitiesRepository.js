@@ -71,23 +71,52 @@ class ActivitiesRepository extends BaseRepository {
     return result.rows.length > 0;
   }
 
+  _hasNonEmptyStreamField(value) {
+    if (value === null || value === undefined) return false;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      return trimmed.length > 2 && trimmed.startsWith('[');
+    }
+    return false;
+  }
+
+  _hasNonEmptyStreamData(activityData) {
+    if (!activityData || typeof activityData !== 'object') return false;
+    return (
+      this._hasNonEmptyStreamField(activityData.heartRateBySecond) ||
+      this._hasNonEmptyStreamField(activityData.heart_rate_by_second) ||
+      this._hasNonEmptyStreamField(activityData.paceBySecond) ||
+      this._hasNonEmptyStreamField(activityData.pace_by_second) ||
+      this._hasNonEmptyStreamField(activityData.speedBySecond) ||
+      this._hasNonEmptyStreamField(activityData.speed_by_second) ||
+      this._hasNonEmptyStreamField(activityData.powerBySecond) ||
+      this._hasNonEmptyStreamField(activityData.power_by_second) ||
+      this._hasNonEmptyStreamField(activityData.elevationBySecond) ||
+      this._hasNonEmptyStreamField(activityData.elevation_by_second) ||
+      this._hasNonEmptyStreamField(activityData.distanceBySecond) ||
+      this._hasNonEmptyStreamField(activityData.distance_by_second)
+    );
+  }
+
+  _triggerDerivedRefresh(userId) {
+    if (!userId) return;
+    const { refreshUserGamificationSummary } = require('../../controllers/gamificationController');
+    const { invalidateAthleteStoryCache } = require('../../controllers/aiController');
+    refreshUserGamificationSummary(null, userId).catch(() => {});
+    invalidateAthleteStoryCache(userId);
+  }
+
   /**
-   * Lightweight sync-state lookup that checks whether dense per-second stream arrays
-   * are populated inside PostgreSQL without loading megabytes of JSONB into Node.js memory.
+   * Lightweight sync-state lookup backed by the inline has_detailed_streams boolean flag
+   * to avoid detoasting megabytes of per-second JSONB telemetry columns.
    */
   async findSyncStateByStravaActivityId(stravaActivityId) {
     const result = await this.query(
       'FindActivitySyncStateByStravaId',
       `SELECT
          id,
-         (
-           (jsonb_typeof(heart_rate_by_second) = 'array' AND jsonb_array_length(heart_rate_by_second) > 0) OR
-           (jsonb_typeof(pace_by_second) = 'array' AND jsonb_array_length(pace_by_second) > 0) OR
-           (jsonb_typeof(speed_by_second) = 'array' AND jsonb_array_length(speed_by_second) > 0) OR
-           (jsonb_typeof(power_by_second) = 'array' AND jsonb_array_length(power_by_second) > 0) OR
-           (jsonb_typeof(elevation_by_second) = 'array' AND jsonb_array_length(elevation_by_second) > 0) OR
-           (jsonb_typeof(distance_by_second) = 'array' AND jsonb_array_length(distance_by_second) > 0)
-         ) AS has_detailed_streams
+         COALESCE(has_detailed_streams, FALSE) AS has_detailed_streams
        FROM activities
        WHERE strava_activity_id = $1
        LIMIT 1`,
@@ -98,7 +127,7 @@ class ActivitiesRepository extends BaseRepository {
 
   /**
    * Batch sync-state lookup for a page of Strava activity IDs to avoid N+1 DB queries
-   * during fullSync re-runs.
+   * and TOAST detoasting during fullSync re-runs.
    */
   async findSyncStatesByStravaActivityIds(stravaActivityIds) {
     if (!Array.isArray(stravaActivityIds) || stravaActivityIds.length === 0) {
@@ -110,14 +139,7 @@ class ActivitiesRepository extends BaseRepository {
       `SELECT
          id,
          strava_activity_id,
-         (
-           (jsonb_typeof(heart_rate_by_second) = 'array' AND jsonb_array_length(heart_rate_by_second) > 0) OR
-           (jsonb_typeof(pace_by_second) = 'array' AND jsonb_array_length(pace_by_second) > 0) OR
-           (jsonb_typeof(speed_by_second) = 'array' AND jsonb_array_length(speed_by_second) > 0) OR
-           (jsonb_typeof(power_by_second) = 'array' AND jsonb_array_length(power_by_second) > 0) OR
-           (jsonb_typeof(elevation_by_second) = 'array' AND jsonb_array_length(elevation_by_second) > 0) OR
-           (jsonb_typeof(distance_by_second) = 'array' AND jsonb_array_length(distance_by_second) > 0)
-         ) AS has_detailed_streams
+         COALESCE(has_detailed_streams, FALSE) AS has_detailed_streams
        FROM activities
        WHERE strava_activity_id = ANY($1::text[])`,
       [normalizedIds]
@@ -244,11 +266,12 @@ class ActivitiesRepository extends BaseRepository {
     return result.rows;
   }
 
-  async create(data) {
+  async create(data, options = {}) {
     const toJsonParam = (v) => {
       if (v === null || v === undefined) return null;
       return typeof v === 'string' ? v : JSON.stringify(v);
     };
+    const hasDetailedStreams = this._hasNonEmptyStreamData(data);
 
     const result = await this.query(
       'CreateActivity',
@@ -259,13 +282,13 @@ class ActivitiesRepository extends BaseRepository {
         route_points, start_latlng, end_latlng, min_elevation, max_elevation,
         total_elevation_loss, average_power, max_power, best_pace,
         heart_rate_by_second, pace_by_second, speed_by_second, power_by_second,
-        elevation_by_second, distance_by_second, training_load)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
+        elevation_by_second, distance_by_second, training_load, has_detailed_streams)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
        RETURNING id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
                  distance, moving_time, elapsed_time, total_elevation_gain,
                  average_speed, max_speed, average_heartrate, max_heartrate,
                  start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
-                 average_power, max_power, best_pace, training_load, created_at, updated_at`,
+                 average_power, max_power, best_pace, training_load, has_detailed_streams, created_at, updated_at`,
       [
         data.userId,
         data.stravaActivityId,
@@ -297,12 +320,17 @@ class ActivitiesRepository extends BaseRepository {
         toJsonParam(data.elevationBySecond),
         toJsonParam(data.distanceBySecond),
         data.trainingLoad,
+        hasDetailedStreams,
       ]
     );
-    return result.rows[0];
+    const created = result.rows[0];
+    if (created?.user_id && !options.skipDerivedRefresh) {
+      this._triggerDerivedRefresh(created.user_id);
+    }
+    return created;
   }
 
-  async update(id, updates) {
+  async update(id, updates, options = {}) {
     if (!updates || typeof updates !== 'object') return null;
 
     const allowedFields = [
@@ -383,15 +411,17 @@ class ActivitiesRepository extends BaseRepository {
         power_by_second = COALESCE($25::jsonb, power_by_second),
         elevation_by_second = COALESCE($26::jsonb, elevation_by_second),
         distance_by_second = COALESCE($27::jsonb, distance_by_second),
+        has_detailed_streams = (COALESCE(has_detailed_streams, FALSE) OR $28::boolean),
         updated_at = NOW()
-      WHERE id = $28
+      WHERE id = $29
       RETURNING id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
                 distance, moving_time, elapsed_time, total_elevation_gain,
                 average_speed, max_speed, average_heartrate, max_heartrate,
                 start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
-                average_power, max_power, best_pace, training_load, created_at, updated_at
+                average_power, max_power, best_pace, training_load, has_detailed_streams, created_at, updated_at
     `;
 
+    const hasDetailedStreams = this._hasNonEmptyStreamData(updates);
     const params = [
       getVal('name', 'name'),
       getVal('activityType', 'activity_type'),
@@ -420,11 +450,16 @@ class ActivitiesRepository extends BaseRepository {
       getJsonVal('powerBySecond', 'power_by_second'),
       getJsonVal('elevationBySecond', 'elevation_by_second'),
       getJsonVal('distanceBySecond', 'distance_by_second'),
+      hasDetailedStreams,
       id,
     ];
 
     const result = await this.query('UpdateActivity', sql, params);
-    return result.rows[0] || null;
+    const updated = result.rows[0] || null;
+    if (updated?.user_id && !options.skipDerivedRefresh) {
+      this._triggerDerivedRefresh(updated.user_id);
+    }
+    return updated;
   }
 
   async deleteByUserId(userId) {

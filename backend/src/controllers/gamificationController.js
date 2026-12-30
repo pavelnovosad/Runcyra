@@ -18,14 +18,15 @@ const handleGamificationError = (res, error, context) => {
 const LEADERBOARD_CACHE_TTL_MS = 60 * 1000;
 const LEADERBOARD_REDIS_KEY = 'gamification:leaderboard:v1';
 const LEADERBOARD_REDIS_TTL_SECONDS = 60;
-const PROFILE_CACHE_TTL_MS = 30 * 1000;
-const PROFILE_REDIS_TTL_SECONDS = 30;
+const PROFILE_CACHE_TTL_MS = 5 * 60 * 1000;
+const PROFILE_REDIS_TTL_SECONDS = 300;
 const PROFILE_CACHE_MAX_ENTRIES = 500;
 
 let leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
 let lastGoodLeaderboard = { entries: null, lastUpdated: null };
 let leaderboardInFlight = null;
 const profileCache = new Map();
+const profileInFlight = new Map();
 
 function profileRedisKey(userId) {
   return `gamification:profile:v1:${userId}`;
@@ -137,12 +138,126 @@ function computeUserGamificationStats(row) {
     totalDistanceMeters,
     totalDistance,
     farthestRun,
+    best5kSeconds: times.fiveK,
+    bestMarathonSeconds: times.marathon,
     streak,
     unlockedAchievementIds,
     totalXP,
     level,
     progress,
     lastActivityDate,
+  };
+}
+
+function buildLiveStreakFromSummary(summaryRow, now = new Date()) {
+  const storedCurrent = Number(summaryRow?.current_streak) || 0;
+  const longestStreak = Number(summaryRow?.longest_streak) || 0;
+  const rawLast = summaryRow?.last_activity_date;
+  if (!rawLast) {
+    return {
+      currentStreak: 0,
+      longestStreak,
+      lastActivity: null,
+      streakActive: false,
+      streakWarning: false,
+    };
+  }
+  const lastStr =
+    rawLast instanceof Date ? rawLast.toISOString().split('T')[0] : String(rawLast).slice(0, 10);
+  const lastMs = Date.parse(`${lastStr}T00:00:00.000Z`);
+  if (!Number.isFinite(lastMs)) {
+    return {
+      currentStreak: 0,
+      longestStreak,
+      lastActivity: lastStr,
+      streakActive: false,
+      streakWarning: false,
+    };
+  }
+  const todayUtcStr = now.toISOString().split('T')[0];
+  const todayMs = Date.parse(`${todayUtcStr}T00:00:00.000Z`);
+  const diffDays = Math.floor((todayMs - lastMs) / (24 * 60 * 60 * 1000));
+  if (diffDays <= 0) {
+    return {
+      currentStreak: storedCurrent,
+      longestStreak,
+      lastActivity: lastStr,
+      streakActive: storedCurrent > 0,
+      streakWarning: false,
+    };
+  }
+  if (diffDays === 1) {
+    return {
+      currentStreak: storedCurrent,
+      longestStreak,
+      lastActivity: lastStr,
+      streakActive: storedCurrent > 0,
+      streakWarning: storedCurrent > 0,
+    };
+  }
+  return {
+    currentStreak: 0,
+    longestStreak,
+    lastActivity: lastStr,
+    streakActive: false,
+    streakWarning: false,
+  };
+}
+
+function buildProfilePayloadFromSummary(userId, summaryRow, weeklyVolumeMeters) {
+  const totalRuns = Number(summaryRow?.total_runs) || 0;
+  const totalDistanceMeters = Number(summaryRow?.total_distance_meters) || 0;
+  const totalDistance = Math.round(totalDistanceMeters / 10) / 100;
+  const farthestRun = Number(summaryRow?.farthest_run) || 0;
+  const streak = buildLiveStreakFromSummary(summaryRow);
+
+  const times = {
+    fiveK: summaryRow?.best_5k_seconds != null ? Number(summaryRow.best_5k_seconds) : null,
+    marathon:
+      summaryRow?.best_marathon_seconds != null ? Number(summaryRow.best_marathon_seconds) : null,
+  };
+  const distances = {
+    marathon: farthestRun,
+    halfMarathon: farthestRun >= 21097 ? farthestRun : 0,
+  };
+  const weeklyVolume = Math.round((Number(weeklyVolumeMeters) || 0) / 10) / 100;
+
+  const athleteStats = {
+    totalRuns,
+    longestStreak: streak.longestStreak,
+    currentStreak: streak.currentStreak,
+    distances,
+    times,
+    weeklyVolume,
+    unlockedAchievements: [],
+  };
+
+  const achievementCheck = GamificationService.checkAchievements(athleteStats);
+  const totalXP = totalRuns * 50 + achievementCheck.totalXP;
+  const unlockedAchievementIds = achievementCheck.newAchievements.map((a) => a.id);
+  athleteStats.unlockedAchievements = unlockedAchievementIds;
+  athleteStats.totalXP = totalXP;
+
+  const level = GamificationService.calculateLevel(totalXP);
+  const progress = GamificationService.getProgressToNextAchievements({
+    ...athleteStats,
+    farthestRun,
+  });
+
+  return {
+    userId,
+    level,
+    streak,
+    achievements: unlockedAchievementIds,
+    progressToNext: progress,
+    stats: {
+      totalRuns,
+      currentStreak: streak.currentStreak,
+      longestStreak: streak.longestStreak,
+      totalDistance,
+      totalXP,
+      unlockedAchievements: unlockedAchievementIds,
+    },
   };
 }
 
@@ -187,6 +302,8 @@ async function refreshUserGamificationSummary(pool, userId) {
         total_runs,
         total_distance_meters,
         farthest_run,
+        best_5k_seconds,
+        best_marathon_seconds,
         current_streak,
         longest_streak,
         total_xp,
@@ -194,11 +311,13 @@ async function refreshUserGamificationSummary(pool, userId) {
         last_activity_date,
         updated_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
       ON CONFLICT (user_id) DO UPDATE SET
         total_runs = EXCLUDED.total_runs,
         total_distance_meters = EXCLUDED.total_distance_meters,
         farthest_run = EXCLUDED.farthest_run,
+        best_5k_seconds = EXCLUDED.best_5k_seconds,
+        best_marathon_seconds = EXCLUDED.best_marathon_seconds,
         current_streak = EXCLUDED.current_streak,
         longest_streak = EXCLUDED.longest_streak,
         total_xp = EXCLUDED.total_xp,
@@ -211,6 +330,8 @@ async function refreshUserGamificationSummary(pool, userId) {
         computed.totalRuns,
         computed.totalDistanceMeters,
         computed.farthestRun,
+        computed.best5kSeconds,
+        computed.bestMarathonSeconds,
         computed.streak.currentStreak,
         computed.streak.longestStreak,
         computed.totalXP,
@@ -236,6 +357,7 @@ function clearGamificationCaches({ keepStale = false } = {}) {
   }
   leaderboardInFlight = null;
   profileCache.clear();
+  profileInFlight.clear();
 }
 
 /**
@@ -250,57 +372,86 @@ const getProfile = async (req, res, next) => {
       return res.json(cachedProfile.payload);
     }
 
-    const redisProfile = await readJsonFromRedis(profileRedisKey(userId));
-    if (redisProfile) {
-      setProfileMemoryCache(userId, redisProfile);
-      return res.json(redisProfile);
-    }
-
     const pool = req.app?.get?.('db') || require('../config/database').pool;
 
-    // 1. Aggregate user activity stats in SQL instead of fetching up to 1,000 raw rows
-    const statsResult = await pool.query(
-      `
-      SELECT
-        COUNT(*)::int AS total_runs,
-        COALESCE(SUM(distance), 0)::float AS total_distance_meters,
-        COALESCE(MAX(distance), 0)::float AS farthest_run,
-        MIN(moving_time) FILTER (WHERE distance >= 5000) AS best_5k_seconds,
-        MIN(moving_time) FILTER (WHERE distance >= 42195) AS best_marathon_seconds,
-        COALESCE(SUM(distance) FILTER (WHERE start_date >= NOW() - INTERVAL '7 days'), 0)::float AS weekly_volume_meters,
-        COALESCE(
-          ARRAY_AGG(DISTINCT DATE(start_date) ORDER BY DATE(start_date) ASC)
-            FILTER (WHERE start_date >= NOW() - INTERVAL '365 days'),
-          ARRAY[]::date[]
-        ) AS activity_dates
-      FROM activities
-      WHERE user_id = $1
-    `,
-      [userId]
-    );
+    let inFlight = profileInFlight.get(userId);
+    if (!inFlight) {
+      inFlight = (async () => {
+        const redisProfile = await readJsonFromRedis(profileRedisKey(userId));
+        if (redisProfile) {
+          setProfileMemoryCache(userId, redisProfile);
+          return redisProfile;
+        }
 
-    const row = statsResult.rows[0] || {};
-    const computed = computeUserGamificationStats(row);
+        // Read precomputed summary row by primary key + narrow 7-day volume in parallel
+        const [summaryResult, weeklyResult] = await Promise.all([
+          pool.query(
+            `SELECT
+               total_runs,
+               total_distance_meters,
+               farthest_run,
+               best_5k_seconds,
+               best_marathon_seconds,
+               current_streak,
+               longest_streak,
+               total_xp,
+               level,
+               last_activity_date
+             FROM user_gamification_summary
+             WHERE user_id = $1
+             LIMIT 1`,
+            [userId]
+          ),
+          pool.query(
+            `SELECT COALESCE(SUM(distance), 0)::float AS weekly_volume_meters
+             FROM activities
+             WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'`,
+            [userId]
+          ),
+        ]);
 
-    const payload = {
-      userId,
-      level: computed.level,
-      streak: computed.streak,
-      achievements: computed.unlockedAchievementIds,
-      progressToNext: computed.progress,
-      stats: {
-        totalRuns: computed.totalRuns,
-        currentStreak: computed.streak.currentStreak,
-        longestStreak: computed.streak.longestStreak,
-        totalDistance: computed.totalDistance,
-        totalXP: computed.totalXP,
-        unlockedAchievements: computed.unlockedAchievementIds,
-      },
-    };
+        const weeklyVolumeMeters = Number(weeklyResult?.rows?.[0]?.weekly_volume_meters) || 0;
+        let summaryRow = summaryResult?.rows?.[0] || null;
+        let payload;
 
-    setProfileMemoryCache(userId, payload);
-    writeJsonToRedis(profileRedisKey(userId), payload, PROFILE_REDIS_TTL_SECONDS).catch(() => {});
+        if (summaryRow) {
+          payload = buildProfilePayloadFromSummary(userId, summaryRow, weeklyVolumeMeters);
+        } else {
+          // Lazily populate missing summary row once via refreshUserGamificationSummary
+          const refreshed = await refreshUserGamificationSummary(pool, userId);
+          if (refreshed) {
+            payload = {
+              userId,
+              level: refreshed.level,
+              streak: refreshed.streak,
+              achievements: refreshed.unlockedAchievementIds,
+              progressToNext: refreshed.progress,
+              stats: {
+                totalRuns: refreshed.totalRuns,
+                currentStreak: refreshed.streak.currentStreak,
+                longestStreak: refreshed.streak.longestStreak,
+                totalDistance: refreshed.totalDistance,
+                totalXP: refreshed.totalXP,
+                unlockedAchievements: refreshed.unlockedAchievementIds,
+              },
+            };
+          } else {
+            payload = buildProfilePayloadFromSummary(userId, {}, weeklyVolumeMeters);
+          }
+        }
 
+        setProfileMemoryCache(userId, payload);
+        writeJsonToRedis(profileRedisKey(userId), payload, PROFILE_REDIS_TTL_SECONDS).catch(
+          () => {}
+        );
+        return payload;
+      })().finally(() => {
+        profileInFlight.delete(userId);
+      });
+      profileInFlight.set(userId, inFlight);
+    }
+
+    const payload = await inFlight;
     res.json(payload);
   } catch (error) {
     const fallback = {
@@ -345,6 +496,17 @@ const _opaqueLeaderboardRef = (userId) => {
   return crypto.createHmac('sha256', hmacKey).update(String(userId)).digest('hex').slice(0, 16);
 };
 
+const _buildLeaderboardResponseSlice = (entries, callerRef) => {
+  const top200 = entries.slice(0, 200);
+  const currentUser = (callerRef && top200.find((u) => u.userRef === callerRef)) || {};
+  const callerInTop200 = Boolean(callerRef && currentUser.userRef === callerRef);
+  return {
+    currentUser,
+    top200,
+    aroundUser: callerInTop200 ? [] : top200.slice(0, 5),
+  };
+};
+
 /**
  * Global leaderboard contract (authenticated, anonymized userRef + rank)
  * GET /api/gamification/leaderboard
@@ -354,6 +516,7 @@ const getGlobalLeaderboard = async (req, res, next) => {
   try {
     if (leaderboardCache.entries && Date.now() < leaderboardCache.expiresAt) {
       const cached = leaderboardCache.entries;
+      const slice = _buildLeaderboardResponseSlice(cached, callerRef);
       return res.json({
         hasRemoteData: true,
         isCached: true,
@@ -362,9 +525,9 @@ const getGlobalLeaderboard = async (req, res, next) => {
         message: 'Leaderboard served from 60s cache.',
         lastUpdated: leaderboardCache.lastUpdated,
         windowRadius: 100,
-        currentUser: (callerRef && cached.find((u) => u.userRef === callerRef)) || {},
-        top200: cached.slice(0, 200),
-        aroundUser: cached,
+        currentUser: slice.currentUser,
+        top200: slice.top200,
+        aroundUser: slice.aroundUser,
       });
     }
 
@@ -379,6 +542,7 @@ const getGlobalLeaderboard = async (req, res, next) => {
         entries: redisCached.entries,
         lastUpdated: redisCached.lastUpdated,
       };
+      const slice = _buildLeaderboardResponseSlice(redisCached.entries, callerRef);
       return res.json({
         hasRemoteData: true,
         isCached: true,
@@ -387,9 +551,9 @@ const getGlobalLeaderboard = async (req, res, next) => {
         message: 'Leaderboard served from shared Redis cache.',
         lastUpdated: redisCached.lastUpdated,
         windowRadius: 100,
-        currentUser: (callerRef && redisCached.entries.find((u) => u.userRef === callerRef)) || {},
-        top200: redisCached.entries.slice(0, 200),
-        aroundUser: redisCached.entries,
+        currentUser: slice.currentUser,
+        top200: slice.top200,
+        aroundUser: slice.aroundUser,
       });
     }
 
@@ -446,6 +610,7 @@ const getGlobalLeaderboard = async (req, res, next) => {
     const freshCache = await leaderboardInFlight;
     const leaderboard = freshCache.entries;
     const lastUpdated = freshCache.lastUpdated;
+    const slice = _buildLeaderboardResponseSlice(leaderboard, callerRef);
 
     res.json({
       hasRemoteData: true,
@@ -455,13 +620,14 @@ const getGlobalLeaderboard = async (req, res, next) => {
       message: 'Leaderboard successfully synced with database.',
       lastUpdated,
       windowRadius: 100,
-      currentUser: (callerRef && leaderboard.find((u) => u.userRef === callerRef)) || {},
-      top200: leaderboard.slice(0, 200),
-      aroundUser: leaderboard,
+      currentUser: slice.currentUser,
+      top200: slice.top200,
+      aroundUser: slice.aroundUser,
     });
   } catch (error) {
     if (lastGoodLeaderboard.entries && lastGoodLeaderboard.entries.length > 0) {
       const stale = lastGoodLeaderboard.entries;
+      const slice = _buildLeaderboardResponseSlice(stale, callerRef);
       return res.json({
         hasRemoteData: true,
         isCached: true,
@@ -470,9 +636,9 @@ const getGlobalLeaderboard = async (req, res, next) => {
         message: 'Leaderboard served from stale cache while database recovers.',
         lastUpdated: lastGoodLeaderboard.lastUpdated,
         windowRadius: 100,
-        currentUser: (callerRef && stale.find((u) => u.userRef === callerRef)) || {},
-        top200: stale.slice(0, 200),
-        aroundUser: stale,
+        currentUser: slice.currentUser,
+        top200: slice.top200,
+        aroundUser: slice.aroundUser,
       });
     }
     const fallback = {

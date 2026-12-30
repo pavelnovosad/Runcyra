@@ -392,20 +392,21 @@ async function runAudit() {
       capturedQuery.sql.includes('name = COALESCE($1, name)'),
       'SQL must use PostgreSQL COALESCE'
     );
-    assert.ok(capturedQuery.sql.includes('WHERE id = $28'), 'SQL must parameterize ID as $28');
-    assert.equal(capturedQuery.params.length, 28, 'Params array must have exactly 28 elements');
+    assert.ok(capturedQuery.sql.includes('WHERE id = $29'), 'SQL must parameterize ID as $29');
+    assert.equal(capturedQuery.params.length, 29, 'Params array must have exactly 29 elements');
     assert.equal(capturedQuery.params[0], 'Morning Tempo Run');
     assert.equal(capturedQuery.params[4], 12500);
     assert.equal(capturedQuery.params[10], 155.5);
     assert.equal(capturedQuery.params[12], JSON.stringify([{ lat: 37.77, lng: -122.41 }]));
-    assert.equal(capturedQuery.params[27], activityId);
+    assert.equal(capturedQuery.params[27], false);
+    assert.equal(capturedQuery.params[28], activityId);
 
     // Also test empty update returns null
     const emptyRes = await ActivitiesRepository.update(activityId, {});
     assert.equal(emptyRes, null, 'Empty update payload must return null');
 
     console.log(
-      '✓ ActivitiesRepository.update query contract verified (100% static COALESCE with 28 params)'
+      '✓ ActivitiesRepository.update query contract verified (100% static COALESCE with 29 params)'
     );
   } finally {
     ActivitiesRepository.query = originalQuery;

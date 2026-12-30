@@ -33,7 +33,7 @@ class SyncService {
     let acceptedAt = new Date().toISOString();
 
     try {
-      const connection = await StravaConnection.findByStravaAthleteId(stravaAthleteId);
+      const connection = await StravaConnection.findMetadataByStravaAthleteId(stravaAthleteId);
       const userId = connection ? connection.user_id : null;
       const job = await syncJobsRepo.createOrUpdateJob(
         stravaAthleteId,
@@ -208,29 +208,33 @@ class SyncService {
    * Sync a single activity from Strava
    * @param {string|number} stravaAthleteId
    * @param {string|number} stravaActivityId
-   * @param {{ connection?: Object, accessToken?: string, existingState?: Object|null, skipGamificationRefresh?: boolean }} [context]
+   * @param {{ connection?: Object, accessToken?: string, existingState?: Object|null, skipGamificationRefresh?: boolean, skipSyncJobTracking?: boolean }} [context]
    * @returns {Promise<boolean>} true if created or enriched, false if skipped
    */
   static async syncActivity(stravaAthleteId, stravaActivityId, context = {}) {
     try {
-      // Transition status to running
-      try {
-        await syncJobsRepo.createOrUpdateJob(stravaAthleteId, stravaActivityId, 'running');
-      } catch (dbErr) {}
+      // Transition status to running (skipped for nested fullSync runs)
+      if (!context.skipSyncJobTracking) {
+        try {
+          await syncJobsRepo.createOrUpdateJob(stravaAthleteId, stravaActivityId, 'running');
+        } catch (dbErr) {}
+      }
 
       // Reuse pre-fetched connection when available (e.g. during fullSync)
       const connection =
         context.connection || (await StravaConnection.findByStravaAthleteId(stravaAthleteId));
       if (!connection) {
         console.log(`No connection found for Strava athlete ${stravaAthleteId}`);
-        try {
-          await syncJobsRepo.updateJobStatus(
-            stravaAthleteId,
-            stravaActivityId,
-            'failed',
-            'No Strava connection found'
-          );
-        } catch (dbErr) {}
+        if (!context.skipSyncJobTracking) {
+          try {
+            await syncJobsRepo.updateJobStatus(
+              stravaAthleteId,
+              stravaActivityId,
+              'failed',
+              'No Strava connection found'
+            );
+          } catch (dbErr) {}
+        }
         return false;
       }
 
@@ -244,9 +248,11 @@ class SyncService {
         (existing.has_detailed_streams === true || this.hasDetailedStreamData(existing));
       if (alreadyEnriched) {
         console.log(`Activity ${stravaActivityId} already synced with streams`);
-        try {
-          await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
-        } catch (dbErr) {}
+        if (!context.skipSyncJobTracking) {
+          try {
+            await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
+          } catch (dbErr) {}
+        }
         return false;
       }
 
@@ -271,32 +277,38 @@ class SyncService {
           preloadedStreams
         );
 
-        await Activity.update(existing.id, {
-          minElevation: detail.minElevation,
-          maxElevation: detail.maxElevation,
-          totalElevationLoss: detail.totalElevationLoss,
-          averagePower: detail.averagePower,
-          maxPower: detail.maxPower,
-          bestPace: detail.bestPace,
-          heartRateBySecond: detail.heartRateBySecondJson,
-          paceBySecond: detail.paceBySecondJson,
-          speedBySecond: detail.speedBySecondJson,
-          powerBySecond: detail.powerBySecondJson,
-          elevationBySecond: detail.elevationBySecondJson,
-          distanceBySecond: detail.distanceBySecondJson,
-          routePoints: detail.routePointsJson,
-        });
+        await Activity.update(
+          existing.id,
+          {
+            minElevation: detail.minElevation,
+            maxElevation: detail.maxElevation,
+            totalElevationLoss: detail.totalElevationLoss,
+            averagePower: detail.averagePower,
+            maxPower: detail.maxPower,
+            bestPace: detail.bestPace,
+            heartRateBySecond: detail.heartRateBySecondJson,
+            paceBySecond: detail.paceBySecondJson,
+            speedBySecond: detail.speedBySecondJson,
+            powerBySecond: detail.powerBySecondJson,
+            elevationBySecond: detail.elevationBySecondJson,
+            distanceBySecond: detail.distanceBySecondJson,
+            routePoints: detail.routePointsJson,
+          },
+          { skipDerivedRefresh: true }
+        );
 
-        await this.syncSplits(existing.id, activityData);
+        await this.syncSplits(existing.id, activityData, { isNewActivity: false });
         if (!context.skipGamificationRefresh) {
           refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
         }
         invalidateAthleteStoryCache(connection.user_id);
         console.log(`Activity ${stravaActivityId} already synced`);
 
-        try {
-          await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
-        } catch (dbErr) {}
+        if (!context.skipSyncJobTracking) {
+          try {
+            await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
+          } catch (dbErr) {}
+        }
         return true;
       }
 
@@ -313,60 +325,65 @@ class SyncService {
       }
 
       // Create activity in database (training_load is auto-calculated)
-      const activity = await Activity.create({
-        userId: connection.user_id,
-        stravaActivityId: stravaActivityId.toString(),
-        name: activityData.name,
-        activityType: activityData.type?.toLowerCase(),
-        startDate: new Date(activityData.start_date),
-        timezone: activityData.timezone,
-        distance: activityData.distance, // in meters
-        movingTime: activityData.moving_time,
-        elapsedTime: activityData.elapsed_time,
-        totalElevationGain: activityData.total_elevation_gain,
-        averageSpeed: activityData.average_speed,
-        maxSpeed: activityData.max_speed,
-        averageHeartrate: activityData.average_heartrate,
-        maxHeartrate: activityData.max_heartrate,
-        routePoints: routePointsParam,
-        startLatlng: activityData.start_latlng
-          ? {
-              latitude: activityData.start_latlng[0],
-              longitude: activityData.start_latlng[1],
-            }
-          : null,
-        endLatlng: activityData.end_latlng
-          ? {
-              latitude: activityData.end_latlng[0],
-              longitude: activityData.end_latlng[1],
-            }
-          : null,
-        minElevation: detail.minElevation,
-        maxElevation: detail.maxElevation,
-        totalElevationLoss: detail.totalElevationLoss,
-        averagePower: detail.averagePower,
-        maxPower: detail.maxPower,
-        bestPace: detail.bestPace,
-        heartRateBySecond: detail.heartRateBySecondJson,
-        paceBySecond: detail.paceBySecondJson,
-        speedBySecond: detail.speedBySecondJson,
-        powerBySecond: detail.powerBySecondJson,
-        elevationBySecond: detail.elevationBySecondJson,
-        distanceBySecond: detail.distanceBySecondJson,
-      });
+      const activity = await Activity.create(
+        {
+          userId: connection.user_id,
+          stravaActivityId: stravaActivityId.toString(),
+          name: activityData.name,
+          activityType: activityData.type?.toLowerCase(),
+          startDate: new Date(activityData.start_date),
+          timezone: activityData.timezone,
+          distance: activityData.distance, // in meters
+          movingTime: activityData.moving_time,
+          elapsedTime: activityData.elapsed_time,
+          totalElevationGain: activityData.total_elevation_gain,
+          averageSpeed: activityData.average_speed,
+          maxSpeed: activityData.max_speed,
+          averageHeartrate: activityData.average_heartrate,
+          maxHeartrate: activityData.max_heartrate,
+          routePoints: routePointsParam,
+          startLatlng: activityData.start_latlng
+            ? {
+                latitude: activityData.start_latlng[0],
+                longitude: activityData.start_latlng[1],
+              }
+            : null,
+          endLatlng: activityData.end_latlng
+            ? {
+                latitude: activityData.end_latlng[0],
+                longitude: activityData.end_latlng[1],
+              }
+            : null,
+          minElevation: detail.minElevation,
+          maxElevation: detail.maxElevation,
+          totalElevationLoss: detail.totalElevationLoss,
+          averagePower: detail.averagePower,
+          maxPower: detail.maxPower,
+          bestPace: detail.bestPace,
+          heartRateBySecond: detail.heartRateBySecondJson,
+          paceBySecond: detail.paceBySecondJson,
+          speedBySecond: detail.speedBySecondJson,
+          powerBySecond: detail.powerBySecondJson,
+          elevationBySecond: detail.elevationBySecondJson,
+          distanceBySecond: detail.distanceBySecondJson,
+        },
+        { skipDerivedRefresh: true }
+      );
 
       console.log(`Synced activity ${activity.name} (${activity.id})`);
 
-      // Fetch and store splits if available
-      await this.syncSplits(activity.id, activityData);
+      // Fetch and store splits if available (skip no-op delete on newly created activity)
+      await this.syncSplits(activity.id, activityData, { isNewActivity: true });
       if (!context.skipGamificationRefresh) {
         refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
       }
       invalidateAthleteStoryCache(connection.user_id);
 
-      try {
-        await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
-      } catch (dbErr) {}
+      if (!context.skipSyncJobTracking) {
+        try {
+          await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
+        } catch (dbErr) {}
+      }
       return true;
     } catch (error) {
       console.error('Failed inside syncActivity:', error);
@@ -411,15 +428,17 @@ class SyncService {
         );
       });
 
-      try {
-        await syncJobsRepo.updateJobStatus(
-          stravaAthleteId,
-          stravaActivityId,
-          'failed',
-          errorMsg,
-          isRetryable
-        );
-      } catch (dbErr) {}
+      if (!context.skipSyncJobTracking) {
+        try {
+          await syncJobsRepo.updateJobStatus(
+            stravaAthleteId,
+            stravaActivityId,
+            'failed',
+            errorMsg,
+            isRetryable
+          );
+        } catch (dbErr) {}
+      }
 
       error.isRetryable = isRetryable;
       throw error;
@@ -455,12 +474,17 @@ class SyncService {
 
   /**
    * Sync manual laps for an activity.
+   * @param {string|number} activityId
+   * @param {Object} activityData
+   * @param {{ isNewActivity?: boolean }} [options]
    */
-  static async syncSplits(activityId, activityData) {
+  static async syncSplits(activityId, activityData, { isNewActivity = false } = {}) {
     try {
       const splits = this.normalizeManualSplits(activityData);
 
-      await ActivitySplit.deleteByActivityId(activityId);
+      if (!isNewActivity) {
+        await ActivitySplit.deleteByActivityId(activityId);
+      }
 
       if (splits.length > 0) {
         await ActivitySplit.createBatch(activityId, splits);
@@ -537,6 +561,7 @@ class SyncService {
                 connection,
                 accessToken,
                 skipGamificationRefresh: true,
+                skipSyncJobTracking: true,
               };
               if (stateMap) {
                 ctx.existingState = stateMap.get(String(stravaActivity.id)) || null;

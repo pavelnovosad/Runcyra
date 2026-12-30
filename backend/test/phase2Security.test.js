@@ -1994,11 +1994,31 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
       '2026-12-19_performance_indexes_and_summaries',
       '2026-12-19_users_lower_email_index',
       '2026-12-19_maintenance_and_audit_indexes',
+      '2026-12-30_scheduled_jobs_and_privacy_indexes',
+      '2026-12-30_streams_flag_and_gamification_prs',
     ]);
     assert(applied.has('2026-12-16_security_indexes_and_revocations'));
     assert(applied.has('2026-12-19_performance_indexes_and_summaries'));
     assert(applied.has('2026-12-19_users_lower_email_index'));
     assert(applied.has('2026-12-19_maintenance_and_audit_indexes'));
+    assert(applied.has('2026-12-30_scheduled_jobs_and_privacy_indexes'));
+    assert(applied.has('2026-12-30_streams_flag_and_gamification_prs'));
+
+    const rolledBackBatch801Cols = await rollbackLast(fakePool);
+    assert.equal(rolledBackBatch801Cols, '2026-12-30_streams_flag_and_gamification_prs');
+    assert(!applied.has('2026-12-30_streams_flag_and_gamification_prs'));
+    assert(
+      executedSql.some((s) =>
+        s.includes('ALTER TABLE activities DROP COLUMN IF EXISTS has_detailed_streams')
+      )
+    );
+
+    const rolledBackBatch801Idx = await rollbackLast(fakePool);
+    assert.equal(rolledBackBatch801Idx, '2026-12-30_scheduled_jobs_and_privacy_indexes');
+    assert(!applied.has('2026-12-30_scheduled_jobs_and_privacy_indexes'));
+    assert(
+      executedSql.some((s) => s.includes('DROP INDEX IF EXISTS idx_live_beacons_inactive_partial'))
+    );
 
     const rolledBackMaint = await rollbackLast(fakePool);
     assert.equal(rolledBackMaint, '2026-12-19_maintenance_and_audit_indexes');
