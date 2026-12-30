@@ -2229,7 +2229,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   // ══════════════════════════════════════════════════════════════════════════════
 
   Widget _buildAppleTopTabs() {
-    const tabs = ['Atlas', 'Cviky', 'Regenerace'];
+    const tabs = ['Atlas', 'Exercises', 'Recovery'];
 
     return Container(
       decoration: const BoxDecoration(
@@ -2267,7 +2267,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     ),
                   ),
                   child: Text(
-                    tabs[index],
+                    tabs[index].tr(context),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

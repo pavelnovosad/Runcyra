@@ -48,7 +48,7 @@ LOCKED_NO_CZECH_SCREENS = (
     "lib/screens/wellness/gym_anatomy/gym_strength_section_part.dart",
     "lib/screens/wellness/gym_anatomy_atlas_screen.dart",
 )
-CZECH_DIACRITIC_RE = re.compile(r"[ěščřžýáíéůúďťňĚŠČŘŽÝÁÍÉŮÚĎŤŇ]")
+CZECH_DIACRITIC_RE = re.compile(r"[ěščřžýáíéůúďťňóĚŠČŘŽÝÁÍÉŮÚĎŤŇÓ]")
 NON_DIACRITIC_CZ_BLOCKLIST = (
     "VRSTVY MAPY",
     "Vrstvy mapy",
@@ -60,6 +60,11 @@ NON_DIACRITIC_CZ_BLOCKLIST = (
     "'Dnes'",
     "'Kolo'",
     "Konzistence",
+    "'Cviky'",
+    "'Regenerace'",
+    "'Zopakovat'",
+    "'Zapsat'",
+    "NOHY READY",
 )
 
 

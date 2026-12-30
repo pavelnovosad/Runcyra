@@ -700,7 +700,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       if (navContext != null && navContext.mounted) {
         CyraSnackBar.show(
           navContext,
-          message: 'Neplatný nebo vlastní kód atleta.',
+          message: 'Invalid or custom athlete code.'.tr(navContext),
           backgroundColor: AppTheme.danger,
         );
       }
@@ -726,7 +726,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       if (ctx != null && ctx.mounted) {
         CyraSnackBar.show(
           ctx,
-          message: 'Neplatný nebo vlastní kód atleta.',
+          message: 'Invalid or custom athlete code.'.tr(ctx),
           backgroundColor: AppTheme.danger,
         );
       }

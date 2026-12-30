@@ -5103,6 +5103,16 @@ class AppStrings {
       'Weighted glute bridges and banded clamshells to activate gluteus medius.':
           'Glute bridges se zátěží a clamshells s gumičkou pro aktivaci gluteus medius.',
       '{sets} sets': '{sets} sérií',
+      // Batch 786: Training ó-diacritic & non-diacritic Strength/Main leaks
+      'Atlas': 'Atlas',
+      'Exercises': 'Cviky',
+      'LEGS READY': 'NOHY READY',
+      'Repeat': 'Zopakovat',
+      'Invalid or custom athlete code.': 'Neplatný nebo vlastní kód atleta.',
+      'Zone {zone}': 'Zóna {zone}',
+      'Pace Zone {zone}': 'Zóna tempa {zone}',
+      'Below VT1': 'Pod VT1',
+      'FatMax zone': 'FatMax zóna',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -10171,6 +10181,17 @@ class AppStrings {
       'Weighted glute bridges and banded clamshells to activate gluteus medius.':
           'Glute Bridges mit Gewicht und Clamshells mit Band zur Aktivierung des Gluteus medius.',
       '{sets} sets': '{sets} Sätze',
+      // Batch 786: Training ó-diacritic & non-diacritic Strength/Main leaks
+      'Atlas': 'Atlas',
+      'Exercises': 'Übungen',
+      'LEGS READY': 'BEINE BEREIT',
+      'Repeat': 'Wiederholen',
+      'Invalid or custom athlete code.':
+          'Ungültiger oder eigener Athletencode.',
+      'Zone {zone}': 'Zone {zone}',
+      'Pace Zone {zone}': 'Tempozone {zone}',
+      'Below VT1': 'Unter VT1',
+      'FatMax zone': 'FatMax-Zone',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -15260,6 +15281,17 @@ class AppStrings {
       'Weighted glute bridges and banded clamshells to activate gluteus medius.':
           'Puentes de glúteo con peso y clamshells con banda para activar el glúteo medio.',
       '{sets} sets': '{sets} series',
+      // Batch 786: Training ó-diacritic & non-diacritic Strength/Main leaks
+      'Atlas': 'Atlas',
+      'Exercises': 'Ejercicios',
+      'LEGS READY': 'PIERNAS LISTAS',
+      'Repeat': 'Repetir',
+      'Invalid or custom athlete code.':
+          'Código de atleta no válido o personalizado.',
+      'Zone {zone}': 'Zona {zone}',
+      'Pace Zone {zone}': 'Zona de ritmo {zone}',
+      'Below VT1': 'Bajo VT1',
+      'FatMax zone': 'Zona FatMax',
     },
   };
 

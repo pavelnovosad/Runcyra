@@ -1738,7 +1738,9 @@ class _TrainingSessionDetailScreenState
                         ),
                       ),
                       child: Text(
-                        'Zóna ${widget.session.heartRateZone}',
+                        'Zone {zone}'.trWith({
+                          'zone': '${widget.session.heartRateZone}',
+                        }, context),
                         style: const TextStyle(
                           color: Color(0xFF5AC8FA),
                           fontSize: 11,
@@ -1834,7 +1836,9 @@ class _TrainingSessionDetailScreenState
                         ? '${widget.session.avgPower} W'
                         : (widget.session.groundContactTimeMs != null
                               ? '${widget.session.groundContactTimeMs} ms GCT'
-                              : 'Zóna tempa ${widget.session.paceZone}'),
+                              : 'Pace Zone {zone}'.trWith({
+                                  'zone': '${widget.session.paceZone}',
+                                }, context)),
                     subValue: 'Cardiovascular load'.tr(),
                     accentColor: const Color(0xFFFF9F0A),
                   ),
@@ -5779,8 +5783,8 @@ class _TrainingSessionDetailScreenState
                   children: [
                     Expanded(
                       child: _buildVentZoneColumn(
-                        label: 'Pod VT1',
-                        subLabel: 'FatMax zóna',
+                        label: 'Below VT1'.tr(context),
+                        subLabel: 'FatMax zone'.tr(context),
                         durationStr: _formatMovingTimeMinutes(secondsUnderVt1),
                         pctStr: '$pctUnderVt1 %',
                         color: const Color(0xFF5AC8FA),

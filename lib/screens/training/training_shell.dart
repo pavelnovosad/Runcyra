@@ -386,7 +386,7 @@ class _SkipToTrainingContentButtonState
       },
       child: Semantics(
         button: true,
-        label: 'Skip to training content',
+        label: 'Skip to training content'.tr(context),
         onTap: widget.onActivate,
         child: ExcludeSemantics(
           child: Opacity(
@@ -420,8 +420,8 @@ class _SkipToTrainingContentButtonState
                         : null,
                   ),
                   child: showButton
-                      ? const Text(
-                          'Skip to training content',
+                      ? Text(
+                          'Skip to training content'.tr(context),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 14,

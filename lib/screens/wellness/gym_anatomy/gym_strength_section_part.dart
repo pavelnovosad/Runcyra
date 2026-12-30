@@ -503,7 +503,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 ),
                 Expanded(
                   child: _buildDarkStatColumn(
-                    label: topPr != null ? 'TOP e1RM' : 'NOHY READY',
+                    label: topPr != null
+                        ? 'TOP e1RM'
+                        : 'LEGS READY'.tr(context),
                     value: topPr != null
                         ? UnitPreferencesService.instance.formatWeight(
                             topPr.bestEstimated1RM,
@@ -753,7 +755,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                             Icons.replay_rounded,
                                             size: 15,
                                           ),
-                                          label: const Text('Zopakovat'),
+                                          label: Text('Repeat'.tr(context)),
                                         ),
                                       ],
                                     ),
@@ -1614,7 +1616,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 child: ElevatedButton.icon(
                   onPressed: () => _showEnhancedLogExerciseSetSheet(ex),
                   icon: const Icon(Icons.add_rounded, size: 15),
-                  label: const Text('Zapsat'),
+                  label: Text('Log'.tr(context)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.blueAccent.withValues(
                       alpha: 0.11,
