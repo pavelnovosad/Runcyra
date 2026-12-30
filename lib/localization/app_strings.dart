@@ -5113,6 +5113,40 @@ class AppStrings {
       'Pace Zone {zone}': 'Zóna tempa {zone}',
       'Below VT1': 'Pod VT1',
       'FatMax zone': 'FatMax zóna',
+      'Error loading analysis: {error}': 'Chyba při načítání analýzy: {error}',
+      'Prediction factors in HRV, sleep debt, training load (ACWR), and muscle fatigue (RPE).':
+          'Predikce zohledňuje HRV, spánkový dluh, tréninkovou zátěž (ACWR) a svalovou únavu (RPE).',
+      'Load ratio (ACWR)': 'Poměr zátěže (ACWR)',
+      'Weekly load rose more than 50% above the monthly average. Reduce volume.':
+          'Týdenní zátěž vzrostla o více než 50 % oproti měsíčnímu průměru. Snižte objem.',
+      'WARNING: Stagnation detected': 'VAROVÁNÍ: Detekována stagnace',
+      'Effective training progression': 'Efektivní tréninkový rozvoj',
+      'Performance over the last 21 days is not scaling with load.':
+          'Výkonnost za posledních 21 dní neroste úměrně zátěži.',
+      'Your body is responding to load with healthy supercompensation.':
+          'Tělo reaguje na zátěž správnou fyziologickou superkompenzací.',
+      'Loading your microcycle story...': 'Načítám příběh vašeho mikrocyklu...',
+      '1/10 – Very light (active recovery, no breathlessness)':
+          '1/10 – Velmi lehké (aktivní regenerace, bez zadýchání)',
+      '2/10 – Easy (light jog, effortless conversation)':
+          '2/10 – Snadné (lehký klus, snadná konverzace)',
+      '3/10 – Moderate (comfortable aerobic base)':
+          '3/10 – Mírné (komfortní aerobní základ)',
+      '4/10 – Steady (base endurance, slight breathlessness)':
+          '4/10 – Pohodové (základní vytrvalost, mírné zadýchání)',
+      '5/10 – Medium (tempo run, speaking in full sentences)':
+          '5/10 – Střední (tempo běh, mluvení v celých větách)',
+      '6/10 – Challenging (sustainable brisk pace)':
+          '6/10 – Náročnější (stále udržitelné svižné tempo)',
+      '7/10 – Hard (lactate threshold, short phrases only)':
+          '7/10 – Těžké (laktátový práh, pouze krátké věty)',
+      '8/10 – Very hard (interval pace, heavy breathing)':
+          '8/10 – Velmi těžké (intervalové tempo, silné zadýchání)',
+      '9/10 – Extreme (near-maximal effort, sprint)':
+          '9/10 – Extrémní (téměř maximální úsilí, sprint)',
+      '10/10 – Maximal exhaustion (all-out finish)':
+          '10/10 – Maximální vyčerpání (all-out finiš)',
+      'Calculated average pace: ': 'Vypočtené průměrné tempo: ',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -10192,6 +10226,42 @@ class AppStrings {
       'Pace Zone {zone}': 'Tempozone {zone}',
       'Below VT1': 'Unter VT1',
       'FatMax zone': 'FatMax-Zone',
+      'Error loading analysis: {error}':
+          'Fehler beim Laden der Analyse: {error}',
+      'Prediction factors in HRV, sleep debt, training load (ACWR), and muscle fatigue (RPE).':
+          'Die Prognose berücksichtigt HRV, Schlafdefizit, Trainingsbelastung (ACWR) und Muskelermüdung (RPE).',
+      'Load ratio (ACWR)': 'Belastungsverhältnis (ACWR)',
+      'Weekly load rose more than 50% above the monthly average. Reduce volume.':
+          'Die Wochenbelastung liegt mehr als 50 % über dem Monatsdurchschnitt. Umfang reduzieren.',
+      'WARNING: Stagnation detected': 'WARNUNG: Stagnation erkannt',
+      'Effective training progression': 'Effektive Trainingsentwicklung',
+      'Performance over the last 21 days is not scaling with load.':
+          'Die Leistung der letzten 21 Tage steigt nicht proportional zur Belastung.',
+      'Your body is responding to load with healthy supercompensation.':
+          'Dein Körper reagiert auf die Belastung mit gesunder Superkompensation.',
+      'Loading your microcycle story...':
+          'Lade die Geschichte deines Mikrozyklus...',
+      '1/10 – Very light (active recovery, no breathlessness)':
+          '1/10 – Sehr leicht (aktive Erholung, keine Atemnot)',
+      '2/10 – Easy (light jog, effortless conversation)':
+          '2/10 – Leicht (lockeres Joggen, müheloses Gespräch)',
+      '3/10 – Moderate (comfortable aerobic base)':
+          '3/10 – Moderat (angenehme aerobe Basis)',
+      '4/10 – Steady (base endurance, slight breathlessness)':
+          '4/10 – Gleichmäßig (Grundlagenausdauer, leichte Atemnot)',
+      '5/10 – Medium (tempo run, speaking in full sentences)':
+          '5/10 – Mittel (Tempolauf, Sprechen in ganzen Sätzen)',
+      '6/10 – Challenging (sustainable brisk pace)':
+          '6/10 – Fordernd (anhaltendes zügiges Tempo)',
+      '7/10 – Hard (lactate threshold, short phrases only)':
+          '7/10 – Hart (Laktatschwelle, nur kurze Sätze)',
+      '8/10 – Very hard (interval pace, heavy breathing)':
+          '8/10 – Sehr hart (Intervalltempo, schweres Atmen)',
+      '9/10 – Extreme (near-maximal effort, sprint)':
+          '9/10 – Extrem (nahezu maximale Anstrengung, Sprint)',
+      '10/10 – Maximal exhaustion (all-out finish)':
+          '10/10 – Maximale Erschöpfung (All-out-Finish)',
+      'Calculated average pace: ': 'Berechnetes Durchschnittstempo: ',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -15292,6 +15362,41 @@ class AppStrings {
       'Pace Zone {zone}': 'Zona de ritmo {zone}',
       'Below VT1': 'Bajo VT1',
       'FatMax zone': 'Zona FatMax',
+      'Error loading analysis: {error}': 'Error al cargar el análisis: {error}',
+      'Prediction factors in HRV, sleep debt, training load (ACWR), and muscle fatigue (RPE).':
+          'La predicción tiene en cuenta la VFC, el déficit de sueño, la carga de entrenamiento (ACWR) y la fatiga muscular (RPE).',
+      'Load ratio (ACWR)': 'Relación de carga (ACWR)',
+      'Weekly load rose more than 50% above the monthly average. Reduce volume.':
+          'La carga semanal subió más de un 50 % sobre la media mensual. Reduce el volumen.',
+      'WARNING: Stagnation detected': 'AVISO: Estancamiento detectado',
+      'Effective training progression': 'Progresión de entrenamiento efectiva',
+      'Performance over the last 21 days is not scaling with load.':
+          'El rendimiento de los últimos 21 días no escala con la carga.',
+      'Your body is responding to load with healthy supercompensation.':
+          'Tu cuerpo responde a la carga con una supercompensación saludable.',
+      'Loading your microcycle story...':
+          'Cargando la historia de tu microciclo...',
+      '1/10 – Very light (active recovery, no breathlessness)':
+          '1/10 – Muy suave (recuperación activa, sin fatiga respiratoria)',
+      '2/10 – Easy (light jog, effortless conversation)':
+          '2/10 – Fácil (trote suave, conversación sin esfuerzo)',
+      '3/10 – Moderate (comfortable aerobic base)':
+          '3/10 – Moderado (base aeróbica cómoda)',
+      '4/10 – Steady (base endurance, slight breathlessness)':
+          '4/10 – Estable (resistencia base, ligera respiración agitada)',
+      '5/10 – Medium (tempo run, speaking in full sentences)':
+          '5/10 – Medio (carrera a ritmo, hablar en frases completas)',
+      '6/10 – Challenging (sustainable brisk pace)':
+          '6/10 – Exigente (ritmo vivo sostenible)',
+      '7/10 – Hard (lactate threshold, short phrases only)':
+          '7/10 – Duro (umbral de lactato, solo frases cortas)',
+      '8/10 – Very hard (interval pace, heavy breathing)':
+          '8/10 – Muy duro (ritmo de intervalos, respiración fuerte)',
+      '9/10 – Extreme (near-maximal effort, sprint)':
+          '9/10 – Extremo (esfuerzo casi máximo, esprint)',
+      '10/10 – Maximal exhaustion (all-out finish)':
+          '10/10 – Agotamiento máximo (final al límite)',
+      'Calculated average pace: ': 'Ritmo medio calculado: ',
     },
   };
 

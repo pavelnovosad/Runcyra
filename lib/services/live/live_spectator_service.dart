@@ -103,6 +103,12 @@ class LiveSpectatorService extends ChangeNotifier {
     required String senderName,
     String? message,
   }) async {
+    if (!_isDemoRunnerId(runnerId)) {
+      debugPrint(
+        '[LiveSpectatorService] Cheer skipped: backend not wired for $runnerId',
+      );
+      return false;
+    }
     HapticService.selection();
 
     debugPrint(

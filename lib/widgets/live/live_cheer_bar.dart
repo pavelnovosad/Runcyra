@@ -42,21 +42,22 @@ class _LiveCheerBarState extends State<LiveCheerBar>
   final List<_FloatingParticle> _particles = [];
   final math.Random _random = math.Random();
 
-  void _triggerCheer(LiveCheerType cheerType) {
+  Future<void> _triggerCheer(LiveCheerType cheerType) async {
+    // Dispatch real-time cheer via Spectator service before confirming
+    final sent = await LiveSpectatorService.instance.sendCheer(
+      runnerId: widget.runnerId,
+      type: cheerType,
+      senderId: widget.senderId,
+      senderName: widget.senderName,
+    );
+    if (!mounted || !sent) return;
+
     HapticService.medium();
 
     // Spawn floating emoji particles
     for (int i = 0; i < 4; i++) {
       _spawnParticle(cheerType.emoji);
     }
-
-    // Dispatch real-time cheer via Spectator service
-    LiveSpectatorService.instance.sendCheer(
-      runnerId: widget.runnerId,
-      type: cheerType,
-      senderId: widget.senderId,
-      senderName: widget.senderName,
-    );
 
     widget.onCheerSent?.call(cheerType);
   }

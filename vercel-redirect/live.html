@@ -363,7 +363,7 @@
     async function pollCheers() {
       if (!token) return;
       try {
-        const res = await fetch(`${apiBase}/api/social/beacon/${encodeURIComponent(token)}/cheers`);
+        const res = await fetch(`${apiBase}/api/v1/social/beacon/${encodeURIComponent(token)}/cheers`);
         if (!res.ok) return;
         const data = await res.json();
         renderCheers(data.cheers || []);
@@ -376,7 +376,7 @@
         return;
       }
       try {
-        const res = await fetch(`${apiBase}/api/social/beacon/${encodeURIComponent(token)}`);
+        const res = await fetch(`${apiBase}/api/v1/social/beacon/${encodeURIComponent(token)}`);
         if (!res.ok) {
           document.getElementById('status').textContent =
             res.status === 404 ? 'Přenos ukončen nebo vypršel.' : 'Přenos byl ukončen nebo vypršel.';
@@ -476,7 +476,7 @@
       sendBtn.disabled = true;
       feedback.textContent = 'Odesílám povzbuzení...';
       try {
-        const res = await fetch(`${apiBase}/api/social/beacon/${encodeURIComponent(token)}/cheer`, {
+        const res = await fetch(`${apiBase}/api/v1/social/beacon/${encodeURIComponent(token)}/cheer`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ senderName: senderName || 'Fanoušek', message }),

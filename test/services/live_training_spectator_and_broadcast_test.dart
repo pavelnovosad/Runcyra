@@ -201,7 +201,7 @@ void main() {
       },
     );
 
-    test('Can send cheers to an active runner', () async {
+    test('Can send cheers to an active demo runner', () async {
       final spectator = LiveSpectatorService.instance;
       final success = await spectator.sendCheer(
         runnerId: 'demo_petr',
@@ -210,6 +210,17 @@ void main() {
         senderName: 'Martin',
       );
       expect(success, isTrue);
+    });
+
+    test('Rejects cheers for non-demo runners without live backend', () async {
+      final spectator = LiveSpectatorService.instance;
+      final success = await spectator.sendCheer(
+        runnerId: 'real_user_123',
+        type: LiveCheerType.fire,
+        senderId: 'fan_1',
+        senderName: 'Martin',
+      );
+      expect(success, isFalse);
     });
   });
 }

@@ -85,6 +85,16 @@ function testVercelRedirectAssets() {
     liveHtml.includes('https://staging-api.runcyra.com'),
     'live.html must allow https://staging-api.runcyra.com for staging parity'
   );
+  assert(
+    !liveHtml.includes('/api/social/beacon'),
+    'live.html must not call removed legacy /api/social/beacon routes'
+  );
+  for (const suffix of ['', '/cheers', '/cheer']) {
+    assert(
+      liveHtml.includes(`/api/v1/social/beacon/\${encodeURIComponent(token)}${suffix}`),
+      `live.html must call /api/v1/social/beacon/:token${suffix}`
+    );
+  }
 
   for (const htmlFile of ['index.html', 'live.html']) {
     const html = fs.readFileSync(path.join(vercelDir, htmlFile), 'utf8');

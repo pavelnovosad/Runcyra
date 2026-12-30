@@ -86,7 +86,7 @@ class _SportsIntelligenceReportsScreenState
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           CyraSnackBar.build(
-            message: 'Chyba při načítání analýzy: $e',
+            message: 'Error loading analysis: {error}'.trWith({'error': '$e'}),
             backgroundColor: _neonPink,
           ),
         );
@@ -274,9 +274,10 @@ class _SportsIntelligenceReportsScreenState
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Predikce zohledňuje HRV, spánkový dluh, tréninkovou zátěž (ACWR) a svalovou únavu (RPE).',
-                      style: TextStyle(
+                    Text(
+                      'Prediction factors in HRV, sleep debt, training load (ACWR), and muscle fatigue (RPE).'
+                          .tr(context),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 11,
                         height: 1.35,
@@ -431,9 +432,9 @@ class _SportsIntelligenceReportsScreenState
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Poměr zátěže (ACWR)',
-                    style: TextStyle(color: _textMuted, fontSize: 10),
+                  Text(
+                    'Load ratio (ACWR)'.tr(context),
+                    style: const TextStyle(color: _textMuted, fontSize: 10),
                   ),
                   Text(
                     hasRatio ? acwr.toStringAsFixed(2) : '—',
@@ -493,14 +494,19 @@ class _SportsIntelligenceReportsScreenState
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: _neonPink.withValues(alpha: 0.15)),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: _neonPink, size: 16),
-                  SizedBox(width: 8),
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: _neonPink,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Týdenní zátěž vzrostla o více než 50% oproti měsíčnímu průměru. Snižte objem.',
-                      style: TextStyle(color: _neonPink, fontSize: 10),
+                      'Weekly load rose more than 50% above the monthly average. Reduce volume.'
+                          .tr(context),
+                      style: const TextStyle(color: _neonPink, fontSize: 10),
                     ),
                   ),
                 ],
@@ -605,8 +611,8 @@ class _SportsIntelligenceReportsScreenState
                   children: [
                     Text(
                       isStagnating
-                          ? 'VAROVÁNÍ: Detekována stagnace'
-                          : 'Efektivní tréninkový rozvoj',
+                          ? 'WARNING: Stagnation detected'.tr(context)
+                          : 'Effective training progression'.tr(context),
                       style: TextStyle(
                         color: isStagnating ? _neonGold : _neonGreen,
                         fontSize: 14,
@@ -616,8 +622,10 @@ class _SportsIntelligenceReportsScreenState
                     const SizedBox(height: 4),
                     Text(
                       isStagnating
-                          ? 'Výkonnost za posledních 21 dní neroste úměrně zátěži.'
-                          : 'Tělo reaguje na zátěž správnou fyziologickou superkompenzací.',
+                          ? 'Performance over the last 21 days is not scaling with load.'
+                                .tr(context)
+                          : 'Your body is responding to load with healthy supercompensation.'
+                                .tr(context),
                       style: const TextStyle(color: _textMuted, fontSize: 11),
                     ),
                   ],
@@ -684,7 +692,7 @@ class _SportsIntelligenceReportsScreenState
                   child: Text(
                     _storyText.isNotEmpty
                         ? _storyText
-                        : 'Načítám příběh vašeho mikrocylu...',
+                        : 'Loading your microcycle story...'.tr(context),
                     style: const TextStyle(
                       color: _textWhite,
                       fontSize: 12,

@@ -882,16 +882,16 @@ class _AddEditTrainingSessionScreenState
 
   Widget _buildBorgRpeSelector() {
     final descriptions = {
-      1: '1/10 – Velmi lehké (aktivní regenerace, bez zadýchání)',
-      2: '2/10 – Snadné (lehký klus, snadná konverzace)',
-      3: '3/10 – Mírné (komfortní aerobní základ)',
-      4: '4/10 – Pohodové (základní vytrvalost, mírné zadýchání)',
-      5: '5/10 – Střední (tempo běh, mluvení v celých větách)',
-      6: '6/10 – Náročnější (stále udržitelné svižné tempo)',
-      7: '7/10 – Těžké (laktátový práh, pouze krátké věty)',
-      8: '8/10 – Velmi těžké (intervalové tempo, silné zadýchání)',
-      9: '9/10 – Extrémní (téměř maximální úsilí, sprint)',
-      10: '10/10 – Maximální vyčerpání (all-out finiš)',
+      1: '1/10 – Very light (active recovery, no breathlessness)'.tr(context),
+      2: '2/10 – Easy (light jog, effortless conversation)'.tr(context),
+      3: '3/10 – Moderate (comfortable aerobic base)'.tr(context),
+      4: '4/10 – Steady (base endurance, slight breathlessness)'.tr(context),
+      5: '5/10 – Medium (tempo run, speaking in full sentences)'.tr(context),
+      6: '6/10 – Challenging (sustainable brisk pace)'.tr(context),
+      7: '7/10 – Hard (lactate threshold, short phrases only)'.tr(context),
+      8: '8/10 – Very hard (interval pace, heavy breathing)'.tr(context),
+      9: '9/10 – Extreme (near-maximal effort, sprint)'.tr(context),
+      10: '10/10 – Maximal exhaustion (all-out finish)'.tr(context),
     };
 
     Color getRpeColor(int rpe) {
@@ -2127,9 +2127,9 @@ class _AddEditTrainingSessionScreenState
                               color: Color(0xFF0A84FF),
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              'Vypočtené průměrné tempo: ',
-                              style: TextStyle(
+                            Text(
+                              'Calculated average pace: '.tr(context),
+                              style: const TextStyle(
                                 color: AppTheme.shellMuted,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
