@@ -1,4 +1,4 @@
-const Activity = require('../models/Activity');
+const Activity = require('../features/activities/ActivitiesRepository');
 
 /**
  * Get aggregated stats for a user

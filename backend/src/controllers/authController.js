@@ -424,7 +424,7 @@ const disconnect = async (req, res, next) => {
     await StravaConnection.delete(userId);
 
     // Optionally delete activities
-    await require('../models/Activity').deleteByUserId(userId);
+    await require('../features/activities/ActivitiesRepository').deleteByUserId(userId);
 
     res.json({ success: true });
   } catch (error) {

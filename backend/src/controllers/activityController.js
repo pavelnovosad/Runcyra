@@ -1,11 +1,11 @@
-const Activity = require('../models/Activity');
+const Activity = require('../features/activities/ActivitiesRepository');
 const ActivitySplit = require('../models/ActivitySplit');
 const StravaConnection = require('../models/StravaConnection');
 const StravaService = require('../services/stravaService');
 const SyncService = require('../services/syncService');
 const syncJobsRepo = require('../features/activities/SyncJobsRepository');
 const { analyzeSplits } = require('../utils/splitsCalculator');
-const { handleDBError } = require('../utils/dbErrorHandler');
+const { forwardDatabaseError } = require('../core/errors/DatabaseErrors');
 
 /**
  * Get all activities for a user
@@ -45,8 +45,8 @@ const getActivities = async (req, res, next) => {
       hasMore: activities.length === safeLimit,
     });
   } catch (error) {
-    return handleDBError(
-      res,
+    return forwardDatabaseError(
+      next,
       error,
       { activities: [], total: 0, hasMore: false },
       'Failed to retrieve activities.'
@@ -85,7 +85,7 @@ const getActivity = async (req, res, next) => {
       splitAnalysis: analysis,
     });
   } catch (error) {
-    return handleDBError(res, error, {}, 'Failed to retrieve activity details.');
+    return forwardDatabaseError(next, error, {}, 'Failed to retrieve activity details.');
   }
 };
 
@@ -119,7 +119,7 @@ const getActivityByStravaId = async (req, res, next) => {
       splitAnalysis: analysis,
     });
   } catch (error) {
-    return handleDBError(res, error, {}, 'Failed to retrieve activity by Strava ID.');
+    return forwardDatabaseError(next, error, {}, 'Failed to retrieve activity by Strava ID.');
   }
 };
 
@@ -162,8 +162,8 @@ const triggerSync = async (req, res, next) => {
       statusEndpoint: result.statusEndpoint,
     });
   } catch (error) {
-    return handleDBError(
-      res,
+    return forwardDatabaseError(
+      next,
       error,
       { message: 'Sync failed to start', status: 'failed' },
       'Failed to trigger Strava synchronization due to database issues.'
@@ -192,7 +192,7 @@ const getSyncHistory = async (req, res, next) => {
       },
     });
   } catch (error) {
-    return handleDBError(res, error, { history: [] }, 'Failed to retrieve sync history.');
+    return forwardDatabaseError(next, error, { history: [] }, 'Failed to retrieve sync history.');
   }
 };
 
@@ -223,7 +223,7 @@ const getSyncStatus = async (req, res, next) => {
       updatedAt: job.updated_at,
     });
   } catch (error) {
-    return handleDBError(res, error, {}, 'Failed to retrieve sync status.');
+    return forwardDatabaseError(next, error, {}, 'Failed to retrieve sync status.');
   }
 };
 

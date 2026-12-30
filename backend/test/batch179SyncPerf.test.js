@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'batch-179-test-secret-0123456789';
 
-const Activity = require('../src/models/Activity');
+const Activity = require('../src/features/activities/ActivitiesRepository');
 const StravaService = require('../src/services/stravaService');
 const SyncService = require('../src/services/syncService');
 const syncJobsRepo = require('../src/features/activities/SyncJobsRepository');

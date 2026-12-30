@@ -509,7 +509,7 @@ test('scheduledJobs executes O(1) set-based SQL queries per job run', async () =
 
 test('SyncService skips redundant Strava API/connection lookups on enriched activities', async () => {
   const SyncService = require('../src/services/syncService');
-  const Activity = require('../src/models/Activity');
+  const Activity = require('../src/features/activities/ActivitiesRepository');
   const StravaConnection = require('../src/models/StravaConnection');
   const StravaService = require('../src/services/stravaService');
   const syncJobsRepo = require('../src/features/activities/SyncJobsRepository');

@@ -5,10 +5,12 @@
 const { Pool } = require('pg');
 const { isProductionLikeEnv } = require('../../utils/runtimeEnv');
 const {
+  DbClientDataError,
   DbConnectionError,
   DbQueryError,
   DbTimeoutError,
   DbConstraintError,
+  isClientDataException,
 } = require('../errors/DatabaseErrors');
 
 class DatabaseClient {
@@ -66,6 +68,13 @@ class DatabaseClient {
 
   async end() {
     await this.pool.end();
+  }
+
+  /**
+   * Preferred explicit named-query entry point (no SQL-keyword sniffing).
+   */
+  async queryNamed(operationName, sqlText, params = [], options = {}) {
+    return this.executeResilientQuery(operationName, sqlText, params, options);
   }
 
   /**
@@ -247,6 +256,13 @@ class DatabaseClient {
             error
           );
           throw connErr;
+        }
+
+        if (isClientDataException(error)) {
+          throw new DbClientDataError(
+            `Invalid client data on query [${operationName}]: ${error.message}`,
+            error
+          );
         }
 
         const isConstraint = error.code && error.code.startsWith('23');

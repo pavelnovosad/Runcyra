@@ -5,7 +5,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'ci-test-secret-at-least-32-c
 
 const assert = require('assert').strict;
 const repository = require('../src/features/activities/ActivitiesRepository');
-const Activity = require('../src/models/Activity');
+const Activity = require('../src/features/activities/ActivitiesRepository');
 const ActivitySplit = require('../src/models/ActivitySplit');
 const activityController = require('../src/controllers/activityController');
 const statsController = require('../src/controllers/statsController');

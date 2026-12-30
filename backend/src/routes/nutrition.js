@@ -3,7 +3,7 @@ const router = express.Router();
 const repository = require('../features/nutrition/NutritionRepository');
 const activitiesRepository = require('../features/activities/ActivitiesRepository');
 const NutritionIntelligenceService = require('../services/ai/nutrition_intelligence');
-const { handleDBError } = require('../utils/dbErrorHandler');
+const { forwardDatabaseError } = require('../core/errors/DatabaseErrors');
 const { authenticate } = require('../middleware/auth');
 const { requireSelf } = require('../middleware/requireSelf');
 
@@ -11,7 +11,7 @@ const { requireSelf } = require('../middleware/requireSelf');
  * Log nutrition entry
  * POST /api/nutrition/log
  */
-router.post('/log', authenticate, async (req, res) => {
+router.post('/log', authenticate, async (req, res, next) => {
   try {
     // The id comes from the verified token, never from the body. Trusting
     // `req.body.userId` let an unauthenticated caller write entries into any
@@ -35,8 +35,8 @@ router.post('/log', authenticate, async (req, res) => {
 
     res.json({ success: true, log });
   } catch (error) {
-    return handleDBError(
-      res,
+    return forwardDatabaseError(
+      next,
       error,
       { success: false, log: null },
       'Failed to log nutrition entry.'
@@ -48,7 +48,7 @@ router.post('/log', authenticate, async (req, res) => {
  * Get daily nutrition summary
  * GET /api/nutrition/daily/:userId/:date
  */
-router.get('/daily/:userId/:date', requireSelf(), async (req, res) => {
+router.get('/daily/:userId/:date', requireSelf(), async (req, res, next) => {
   try {
     const { userId, date } = req.params;
 
@@ -56,8 +56,8 @@ router.get('/daily/:userId/:date', requireSelf(), async (req, res) => {
 
     res.json(summary);
   } catch (error) {
-    return handleDBError(
-      res,
+    return forwardDatabaseError(
+      next,
       error,
       {
         total_calories: 0,
@@ -76,7 +76,7 @@ router.get('/daily/:userId/:date', requireSelf(), async (req, res) => {
  * Analyze nutrition for a day
  * POST /api/nutrition/analyze
  */
-router.post('/analyze', authenticate, async (req, res) => {
+router.post('/analyze', authenticate, async (req, res, next) => {
   try {
     // Same rule as /log: the analysis reads this athlete's food logs and
     // activities, so the subject is the token holder, not a body field.
@@ -108,7 +108,7 @@ router.post('/analyze', authenticate, async (req, res) => {
 
     res.json(analysis);
   } catch (error) {
-    return handleDBError(res, error, {}, 'Failed to analyze nutrition.');
+    return forwardDatabaseError(next, error, {}, 'Failed to analyze nutrition.');
   }
 });
 
@@ -116,7 +116,7 @@ router.post('/analyze', authenticate, async (req, res) => {
  * Get nutrition analysis history
  * GET /api/nutrition/history/:userId?days=7
  */
-router.get('/history/:userId', requireSelf(), async (req, res) => {
+router.get('/history/:userId', requireSelf(), async (req, res, next) => {
   try {
     const { userId } = req.params;
     const days = parseInt(req.query.days, 10) || 7;
@@ -125,7 +125,7 @@ router.get('/history/:userId', requireSelf(), async (req, res) => {
 
     res.json(history);
   } catch (error) {
-    return handleDBError(res, error, { history: [] }, 'Failed to load nutrition history.');
+    return forwardDatabaseError(next, error, { history: [] }, 'Failed to load nutrition history.');
   }
 });
 

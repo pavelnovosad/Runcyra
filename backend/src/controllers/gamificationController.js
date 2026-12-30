@@ -7,7 +7,7 @@ const GamificationService = require('../services/gamification/gamificationServic
 const CompetitionEngine = require('../services/competition/competitionEngine');
 const MonetizationService = require('../services/monetization/monetizationService');
 const { resolveUserSubscriptionTier } = require('../middleware/subscriptionGuard');
-const { handleDBError } = require('../utils/dbErrorHandler');
+const { forwardDatabaseError } = require('../core/errors/DatabaseErrors');
 const redisService = require('../services/redisService');
 
 const handleGamificationError = (res, error, context) => {
@@ -242,7 +242,7 @@ function clearGamificationCaches({ keepStale = false } = {}) {
  * Get user profile with gamification
  * GET /api/gamification/profile
  */
-const getProfile = async (req, res) => {
+const getProfile = async (req, res, next) => {
   const { userId } = req.params;
   try {
     const cachedProfile = profileCache.get(userId);
@@ -330,8 +330,8 @@ const getProfile = async (req, res) => {
         unlockedAchievements: [],
       },
     };
-    return handleDBError(
-      res,
+    return forwardDatabaseError(
+      next,
       error,
       fallback,
       'Gamification profile service is temporarily degraded due to database connection or query issues.'
@@ -349,7 +349,7 @@ const _opaqueLeaderboardRef = (userId) => {
  * Global leaderboard contract (authenticated, anonymized userRef + rank)
  * GET /api/gamification/leaderboard
  */
-const getGlobalLeaderboard = async (req, res) => {
+const getGlobalLeaderboard = async (req, res, next) => {
   const callerRef = req.userId ? _opaqueLeaderboardRef(req.userId) : null;
   try {
     if (leaderboardCache.entries && Date.now() < leaderboardCache.expiresAt) {
@@ -479,8 +479,8 @@ const getGlobalLeaderboard = async (req, res) => {
       top200: [],
       aroundUser: [],
     };
-    return handleDBError(
-      res,
+    return forwardDatabaseError(
+      next,
       error,
       fallback,
       'Leaderboard service is temporarily degraded due to database connection or query issues.'

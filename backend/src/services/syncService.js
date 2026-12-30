@@ -1,4 +1,4 @@
-const Activity = require('../models/Activity');
+const Activity = require('../features/activities/ActivitiesRepository');
 const ActivitySplit = require('../models/ActivitySplit');
 const StravaConnection = require('../models/StravaConnection');
 const StravaService = require('./stravaService');

@@ -26,7 +26,7 @@ const { URL } = require('url');
 
 const { createApp } = require('../src/app');
 const TokenService = require('../src/services/tokenService');
-const { handleDBError } = require('../src/utils/dbErrorHandler');
+const { mapDatabaseErrorToResponse } = require('../src/core/errors/DatabaseErrors');
 const {
   validatePhysiologicalMetrics,
   sanitizePayload,
@@ -483,51 +483,25 @@ test('Vector 22: Null byte in path parameter returns 4xx, never 500', async () =
 });
 
 test('Vector 23: PostgreSQL error 22021 (invalid byte sequence / null bytes) maps to 400 VALIDATION_ERROR', () => {
-  let outcomeStatus = null;
-  let outcomeJson = null;
-  const mockRes = {
-    status(code) {
-      outcomeStatus = code;
-      return this;
-    },
-    json(data) {
-      outcomeJson = data;
-      return this;
-    },
-  };
-
   const pgError = new Error('invalid byte sequence for encoding "UTF8": 0x00');
   pgError.code = '22021';
 
-  handleDBError(mockRes, pgError);
+  const mapped = mapDatabaseErrorToResponse(pgError);
 
-  assert.notStrictEqual(outcomeStatus, 500, 'PostgreSQL 22021 must not result in 500');
-  assert.strictEqual(outcomeStatus, 400, 'PostgreSQL 22021 must map to 400');
-  assert.strictEqual(outcomeJson?.code, 'VALIDATION_ERROR');
+  assert.notStrictEqual(mapped?.status, 500, 'PostgreSQL 22021 must not result in 500');
+  assert.strictEqual(mapped?.status, 400, 'PostgreSQL 22021 must map to 400');
+  assert.strictEqual(mapped?.body?.code, 'VALIDATION_ERROR');
 });
 
 test('Vector 24: PostgreSQL error 22P02 (invalid text representation) maps to 400 VALIDATION_ERROR', () => {
-  let outcomeStatus = null;
-  let outcomeJson = null;
-  const mockRes = {
-    status(code) {
-      outcomeStatus = code;
-      return this;
-    },
-    json(data) {
-      outcomeJson = data;
-      return this;
-    },
-  };
-
   const pgError = new Error('invalid input syntax for type integer: "non_numeric"');
   pgError.code = '22P02';
 
-  handleDBError(mockRes, pgError);
+  const mapped = mapDatabaseErrorToResponse(pgError);
 
-  assert.notStrictEqual(outcomeStatus, 500, 'PostgreSQL 22P02 must not result in 500');
-  assert.strictEqual(outcomeStatus, 400, 'PostgreSQL 22P02 must map to 400');
-  assert.strictEqual(outcomeJson?.code, 'VALIDATION_ERROR');
+  assert.notStrictEqual(mapped?.status, 500, 'PostgreSQL 22P02 must not result in 500');
+  assert.strictEqual(mapped?.status, 400, 'PostgreSQL 22P02 must map to 400');
+  assert.strictEqual(mapped?.body?.code, 'VALIDATION_ERROR');
 });
 
 // ==============================================================================

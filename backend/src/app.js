@@ -349,7 +349,19 @@ function createApp(dbPool) {
           .json({ error: 'Payload complexity exceeds permitted limits', code: 'BAD_REQUEST' });
       }
 
-      // 5. Default fallback
+      // 5. Centralized DatabaseError / PostgreSQL error mapping
+      const { mapDatabaseErrorToResponse } = require('./core/errors/DatabaseErrors');
+      const mappedDbErr = mapDatabaseErrorToResponse(err);
+      if (mappedDbErr) {
+        if (mappedDbErr.status >= 500) {
+          console.error('Database degradation handler triggered:', err.message);
+        } else if (mappedDbErr.body.code === 'VALIDATION_ERROR') {
+          console.warn('Client data exception caught in DB layer:', err.message);
+        }
+        return res.status(mappedDbErr.status).json(mappedDbErr.body);
+      }
+
+      // 6. Default fallback
       const statusCode = err.status || err.statusCode || 500;
       if (statusCode >= 500) {
         console.error('Unhandled server error:', err);
