@@ -208,29 +208,53 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
 
           const SizedBox(height: 8),
 
-          // Horizontal scroller of active runners
-          SizedBox(
-            height: 64,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: runners.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (context, index) {
-                final runner = runners[index];
-                return _RunnerCard(
-                  runner: runner,
-                  beaconAnimation: _beaconController,
-                  onTap: () {
-                    HapticService.selection();
-                    Navigator.of(context).push(
-                      cyraPageRoute(
-                        routeName: '/live_spectator_screen',
-                        title: 'Live Spectator',
-                        builder: (_) => LiveSpectatorScreen(runner: runner),
-                      ),
-                    );
-                  },
+          // Horizontal scroller of active runners (stacks vertically at large text scale)
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Builder(
+              builder: (context) {
+                final largeText =
+                    MediaQuery.textScalerOf(context).scale(1) > 1.3;
+                final cards = [
+                  for (var i = 0; i < runners.length; i++)
+                    _RunnerCard(
+                      runner: runners[i],
+                      beaconAnimation: _beaconController,
+                      onTap: () {
+                        HapticService.selection();
+                        Navigator.of(context).push(
+                          cyraPageRoute(
+                            routeName: '/live_spectator_screen',
+                            title: 'Live Spectator',
+                            builder: (_) =>
+                                LiveSpectatorScreen(runner: runners[i]),
+                          ),
+                        );
+                      },
+                    ),
+                ];
+                if (largeText) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < cards.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        cards[i],
+                      ],
+                    ],
+                  );
+                }
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < cards.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 10),
+                        cards[i],
+                      ],
+                    ],
+                  ),
                 );
               },
             ),
@@ -341,21 +365,17 @@ class _RunnerCardState extends State<_RunnerCard> {
               ),
             ],
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Circular avatar with pulsing border
-              _buildPulsingAvatar(runner),
-
-              const SizedBox(width: 10),
-
-              // Runner Details: Name & Pace • Phase
-              Column(
+          child: Builder(
+            builder: (context) {
+              final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+              final details = Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         runner.userName,
@@ -366,8 +386,7 @@ class _RunnerCardState extends State<_RunnerCard> {
                           letterSpacing: -0.1,
                         ),
                       ),
-                      if (runner.isFastInterval) ...[
-                        const SizedBox(width: 4),
+                      if (runner.isFastInterval)
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 4,
@@ -389,7 +408,6 @@ class _RunnerCardState extends State<_RunnerCard> {
                             ),
                           ),
                         ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 2),
@@ -416,32 +434,59 @@ class _RunnerCardState extends State<_RunnerCard> {
                           fontSize: 11,
                         ),
                       ),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 160),
-                        child: Text(
-                          runner.planPhase,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.6),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w400,
+                      if (largeText)
+                        Expanded(
+                          child: Text(
+                            runner.planPhase,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.6),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        )
+                      else
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 160),
+                          child: Text(
+                            runner.planPhase,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.6),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w400,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ],
-              ),
+              );
 
-              const SizedBox(width: 8),
+              return Row(
+                mainAxisSize: largeText ? MainAxisSize.max : MainAxisSize.min,
+                children: [
+                  // Circular avatar with pulsing border
+                  _buildPulsingAvatar(runner),
 
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 16,
-                color: Colors.white.withValues(alpha: 0.25),
-              ),
-            ],
+                  const SizedBox(width: 10),
+
+                  // Runner Details: Name & Pace • Phase
+                  largeText ? Expanded(child: details) : details,
+
+                  const SizedBox(width: 8),
+
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: Colors.white.withValues(alpha: 0.25),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

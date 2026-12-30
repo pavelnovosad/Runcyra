@@ -747,183 +747,75 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
       final hz = config.hrZones.length > index
           ? config.hrZones[index]
           : HRZone(index + 1, 'Zone', 0, 0, Colors.grey);
-      final csBenefits = [
-        "Aktivní regenerace. Zlepšuje prokrvení svalů a urychluje odplavování metabolitů bez únavy.",
-        "Aerobní vytrvalost. Zvyšuje hustotu mitochondrií, zlepšuje spalování tuků jako zdroje energie.",
-        "Tempo zóna. Zvyšuje kapacitu glykogenu a trénuje tempo pro delší silniční závody.",
-        "Laktátový práh (LTHR). Posouvá práh zakyselení, trénuje toleranci na laktát ve svalech.",
-        "VO2 Max / Anaerobní kapacita. Maximalizuje spotřebu kyslíku, buduje špičkovou rychlost a sílu.",
+      const enBenefits = [
+        'Active recovery. Promotes blood flow and speeds up clearance of metabolites without fatigue.',
+        'Aerobic endurance. Increases mitochondrial density and optimizes fat oxidation.',
+        'Tempo zone. Enhances glycogen storage capacity and trains pacing for longer road races.',
+        'Lactate threshold (LTHR). Shifts the accumulation threshold and trains muscle lactate tolerance.',
+        'VO2 Max / Anaerobic capacity. Maximizes oxygen uptake, builds peak racing speed and power.',
       ];
-      final deBenefits = [
-        "Aktive Regeneration. Verbessert die Durchblutung und beschleunigt den Abbau von Stoffwechselprodukten.",
-        "Grundlagenausdauer. Erhöht die Mitochondriendichte und verbessert die Fettverbrennung.",
-        "Tempo-Zone. Verbessert die Glykogenkapazität und trainiert das Tempo für längere Straßenläufe.",
-        "Laktatschwelle (LTHR). Verschiebt die Übersäuerungsschwelle und trainiert die Laktattoleranz.",
-        "VO2 Max / Anaerobe Kapazität. Maximiert die Sauerstoffaufnahme, baut Höchstgeschwindigkeit auf.",
+      const enWorkouts = [
+        'Easy jog, walking, recovery bike spinning.',
+        'Long slow distance (LSD) runs, easy endurance running.',
+        'Tempo runs (e.g. 2x 15 min), steady state training.',
+        'Lactate threshold intervals (e.g. 4x 5 min with 2 min recovery).',
+        'Short high-intensity intervals (e.g. 400m / 800m repeats).',
       ];
-      final enBenefits = [
-        "Active recovery. Promotes blood flow and speeds up clearance of metabolites without fatigue.",
-        "Aerobic endurance. Increases mitochondrial density and optimizes fat oxidation.",
-        "Tempo zone. Enhances glycogen storage capacity and trains pacing for longer road races.",
-        "Lactate threshold (LTHR). Shifts the accumulation threshold and trains muscle lactate tolerance.",
-        "VO2 Max / Anaerobic capacity. Maximizes oxygen uptake, builds peak racing speed and power.",
-      ];
-      final benefits = langCode == 'cs'
-          ? csBenefits[index]
-          : (langCode == 'de' ? deBenefits[index] : enBenefits[index]);
-
-      final csWorkouts = [
-        "Lehký klus, chůze, uvolňovací jízda na kole.",
-        "Dlouhé souvislé běhy (LSD), lehký vytrvalostní běh.",
-        "Tempové běhy (např. 2x 15 min), steady state trénink.",
-        "Intervaly na laktátovém prahu (např. 4x 5 min s pauzou 2 min).",
-        "Krátké intenzivní intervaly (např. 400m / 800m opakování).",
-      ];
-      final deWorkouts = [
-        "Leichtes Traben, Gehen, lockeres Radfahren.",
-        "Lange langsame Läufe (LSD), leichter Ausdauerlauf.",
-        "Tempoläufe (z. B. 2x 15 Min), Steady-State-Training.",
-        "Intervalle an der Laktatschwelle (z. B. 4x 5 Min mit 2 Min Pause).",
-        "Kurze intensive Intervalle (z. B. 400m- / 800m-Wiederholungen).",
-      ];
-      final enWorkouts = [
-        "Easy jog, walking, recovery bike spinning.",
-        "Long slow distance (LSD) runs, easy endurance running.",
-        "Tempo runs (e.g. 2x 15 min), steady state training.",
-        "Lactate threshold intervals (e.g. 4x 5 min with 2 min recovery).",
-        "Short high-intensity intervals (e.g. 400m / 800m repeats).",
-      ];
-      final workouts = langCode == 'cs'
-          ? csWorkouts[index]
-          : (langCode == 'de' ? deWorkouts[index] : enWorkouts[index]);
-
       return _ZoneDetail(
         name: hz.name,
         range: hz.hrRange,
-        benefits: benefits,
-        workouts: workouts,
+        benefits: enBenefits[index].tr(context),
+        workouts: enWorkouts[index].tr(context),
         color: hz.color,
       );
     } else if (metric == 'PACE') {
       final pz = config.paceZones.length > index
           ? config.paceZones[index]
           : PaceZone(index + 1, 'Zone', 0, 0, Colors.grey);
-      final csBenefits = [
-        "Regenerační zóna. Velmi pomalé tempo zaměřené čistě na zotavení po těžkých dnech.",
-        "Základní vytrvalost. Rozvíjí aerobní kapacitu a schopnost spalovat tuky při běhu.",
-        "Tempová zóna. Trénuje běžce na tempo maratonu / půlmaratonu.",
-        "Prahová zóna (Tempo/Práh). Zvyšuje rychlostní vytrvalost a posouvá laktátový práh.",
-        "VO2 Max intervaly. Maximální úsilí pro zvýšení kardiovaskulární kapacity.",
+      const enBenefits = [
+        'Recovery zone. Very slow pacing focused entirely on recovery after high stress days.',
+        'Base endurance. Develops aerobic capacity and fat adaptation during running.',
+        'Tempo zone. Prepares runners for half-marathon and marathon pacing.',
+        'Threshold zone. Improves speed endurance and elevates the lactate threshold.',
+        'VO2 Max intervals. Maximal efforts to expand cardiovascular and aerobic ceiling.',
       ];
-      final deBenefits = [
-        "Regenerationszone. Sehr langsames Tempo zur Erholung nach harten Tagen.",
-        "Grundlagenausdauer. Entwickelt die aerobe Kapazität und Fettverbrennung.",
-        "Tempo-Zone. Trainiert den Läufer auf das Marathon- / Halbmarathontempo.",
-        "Schwellenwert-Zone. Erhöht die Tempohärte und verschiebt die Laktatschwelle.",
-        "VO2-Max-Intervalle. Maximaler Einsatz zur Steigerung der kardiovaskulären Kapazität.",
+      const enWorkouts = [
+        'Recovery runs, casual jogging.',
+        'General aerobic runs, long weekend runs.',
+        'Marathon pace workouts, steady state runs.',
+        'Threshold runs, tempo intervals (e.g. 3x 2 km).',
+        'Fast repetition intervals (e.g. 10x 400m).',
       ];
-      final enBenefits = [
-        "Recovery zone. Very slow pacing focused entirely on recovery after high stress days.",
-        "Base endurance. Develops aerobic capacity and fat adaptation during running.",
-        "Tempo zone. Prepares runners for half-marathon and marathon pacing.",
-        "Threshold zone. Improves speed endurance and elevates the lactate threshold.",
-        "VO2 Max intervals. Maximal efforts to expand cardiovascular and aerobic ceiling.",
-      ];
-      final benefits = langCode == 'cs'
-          ? csBenefits[index]
-          : (langCode == 'de' ? deBenefits[index] : enBenefits[index]);
-
-      final csWorkouts = [
-        "Regenerační běhy, klusání pro radost.",
-        "Obecná vytrvalost, dlouhé víkendové běhy.",
-        "Běhy v maratonském tempu, tempová vytrvalost.",
-        "Prahové běhy, tempové úseky (např. 3x 2 km).",
-        "Rychlé opakované intervaly (např. 10x 400m).",
-      ];
-      final deWorkouts = [
-        "Regenerative Läufe, lockeres Traben.",
-        "Grundlagenläufe, lange Wochenendläufe.",
-        "Läufe im Marathontempo, Tempodauerlauf.",
-        "Schwellenläufe, Tempointervalle (z. B. 3x 2 km).",
-        "Schnelle Wiederholungsintervalle (z. B. 10x 400m).",
-      ];
-      final enWorkouts = [
-        "Recovery runs, casual jogging.",
-        "General aerobic runs, long weekend runs.",
-        "Marathon pace workouts, steady state runs.",
-        "Threshold runs, tempo intervals (e.g. 3x 2 km).",
-        "Fast repetition intervals (e.g. 10x 400m).",
-      ];
-      final workouts = langCode == 'cs'
-          ? csWorkouts[index]
-          : (langCode == 'de' ? deWorkouts[index] : enWorkouts[index]);
-
       return _ZoneDetail(
         name: pz.name,
         range: pz.paceRange,
-        benefits: benefits,
-        workouts: workouts,
+        benefits: enBenefits[index].tr(context),
+        workouts: enWorkouts[index].tr(context),
         color: pz.color,
       );
     } else {
       final pw = config.cyclingPowerZones.length > index
           ? config.cyclingPowerZones[index]
           : PowerZone(index + 1, 'Zone', 0, 0, Colors.grey);
-      final csBenefits = [
-        "Aktivní regenerace. Velmi lehký tlak do pedálů pro vyplavení únavy.",
-        "Vytrvalostní síla. Základ pro dlouhé hodiny v sedle a spalování tuků.",
-        "Tempo výkon. Budování tempového výkonu a schopnosti snášet zátěž.",
-        "Laktátový výkon (FTP). Zvyšování FTP výkonu pro časovky a kopce.",
-        "VO2 Max výkon. Rozvoj maximálního anaerobního a aerobního výkonu.",
+      const enBenefits = [
+        'Active recovery. Very low resistance pedaling to flush lactic acid and fatigue.',
+        'Endurance strength. The foundation for multi-hour rides and fat oxidation.',
+        'Tempo output. Building sweet-spot and tempo capacity for sustained efforts.',
+        'Lactate threshold (FTP). Raising FTP output for time trials and steep climbs.',
+        'VO2 Max output. Expanding maximal aerobic power and high-end power capacity.',
       ];
-      final deBenefits = [
-        "Aktive Erholung. Sehr leichter Druck auf die Pedale zum Abbau von Müdigkeit.",
-        "Ausdauerkraft. Basis für lange Stunden im Sattel und Fettverbrennung.",
-        "Tempolast. Aufbau der Tempoleistung und Belastungsverträglichkeit.",
-        "Laktatleistung (FTP). Steigerung der FTP-Leistung für Zeitfahren und Berge.",
-        "VO2-Max-Leistung. Entwicklung der maximalen anaeroben und aeroben Leistung.",
+      const enWorkouts = [
+        'Easy recovery spin, high cadence low resistance.',
+        'Base endurance rides, low-stress climbing.',
+        'Tempo intervals (e.g. 2x 20 min).',
+        'FTP/Threshold intervals (e.g. 2x 10 min, sweet spot).',
+        'Short maximal VO2 Max repeats (e.g. 5x 3 min).',
       ];
-      final enBenefits = [
-        "Active recovery. Very low resistance pedaling to flush lactic acid and fatigue.",
-        "Endurance strength. The foundation for multi-hour rides and fat oxidation.",
-        "Tempo output. Building sweet-spot and tempo capacity for sustained efforts.",
-        "Lactate threshold (FTP). Raising FTP output for time trials and steep climbs.",
-        "VO2 Max output. Expanding maximal aerobic power and high-end power capacity.",
-      ];
-      final benefits = langCode == 'cs'
-          ? csBenefits[index]
-          : (langCode == 'de' ? deBenefits[index] : enBenefits[index]);
-
-      final csWorkouts = [
-        "Lehké vyjetí, kadenční šlapání s nízkým odporem.",
-        "Vytrvalostní vyjížďky, kopce v nízké intenzitě.",
-        "Intervaly v tempu (např. 2x 20 min).",
-        "Intervaly na úrovni FTP (např. 2x 10 min nebo sweet spot).",
-        "Krátké výjezdy v maximálním úsilí (např. 5x 3 min).",
-      ];
-      final deWorkouts = [
-        "Leichtes Ausrollen, Trittfrequenztraining mit geringem Widerstand.",
-        "Ausdauerfahrten, Anstiege in niedriger Intensität.",
-        "Intervalle im Tempo (z. B. 2x 20 Min).",
-        "Intervalle an der FTP-Grenze (z. B. 2x 10 Min oder Sweet-Spot).",
-        "Kurze Anstiege mit maximalem Einsatz (z. B. 5x 3 Min).",
-      ];
-      final enWorkouts = [
-        "Easy recovery spin, high cadence low resistance.",
-        "Base endurance rides, low-stress climbing.",
-        "Tempo intervals (e.g. 2x 20 min).",
-        "FTP/Threshold intervals (e.g. 2x 10 min, sweet spot).",
-        "Short maximal VO2 Max repeats (e.g. 5x 3 min).",
-      ];
-      final workouts = langCode == 'cs'
-          ? csWorkouts[index]
-          : (langCode == 'de' ? deWorkouts[index] : enWorkouts[index]);
-
       return _ZoneDetail(
         name: pw.name,
         range: pw.powerRange,
-        benefits: benefits,
-        workouts: workouts,
+        benefits: enBenefits[index].tr(context),
+        workouts: enWorkouts[index].tr(context),
         color: pw.color,
       );
     }

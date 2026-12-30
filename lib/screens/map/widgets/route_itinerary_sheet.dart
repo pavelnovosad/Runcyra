@@ -995,96 +995,116 @@ class RouteItinerarySheet extends StatelessWidget {
       {'time': v3Time, 'dist': v3Dist, 'desc': 'Klidnější'},
     ];
 
-    return SizedBox(
-      height: 76,
-      child: Semantics(
-        role: SemanticsRole.radioGroup,
-        container: true,
-        explicitChildNodes: true,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          itemCount: variants.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 10),
-          itemBuilder: (context, index) {
-            final isSelected = index == selectedVariantIndex;
-            final v = variants[index];
+    return Builder(
+      builder: (context) {
+        final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+        Widget buildVariantCard(int index) {
+          final isSelected = index == selectedVariantIndex;
+          final v = variants[index];
 
-            return CyraFocusableTap(
-              selected: isSelected,
-              checked: isSelected,
-              inMutuallyExclusiveGroup: true,
-              useMaterialInk: true,
-              enforceMinTargetSize: false,
-              onTap: () {
-                HapticService.selection();
-                onVariantSelected?.call(index);
-              },
-              borderRadius: BorderRadius.circular(14),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                constraints: const BoxConstraints(minWidth: 130),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
+          return CyraFocusableTap(
+            selected: isSelected,
+            checked: isSelected,
+            inMutuallyExclusiveGroup: true,
+            useMaterialInk: true,
+            enforceMinTargetSize: false,
+            onTap: () {
+              HapticService.selection();
+              onVariantSelected?.call(index);
+            },
+            borderRadius: BorderRadius.circular(14),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              constraints: const BoxConstraints(minWidth: 130),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? const Color(0xFF0066FF)
+                    : const Color(0xFFF2F2F7),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
                   color: isSelected
                       ? const Color(0xFF0066FF)
-                      : const Color(0xFFF2F2F7),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF0066FF)
-                        : Colors.grey.shade300,
-                    width: isSelected ? 1.5 : 1,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          v['time']!,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            color: isSelected ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '| ${v['dist']}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected ? Colors.white70 : Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      v['desc']!,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: isSelected
-                            ? Colors.white.withValues(alpha: 0.85)
-                            : Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
+                      : Colors.grey.shade300,
+                  width: isSelected ? 1.5 : 1,
                 ),
               ),
-            );
-          },
-        ),
-      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        v['time']!,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: isSelected ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      Text(
+                        '| ${v['dist']}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? Colors.white70 : Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    v['desc']!,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: isSelected
+                          ? Colors.white.withValues(alpha: 0.85)
+                          : Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 76),
+          child: Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: largeText
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < variants.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        buildVariantCard(i),
+                      ],
+                    ],
+                  )
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < variants.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 10),
+                          buildVariantCard(i),
+                        ],
+                      ],
+                    ),
+                  ),
+          ),
+        );
+      },
     );
   }
 

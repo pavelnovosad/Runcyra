@@ -1224,7 +1224,9 @@ test('DynamoDB telemetry TTL/OwnerUserIndex erasure, filtered leaderboard scan, 
   const socialSource = fs.readFileSync(path.join(__dirname, '../src/routes/social.js'), 'utf8');
   assert(socialSource.includes("crypto.randomBytes(24).toString('base64url')"));
   assert(
-    socialSource.includes('DELETE FROM public.live_beacons WHERE token = $1 AND user_id = $2')
+    socialSource.includes(
+      'UPDATE public.live_beacons SET is_active = false, latitude = NULL, longitude = NULL'
+    )
   );
 });
 

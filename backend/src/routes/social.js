@@ -317,14 +317,14 @@ router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) 
       if (!rawToken) {
         return res.status(400).json({ error: 'Valid beacon token is required' });
       }
-      const deleted = await db.query(
-        'DELETE FROM public.live_beacons WHERE token = $1 AND user_id = $2 RETURNING token',
+      const stopped = await db.query(
+        "UPDATE public.live_beacons SET is_active = false, latitude = NULL, longitude = NULL, expires_at = LEAST(expires_at, NOW() + INTERVAL '2 hours'), updated_at = NOW() WHERE token = $1 AND user_id = $2 AND is_active = true RETURNING token",
         [rawToken, userId]
       );
-      if (!deleted || !Array.isArray(deleted.rows) || deleted.rows.length === 0) {
+      if (!stopped || !Array.isArray(stopped.rows) || stopped.rows.length === 0) {
         return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
       }
-      return res.json({ success: true, token: rawToken, deleted: true });
+      return res.json({ success: true, token: rawToken, status: 'ended', is_active: false });
     }
 
     if (rawToken) {
@@ -387,13 +387,20 @@ router.get('/beacon/:token', beaconReadLimiter, async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid beacon token' });
     }
     const { rows } = await db.query(
-      'SELECT token, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, updated_at FROM public.live_beacons WHERE token = $1 AND is_active = true AND expires_at > NOW() LIMIT 1',
+      'SELECT token, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, updated_at FROM public.live_beacons WHERE token = $1 AND expires_at > NOW() LIMIT 1',
       [token]
     );
-    if (!rows.length || rows[0].is_active === false) {
+    if (!rows.length) {
       return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
     }
-    res.json(rows[0]);
+    const row = rows[0];
+    const active = row.is_active !== false;
+    res.json({
+      ...row,
+      is_active: active,
+      status: active ? 'live' : 'ended',
+      privacy_masked: Boolean(active && row.latitude === null && row.longitude === null),
+    });
   } catch (err) {
     next(err);
   }

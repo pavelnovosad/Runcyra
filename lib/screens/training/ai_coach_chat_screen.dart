@@ -1642,13 +1642,19 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
     }
   }
 
-  Future<void> _startListening() async {
-    await _partialSub?.cancel();
-    if (!mounted) return;
-    setState(() {
-      _currentTranscript = '';
-      _isListening = true;
-    });
+  Future<void> _startListening({bool isRetry = false}) async {
+    final prevSub = _partialSub;
+    _partialSub = null;
+    if (prevSub != null) {
+      unawaited(prevSub.cancel());
+    }
+    if (isRetry) {
+      if (!mounted) return;
+      setState(() {
+        _currentTranscript = '';
+        _isListening = true;
+      });
+    }
 
     // Subscribe to partial results for live transcript display
     _partialSub = widget.voiceService.partialResults.listen((partial) {
@@ -1663,9 +1669,11 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
       customSimulatedTranscript: widget.customSimulatedTranscript,
     );
 
-    if (!mounted) return;
-    await _partialSub?.cancel();
+    final activeSub = _partialSub;
     _partialSub = null;
+    if (activeSub != null) {
+      unawaited(activeSub.cancel());
+    }
     if (!mounted) return;
 
     setState(() {
@@ -1810,7 +1818,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
                 OutlinedButton(
                   onPressed: () {
                     HapticService.selection();
-                    _startListening();
+                    _startListening(isRetry: true);
                   },
                   child: Text('Retry'.tr(context)),
                 ),

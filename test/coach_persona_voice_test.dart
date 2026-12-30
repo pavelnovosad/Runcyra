@@ -106,60 +106,76 @@ void main() {
       expect(find.text('I need encouragement!'), findsOneWidget);
     });
 
-    testWidgets('simulates voice recording and automatically sends message', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: AiCoachChatScreen())),
-      );
+    testWidgets(
+      'simulates voice recording and requires explicit Send after review',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(home: Scaffold(body: AiCoachChatScreen())),
+        );
 
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
 
-      // Tap New Chat button to clear initial messages
-      await tester.tap(find.byIcon(Icons.add_comment_rounded));
-      await tester.pump();
+        // Tap New Chat button to clear initial messages
+        await tester.tap(find.byIcon(Icons.add_comment_rounded));
+        await tester.pump();
 
-      // Tap on Sergeant chip
-      await tester.tap(find.byKey(const Key('persona_chip_Sergeant')));
-      await tester.pump(const Duration(milliseconds: 200));
+        // Tap on Sergeant chip
+        await tester.tap(find.byKey(const Key('persona_chip_Sergeant')));
+        await tester.pump(const Duration(milliseconds: 200));
 
-      // Tap mic icon
-      await tester.tap(find.byKey(const Key('mic_recording_toggle')));
-      await tester.pump();
-      await tester.pump(
-        const Duration(milliseconds: 200),
-      ); // allow async STT initialization and sheet animation to start
+        // Tap mic icon
+        await tester.tap(find.byKey(const Key('mic_recording_toggle')));
+        await tester.pump();
+        await tester.pump(
+          const Duration(milliseconds: 200),
+        ); // allow async STT initialization and sheet animation to start
 
-      // Verify the recording modal is displayed
-      expect(
-        find.text('Listening...').evaluate().isNotEmpty ||
-            find.text('Naslouchám...').evaluate().isNotEmpty ||
-            find.text('Zuhören...').evaluate().isNotEmpty,
-        true,
-      );
+        // Verify the recording modal is displayed
+        expect(
+          find.text('Listening...').evaluate().isNotEmpty ||
+              find.text('Naslouchám...').evaluate().isNotEmpty ||
+              find.text('Zuhören...').evaluate().isNotEmpty,
+          true,
+        );
 
-      // Advance timers to simulate speech recording (800ms to start + typing ticks + 1000ms auto close)
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pump(const Duration(milliseconds: 500));
+        // Advance timers across simulated speech words (300ms per word)
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 400));
+        }
 
-      // Verify modal is closed
-      expect(find.text('Listening...'), findsNothing);
-      expect(find.text('Naslouchám...'), findsNothing);
-      expect(find.text('Zuhören...'), findsNothing);
+        // Batch 807 (SC 2.2.1): modal stays open in Review state with explicit Send (no auto-submit)
+        expect(find.text('Listening...'), findsNothing);
+        expect(find.text('Naslouchám...'), findsNothing);
+        expect(find.text('Zuhören...'), findsNothing);
+        expect(find.text('Review transcript'), findsOneWidget);
+        expect(find.text('Send'), findsOneWidget);
+        expect(
+          find.textContaining('Server connection is offline. Stay disciplined'),
+          findsNothing,
+        );
 
-      // Verify transcript is sent in user bubble
-      expect(find.text('Give me a tough challenge for today!'), findsOneWidget);
+        // Tap explicit Send button to submit reviewed transcript
+        await tester.tap(find.text('Send'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      // Advance for simulated reply
-      await tester.pump(const Duration(seconds: 2));
+        // Verify transcript is sent in user bubble
+        expect(
+          find.text('Give me a tough challenge for today!'),
+          findsOneWidget,
+        );
 
-      // Verify Sergeant response
-      expect(
-        find.textContaining('Server connection is offline. Stay disciplined'),
-        findsOneWidget,
-      );
-    });
+        // Advance for simulated reply
+        await tester.pump(const Duration(seconds: 2));
+
+        // Verify Sergeant response
+        expect(
+          find.textContaining('Server connection is offline. Stay disciplined'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('simulates voice playback and visual soundwave cues', (
       WidgetTester tester,

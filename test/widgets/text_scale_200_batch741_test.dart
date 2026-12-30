@@ -231,6 +231,33 @@ void main() {
       );
     },
   );
+
+  test(
+    'LiveTrainingBar and RouteItinerarySheet carousels replace fixed heights with scale-aware layouts (a5dc9662)',
+    () {
+      final liveBar = File(
+        'lib/widgets/live/live_training_bar.dart',
+      ).readAsStringSync();
+      expect(liveBar, isNot(contains('SizedBox(\n            height: 64,')));
+      expect(liveBar, contains('minHeight: 64'));
+      expect(
+        liveBar,
+        contains('MediaQuery.textScalerOf(context).scale(1) > 1.3'),
+      );
+      expect(liveBar, contains('maxLines: 2'));
+
+      final routeSheet = File(
+        'lib/screens/map/widgets/route_itinerary_sheet.dart',
+      ).readAsStringSync();
+      expect(routeSheet, isNot(contains('SizedBox(\n      height: 76,')));
+      expect(routeSheet, contains('minHeight: 76'));
+      expect(routeSheet, contains('SemanticsRole.radioGroup'));
+      expect(
+        routeSheet,
+        contains('MediaQuery.textScalerOf(context).scale(1) > 1.3'),
+      );
+    },
+  );
 }
 
 class _EmptyGaugePainter extends CustomPainter {

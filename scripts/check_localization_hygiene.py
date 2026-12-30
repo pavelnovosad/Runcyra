@@ -40,6 +40,9 @@ OVERRIDES_RE = re.compile(r"_englishSourceOverrides\s*=\s*<String,\s*String>\s*\
 
 # Core Training, Map, and Onboarding screens locked against Czech UI regressions.
 LOCKED_NO_CZECH_SCREENS = (
+    "lib/main.dart",
+    "lib/screens/training/zone_calibration_screen.dart",
+    "lib/screens/training/training_plan_review_screen.dart",
     "lib/screens/training/training_calendar_screen.dart",
     "lib/screens/training/training_plan_screen.dart",
     "lib/screens/map/map_screen.dart",
@@ -63,6 +66,14 @@ NON_DIACRITIC_CZ_BLOCKLIST = (
     "Moje trasy",
     "Moje poloha",
     "Den volna a regenerace",
+    "'Historie",
+    "'Sval'",
+    "'Cvik'",
+    "Osmoprotekce",
+    "Smazat tento den",
+    "'Intervaly'",
+    "'Posilovna'",
+    "'Volno'",
     "Chyba synchronizace",
     "'Dnes'",
     "'Kolo'",

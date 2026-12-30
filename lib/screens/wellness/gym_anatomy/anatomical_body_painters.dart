@@ -4402,7 +4402,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(midQuad, 7.5, crtPaint);
 
       final crtBadge = _cachedAnatomyTextPainter(
-        'SLC6A8: 155 mmol/kg • +64% Flux\nOsmoprotekce: +4.2% Objem',
+        'SLC6A8: 155 mmol/kg • +64% Flux\n${'Osmoprotection: +4.2% Volume'.tr()}',
         const TextStyle(
           color: Color(0xFF5AC8FA),
           fontSize: 6.0,

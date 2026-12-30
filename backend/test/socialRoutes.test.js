@@ -112,6 +112,16 @@ const mockDbPool = {
       if (!existing || existing.user_id !== params[1] || existing.is_active !== true) {
         return { rows: [] };
       }
+      if (sql.includes('SET is_active = false')) {
+        storedBeacons.set(params[0], {
+          ...existing,
+          is_active: false,
+          latitude: null,
+          longitude: null,
+          updated_at: new Date().toISOString(),
+        });
+        return { rows: [{ token: params[0] }] };
+      }
       storedBeacons.set(params[0], {
         ...existing,
         athlete_name: params[2],
@@ -479,7 +489,34 @@ async function run() {
     });
     assert.equal(badCoords.status, 400);
 
-    // 7. Stopped Live Beacon deletes row immediately & returns 404
+    // Active beacon inside home privacy zone omits coords and reports privacy_masked: true
+    const maskedUpdate = await request(baseUrl, {
+      method: 'POST',
+      path: '/api/v1/social/beacon',
+      headers: authHeader,
+      body: {
+        token: beaconToken,
+        athleteName: 'Pavel',
+        activityType: 'running',
+        latitude: null,
+        longitude: null,
+        distanceKm: 5.0,
+        elapsedSeconds: 1320,
+        currentPaceLabel: '4:24 /km',
+      },
+    });
+    assert.equal(maskedUpdate.status, 200);
+    const maskedGet = await request(baseUrl, {
+      path: `/api/v1/social/beacon/${beaconToken}`,
+    });
+    assert.equal(maskedGet.status, 200);
+    assert.equal(maskedGet.json.is_active, true);
+    assert.equal(maskedGet.json.status, 'live');
+    assert.equal(maskedGet.json.privacy_masked, true);
+    assert.equal(maskedGet.json.latitude, null);
+    assert.equal(maskedGet.json.longitude, null);
+
+    // 7. Stopped Live Beacon soft-stops row (clears coords) & returns ended state (e7022dad)
     const stopBeaconPost = await request(baseUrl, {
       method: 'POST',
       path: '/api/v1/social/beacon',
@@ -493,17 +530,30 @@ async function run() {
       },
     });
     assert.equal(stopBeaconPost.status, 200);
-    assert.equal(stopBeaconPost.json.deleted, true);
-    assert.equal(storedBeacons.has(beaconToken), false, 'Stopped beacon row must be deleted');
+    assert.equal(stopBeaconPost.json.status, 'ended');
+    assert.equal(stopBeaconPost.json.is_active, false);
+    const stoppedRow = storedBeacons.get(beaconToken);
+    assert.ok(stoppedRow, 'Stopped beacon row should be retained briefly for ended status');
+    assert.equal(stoppedRow.is_active, false);
+    assert.equal(stoppedRow.latitude, null);
+    assert.equal(stoppedRow.longitude, null);
 
     const stoppedBeaconGet = await request(baseUrl, {
       path: `/api/v1/social/beacon/${beaconToken}`,
     });
-    assert.equal(
-      stoppedBeaconGet.status,
-      404,
-      'Stopped beacon must return 404 instead of leaking coordinates'
-    );
+    assert.equal(stoppedBeaconGet.status, 200);
+    assert.equal(stoppedBeaconGet.json.is_active, false);
+    assert.equal(stoppedBeaconGet.json.status, 'ended');
+    assert.equal(stoppedBeaconGet.json.privacy_masked, false);
+    assert.equal(stoppedBeaconGet.json.latitude, null);
+    assert.equal(stoppedBeaconGet.json.longitude, null);
+
+    const stoppedBeaconCheerPost = await request(baseUrl, {
+      method: 'POST',
+      path: `/api/v1/social/beacon/${beaconToken}/cheer`,
+      body: { senderName: 'Máma', message: 'Bravo!' },
+    });
+    assert.equal(stoppedBeaconCheerPost.status, 404, 'Cheers on stopped beacon must return 404');
 
     const stoppedBeaconCheers = await request(baseUrl, {
       path: `/api/v1/social/beacon/${beaconToken}/cheers`,

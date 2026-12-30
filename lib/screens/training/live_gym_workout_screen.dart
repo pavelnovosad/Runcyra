@@ -142,14 +142,15 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     _priorBest1RMByExercise[key] = pr?.bestEstimated1RM ?? 0.0;
   }
 
-  void _startRestTimer([int? seconds, String exerciseName = 'Posilovna']) {
+  void _startRestTimer([int? seconds, String? exerciseName]) {
     _restTimer?.cancel();
     final durationSec = seconds ?? _defaultRestSeconds;
+    final resolvedExerciseName = exerciseName ?? 'Gym'.tr(context);
     _restSecondsNotifier.value = durationSec;
     unawaited(AccessibilityAnnouncer.announce(context, 'Pauza $durationSec s'));
     unawaited(
       WatchConnectivityService.instance.syncGymRestTimer(
-        exerciseName: exerciseName,
+        exerciseName: resolvedExerciseName,
         secondsRemaining: durationSec,
         isActive: true,
       ),
@@ -169,7 +170,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
         );
         unawaited(
           WatchConnectivityService.instance.syncGymRestTimer(
-            exerciseName: exerciseName,
+            exerciseName: resolvedExerciseName,
             secondsRemaining: 0,
             isActive: false,
           ),

@@ -4733,7 +4733,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }
 
   Widget _buildDirectMuscleWorkoutLogger() {
-    final muscleName = _muscleDatabase[_selectedMuscleKey]?['name'] ?? 'Sval';
+    final muscleName =
+        _muscleDatabase[_selectedMuscleKey]?['name'] ?? 'Muscle'.tr(context);
     final loggedForThis = _sessionWorkouts
         .where((w) => w['target'] == _selectedMuscleKey)
         .toList();
@@ -4837,7 +4838,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   const SizedBox(height: 6),
                   ...loggedForThis.map((w) {
                     final name =
-                        (w['name'] as String?)?.split(' (').first ?? 'Cvik';
+                        (w['name'] as String?)?.split(' (').first ??
+                        'Exercise'.tr(context);
                     final s = w['loggedSets'] ?? 3;
                     final r = w['loggedReps'] ?? 10;
                     final wt = (w['loggedWeight'] as num?)?.toDouble() ?? 50.0;

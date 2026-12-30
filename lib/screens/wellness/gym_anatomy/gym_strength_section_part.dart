@@ -432,7 +432,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Historie (${_liveGymHistory.length})',
+                          'History ({count})'.trWith({
+                            'count': '${_liveGymHistory.length}',
+                          }, context),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11.5,

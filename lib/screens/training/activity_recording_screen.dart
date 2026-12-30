@@ -58,7 +58,6 @@ import '../../widgets/map/live_segment_duel_hud.dart';
 import '../../widgets/training/live_split_hud_banner.dart';
 import '../../models/live/live_models.dart';
 import '../../services/live/live_beacon_service.dart';
-import '../../services/live/live_service.dart';
 import '../../services/sensors/ble_heart_rate_service.dart';
 import '../../services/privacy/privacy_geofence_service.dart';
 import 'tactical_race_pacing_screen.dart';
@@ -170,8 +169,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   List<LiveSegment> _allSegments = [];
   DateTime? _segmentStartTime;
   double _segmentUserDistanceMeters = 0.0;
-  StreamSubscription<LiveCheerEvent>? _cheerSub;
   StreamSubscription<BeaconCheer>? _beaconCheerSub;
+  bool _autoStartLiveBeacon = false;
   bool _isVoiceCoachEnabled = AiPaceAudioCoachService.instance.isEnabled;
   int _announcedSplitsCount = 0;
   DateTime? _lastPaceCorrectionTime;
@@ -435,10 +434,6 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           isPaused: _recordingService.isPaused,
         ));
     _recordingService.addListener(_onRecordingServiceUpdate);
-    _cheerSub = LiveBroadcastService.instance.onCheerReceived.listen((cheer) {
-      if (!mounted) return;
-      _showIncomingCheerBanner(cheer);
-    });
     _beaconCheerSub = LiveBeaconService.instance.cheerStream.listen((cheer) {
       if (!mounted) return;
       _showIncomingCheerBanner(
@@ -836,7 +831,6 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     ActivityRecordingScreen.isScreenOpen = false;
     WidgetsBinding.instance.removeObserver(this);
     _watchCommandSub?.cancel();
-    _cheerSub?.cancel();
     _beaconCheerSub?.cancel();
     _audioCoachSub?.cancel();
     _coachCueDismissTimer?.cancel();
@@ -847,7 +841,6 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     _intervalController.onCountdownTick = null;
     _intervalController.onDistanceWarning = null;
     if (!_recordingService.isRecording) {
-      unawaited(LiveBroadcastService.instance.stopBroadcast());
       LiveBeaconService.instance.stopBeacon();
     }
     _recordingService.removeListener(_onRecordingServiceUpdate);
@@ -1012,18 +1005,6 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             : (_recordingService.currentSpeedKmh > 0
                   ? (3600.0 / _recordingService.currentSpeedKmh)
                   : 0.0);
-        LiveBroadcastService.instance.updateTelemetry(
-          latitude: lastPos.latitude,
-          longitude: lastPos.longitude,
-          speedKmh: _recordingService.currentSpeedKmh,
-          paceSecondsPerKm: paceSec,
-          cadence: _recordingService.currentCadence > 0
-              ? _recordingService.currentCadence
-              : null,
-          currentStepName: _selectedType.displayName,
-          totalDistanceMeters: totalDistMeters,
-          elapsedSeconds: elapsedSec,
-        );
         LiveBeaconService.instance.updatePosition(
           lat: lastPos.latitude,
           lng: lastPos.longitude,
@@ -1263,21 +1244,19 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           '${_intervalController.phaseTitle} (${_intervalController.phaseCounterLabel})',
         );
       }
-      try {
-        final profile = await UserProfileService().getProfile();
-        final userId = profile.name.trim().isNotEmpty
-            ? 'usr_${profile.name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}'
-            : 'user_${DateTime.now().millisecondsSinceEpoch}';
-        unawaited(
-          LiveBroadcastService.instance.startBroadcast(
-            userId: userId,
-            userName: profile.name.isNotEmpty ? profile.name : 'Runner'.tr(),
-            avatarUrl: profile.photoUrl ?? profile.localPhotoPath,
-            workoutName: _selectedType.displayName,
-          ),
-        );
-      } catch (e) {
-        debugPrint('Error starting live broadcast: $e');
+      if (_autoStartLiveBeacon &&
+          LiveBeaconService.instance.isBackendReachable &&
+          LiveBeaconService.instance.activeBeacon.value == null) {
+        try {
+          final profile = await UserProfileService().getProfile();
+          final rawName = profile.name.trim();
+          LiveBeaconService.instance.startBeacon(
+            athleteName: rawName.isNotEmpty ? rawName : 'RunCyra Athlete',
+            activityType: _selectedType.name,
+          );
+        } catch (e) {
+          debugPrint('Error starting Live Safety Beacon: $e');
+        }
       }
       if (_activeSegment != null) {
         _segmentStartTime = DateTime.now();
@@ -1327,7 +1306,6 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   Future<void> _finishRecording() async {
     if (_isSaving) return;
-    unawaited(LiveBroadcastService.instance.stopBroadcast());
     LiveBeaconService.instance.stopBeacon();
     AiPaceAudioCoachService.instance.stopCadenceMetronome();
     unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
@@ -1633,7 +1611,6 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     );
 
     if (shouldDiscard == true) {
-      unawaited(LiveBroadcastService.instance.stopBroadcast());
       LiveBeaconService.instance.stopBeacon();
       AiPaceAudioCoachService.instance.stopCadenceMetronome();
       unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
@@ -2516,7 +2493,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 },
                               ),
                               const SizedBox(height: 12),
-                              const _LiveSharingPrivacySelector(),
+                              _LiveSafetyBeaconToggle(
+                                autoStart: _autoStartLiveBeacon,
+                                onChanged: (enabled) => setState(
+                                  () => _autoStartLiveBeacon = enabled,
+                                ),
+                              ),
                               const SizedBox(height: 10),
                               _buildPreRunToolsRow(),
                               if (_selectedType.isRunningLike ||
@@ -6757,18 +6739,23 @@ class _AppleLocationPuck extends StatelessWidget {
   }
 }
 
-class _LiveSharingPrivacySelector extends StatelessWidget {
-  const _LiveSharingPrivacySelector();
+class _LiveSafetyBeaconToggle extends StatelessWidget {
+  const _LiveSafetyBeaconToggle({
+    required this.autoStart,
+    required this.onChanged,
+  });
+
+  final bool autoStart;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: LiveBroadcastService.instance,
-      builder: (context, _) {
-        final current = LiveBroadcastService.instance.privacy;
-
+    return ValueListenableBuilder<LiveBeaconSession?>(
+      valueListenable: LiveBeaconService.instance.activeBeacon,
+      builder: (context, activeBeacon, _) {
+        final isOn = autoStart || activeBeacon != null;
         return Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -6777,113 +6764,43 @@ class _LiveSharingPrivacySelector extends StatelessWidget {
               width: 0.8,
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.sensors_rounded,
-                          size: 15,
-                          color: current != LiveSharingPrivacy.off
-                              ? const Color(0xFFFF3E55)
-                              : const Color(0xFF6C6C70),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            'Live sharing on route'.tr(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF1C1C1E),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    current.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: current != LiveSharingPrivacy.off
-                          ? const Color(0xFFFF3E55)
-                          : const Color(0xFF6C6C70),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+              Icon(
+                Icons.sensors_rounded,
+                size: 16,
+                color: isOn ? const Color(0xFFD70015) : AppTheme.shellMuted,
               ),
-              const SizedBox(height: 10),
-              Container(
-                constraints: const BoxConstraints(minHeight: 32),
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE5E5EA),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Semantics(
-                  role: SemanticsRole.radioGroup,
-                  container: true,
-                  explicitChildNodes: true,
-                  child: Row(
-                    children: LiveSharingPrivacy.values.map((privacy) {
-                      final selected = current == privacy;
-                      return Expanded(
-                        child: CyraFocusableTap(
-                          selected: selected,
-                          inMutuallyExclusiveGroup: true,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            LiveBroadcastService.instance.setPrivacy(privacy);
-                          },
-                          behavior: HitTestBehavior.opaque,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            constraints: const BoxConstraints(minHeight: 28),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? (privacy == LiveSharingPrivacy.off
-                                        ? Colors.white
-                                        : const Color(0xFFFF3E55))
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              privacy.label,
-                              style: TextStyle(
-                                color: selected
-                                    ? (privacy == LiveSharingPrivacy.off
-                                          ? const Color(0xFF1C1C1E)
-                                          : Colors.white)
-                                    : const Color(0xFF6C6C70),
-                                fontSize: 11,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Live sharing on route'.tr(context),
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
+              ),
+              Text(
+                (isOn ? 'On' : 'Off').tr(context),
+                style: TextStyle(
+                  color: isOn ? const Color(0xFFD70015) : AppTheme.shellMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Switch.adaptive(
+                value: isOn,
+                activeTrackColor: AppTheme.accessibleGreen,
+                onChanged: (next) {
+                  HapticFeedback.selectionClick();
+                  onChanged(next);
+                  if (!next && activeBeacon != null) {
+                    LiveBeaconService.instance.stopBeacon();
+                  }
+                },
               ),
             ],
           ),

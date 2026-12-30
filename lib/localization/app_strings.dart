@@ -4548,6 +4548,70 @@ class AppStrings {
       'Workout deck pages': 'Stránky karet tréninku',
       'Weekly aura preview': 'Náhled týdenní aury',
       'Interactive muscle anatomy map': 'Interaktivní mapa svalové anatomie',
+      'Edit {day} ({date})': 'Upravit {day} ({date})',
+      'Delete this day': 'Smazat tento den',
+      'History ({count})': 'Historie ({count})',
+      'Exercise': 'Cvik',
+      'Osmoprotection: +4.2% Volume': 'Osmoprotekce: +4.2% Objem',
+      'Active recovery. Promotes blood flow and speeds up clearance of metabolites without fatigue.':
+          'Aktivní regenerace. Zlepšuje prokrvení svalů a urychluje odplavování metabolitů bez únavy.',
+      'Aerobic endurance. Increases mitochondrial density and optimizes fat oxidation.':
+          'Aerobní vytrvalost. Zvyšuje hustotu mitochondrií, zlepšuje spalování tuků jako zdroje energie.',
+      'Tempo zone. Enhances glycogen storage capacity and trains pacing for longer road races.':
+          'Tempo zóna. Zvyšuje kapacitu glykogenu a trénuje tempo pro delší silniční závody.',
+      'Lactate threshold (LTHR). Shifts the accumulation threshold and trains muscle lactate tolerance.':
+          'Laktátový práh (LTHR). Posouvá práh zakyselení, trénuje toleranci na laktát ve svalech.',
+      'VO2 Max / Anaerobic capacity. Maximizes oxygen uptake, builds peak racing speed and power.':
+          'VO2 Max / Anaerobní kapacita. Maximalizuje spotřebu kyslíku, buduje špičkovou rychlost a sílu.',
+      'Easy jog, walking, recovery bike spinning.':
+          'Lehký klus, chůze, uvolňovací jízda na kole.',
+      'Long slow distance (LSD) runs, easy endurance running.':
+          'Dlouhé souvislé běhy (LSD), lehký vytrvalostní běh.',
+      'Tempo runs (e.g. 2x 15 min), steady state training.':
+          'Tempové běhy (např. 2x 15 min), steady state trénink.',
+      'Lactate threshold intervals (e.g. 4x 5 min with 2 min recovery).':
+          'Intervaly na laktátovém prahu (např. 4x 5 min s pauzou 2 min).',
+      'Short high-intensity intervals (e.g. 400m / 800m repeats).':
+          'Krátké intenzivní intervaly (např. 400m / 800m opakování).',
+      'Recovery zone. Very slow pacing focused entirely on recovery after high stress days.':
+          'Regenerační zóna. Velmi pomalé tempo zaměřené čistě na zotavení po těžkých dnech.',
+      'Base endurance. Develops aerobic capacity and fat adaptation during running.':
+          'Základní vytrvalost. Rozvíjí aerobní kapacitu a schopnost spalovat tuky při běhu.',
+      'Tempo zone. Prepares runners for half-marathon and marathon pacing.':
+          'Tempová zóna. Trénuje běžce na tempo maratonu / půlmaratonu.',
+      'Threshold zone. Improves speed endurance and elevates the lactate threshold.':
+          'Prahová zóna (Tempo/Práh). Zvyšuje rychlostní vytrvalost a posouvá laktátový práh.',
+      'VO2 Max intervals. Maximal efforts to expand cardiovascular and aerobic ceiling.':
+          'VO2 Max intervaly. Maximální úsilí pro zvýšení kardiovaskulární kapacity.',
+      'Recovery runs, casual jogging.': 'Regenerační běhy, klusání pro radost.',
+      'General aerobic runs, long weekend runs.':
+          'Obecná vytrvalost, dlouhé víkendové běhy.',
+      'Marathon pace workouts, steady state runs.':
+          'Běhy v maratonském tempu, tempová vytrvalost.',
+      'Threshold runs, tempo intervals (e.g. 3x 2 km).':
+          'Prahové běhy, tempové úseky (např. 3x 2 km).',
+      'Fast repetition intervals (e.g. 10x 400m).':
+          'Rychlé opakované intervaly (např. 10x 400m).',
+      'Active recovery. Very low resistance pedaling to flush lactic acid and fatigue.':
+          'Aktivní regenerace. Velmi lehký tlak do pedálů pro vyplavení únavy.',
+      'Endurance strength. The foundation for multi-hour rides and fat oxidation.':
+          'Vytrvalostní síla. Základ pro dlouhé hodiny v sedle a spalování tuků.',
+      'Tempo output. Building sweet-spot and tempo capacity for sustained efforts.':
+          'Tempo výkon. Budování tempového výkonu a schopnosti snášet zátěž.',
+      'Lactate threshold (FTP). Raising FTP output for time trials and steep climbs.':
+          'Laktátový výkon (FTP). Zvyšování FTP výkonu pro časovky a kopce.',
+      'VO2 Max output. Expanding maximal aerobic power and high-end power capacity.':
+          'VO2 Max výkon. Rozvoj maximálního anaerobního a aerobního výkonu.',
+      'Easy recovery spin, high cadence low resistance.':
+          'Lehké vyjetí, kadenční šlapání s nízkým odporem.',
+      'Base endurance rides, low-stress climbing.':
+          'Vytrvalostní vyjížďky, kopce v nízké intenzitě.',
+      'Tempo intervals (e.g. 2x 20 min).':
+          'Intervaly v tempu (např. 2x 20 min).',
+      'FTP/Threshold intervals (e.g. 2x 10 min, sweet spot).':
+          'Intervaly na úrovni FTP (např. 2x 10 min nebo sweet spot).',
+      'Short maximal VO2 Max repeats (e.g. 5x 3 min).':
+          'Krátké výjezdy v maximálním úsilí (např. 5x 3 min).',
       'Search cleared: {count} shown':
           'Vyhledávání vymazáno: zobrazeno {count}',
       'Feedback history cleared': 'Historie zpráv vymazána',
@@ -9900,6 +9964,70 @@ class AppStrings {
       'Workout deck pages': 'Seiten der Trainingskarten',
       'Weekly aura preview': 'Wöchentliche Aura-Vorschau',
       'Interactive muscle anatomy map': 'Interaktive Muskelanatomiekarte',
+      'Edit {day} ({date})': '{day} ({date}) bearbeiten',
+      'Delete this day': 'Diesen Tag löschen',
+      'History ({count})': 'Verlauf ({count})',
+      'Exercise': 'Übung',
+      'Osmoprotection: +4.2% Volume': 'Osmoprotektion: +4,2 % Volumen',
+      'Active recovery. Promotes blood flow and speeds up clearance of metabolites without fatigue.':
+          'Aktive Regeneration. Verbessert die Durchblutung und beschleunigt den Abbau von Stoffwechselprodukten.',
+      'Aerobic endurance. Increases mitochondrial density and optimizes fat oxidation.':
+          'Grundlagenausdauer. Erhöht die Mitochondriendichte und verbessert die Fettverbrennung.',
+      'Tempo zone. Enhances glycogen storage capacity and trains pacing for longer road races.':
+          'Tempo-Zone. Verbessert die Glykogenkapazität und trainiert das Tempo für längere Straßenläufe.',
+      'Lactate threshold (LTHR). Shifts the accumulation threshold and trains muscle lactate tolerance.':
+          'Laktatschwelle (LTHR). Verschiebt die Übersäuerungsschwelle und trainiert die Laktattoleranz.',
+      'VO2 Max / Anaerobic capacity. Maximizes oxygen uptake, builds peak racing speed and power.':
+          'VO2 Max / Anaerobe Kapazität. Maximiert die Sauerstoffaufnahme, baut Höchstgeschwindigkeit auf.',
+      'Easy jog, walking, recovery bike spinning.':
+          'Leichtes Traben, Gehen, lockeres Radfahren.',
+      'Long slow distance (LSD) runs, easy endurance running.':
+          'Lange langsame Läufe (LSD), leichter Ausdauerlauf.',
+      'Tempo runs (e.g. 2x 15 min), steady state training.':
+          'Tempoläufe (z. B. 2x 15 Min), Steady-State-Training.',
+      'Lactate threshold intervals (e.g. 4x 5 min with 2 min recovery).':
+          'Intervalle an der Laktatschwelle (z. B. 4x 5 Min mit 2 Min Pause).',
+      'Short high-intensity intervals (e.g. 400m / 800m repeats).':
+          'Kurze intensive Intervalle (z. B. 400m- / 800m-Wiederholungen).',
+      'Recovery zone. Very slow pacing focused entirely on recovery after high stress days.':
+          'Regenerationszone. Sehr langsames Tempo zur Erholung nach harten Tagen.',
+      'Base endurance. Develops aerobic capacity and fat adaptation during running.':
+          'Grundlagenausdauer. Entwickelt die aerobe Kapazität und Fettverbrennung.',
+      'Tempo zone. Prepares runners for half-marathon and marathon pacing.':
+          'Tempo-Zone. Trainiert den Läufer auf das Marathon- / Halbmarathontempo.',
+      'Threshold zone. Improves speed endurance and elevates the lactate threshold.':
+          'Schwellenwert-Zone. Erhöht die Tempohärte und verschiebt die Laktatschwelle.',
+      'VO2 Max intervals. Maximal efforts to expand cardiovascular and aerobic ceiling.':
+          'VO2-Max-Intervalle. Maximaler Einsatz zur Steigerung der kardiovaskulären Kapazität.',
+      'Recovery runs, casual jogging.': 'Regenerative Läufe, lockeres Traben.',
+      'General aerobic runs, long weekend runs.':
+          'Grundlagenläufe, lange Wochenendläufe.',
+      'Marathon pace workouts, steady state runs.':
+          'Läufe im Marathontempo, Tempodauerlauf.',
+      'Threshold runs, tempo intervals (e.g. 3x 2 km).':
+          'Schwellenläufe, Tempointervalle (z. B. 3x 2 km).',
+      'Fast repetition intervals (e.g. 10x 400m).':
+          'Schnelle Wiederholungsintervalle (z. B. 10x 400m).',
+      'Active recovery. Very low resistance pedaling to flush lactic acid and fatigue.':
+          'Aktive Erholung. Sehr leichter Druck auf die Pedale zum Abbau von Müdigkeit.',
+      'Endurance strength. The foundation for multi-hour rides and fat oxidation.':
+          'Ausdauerkraft. Basis für lange Stunden im Sattel und Fettverbrennung.',
+      'Tempo output. Building sweet-spot and tempo capacity for sustained efforts.':
+          'Tempolast. Aufbau der Tempoleistung und Belastungsverträglichkeit.',
+      'Lactate threshold (FTP). Raising FTP output for time trials and steep climbs.':
+          'Laktatleistung (FTP). Steigerung der FTP-Leistung für Zeitfahren und Berge.',
+      'VO2 Max output. Expanding maximal aerobic power and high-end power capacity.':
+          'VO2-Max-Leistung. Entwicklung der maximalen anaeroben und aeroben Leistung.',
+      'Easy recovery spin, high cadence low resistance.':
+          'Leichtes Ausrollen, Trittfrequenztraining mit geringem Widerstand.',
+      'Base endurance rides, low-stress climbing.':
+          'Ausdauerfahrten, Anstiege in niedriger Intensität.',
+      'Tempo intervals (e.g. 2x 20 min).':
+          'Intervalle im Tempo (z. B. 2x 20 Min).',
+      'FTP/Threshold intervals (e.g. 2x 10 min, sweet spot).':
+          'Intervalle an der FTP-Grenze (z. B. 2x 10 Min oder Sweet-Spot).',
+      'Short maximal VO2 Max repeats (e.g. 5x 3 min).':
+          'Kurze Anstiege mit maximalem Einsatz (z. B. 5x 3 Min).',
       'Search cleared: {count} shown': 'Suche gelöscht: {count} angezeigt',
       'Feedback history cleared': 'Nachrichtenverlauf gelöscht',
       '{n} benchmark|{n} benchmarks|{n} benchmarks':
@@ -15273,6 +15401,71 @@ class AppStrings {
       'Workout deck pages': 'Páginas del mazo de entrenamientos',
       'Weekly aura preview': 'Vista previa del aura semanal',
       'Interactive muscle anatomy map': 'Mapa interactivo de anatomía muscular',
+      'Edit {day} ({date})': 'Editar {day} ({date})',
+      'Delete this day': 'Eliminar este día',
+      'History ({count})': 'Historial ({count})',
+      'Exercise': 'Ejercicio',
+      'Osmoprotection: +4.2% Volume': 'Osmoprotección: +4,2 % Volumen',
+      'Active recovery. Promotes blood flow and speeds up clearance of metabolites without fatigue.':
+          'Recuperación activa. Favorece el flujo sanguíneo y acelera la eliminación de metabolitos sin fatiga.',
+      'Aerobic endurance. Increases mitochondrial density and optimizes fat oxidation.':
+          'Resistencia aeróbica. Aumenta la densidad mitocondrial y optimiza la oxidación de grasas.',
+      'Tempo zone. Enhances glycogen storage capacity and trains pacing for longer road races.':
+          'Zona de tempo. Mejora la capacidad de glucógeno y entrena el ritmo para carreras largas.',
+      'Lactate threshold (LTHR). Shifts the accumulation threshold and trains muscle lactate tolerance.':
+          'Umbral de lactato (LTHR). Desplaza el umbral de acumulación y entrena la tolerancia muscular al lactato.',
+      'VO2 Max / Anaerobic capacity. Maximizes oxygen uptake, builds peak racing speed and power.':
+          'VO2 Max / Capacidad anaeróbica. Maximiza el consumo de oxígeno y desarrolla la velocidad y potencia máximas.',
+      'Easy jog, walking, recovery bike spinning.':
+          'Trote suave, caminata, pedaleo de recuperación.',
+      'Long slow distance (LSD) runs, easy endurance running.':
+          'Tiradas largas lentas (LSD), carrera aeróbica suave.',
+      'Tempo runs (e.g. 2x 15 min), steady state training.':
+          'Carreras de tempo (p. ej., 2x 15 min), entrenamiento de ritmo sostenido.',
+      'Lactate threshold intervals (e.g. 4x 5 min with 2 min recovery).':
+          'Intervalos en umbral de lactato (p. ej., 4x 5 min con 2 min de pausa).',
+      'Short high-intensity intervals (e.g. 400m / 800m repeats).':
+          'Intervalos cortos de alta intensidad (p. ej., repeticiones de 400m / 800m).',
+      'Recovery zone. Very slow pacing focused entirely on recovery after high stress days.':
+          'Zona de recuperación. Ritmo muy suave centrado en la recuperación tras días exigentes.',
+      'Base endurance. Develops aerobic capacity and fat adaptation during running.':
+          'Resistencia base. Desarrolla la capacidad aeróbica y la adaptación al uso de grasas.',
+      'Tempo zone. Prepares runners for half-marathon and marathon pacing.':
+          'Zona de tempo. Prepara para el ritmo de media maratón y maratón.',
+      'Threshold zone. Improves speed endurance and elevates the lactate threshold.':
+          'Zona de umbral. Mejora la resistencia a la velocidad y eleva el umbral de lactato.',
+      'VO2 Max intervals. Maximal efforts to expand cardiovascular and aerobic ceiling.':
+          'Intervalos de VO2 Max. Esfuerzos máximos para ampliar el techo cardiovascular y aeróbico.',
+      'Recovery runs, casual jogging.':
+          'Carreras de recuperación, trote relajado.',
+      'General aerobic runs, long weekend runs.':
+          'Carreras aeróbicas generales, tiradas largas de fin de semana.',
+      'Marathon pace workouts, steady state runs.':
+          'Entrenamientos a ritmo de maratón, rodajes sostenidos.',
+      'Threshold runs, tempo intervals (e.g. 3x 2 km).':
+          'Rodajes de umbral, intervalos de tempo (p. ej., 3x 2 km).',
+      'Fast repetition intervals (e.g. 10x 400m).':
+          'Repeticiones rápidas (p. ej., 10x 400m).',
+      'Active recovery. Very low resistance pedaling to flush lactic acid and fatigue.':
+          'Recuperación activa. Pedaleo de muy baja resistencia para aliviar la fatiga.',
+      'Endurance strength. The foundation for multi-hour rides and fat oxidation.':
+          'Fuerza de resistencia. Base para salidas largas y oxidación de grasas.',
+      'Tempo output. Building sweet-spot and tempo capacity for sustained efforts.':
+          'Potencia de tempo. Construcción de capacidad sostenida en zona sweet-spot.',
+      'Lactate threshold (FTP). Raising FTP output for time trials and steep climbs.':
+          'Umbral de lactato (FTP). Eleva el FTP para contrarrelojes y subidas exigentes.',
+      'VO2 Max output. Expanding maximal aerobic power and high-end power capacity.':
+          'Potencia VO2 Max. Amplía la potencia aeróbica máxima y la capacidad de pico.',
+      'Easy recovery spin, high cadence low resistance.':
+          'Rodaje de recuperación, alta cadencia y baja resistencia.',
+      'Base endurance rides, low-stress climbing.':
+          'Salidas de resistencia base, subidas a baja intensidad.',
+      'Tempo intervals (e.g. 2x 20 min).':
+          'Intervalos de tempo (p. ej., 2x 20 min).',
+      'FTP/Threshold intervals (e.g. 2x 10 min, sweet spot).':
+          'Intervalos FTP/umbral (p. ej., 2x 10 min, sweet spot).',
+      'Short maximal VO2 Max repeats (e.g. 5x 3 min).':
+          'Repeticiones cortas máximas de VO2 Max (p. ej., 5x 3 min).',
       'Search cleared: {count} shown': 'Búsqueda borrada: {count} mostrados',
       'Feedback history cleared': 'Historial de mensajes borrado',
       '{n} benchmark|{n} benchmarks|{n} benchmarks':

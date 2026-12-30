@@ -807,7 +807,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     } else {
       CyraSnackBar.show(
         ctx,
-        message: 'Neplatný nebo vlastní kód atleta.',
+        message: 'Invalid or custom athlete code.'.tr(ctx),
         backgroundColor: AppTheme.danger,
       );
     }

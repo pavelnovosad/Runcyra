@@ -160,7 +160,12 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                         header: true,
                         headingLevel: 2,
                         child: Text(
-                          'Upravit ${day.dayName} (${DateFormat('d. M.').format(day.date)})',
+                          'Edit {day} ({date})'.trWith({
+                            'day': day.dayName,
+                            'date': DateFormat.Md(
+                              Localizations.localeOf(ctx).toLanguageTag(),
+                            ).format(day.date),
+                          }, ctx),
                           style: const TextStyle(
                             color: AppTheme.shellText,
                             fontSize: 17,
@@ -175,7 +180,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                           color: AppTheme.danger,
                           size: 22,
                         ),
-                        tooltip: 'Smazat tento den',
+                        tooltip: 'Delete this day'.tr(ctx),
                         onPressed: () {
                           HapticService.light();
                           Navigator.of(ctx).pop();
@@ -215,7 +220,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                         ),
                         _buildTypeChip(
                           type: TrainingType.intervals,
-                          label: 'Intervaly',
+                          label: 'Intervals'.tr(context),
                           isSelected: selectedType == TrainingType.intervals,
                           onTap: () => setModalState(
                             () => selectedType = TrainingType.intervals,
@@ -239,7 +244,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                         ),
                         _buildTypeChip(
                           type: TrainingType.strength,
-                          label: 'Posilovna',
+                          label: 'Gym'.tr(context),
                           isSelected: selectedType == TrainingType.strength,
                           onTap: () => setModalState(
                             () => selectedType = TrainingType.strength,
@@ -247,7 +252,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                         ),
                         _buildTypeChip(
                           type: TrainingType.rest,
-                          label: 'Volno',
+                          label: 'Rest'.tr(context),
                           isSelected: selectedType == TrainingType.rest,
                           onTap: () => setModalState(
                             () => selectedType = TrainingType.rest,
@@ -263,7 +268,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                         ),
                         _buildTypeChip(
                           type: TrainingType.recovery,
-                          label: 'Regenerace',
+                          label: 'Recovery'.tr(context),
                           isSelected: selectedType == TrainingType.recovery,
                           onTap: () => setModalState(
                             () => selectedType = TrainingType.recovery,
@@ -1247,11 +1252,11 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     if (isRest) {
       badgeColor = AppTheme.greenAccent;
       typeIcon = Icons.nightlight_round;
-      typeLabel = 'Volno';
+      typeLabel = 'Rest'.tr(context);
     } else if (isStrength) {
       badgeColor = AppTheme.orangeAccent;
       typeIcon = Icons.fitness_center_rounded;
-      typeLabel = 'Posilovna';
+      typeLabel = 'Gym'.tr(context);
     } else if (isRace) {
       badgeColor = Colors.amber;
       typeIcon = Icons.emoji_events_rounded;
@@ -1263,7 +1268,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     } else if (isInterval) {
       badgeColor = AppTheme.magentaAccent;
       typeIcon = Icons.bolt_rounded;
-      typeLabel = 'Intervaly';
+      typeLabel = 'Intervals'.tr(context);
     }
 
     return CyraFocusableTap(
