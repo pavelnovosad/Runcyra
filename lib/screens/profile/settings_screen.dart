@@ -989,8 +989,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Garmin Connect connected! Synced: $importedCount activities.'
-                    .tr(context),
+                'Garmin Connect connected! Synced: {count} activities.'.trWith({
+                  'count': '$importedCount',
+                }),
               ),
               backgroundColor: AppTheme.accessibleGreen,
             ),

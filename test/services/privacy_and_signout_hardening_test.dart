@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:athletics_app/models/athlete_identity_profile.dart';
+import 'package:athletics_app/models/map_area.dart';
+import 'package:athletics_app/models/nutrition_models.dart';
 import 'package:athletics_app/models/privacy_zone.dart';
 import 'package:athletics_app/models/review_inbox_models.dart';
 import 'package:athletics_app/models/training_session.dart';
@@ -17,6 +19,7 @@ import 'package:athletics_app/services/habits/habit_service.dart';
 import 'package:athletics_app/services/map/mapy_route_planner_service.dart';
 import 'package:athletics_app/services/map/territory_capture_service.dart';
 import 'package:athletics_app/services/map_service.dart';
+import 'package:athletics_app/services/nutrition/nutrition_service.dart';
 import 'package:athletics_app/services/offline/offline_mode_service.dart';
 import 'package:athletics_app/services/offline/offline_mutation_queue.dart';
 import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
@@ -544,6 +547,117 @@ void main() {
           fallbackName: 'Fresh User',
         );
         expect(afterSignOut.athleteName, 'Fresh User');
+      },
+    );
+  });
+
+  group('Batch 795 (e4a45a0e): lazy Hive write/remove sign-out epoch guards', () {
+    test(
+      'domainRemove and domainRemoveAll skip deletions when expectedEpoch is stale',
+      () async {
+        final secure = SecureStorageService.instance;
+        await secure.init();
+        await secure.domainPut(
+          SecureStorageDomain.mapRoutes,
+          'keep_key_1',
+          'user_b_data_1',
+        );
+        await secure.domainPut(
+          SecureStorageDomain.mapRoutes,
+          'keep_key_2',
+          'user_b_data_2',
+        );
+
+        final staleEpoch = secure.clearEpoch - 1;
+        await secure.domainRemove(
+          SecureStorageDomain.mapRoutes,
+          'keep_key_1',
+          expectedEpoch: staleEpoch,
+        );
+        await secure.domainRemoveAll(SecureStorageDomain.mapRoutes, const [
+          'keep_key_1',
+          'keep_key_2',
+        ], expectedEpoch: staleEpoch);
+
+        expect(
+          await secure.domainGet(SecureStorageDomain.mapRoutes, 'keep_key_1'),
+          'user_b_data_1',
+        );
+        expect(
+          await secure.domainGet(SecureStorageDomain.mapRoutes, 'keep_key_2'),
+          'user_b_data_2',
+        );
+      },
+    );
+
+    test(
+      'MapService.saveAreas aborts without writing when expectedStorageEpoch is stale',
+      () async {
+        final secure = SecureStorageService.instance;
+        await secure.init();
+        final mapService = MapService();
+        MapService.clearCache();
+
+        final staleStorageEpoch = secure.clearEpoch - 1;
+        final area = MapArea(
+          id: 'area-stale-795',
+          boundary: const [
+            ll.LatLng(50.08, 14.42),
+            ll.LatLng(50.09, 14.42),
+            ll.LatLng(50.09, 14.43),
+          ],
+          areaKm2: 0.5,
+          createdAt: DateTime.utc(2026, 12, 30),
+          color: '#00FF00',
+        );
+
+        await mapService.saveAreas([
+          area,
+        ], expectedStorageEpoch: staleStorageEpoch);
+
+        final keys = await secure.domainKeys(
+          SecureStorageDomain.mapRoutes,
+          prefix: 'map_area:',
+        );
+        expect(keys, isEmpty);
+        expect(await mapService.getAllAreas(), isEmpty);
+      },
+    );
+
+    test(
+      'NutritionService.saveMealEntry and saveMealEntriesBatch abort cleanly on concurrent sign-out wipe',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        final secure = SecureStorageService.instance;
+        await secure.init();
+        final nutrition = NutritionService(prefs);
+        NutritionService.clearCache();
+
+        final entry = FoodEntry(
+          id: 'meal-stale-795',
+          food: Food(
+            id: 'food-795',
+            name: 'Banana',
+            calories: 100,
+            protein: 1,
+            carbs: 25,
+            fat: 0.3,
+          ),
+          amount: 100,
+          mealType: MealType.snack,
+          timestamp: DateTime.utc(2026, 12, 30, 10, 0),
+        );
+
+        final f1 = nutrition.saveMealEntry(entry);
+        final f2 = nutrition.saveMealEntriesBatch([entry]);
+        await AwsBackupService.instance.clearLocalData();
+        await Future.wait([f1, f2]);
+
+        final mealKeys = await secure.domainKeys(
+          SecureStorageDomain.nutritionHistory,
+          prefix: 'meals_v1:',
+        );
+        expect(mealKeys, isEmpty);
       },
     );
   });

@@ -302,12 +302,19 @@ class NutritionService {
     String shardKey,
     List<Object> items, {
     required int expectedEpoch,
+    int? expectedStorageEpoch,
+    int? expectedWipeEpoch,
     bool notifyRefresh = true,
     bool scheduleBackup = true,
     void Function(String? raw)? onCommittedCache,
   }) async {
-    if (_cacheEpoch != expectedEpoch) return false;
     final secureStorage = SecureStorageService.instance;
+    final storageEpoch = expectedStorageEpoch ?? secureStorage.clearEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != expectedEpoch ||
+        storageEpoch != secureStorage.clearEpoch) {
+      return false;
+    }
     final versionBefore = secureStorage.domainVersion(
       SecureStorageDomain.nutritionHistory,
     );
@@ -315,21 +322,32 @@ class NutritionService {
       await secureStorage.domainRemove(
         SecureStorageDomain.nutritionHistory,
         shardKey,
+        expectedEpoch: storageEpoch,
       );
-      if (_cacheEpoch != expectedEpoch) return false;
+      if (_cacheEpoch != expectedEpoch ||
+          storageEpoch != secureStorage.clearEpoch) {
+        return false;
+      }
       onCommittedCache?.call(null);
       _decodedCache.remove(shardKey);
     } else {
       final encoded = items.length >= 30
           ? await compute(_encodeNutritionJsonIsolate, items)
           : jsonEncode(items);
-      if (_cacheEpoch != expectedEpoch) return false;
+      if (_cacheEpoch != expectedEpoch ||
+          storageEpoch != secureStorage.clearEpoch) {
+        return false;
+      }
       await secureStorage.domainPut(
         SecureStorageDomain.nutritionHistory,
         shardKey,
         encoded,
+        expectedEpoch: storageEpoch,
       );
-      if (_cacheEpoch != expectedEpoch) return false;
+      if (_cacheEpoch != expectedEpoch ||
+          storageEpoch != secureStorage.clearEpoch) {
+        return false;
+      }
       onCommittedCache?.call(encoded);
       _decodedCache.remove(shardKey);
     }
@@ -351,16 +369,21 @@ class NutritionService {
       }
     }
     if (scheduleBackup) {
-      AwsBackupService.instance.scheduleSync();
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     }
     return true;
   }
 
   Future<void> saveMealEntry(FoodEntry entry) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final shardKey = _monthShardKey(_mealsShardPrefix, entry.timestamp);
     final entries = await _readFoodEntriesShard(shardKey);
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     entries.add(entry);
     final committed = List<FoodEntry>.unmodifiable(entries);
     final wrote = await _writeMonthShard(
@@ -369,6 +392,8 @@ class NutritionService {
       notifyRefresh: false,
       scheduleBackup: false,
       expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
       onCommittedCache: (raw) {
         if (raw == null) {
           _foodEntriesCache.remove(shardKey);
@@ -379,7 +404,8 @@ class NutritionService {
     );
     if (!wrote) return;
     await registerRecentFood(entry.food, notifyRefresh: true);
-    if (_cacheEpoch == epoch) {
+    if (_cacheEpoch == epoch &&
+        storageEpoch == SecureStorageService.instance.clearEpoch) {
       _scheduleCoachRefresh('Nutrition log updated');
     }
   }
@@ -389,6 +415,9 @@ class NutritionService {
   Future<void> saveMealEntriesBatch(List<FoodEntry> newEntries) async {
     if (newEntries.isEmpty) return;
     final epoch = _cacheEpoch;
+    final secureStorage = SecureStorageService.instance;
+    final storageEpoch = secureStorage.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     await _migrateLegacyArrayToShards<FoodEntry>(
       legacyKey: _mealsKey,
       shardPrefix: _mealsShardPrefix,
@@ -396,7 +425,9 @@ class NutritionService {
       timestampOf: (e) => e.timestamp,
       toJson: (e) => e.toJson(),
     );
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
 
     final byShard = <String, List<FoodEntry>>{};
     for (final entry in newEntries) {
@@ -408,20 +439,30 @@ class NutritionService {
     final cacheUpdates = <String, List<FoodEntry>>{};
     for (final group in byShard.entries) {
       final existing = await _readFoodEntriesShard(group.key);
-      if (_cacheEpoch != epoch) return;
+      if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+        return;
+      }
       existing.addAll(group.value);
       final committed = List<FoodEntry>.unmodifiable(existing);
       batchWrites[group.key] = committed.length >= 30
           ? await compute(_encodeNutritionJsonIsolate, committed)
           : jsonEncode(committed);
+      if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+        return;
+      }
       cacheUpdates[group.key] = committed;
     }
-    if (_cacheEpoch != epoch) return;
-    await SecureStorageService.instance.domainPutAll(
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
+    await secureStorage.domainPutAll(
       SecureStorageDomain.nutritionHistory,
       batchWrites,
+      expectedEpoch: storageEpoch,
     );
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     for (final update in cacheUpdates.entries) {
       _foodEntriesCache[update.key] = (
         raw: batchWrites[update.key]!,
@@ -431,7 +472,9 @@ class NutritionService {
     }
 
     final existingRecent = await getRecentFoods();
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     final seenIds = <String>{};
     final updatedRecent = <Food>[];
     for (final entry in newEntries.reversed) {
@@ -456,13 +499,16 @@ class NutritionService {
     )) {
       return;
     }
-    if (_cacheEpoch == epoch) {
+    if (_cacheEpoch == epoch && storageEpoch == secureStorage.clearEpoch) {
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
       _scheduleCoachRefresh('Nutrition log updated');
     }
   }
 
   Future<void> updateMealEntry(FoodEntry entry) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final targetShard = _monthShardKey(_mealsShardPrefix, entry.timestamp);
     await _migrateLegacyArrayToShards<FoodEntry>(
       legacyKey: _mealsKey,
@@ -471,17 +517,26 @@ class NutritionService {
       timestampOf: (e) => e.timestamp,
       toJson: (e) => e.toJson(),
     );
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     final keys = await SecureStorageService.instance.domainKeys(
       SecureStorageDomain.nutritionHistory,
       prefix: _mealsShardPrefix,
     );
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     String? oldShard;
     List<FoodEntry>? oldEntries;
     for (final shard in keys) {
       final list = await _readFoodEntriesShard(shard);
-      if (_cacheEpoch != epoch) return;
+      if (_cacheEpoch != epoch ||
+          storageEpoch != SecureStorageService.instance.clearEpoch) {
+        return;
+      }
       final idx = list.indexWhere((e) => e.id == entry.id);
       if (idx != -1) {
         oldShard = shard;
@@ -498,6 +553,8 @@ class NutritionService {
         oldShard,
         committed,
         expectedEpoch: epoch,
+        expectedStorageEpoch: storageEpoch,
+        expectedWipeEpoch: wipeEpoch,
         onCommittedCache: (raw) {
           if (raw == null) {
             _foodEntriesCache.remove(oldShard);
@@ -512,12 +569,14 @@ class NutritionService {
     }
     oldEntries.removeWhere((e) => e.id == entry.id);
     final oldCommitted = List<FoodEntry>.unmodifiable(oldEntries);
-    await _writeMonthShard(
+    final removedOld = await _writeMonthShard(
       oldShard,
       oldCommitted,
       notifyRefresh: false,
       scheduleBackup: false,
       expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
       onCommittedCache: (raw) {
         if (raw == null) {
           _foodEntriesCache.remove(oldShard);
@@ -526,14 +585,20 @@ class NutritionService {
         }
       },
     );
+    if (!removedOld) return;
     final newList = await _readFoodEntriesShard(targetShard);
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     newList.add(entry);
     final newCommitted = List<FoodEntry>.unmodifiable(newList);
     if (await _writeMonthShard(
       targetShard,
       newCommitted,
       expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
       onCommittedCache: (raw) {
         if (raw == null) {
           _foodEntriesCache.remove(targetShard);
@@ -548,6 +613,8 @@ class NutritionService {
 
   Future<void> removeMealEntry(String id) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     await _migrateLegacyArrayToShards<FoodEntry>(
       legacyKey: _mealsKey,
       shardPrefix: _mealsShardPrefix,
@@ -555,14 +622,20 @@ class NutritionService {
       timestampOf: (e) => e.timestamp,
       toJson: (e) => e.toJson(),
     );
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     final keys = await SecureStorageService.instance.domainKeys(
       SecureStorageDomain.nutritionHistory,
       prefix: _mealsShardPrefix,
     );
     for (final shard in keys) {
       final list = await _readFoodEntriesShard(shard);
-      if (_cacheEpoch != epoch) return;
+      if (_cacheEpoch != epoch ||
+          storageEpoch != SecureStorageService.instance.clearEpoch) {
+        return;
+      }
       final before = list.length;
       list.removeWhere((e) => e.id == id);
       if (list.length != before) {
@@ -571,6 +644,8 @@ class NutritionService {
           shard,
           committed,
           expectedEpoch: epoch,
+          expectedStorageEpoch: storageEpoch,
+          expectedWipeEpoch: wipeEpoch,
           onCommittedCache: (raw) {
             if (raw == null) {
               _foodEntriesCache.remove(shard);
@@ -821,10 +896,15 @@ class NutritionService {
 
   Future<void> addHydration(double amountMl) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final now = DateTime.now();
     final shardKey = _monthShardKey(_hydrationShardPrefix, now);
     final entries = await _readHydrationShard(shardKey);
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     entries.add(
       HydrationEntry(
         id: now.toIso8601String(),
@@ -837,6 +917,8 @@ class NutritionService {
       shardKey,
       committed,
       expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
       onCommittedCache: (raw) {
         if (raw == null) {
           _hydrationCache.remove(shardKey);
@@ -888,6 +970,8 @@ class NutritionService {
 
   Future<void> removeHydration(String id) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     await _migrateLegacyArrayToShards<HydrationEntry>(
       legacyKey: _hydrationKey,
       shardPrefix: _hydrationShardPrefix,
@@ -895,14 +979,20 @@ class NutritionService {
       timestampOf: (e) => e.timestamp,
       toJson: (e) => e.toJson(),
     );
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     final keys = await SecureStorageService.instance.domainKeys(
       SecureStorageDomain.nutritionHistory,
       prefix: _hydrationShardPrefix,
     );
     for (final shard in keys) {
       final entries = await _readHydrationShard(shard);
-      if (_cacheEpoch != epoch) return;
+      if (_cacheEpoch != epoch ||
+          storageEpoch != SecureStorageService.instance.clearEpoch) {
+        return;
+      }
       final before = entries.length;
       entries.removeWhere((entry) => entry.id == id);
       if (entries.length != before) {
@@ -911,6 +1001,8 @@ class NutritionService {
           shard,
           committed,
           expectedEpoch: epoch,
+          expectedStorageEpoch: storageEpoch,
+          expectedWipeEpoch: wipeEpoch,
           onCommittedCache: (raw) {
             if (raw == null) {
               _hydrationCache.remove(shard);
@@ -928,6 +1020,8 @@ class NutritionService {
 
   Future<void> toggleSupplement(String id) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     await _migrateLegacyArrayToShards<SupplementRoutineEntry>(
       legacyKey: _supplementsKey,
       shardPrefix: _supplementsShardPrefix,
@@ -935,14 +1029,20 @@ class NutritionService {
       timestampOf: (e) => e.timestamp,
       toJson: (e) => e.toJson(),
     );
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     final keys = await SecureStorageService.instance.domainKeys(
       SecureStorageDomain.nutritionHistory,
       prefix: _supplementsShardPrefix,
     );
     for (final shard in keys) {
       final entries = await _readSupplementShard(shard);
-      if (_cacheEpoch != epoch) return;
+      if (_cacheEpoch != epoch ||
+          storageEpoch != SecureStorageService.instance.clearEpoch) {
+        return;
+      }
       final index = entries.indexWhere((e) => e.id == id);
       if (index != -1) {
         final old = entries[index];
@@ -959,6 +1059,8 @@ class NutritionService {
           shard,
           committed,
           expectedEpoch: epoch,
+          expectedStorageEpoch: storageEpoch,
+          expectedWipeEpoch: wipeEpoch,
           onCommittedCache: (raw) {
             if (raw == null) {
               _supplementsCache.remove(shard);
@@ -979,9 +1081,14 @@ class NutritionService {
     Food? sourceFood,
   }) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final shardKey = _monthShardKey(_supplementsShardPrefix, entry.timestamp);
     final entries = await _readSupplementShard(shardKey);
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     entries.add(entry);
     final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
     final wrote = await _writeMonthShard(
@@ -990,6 +1097,8 @@ class NutritionService {
       notifyRefresh: sourceFood == null,
       scheduleBackup: sourceFood == null,
       expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
       onCommittedCache: (raw) {
         if (raw == null) {
           _supplementsCache.remove(shardKey);
@@ -1002,7 +1111,8 @@ class NutritionService {
     if (sourceFood != null) {
       await registerRecentFood(sourceFood, notifyRefresh: true);
     }
-    if (_cacheEpoch == epoch) {
+    if (_cacheEpoch == epoch &&
+        storageEpoch == SecureStorageService.instance.clearEpoch) {
       _scheduleCoachRefresh('Supplement routine updated');
     }
   }
@@ -1046,6 +1156,8 @@ class NutritionService {
 
   Future<void> removeSupplement(String id) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     await _migrateLegacyArrayToShards<SupplementRoutineEntry>(
       legacyKey: _supplementsKey,
       shardPrefix: _supplementsShardPrefix,
@@ -1053,14 +1165,20 @@ class NutritionService {
       timestampOf: (e) => e.timestamp,
       toJson: (e) => e.toJson(),
     );
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     final keys = await SecureStorageService.instance.domainKeys(
       SecureStorageDomain.nutritionHistory,
       prefix: _supplementsShardPrefix,
     );
     for (final shard in keys) {
       final entries = await _readSupplementShard(shard);
-      if (_cacheEpoch != epoch) return;
+      if (_cacheEpoch != epoch ||
+          storageEpoch != SecureStorageService.instance.clearEpoch) {
+        return;
+      }
       final before = entries.length;
       entries.removeWhere((entry) => entry.id == id);
       if (entries.length != before) {
@@ -1069,6 +1187,8 @@ class NutritionService {
           shard,
           committed,
           expectedEpoch: epoch,
+          expectedStorageEpoch: storageEpoch,
+          expectedWipeEpoch: wipeEpoch,
           onCommittedCache: (raw) {
             if (raw == null) {
               _supplementsCache.remove(shard);
@@ -1479,6 +1599,8 @@ class NutritionService {
 
   Future<void> saveGlucoseReading(GlucoseReading reading) async {
     final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     await _migrateLegacyArrayToShards<GlucoseReading>(
       legacyKey: _glucoseKey,
       shardPrefix: _glucoseShardPrefix,
@@ -1486,15 +1608,24 @@ class NutritionService {
       timestampOf: (e) => e.timestamp,
       toJson: (e) => e.toJson(),
     );
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     final shardKey = _monthShardKey(_glucoseShardPrefix, reading.timestamp);
     final readings = await _readGlucoseShard(shardKey);
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     readings.add(reading);
     final committed = List<GlucoseReading>.unmodifiable(readings);
     if (await _writeMonthShard(
       shardKey,
       committed,
       expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
       onCommittedCache: (raw) {
         if (raw == null) {
           _glucoseCache.remove(shardKey);

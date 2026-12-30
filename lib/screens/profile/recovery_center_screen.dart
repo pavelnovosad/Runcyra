@@ -783,7 +783,9 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
               ),
             ),
             Text(
-              '${snapshot.actions.length + 1} kroky'.tr(),
+              '{count} steps'.trWith({
+                'count': '${snapshot.actions.length + 1}',
+              }),
               style: const TextStyle(
                 color: _textTertiary,
                 fontSize: 11,

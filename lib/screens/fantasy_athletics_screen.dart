@@ -344,7 +344,9 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
       children: <Widget>[
         CyraSectionHeader(
           title: 'TICKET BOARD'.tr(),
-          subtitle: '${snapshot.tickets.length} ACTIVE FANTASY PICKS'.tr(),
+          subtitle: '{count} ACTIVE FANTASY PICKS'.trWith({
+            'count': '${snapshot.tickets.length}',
+          }),
           accent: AppTheme.goldAccent,
         ),
         const SizedBox(height: 8),

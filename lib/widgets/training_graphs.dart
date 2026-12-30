@@ -511,7 +511,7 @@ class _TrainingGraphState extends State<TrainingGraph> {
               ),
               if (unit.isNotEmpty)
                 TextSpan(
-                  text: ' $unit'.tr(),
+                  text: ' $unit',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

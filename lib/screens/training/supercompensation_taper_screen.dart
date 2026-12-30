@@ -118,19 +118,33 @@ class _SupercompensationTaperScreenState
 
   /// One line telling the athlete whether the projection starts from real data.
   String _startingStateProvenance() {
-    if (_isLoadingSnapshot) return 'Načítám tvoji aktuální kondici a únavu…';
+    if (_isLoadingSnapshot) {
+      return 'Loading your current fitness and fatigue…'.tr(context);
+    }
 
     final snapshot = _loadSnapshot;
     if (snapshot == null || !snapshot.hasAnyData) {
-      return 'Zatím nemám tvoje tréninky, takže výchozí CTL/ATL si musíš nastavit ručně — projekce je pak čistě modelová.';
+      return 'No workouts yet, so set starting CTL/ATL manually — the projection is model-only.'
+          .tr(context);
     }
     if (_startValuesOverridden) {
-      return 'Výchozí hodnoty jsi upravil ručně. Tvoje skutečné: CTL ${snapshot.ctl.toStringAsFixed(1)}, ATL ${snapshot.atl.toStringAsFixed(1)}.';
+      return 'You adjusted the starting values manually. Actual: CTL {ctl}, ATL {atl}.'
+          .trWith({
+            'ctl': snapshot.ctl.toStringAsFixed(1),
+            'atl': snapshot.atl.toStringAsFixed(1),
+          });
     }
     if (!snapshot.isFitnessReliable) {
-      return 'Načteno z tvých ${snapshot.sessionCount} tréninků, ale historie je zatím krátká (${snapshot.historyDays} dní) — CTL je proto podhodnocené.';
+      return 'Loaded from your {count} workouts, but history is still short ({days} days) — CTL is underestimated.'
+          .trWith({
+            'count': '${snapshot.sessionCount}',
+            'days': '${snapshot.historyDays}',
+          });
     }
-    return 'Načteno z tvého tréninkového deníku: CTL ${snapshot.ctl.toStringAsFixed(1)}, ATL ${snapshot.atl.toStringAsFixed(1)}.';
+    return 'Loaded from your training log: CTL {ctl}, ATL {atl}.'.trWith({
+      'ctl': snapshot.ctl.toStringAsFixed(1),
+      'atl': snapshot.atl.toStringAsFixed(1),
+    });
   }
 
   void _recalculateTaperMetrics({bool notifyRoot = true}) {
@@ -179,30 +193,35 @@ class _SupercompensationTaperScreenState
 
       // Classify TSB (Training Stress Balance)
       if (_projectedTsb < 0.0) {
-        _tsbZone = 'Zóna přetížení / Únavy';
+        _tsbZone = 'Overload / Fatigue Zone'.tr();
         _tsbColor = _neonPink;
         _aiAdvice =
-            'Pozor! Váš odpočinek (tapering) je příliš krátký nebo intenzivní. V den závodu budete startovat s nahromaděnou svalovou únavou, což omezí plnou neuromuskulární rekrutaci. Doporučujeme snížit celkový objem tréninku o dalších 20 %.';
+            'Caution! Your taper is too short or intense. On race day you will start with accumulated muscle fatigue, limiting full neuromuscular recruitment. Consider reducing total volume by another 20%.'
+                .tr();
       } else if (_projectedTsb < 15.0) {
-        _tsbZone = 'Zóna přechodné regenerace';
+        _tsbZone = 'Transitional Recovery Zone'.tr();
         _tsbColor = _neonCyan;
         _aiAdvice =
-            'Vaše únava sice klesá, ale forma ještě nedosáhla optimálního vrcholu. Jste na dobré cestě, ale pro maximální výkon zvažte o něco delší spánek a snížení delších běhů na maximum 30 minut.';
+            'Your fatigue is dropping, though peak form is not quite there yet. You are on the right track — consider extra sleep and capping longer runs at 30 minutes.'
+                .tr();
       } else if (_projectedTsb <= 25.0) {
-        _tsbZone = 'ZÓNA SUPERKOMPENZACE';
+        _tsbZone = 'SUPERCOMPENSATION ZONE'.tr();
         _tsbColor = _neonGold;
         _aiAdvice =
-            'Geniální! Našli jste naprosto dokonalou rovnováhu. Vaše únava klesla téměř na minimum při maximálním zachování kondice. Svalové buňky jsou plně nasyceny glykogenem a připraveny k výbušnému odrazu. Jste 100% připraveni podat životní výkon!';
+            'Spot on! You found the ideal balance: fatigue is near its minimum while fitness stays high. Muscle glycogen is topped up and ready for explosive stride power — prime race readiness!'
+                .tr();
       } else if (_projectedTsb <= 30.0) {
-        _tsbZone = 'Zóna zvýšené čerstvosti';
+        _tsbZone = 'High Freshness Zone'.tr();
         _tsbColor = _neonCyan;
         _aiAdvice =
-            'Jste extrémně odpočatí, ale vaše svalová tonizace a napětí (muscle tone) začínají lehce ochabovat. Doporučujeme zařadit 2–3 krátké rovinky (strides) v závodním tempu k probuzení rychlých svalových vláken.';
+            'You are very well rested, though muscle tone may start softening slightly. Add 2–3 short strides at race pace to awaken fast-twitch fibers.'
+                .tr();
       } else {
-        _tsbZone = 'Zóna ztráty kondice (Detraining)';
+        _tsbZone = 'Detraining Zone'.tr();
         _tsbColor = _neonPink;
         _aiAdvice =
-            'Příliš dlouhý nebo absolutní odpočinek. Vaše kondice (CTL) klesla natolik, že ztrácíte aerobní enzymy a kardiovaskulární efektivitu. V den závodu se sice budete cítit čerství, ale brzy vám dojde dech. Rychle zařaďte lehký tempový běh!';
+            'Your rest period is too long or complete. Fitness (CTL) has dropped enough to lose aerobic enzymes and cardiovascular sharpness. Add a light tempo run soon!'
+                .tr();
       }
     }
 
@@ -247,9 +266,14 @@ class _SupercompensationTaperScreenState
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Matematický propočet vyladění běžecké formy. Banisterův model modeluje vztah mezi kondicí (CTL), únavou (ATL) a výslednou formou (TSB) pro nalezení ideálního dne superkompenzace.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              Text(
+                'Mathematical projection of race-day peaking. The Banister model relates fitness (CTL), fatigue (ATL), and form (TSB) to find your ideal supercompensation window.'
+                    .tr(context),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -280,7 +304,9 @@ class _SupercompensationTaperScreenState
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Projektovaná forma v den závodu: TSB ${_projectedTsb.toStringAsFixed(1)}',
+                                  'Projected race-day form: TSB {tsb}'.trWith({
+                                    'tsb': _projectedTsb.toStringAsFixed(1),
+                                  }),
                                   style: const TextStyle(
                                     color: _textWhite,
                                     fontSize: 10,
@@ -362,7 +388,7 @@ class _SupercompensationTaperScreenState
                               height: 10,
                               strokeWidth: 2.0,
                             ),
-                            label: 'Únava (ATL)',
+                            label: 'Fatigue (ATL)'.tr(context),
                             textStyle: TextStyle(
                               color: _textMuted,
                               fontSize: 9,
@@ -398,9 +424,9 @@ class _SupercompensationTaperScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'STRATEGIE TAPERINGU (VYLAĎOVÁNÍ):',
-                      style: TextStyle(
+                    Text(
+                      'TAPERING STRATEGY:'.tr(context),
+                      style: const TextStyle(
                         color: _textWhite,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -456,7 +482,9 @@ class _SupercompensationTaperScreenState
                             ),
                           ),
                           Text(
-                            '${_daysUntilRace.toInt()} dnů',
+                            '{days} days'.trWith({
+                              'days': '${_daysUntilRace.toInt()}',
+                            }),
                             style: const TextStyle(
                               color: _neonGold,
                               fontSize: 13,
@@ -630,24 +658,24 @@ class _SupercompensationTaperScreenState
                   builder: (context, _, _) => Column(
                     children: [
                       _buildMetricRow(
-                        title: 'Projektovaná forma (TSB)',
+                        title: 'Projected form (TSB)'.tr(context),
                         value: '${_projectedTsb.toStringAsFixed(1)} TSB',
                         color: _tsbColor,
-                        subtitle: 'Vaše čistá svalová čerstvost',
+                        subtitle: 'Your net muscular freshness'.tr(context),
                       ),
                       const Divider(color: Colors.white10),
                       _buildMetricRow(
-                        title: 'Projektovaná kondice (CTL)',
+                        title: 'Projected fitness (CTL)'.tr(context),
                         value: '${_projectedCtl.toStringAsFixed(1)} ctl',
                         color: _neonCyan,
-                        subtitle: 'Zbývající aerobní kapacita',
+                        subtitle: 'Remaining aerobic capacity'.tr(context),
                       ),
                       const Divider(color: Colors.white10),
                       _buildMetricRow(
-                        title: 'Projektovaná únava (ATL)',
+                        title: 'Projected fatigue (ATL)'.tr(context),
                         value: '${_projectedAtl.toStringAsFixed(1)} atl',
                         color: _neonPink,
-                        subtitle: 'Odbouraný metabolický stres',
+                        subtitle: 'Dissipated metabolic stress'.tr(context),
                       ),
                     ],
                   ),
@@ -718,9 +746,10 @@ class _SupercompensationTaperScreenState
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Zkracujte objem (běžecké kilometry) o 40–60 %, ale zachovejte intenzitu (rychlost)! Vědecké studie ukazují, že běh v závodním tempu při nízkém objemu udržuje svalový tonus bez kumulace únavy.',
-                      style: TextStyle(
+                    Text(
+                      'Cut volume (running distance) by 40–60%, while keeping intensity (speed)! Research shows race-pace efforts at low volume preserve muscle tone without accumulating fatigue.'
+                          .tr(context),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 11,
                         height: 1.4,

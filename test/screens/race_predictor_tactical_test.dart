@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/localization/app_locale_controller.dart';
@@ -131,7 +132,18 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
-        await tester.pumpWidget(const MaterialApp(home: RacePredictorScreen()));
+        await tester.pumpWidget(
+          const MaterialApp(
+            locale: Locale('cs'),
+            supportedLocales: [Locale('cs'), Locale('en')],
+            localizationsDelegates: [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: RacePredictorScreen(),
+          ),
+        );
         await tester.pump(const Duration(milliseconds: 500));
 
         // Verify header and prediction rows

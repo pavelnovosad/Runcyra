@@ -5147,6 +5147,222 @@ class AppStrings {
       '10/10 – Maximal exhaustion (all-out finish)':
           '10/10 – Maximální vyčerpání (all-out finiš)',
       'Calculated average pace: ': 'Vypočtené průměrné tempo: ',
+      'Tactical Race Plan': 'Taktický závodní plán',
+      'Race Fueling Plan & Hydration': 'Závodní palivový plán a hydratace',
+      'TARGET RACE TIME': 'CÍLOVÝ ČAS ZÁVODU',
+      'Negative Split': 'Negativní split',
+      'Conservative start, fast finish (-2.5%)':
+          'Konzervativní začátek, rychlý finiš (-2,5 %)',
+      'Even Pace': 'Rovnoměrné',
+      'Steady pace throughout the course': 'Stálé tempo po celou trať',
+      'By Profile': 'Dle profilu',
+      'Adjusted pace for climbs and descents':
+          'Korigované tempo dle stoupání a klesání',
+      'COURSE ELEVATION PROFILE': 'VÝŠKOVÝ PROFIL TRATĚ',
+      'Liver and muscle glycogen reserve (~450 g)':
+          'Rezerva jaterního a svalového glykogenu (~450 g)',
+      '{pct}% depleted': '{pct} % vyčerpáno',
+      'ENERGY GEL SCHEDULE': 'ČASOVÝ HARMONOGRAM ENERGETICKÝCH GELŮ',
+      'Open full fueling & hydration plan':
+          'Otevřít kompletní palivový plán a hydrataci',
+      'KILOMETER SPLITS & ZONES': 'KILOMETROVÉ MEZIČASY & ZÓNY',
+      'Finding your latest long run with heart rate…':
+          'Hledám tvůj poslední dlouhý běh s tepovkou…',
+      'No long run (20+ minutes) with heart rate and pace yet to measure drift. The slider is model-only.':
+          'Zatím nemám dlouhý běh (20+ minut) se záznamem tepové frekvence a tempa, ze kterého by šel drift změřit. Posuvník je proto jen modelový.',
+      'Measured from run on {date} ({minutes} min analyzed): HR rose from {hr1} to {hr2} bpm, measured decoupling {decoupling}%.':
+          'Změřeno z běhu {date} ({minutes} min analyzováno): tep vzrostl z {hr1} na {hr2} bpm, změřený decoupling {decoupling} %.',
+      'You moved the slider manually.': 'Posuvník jsi posunul ručně.',
+      'Track aerobic decoupling between heart rate and pace. When heart rate rises at steady pace (drift), cardiac stroke volume drops.':
+          'Sledujte rozpad aerobní vazby (decoupling) mezi tepovou frekvencí a tempem. Pokud při stálém tempu stoupá srdeční frekvence (drift), dochází k poklesu srdečního rázového objemu.',
+      'Coupling normal': 'Vazba v normě',
+      'Blood thickening from dehydration': 'Zahuštění krve dehydratací',
+      'Muscle glycogen depletion': 'Vyčerpání svalového cukru',
+      'Stroke volume (per beat)': 'Srdeční rázový objem',
+      'CARDIOVASCULAR AI ASSESSMENT': 'KARDIOVASKULÁRNÍ AI POSUDEK',
+      'Decoupling and circulation:': 'Decoupling a krevní oběh:',
+      'Aerobic decoupling detected! Your decoupling index reached {decoupling}% (above the 5.0% physiological threshold). Heart rate rose by {driftBpm} BPM while pace stayed constant. This signals lower stroke volume from thermoregulatory blood shift to the skin (sweating) and plasma concentration (dehydration at {plasmaPct}%). To maintain cardiac output, heart rate climbs, aerobic efficiency drops, and muscles lean more on glycolysis (glycogen at {glycogenPct}%).':
+          'Aerobní decoupling prokázán! Tvůj decoupling index dosáhl {decoupling} % (překročena fyziologická hranice 5.0 %). Tepová frekvence stoupla o {driftBpm} BPM, zatímco tréninkové tempo zůstalo konstantní. Tento jev značí pokles rázového objemu srdce v důsledku termoregulačního přesunu krve do kůže (pocení) a zahuštění krevní plazmy (dehydratace na {plasmaPct} %). Aby srdce udrželo minutový oběh krve, musí zvýšit frekvenci stahů. Klesá aerobní efektivita a svaly přecházejí na náhradní glykolytické krytí (svalový glykogen klesl na {glycogenPct} %).',
+      'Excellent aerobic efficiency! Your decoupling index is {decoupling}% (safely under 5.0%). Circulation and stroke volume stay stable, indicating strong mitochondrial density, solid hydration, and pace adaptation. Your body burns fat efficiently and spares glycogen stores.':
+          'Vynikající aerobní efektivita! Decoupling index je na skvělé úrovni {decoupling} % (bezpečně pod 5.0 %). Oběhová soustava i srdeční ráz jsou stabilní, což značí špičkovou mitochondriální hustotu, dokonalou hydrataci a adaptaci na tempo. Tělo efektivně spaluje tuky a šetří glykogenové zásoby.',
+      'Workout saved ({volume}, {sets} sets)':
+          'Trénink uložen ({volume}, {sets} sérií)',
+      'Detected workout review': 'Revize rozpoznaného tréninku',
+      'Edit title': 'Upravit název',
+      'DETECTED EXERCISES ({count})': 'ROZPOZNANÉ CVIKY ({count})',
+      'No exercises in plan': 'Žádné cviky v rozpisu',
+      'Choose from catalog': 'Vybrat z katalogu',
+      'Confirm and save to log': 'Potvrdit a uložit do deníku',
+      'WEIGHT VOLUME': 'OBJEM VÁHY',
+      'TOTAL SETS': 'CELKEM SÉRIÍ',
+      'TARGETED MUSCLE GROUPS': 'ZASAŽENÉ SVALOVÉ PARTIE',
+      'Bodyweight exercise': 'Cvik s vlastní vahou',
+      'Decrease weight by 5 lb': 'Snížit váhu o 5 lb',
+      'Decrease weight by 2.5 kg': 'Snížit váhu o 2,5 kg',
+      'Increase weight by 5 lb': 'Zvýšit váhu o 5 lb',
+      'Increase weight by 2.5 kg': 'Zvýšit váhu o 2,5 kg',
+      'Decrease reps': 'Snížit počet opakování',
+      'Increase reps': 'Zvýšit počet opakování',
+      'Remove set': 'Odebrat sérii',
+      '+ Add set': '+ Přidat sérii',
+      'Exercise catalog (65+ exercises)': 'Katalog cviků (65+ cviků)',
+      'Search exercise': 'Hledat cvik',
+      'Search exercise (e.g. bench, squat, pull-ups)...':
+          'Hledat cvik (např. bench, dřep, shyby)...',
+      'Exercises found: {count}': 'Nalezeno cviků: {count}',
+      'No matching exercises': 'Žádné odpovídající cviky',
+      'Loading your current fitness and fatigue…':
+          'Načítám tvoji aktuální kondici a únavu…',
+      'No workouts yet, so set starting CTL/ATL manually — the projection is model-only.':
+          'Zatím nemám tvoje tréninky, takže výchozí CTL/ATL si musíš nastavit ručně — projekce je pak čistě modelová.',
+      'You adjusted the starting values manually. Actual: CTL {ctl}, ATL {atl}.':
+          'Výchozí hodnoty jsi upravil ručně. Tvoje skutečné: CTL {ctl}, ATL {atl}.',
+      'Loaded from your {count} workouts, but history is still short ({days} days) — CTL is underestimated.':
+          'Načteno z tvých {count} tréninků, ale historie je zatím krátká ({days} dní) — CTL je proto podhodnocené.',
+      'Loaded from your training log: CTL {ctl}, ATL {atl}.':
+          'Načteno z tvého tréninkového deníku: CTL {ctl}, ATL {atl}.',
+      'Overload / Fatigue Zone': 'Zóna přetížení / Únavy',
+      'Caution! Your taper is too short or intense. On race day you will start with accumulated muscle fatigue, limiting full neuromuscular recruitment. Consider reducing total volume by another 20%.':
+          'Pozor! Váš odpočinek (tapering) je příliš krátký nebo intenzivní. V den závodu budete startovat s nahromaděnou svalovou únavou, což omezí plnou neuromuskulární rekrutaci. Doporučujeme snížit celkový objem tréninku o dalších 20 %.',
+      'Transitional Recovery Zone': 'Zóna přechodné regenerace',
+      'Your fatigue is dropping, though peak form is not quite there yet. You are on the right track — consider extra sleep and capping longer runs at 30 minutes.':
+          'Vaše únava sice klesá, ale forma ještě nedosáhla optimálního vrcholu. Jste na dobré cestě, ale pro maximální výkon zvažte o něco delší spánek a snížení delších běhů na maximum 30 minut.',
+      'SUPERCOMPENSATION ZONE': 'ZÓNA SUPERKOMPENZACE',
+      'Spot on! You found the ideal balance: fatigue is near its minimum while fitness stays high. Muscle glycogen is topped up and ready for explosive stride power — prime race readiness!':
+          'Geniální! Našli jste naprosto dokonalou rovnováhu. Vaše únava klesla téměř na minimum při maximálním zachování kondice. Svalové buňky jsou plně nasyceny glykogenem a připraveny k výbušnému odrazu. Jste 100% připraveni podat životní výkon!',
+      'High Freshness Zone': 'Zóna zvýšené čerstvosti',
+      'You are very well rested, though muscle tone may start softening slightly. Add 2–3 short strides at race pace to awaken fast-twitch fibers.':
+          'Jste extrémně odpočatí, ale vaše svalová tonizace a napětí (muscle tone) začínají lehce ochabovat. Doporučujeme zařadit 2–3 krátké rovinky (strides) v závodním tempu k probuzení rychlých svalových vláken.',
+      'Detraining Zone': 'Zóna ztráty kondice (Detraining)',
+      'Your rest period is too long or complete. Fitness (CTL) has dropped enough to lose aerobic enzymes and cardiovascular sharpness. Add a light tempo run soon!':
+          'Příliš dlouhý nebo absolutní odpočinek. Vaše kondice (CTL) klesla natolik, že ztrácíte aerobní enzymy a kardiovaskulární efektivitu. V den závodu se sice budete cítit čerství, ale brzy vám dojde dech. Rychle zařaďte lehký tempový běh!',
+      'Mathematical projection of race-day peaking. The Banister model relates fitness (CTL), fatigue (ATL), and form (TSB) to find your ideal supercompensation window.':
+          'Matematický propočet vyladění běžecké formy. Banisterův model modeluje vztah mezi kondicí (CTL), únavou (ATL) a výslednou formou (TSB) pro nalezení ideálního dne superkompenzace.',
+      'Projected race-day form: TSB {tsb}':
+          'Projektovaná forma v den závodu: TSB {tsb}',
+      'Fatigue (ATL)': 'Únava (ATL)',
+      'TAPERING STRATEGY:': 'STRATEGIE TAPERINGU (VYLAĎOVÁNÍ):',
+      '{days} days': '{days} dnů',
+      'Projected form (TSB)': 'Projektovaná forma (TSB)',
+      'Your net muscular freshness': 'Vaše čistá svalová čerstvost',
+      'Projected fitness (CTL)': 'Projektovaná kondice (CTL)',
+      'Remaining aerobic capacity': 'Zbývající aerobní kapacita',
+      'Projected fatigue (ATL)': 'Projektovaná únava (ATL)',
+      'Dissipated metabolic stress': 'Odbouraný metabolický stres',
+      'Cut volume (running distance) by 40–60%, while keeping intensity (speed)! Research shows race-pace efforts at low volume preserve muscle tone without accumulating fatigue.':
+          'Zkracujte objem (běžecké kilometry) o 40–60 %, ale zachovejte intenzitu (rychlost)! Vědecké studie ukazují, že běh v závodním tempu při nízkém objemu udržuje svalový tonus bez kumulace únavy.',
+      'Strength workout': 'Silový trénink',
+      'Rest complete': 'Pauza dokončena',
+      'Rest skipped': 'Pauza přeskočena',
+      'Rest {seconds} s': 'Pauza {seconds} s',
+      '🏆 New e1RM PR: {exercise} — {weight}!':
+          '🏆 Nové e1RM PR: {exercise} — {weight}!',
+      'Target: {target} (actual {actual})': 'Cíl: {target} (reálně {actual})',
+      'Load on EACH side of the bar:': 'Na KAŽDOU stranu osy nalož:',
+      'Search exercise (squat, bench, pull, calves...)':
+          'Hledat cvik (dřep, bench, tah, lýtka...)',
+      'Workout saved 💪': 'Trénink uložen 💪',
+      'Volume: {volume} • {sets} sets • {duration}':
+          'Tonáž: {volume} • {sets} sérií • {duration}',
+      'New records:': 'Nové rekordy:',
+      'Saved to routines: {title}': 'Uloženo do rutin: {title}',
+      'Save as routine': 'Uložit jako rutinu',
+      'Finish': 'Dokončit',
+      'VOLUME': 'TONÁŽ',
+      'Rest {seconds}s': 'Pauza {seconds}s',
+      'Rest: {duration}': 'Odpočinek: {duration}',
+      'Add your first exercise and start a set':
+          'Přidej první cvik a začni sérii',
+      'Progress: {exercise}': 'Progres: {exercise}',
+      'MAX WEIGHT': 'MAX VÁHA',
+      'BEST e1RM': 'NEJLEPŠÍ e1RM',
+      'MAX VOLUME': 'MAX TONÁŽ',
+      'Not enough entries for a trend chart yet — e1RM progress appears after 2+ workouts.':
+          'Zatím nedostatek záznamů pro graf trendu — po 2+ trénincích se zde zobrazí vývoj e1RM.',
+      'SET': 'SÉR',
+      'PREV': 'MINULE',
+      'Add set': 'Přidat sérii',
+      'Loading your benchmark performance…': 'Načítám tvůj referenční výkon…',
+      'No measured 5 km run or VO2max estimate yet — set your benchmark time manually.':
+          'Zatím nemám tvůj měřený běh na 5 km ani odhad VO2max — nastav referenční čas ručně.',
+      'from your race': 'z tvého závodu',
+      'from the fastest 5 km segment of your training':
+          'z nejrychlejšího 5km úseku tvého tréninku',
+      'estimated from your VO2max': 'odhadnuto z tvého VO2max',
+      'You adjusted the value manually, so predictions follow your setting.':
+          'Posunul jsi hodnotu ručně, predikce počítá s tvým nastavením.',
+      'Prefilled {origin}: {value} for 5 km.{suffix}':
+          'Předvyplněno {origin}: {value} na 5 km.{suffix}',
+      'Jack Daniels VDOT & climate adjustment':
+          'Jack Daniels VDOT & klimatická korekce',
+      'ENVIRONMENTAL PACE ADJUSTMENT': 'ENVIRONMENTÁLNÍ KOREKCE TEMPA',
+      '+{pct}% ADJUSTMENT': '+{pct}% KOREKCE',
+      'Climate shift': 'Klimatický posun',
+      '5 km benchmark time': 'Referenční čas na 5 km',
+      'Restore my measured performance': 'Obnovit můj naměřený výkon',
+      'Air temperature ({unit})': 'Teplota vzduchu ({unit})',
+      'Altitude (m)': 'Nadmořská výška (m)',
+      'High correlation with lab VO2max':
+          'Vysoká korelace s laboratorním VO2max',
+      'TRAINING PACES AND ZONES': 'TRÉNINKOVÁ TEMPA A ZÓNY',
+      'Easy Pace (Recovery runs)': 'Easy Pace (Regenerační běhy)',
+      'Marathon Pace': 'Marathon Pace (Maratonské tempo)',
+      'Threshold Pace': 'Threshold Pace (Tempový práh)',
+      'Interval Pace (VO2max intervals)': 'Interval Pace (VO2max intervaly)',
+      'Repetition (Neuromuscular speed)':
+          'Repetition (Neuromuskulární rychlost)',
+      'RACE TIME PREDICTIONS (RIEGEL)': 'PREDIKCE ZÁVODNÍCH ČASŮ (RIEGEL)',
+      '1500 meters': '1500 metrů',
+      '3,000 meters (3K)': '3 000 metrů (3K)',
+      '5,000 meters (5K)': '5 000 metrů (5K)',
+      '10 kilometers (10K)': '10 kilometrů (10K)',
+      'Half Marathon': 'Půlmaraton',
+      'COACH CLIMATE RECOMMENDATION': 'KLIMATICKÉ DOPORUČENÍ KOUČE',
+      'Watch for high climate stress! Running at {temp} and {alt} requires shifting muscular and cardiovascular thresholds by +{pct}% (factor: {factor}x). Running your standard threshold pace ({baseline}) would feel like a VO2max interval effort, risking rapid acidosis and overload. Shift your threshold pace to {adjusted}.':
+          'Pozor na vysoký klimatický stres! Běh v teplotě {temp} a výšce {alt} vyžaduje posun svalových i kardiovaskulárních prahů o +{pct} % (korekční faktor: {factor}x). Pokud bys v těchto podmínkách běžel své standardní prahové tempo ({baseline}), zátěž pro srdce by odpovídala intervalovému VO2max úsilí, což povede k rychlému zakyselení a přetížení. Pro zachování správného tréninkového přínosu uprav své tempové prahy na doporučených {adjusted}.',
+      'Optimal climate conditions for training. Temperature {temp} and low altitude let you use your baseline pace zones with no penalty. Enjoy full oxygen delivery and cardiovascular stability.':
+          'Optimální klimatické podmínky pro trénink. Teplota {temp} a minimální nadmořská výška ti umožňují plně využít baseline tempo zón bez penalizace. Užívej si maximální dodávku kyslíku do svalů a plnou oběhovou stabilitu.',
+      'Optimal: {value}': 'Optimální: {value}',
+      'Course profile': 'Profil trati',
+      'SPLITS': 'SPLITY',
+      'MILE SPLIT BREAKDOWN': 'ROZPIS SPLITŮ (MI)',
+      'KILOMETER BREAKDOWN': 'KILOMETROVÝ ROZPIS',
+      'Divide into {servings} servings, about {weight} g each.':
+          'Rozděl na {servings} porcí, přibližně {weight} g na porci.',
+      '{count} ATHLETES COMPETING': '{count} SOUTĚŽÍCÍCH ATLETŮ',
+      '{count} ATHLETES TRACKED': '{count} SLEDOVANÝCH ATLETŮ',
+      '{count} ACTIVE FANTASY PICKS': '{count} AKTIVNÍCH FANTASY TIPŮ',
+      '{pct}% Completed': '{pct} % dokončeno',
+      '{grams} g carbs': '{grams} g sacharidů',
+      '{grams} g portion': '{grams} g porce',
+      '{count} ingredients': '{count} ingrediencí',
+      '{count} servings': '{count} porcí',
+      '{kcal} kcal / serving': '{kcal} kcal / porce',
+      '{grams} g protein': '{grams} g bílkovin',
+      '{count} items': '{count} položek',
+      '{count} steps': '{count} kroků',
+      'Garmin Connect connected! Synced: {count} activities.':
+          'Garmin Connect připojen! Synchronizováno: {count} aktivit.',
+      'Set as Virtual Ghost Pacer ({pace})':
+          'Nastavit jako Virtual Ghost Pacer ({pace})',
+      'Virtual Ghost Pacer locked at {pace}!':
+          'Virtual Ghost Pacer uzamčen na {pace}!',
+      'Wet road conditions detected. {shoeName} is a racing flat with smooth outsole. Wet surfaces increase slippage risk. Consider switching to your daily trainer with better rubber grip.':
+          'Detekována mokrá silnice. {shoeName} je závodní bota s hladkou podrážkou. Mokro zvyšuje riziko uklouznutí. Zvaž přezutí na tréninkovou botu s lepším gripem.',
+      'Trail running on wet/muddy terrain requires deep lugged outsoles. {shoeName} is a road trainer. Slippery mud requires trail lugs for grip. Consider switching to trail gear.':
+          'Trailový běh v mokrém/blátivém terénu vyžaduje hluboký vzorek. {shoeName} je silniční bota. Na kluzkém blátě zvaž přezutí na trailovou obuv.',
+      'High temperatures ({temp}) detected. {shoeName} uses a waterproof/shield membrane which severely limits breathability in heat, increasing blister risk. Switch to standard mesh.':
+          'Detekována vysoká teplota ({temp}). {shoeName} má nepromokavou membránu, která v horku omezuje prodyšnost a zvyšuje riziko puchýřů. Zvol klasickou síťovinu.',
+      'Freezing temperature ({temp}) causes carbon plates to stiffen excessively, altering gait biomechanics and increasing lower leg strain. A flexible training shoe is safer.':
+          'Teplota pod bodem mrazu ({temp}) způsobuje ztuhnutí karbonového plátu, mění biomechaniku běhu a zvyšuje zátěž lýtek. Bezpečnější je pružnější tréninková bota.',
+      '{phase} phase • {date}': 'Fáze {phase} • {date}',
+      'Today: {count} / ∞ (PRO)': 'Dnes: {count} / ∞ (PRO)',
+      'Today: {count}/{limit}': 'Dnes: {count}/{limit}',
+      '{action} NOW!': '{action} TEĎ!',
+      'LOAD POWER ({step}/{total})': 'NABÍT SÍLU ({step}/{total})',
+      '{days}d avg': 'průměr {days} d',
+      '{days}-Day Readiness Trend': '{days}denní trend připravenosti',
+      'Most time in {zone}': 'Nejvíce času v {zone}',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -10262,6 +10478,226 @@ class AppStrings {
       '10/10 – Maximal exhaustion (all-out finish)':
           '10/10 – Maximale Erschöpfung (All-out-Finish)',
       'Calculated average pace: ': 'Berechnetes Durchschnittstempo: ',
+      'Tactical Race Plan': 'Taktischer Rennplan',
+      'Race Fueling Plan & Hydration':
+          'Ernährungs- & Hydratationsplan für das Rennen',
+      'TARGET RACE TIME': 'ZIELZEIT RENNEN',
+      'Negative Split': 'Negativer Split',
+      'Conservative start, fast finish (-2.5%)':
+          'Konservativer Start, schnelles Finish (-2,5 %)',
+      'Even Pace': 'Gleichmäßig',
+      'Steady pace throughout the course':
+          'Konstantes Tempo über die gesamte Strecke',
+      'By Profile': 'Nach Profil',
+      'Adjusted pace for climbs and descents':
+          'Angepasstes Tempo für Anstiege und Gefälle',
+      'COURSE ELEVATION PROFILE': 'HÖHENPROFIL DER STRECKE',
+      'Liver and muscle glycogen reserve (~450 g)':
+          'Leber- und Muskelglykogenreserve (~450 g)',
+      '{pct}% depleted': '{pct} % verbraucht',
+      'ENERGY GEL SCHEDULE': 'ENERGIEGEL-ZEITPLAN',
+      'Open full fueling & hydration plan':
+          'Vollständigen Ernährungs- & Hydratationsplan öffnen',
+      'KILOMETER SPLITS & ZONES': 'KILOMETER-SPLITS & ZONEN',
+      'Finding your latest long run with heart rate…':
+          'Suche deinen letzten langen Lauf mit Herzfrequenz…',
+      'No long run (20+ minutes) with heart rate and pace yet to measure drift. The slider is model-only.':
+          'Noch kein langer Lauf (20+ Min.) mit Herzfrequenz und Tempo zur Drift-Messung. Der Regler ist daher nur modellbasiert.',
+      'Measured from run on {date} ({minutes} min analyzed): HR rose from {hr1} to {hr2} bpm, measured decoupling {decoupling}%.':
+          'Gemessen aus dem Lauf am {date} ({minutes} Min. analysiert): HF stieg von {hr1} auf {hr2} bpm, gemessenes Decoupling {decoupling} %.',
+      'You moved the slider manually.':
+          'Du hast den Regler manuell verschoben.',
+      'Track aerobic decoupling between heart rate and pace. When heart rate rises at steady pace (drift), cardiac stroke volume drops.':
+          'Verfolge das aerobe Decoupling zwischen Herzfrequenz und Tempo. Steigt die Herzfrequenz bei konstantem Tempo (Drift), sinkt das Schlagvolumen.',
+      'Coupling normal': 'Kopplung normal',
+      'Blood thickening from dehydration': 'Blutverdickung durch Dehydration',
+      'Muscle glycogen depletion': 'Muskelglykogen-Abbau',
+      'Stroke volume (per beat)': 'Schlagvolumen (pro Schlag)',
+      'CARDIOVASCULAR AI ASSESSMENT': 'KARDIOVASKULÄRE KI-BEWERTUNG',
+      'Decoupling and circulation:': 'Decoupling und Kreislauf:',
+      'Aerobic decoupling detected! Your decoupling index reached {decoupling}% (above the 5.0% physiological threshold). Heart rate rose by {driftBpm} BPM while pace stayed constant. This signals lower stroke volume from thermoregulatory blood shift to the skin (sweating) and plasma concentration (dehydration at {plasmaPct}%). To maintain cardiac output, heart rate climbs, aerobic efficiency drops, and muscles lean more on glycolysis (glycogen at {glycogenPct}%).':
+          'Aerobes Decoupling erkannt! Dein Decoupling-Index erreichte {decoupling} % (über der physiologischen Schwelle von 5,0 %). Die Herzfrequenz stieg um {driftBpm} BPM bei konstantem Tempo. Dies deutet auf ein sinkendes Schlagvolumen durch thermoregulatorische Blutumverteilung in die Haut (Schwitzen) und Plasmakonzentration (Hydration bei {plasmaPct} %) hin. Um das Herzzeitvolumen zu halten, steigt der Puls, die aerobe Effizienz sinkt und die Muskeln greifen stärker auf Glykolyse zurück (Glykogen bei {glycogenPct} %).',
+      'Excellent aerobic efficiency! Your decoupling index is {decoupling}% (safely under 5.0%). Circulation and stroke volume stay stable, indicating strong mitochondrial density, solid hydration, and pace adaptation. Your body burns fat efficiently and spares glycogen stores.':
+          'Hervorragende aerobe Effizienz! Dein Decoupling-Index liegt bei {decoupling} % (sicher unter 5,0 %). Kreislauf und Schlagvolumen bleiben stabil, was für starke mitochondriale Dichte, gute Hydration und Tempoanpassung spricht. Dein Körper verbrennt effizient Fett und schont die Glykogenspeicher.',
+      'Workout saved ({volume}, {sets} sets)':
+          'Training gespeichert ({volume}, {sets} Sätze)',
+      'Detected workout review': 'Überprüfung des erkannten Trainings',
+      'Edit title': 'Titel bearbeiten',
+      'DETECTED EXERCISES ({count})': 'ERKANNTE ÜBUNGEN ({count})',
+      'No exercises in plan': 'Keine Übungen im Plan',
+      'Choose from catalog': 'Aus Katalog wählen',
+      'Confirm and save to log': 'Bestätigen und im Tagebuch speichern',
+      'WEIGHT VOLUME': 'GEWICHTSVOLUMEN',
+      'TOTAL SETS': 'SÄTZE GESAMT',
+      'TARGETED MUSCLE GROUPS': 'BEANSPRUCHTE MUSKELGRUPPEN',
+      'Bodyweight exercise': 'Eigengewichtsübung',
+      'Decrease weight by 5 lb': 'Gewicht um 5 lb verringern',
+      'Decrease weight by 2.5 kg': 'Gewicht um 2,5 kg verringern',
+      'Increase weight by 5 lb': 'Gewicht um 5 lb erhöhen',
+      'Increase weight by 2.5 kg': 'Gewicht um 2,5 kg erhöhen',
+      'Decrease reps': 'Wiederholungen verringern',
+      'Increase reps': 'Wiederholungen erhöhen',
+      'Remove set': 'Satz entfernen',
+      '+ Add set': '+ Satz hinzufügen',
+      'Exercise catalog (65+ exercises)': 'Übungskatalog (65+ Übungen)',
+      'Search exercise': 'Übung suchen',
+      'Search exercise (e.g. bench, squat, pull-ups)...':
+          'Übung suchen (z. B. Bankdrücken, Kniebeuge, Klimmzüge)...',
+      'Exercises found: {count}': 'Gefundene Übungen: {count}',
+      'No matching exercises': 'Keine passenden Übungen',
+      'Loading your current fitness and fatigue…':
+          'Lade deine aktuelle Fitness und Ermüdung…',
+      'No workouts yet, so set starting CTL/ATL manually — the projection is model-only.':
+          'Noch keine Trainings vorhanden, stelle Start-CTL/ATL manuell ein — die Prognose ist rein modellbasiert.',
+      'You adjusted the starting values manually. Actual: CTL {ctl}, ATL {atl}.':
+          'Du hast die Startwerte manuell angepasst. Aktuell: CTL {ctl}, ATL {atl}.',
+      'Loaded from your {count} workouts, but history is still short ({days} days) — CTL is underestimated.':
+          'Aus deinen {count} Trainings geladen, aber die Historie ist noch kurz ({days} Tage) — CTL wird unterschätzt.',
+      'Loaded from your training log: CTL {ctl}, ATL {atl}.':
+          'Aus deinem Trainingstagebuch geladen: CTL {ctl}, ATL {atl}.',
+      'Overload / Fatigue Zone': 'Überlastungs- / Ermüdungszone',
+      'Caution! Your taper is too short or intense. On race day you will start with accumulated muscle fatigue, limiting full neuromuscular recruitment. Consider reducing total volume by another 20%.':
+          'Achtung! Dein Tapering ist zu kurz oder zu intensiv. Am Renntag startest du mit angestauter Muskelermüdung, was die neuromuskuläre Rekrutierung einschränkt. Reduziere den Umfang um weitere 20 %.',
+      'Transitional Recovery Zone': 'Übergangs-Erholungszone',
+      'Your fatigue is dropping, though peak form is not quite there yet. You are on the right track — consider extra sleep and capping longer runs at 30 minutes.':
+          'Deine Ermüdung sinkt, die Topform ist aber noch nicht ganz erreicht. Du bist auf gutem Weg — plane mehr Schlaf ein und begrenze längere Läufe auf 30 Minuten.',
+      'SUPERCOMPENSATION ZONE': 'SUPERKOMPENSATIONSZONE',
+      'Spot on! You found the ideal balance: fatigue is near its minimum while fitness stays high. Muscle glycogen is topped up and ready for explosive stride power — prime race readiness!':
+          'Perfekt! Du hast die ideale Balance gefunden: minimale Ermüdung bei hoher Fitness. Die Glykogenspeicher sind voll — beste Wettkampfbereitschaft!',
+      'High Freshness Zone': 'Zone hoher Frische',
+      'You are very well rested, though muscle tone may start softening slightly. Add 2–3 short strides at race pace to awaken fast-twitch fibers.':
+          'Du bist sehr gut erholt, aber der Muskeltonus lässt leicht nach. Baue 2–3 kurze Steigerungen im Renntempo ein, um schnelle Muskelfasern zu aktivieren.',
+      'Detraining Zone': 'Detraining-Zone',
+      'Your rest period is too long or complete. Fitness (CTL) has dropped enough to lose aerobic enzymes and cardiovascular sharpness. Add a light tempo run soon!':
+          'Die Ruhephase ist zu lang oder vollständig. Die Fitness (CTL) ist zu stark gesunken. Füge bald einen lockeren Tempolauf hinzu!',
+      'Mathematical projection of race-day peaking. The Banister model relates fitness (CTL), fatigue (ATL), and form (TSB) to find your ideal supercompensation window.':
+          'Mathematische Prognose der Wettkampfform. Das Banister-Modell setzt Fitness (CTL), Ermüdung (ATL) und Form (TSB) in Beziehung, um dein ideales Superkompensationsfenster zu finden.',
+      'Projected race-day form: TSB {tsb}':
+          'Prognostizierte Form am Renntag: TSB {tsb}',
+      'Fatigue (ATL)': 'Ermüdung (ATL)',
+      'TAPERING STRATEGY:': 'TAPERING-STRATEGIE:',
+      '{days} days': '{days} Tage',
+      'Projected form (TSB)': 'Prognostizierte Form (TSB)',
+      'Your net muscular freshness': 'Deine reine muskuläre Frische',
+      'Projected fitness (CTL)': 'Prognostizierte Fitness (CTL)',
+      'Remaining aerobic capacity': 'Verbleibende aerobe Kapazität',
+      'Projected fatigue (ATL)': 'Prognostizierte Ermüdung (ATL)',
+      'Dissipated metabolic stress': 'Abgebauter metabolischer Stress',
+      'Cut volume (running distance) by 40–60%, while keeping intensity (speed)! Research shows race-pace efforts at low volume preserve muscle tone without accumulating fatigue.':
+          'Reduziere den Umfang (Laufkilometer) um 40–60 %, behalte aber die Intensität (Tempo) bei! Studien zeigen, dass Renntempo bei geringem Umfang den Muskeltonus ohne zusätzliche Ermüdung erhält.',
+      'Strength workout': 'Krafttraining',
+      'Rest complete': 'Pause beendet',
+      'Rest skipped': 'Pause übersprungen',
+      'Rest {seconds} s': 'Pause {seconds} s',
+      '🏆 New e1RM PR: {exercise} — {weight}!':
+          '🏆 Neuer e1RM-Rekord: {exercise} — {weight}!',
+      'Target: {target} (actual {actual})':
+          'Ziel: {target} (tatsächlich {actual})',
+      'Load on EACH side of the bar:': 'Auf JEDE Seite der Stange laden:',
+      'Search exercise (squat, bench, pull, calves...)':
+          'Übung suchen (Kniebeuge, Bank, Zug, Waden...)',
+      'Workout saved 💪': 'Training gespeichert 💪',
+      'Volume: {volume} • {sets} sets • {duration}':
+          'Volumen: {volume} • {sets} Sätze • {duration}',
+      'New records:': 'Neue Rekorde:',
+      'Saved to routines: {title}': 'In Routinen gespeichert: {title}',
+      'Save as routine': 'Als Routine speichern',
+      'Finish': 'Beenden',
+      'VOLUME': 'VOLUMEN',
+      'Rest {seconds}s': 'Pause {seconds}s',
+      'Rest: {duration}': 'Pause: {duration}',
+      'Add your first exercise and start a set':
+          'Füge deine erste Übung hinzu und starte einen Satz',
+      'Progress: {exercise}': 'Fortschritt: {exercise}',
+      'MAX WEIGHT': 'MAX. GEWICHT',
+      'BEST e1RM': 'BESTES e1RM',
+      'MAX VOLUME': 'MAX. VOLUMEN',
+      'Not enough entries for a trend chart yet — e1RM progress appears after 2+ workouts.':
+          'Noch zu wenige Einträge für ein Trenddiagramm — e1RM-Verlauf erscheint ab 2+ Trainings.',
+      'SET': 'SATZ',
+      'PREV': 'VORHER',
+      'Add set': 'Satz hinzufügen',
+      'Loading your benchmark performance…': 'Lade deine Referenzleistung…',
+      'No measured 5 km run or VO2max estimate yet — set your benchmark time manually.':
+          'Noch kein gemessener 5-km-Lauf oder VO2max-Schätzung — stelle deine Referenzzeit manuell ein.',
+      'from your race': 'aus deinem Rennen',
+      'from the fastest 5 km segment of your training':
+          'aus dem schnellsten 5-km-Abschnitt deines Trainings',
+      'estimated from your VO2max': 'aus deinem VO2max geschätzt',
+      'You adjusted the value manually, so predictions follow your setting.':
+          'Du hast den Wert manuell geändert, Prognosen folgen deiner Einstellung.',
+      'Prefilled {origin}: {value} for 5 km.{suffix}':
+          'Vorausgefüllt {origin}: {value} für 5 km.{suffix}',
+      'Jack Daniels VDOT & climate adjustment':
+          'Jack Daniels VDOT & Klimaanpassung',
+      'ENVIRONMENTAL PACE ADJUSTMENT': 'UMWELTBEDINGTE TEMPOANPASSUNG',
+      '+{pct}% ADJUSTMENT': '+{pct}% ANPASSUNG',
+      'Climate shift': 'Klimaverschiebung',
+      '5 km benchmark time': '5-km-Referenzzeit',
+      'Restore my measured performance':
+          'Meine gemessene Leistung wiederherstellen',
+      'Air temperature ({unit})': 'Lufttemperatur ({unit})',
+      'Altitude (m)': 'Höhe (m)',
+      'High correlation with lab VO2max': 'Hohe Korrelation mit Labor-VO2max',
+      'TRAINING PACES AND ZONES': 'TRAININGSTEMPOS UND ZONEN',
+      'Easy Pace (Recovery runs)': 'Easy Pace (Erholungsläufe)',
+      'Marathon Pace': 'Marathontempo',
+      'Threshold Pace': 'Schwellentempo',
+      'Interval Pace (VO2max intervals)': 'Intervalltempo (VO2max-Intervalle)',
+      'Repetition (Neuromuscular speed)':
+          'Wiederholungen (neuromuskuläre Schnelligkeit)',
+      'RACE TIME PREDICTIONS (RIEGEL)': 'RENNZEITPROGNOSEN (RIEGEL)',
+      '1500 meters': '1500 Meter',
+      '3,000 meters (3K)': '3.000 Meter (3K)',
+      '5,000 meters (5K)': '5.000 Meter (5K)',
+      '10 kilometers (10K)': '10 Kilometer (10K)',
+      'Half Marathon': 'Halbmarathon',
+      'COACH CLIMATE RECOMMENDATION': 'KLIMAEMPFEHLUNG DES TRAINERS',
+      'Watch for high climate stress! Running at {temp} and {alt} requires shifting muscular and cardiovascular thresholds by +{pct}% (factor: {factor}x). Running your standard threshold pace ({baseline}) would feel like a VO2max interval effort, risking rapid acidosis and overload. Shift your threshold pace to {adjusted}.':
+          'Achtung, hohe Klimabelastung! Laufen bei {temp} und {alt} erfordert eine Verschiebung der Schwellen um +{pct} % (Faktor: {factor}x). Dein normales Schwellentempo ({baseline}) entspräche einem VO2max-Intervall mit Überlastungsrisiko. Passe dein Schwellentempo auf {adjusted} an.',
+      'Optimal climate conditions for training. Temperature {temp} and low altitude let you use your baseline pace zones with no penalty. Enjoy full oxygen delivery and cardiovascular stability.':
+          'Optimale Klimabedingungen für das Training. {temp} und geringe Höhe erlauben deine normalen Tempozonen ohne Abschlag. Genieße volle Sauerstoffversorgung und Kreislaufstabilität.',
+      'Optimal: {value}': 'Optimal: {value}',
+      'Course profile': 'Streckenprofil',
+      'SPLITS': 'SPLITS',
+      'MILE SPLIT BREAKDOWN': 'MEILEN-SPLITS',
+      'KILOMETER BREAKDOWN': 'KILOMETER-SPLITS',
+      'Divide into {servings} servings, about {weight} g each.':
+          'In {servings} Portionen teilen, etwa {weight} g pro Portion.',
+      '{count} ATHLETES COMPETING': '{count} ATHLETEN IM WETTKAMPF',
+      '{count} ATHLETES TRACKED': '{count} VERFOLGTE ATHLETEN',
+      '{count} ACTIVE FANTASY PICKS': '{count} AKTIVE FANTASY-TIPPS',
+      '{pct}% Completed': '{pct} % abgeschlossen',
+      '{grams} g carbs': '{grams} g Kohlenhydrate',
+      '{grams} g portion': '{grams} g Portion',
+      '{count} ingredients': '{count} Zutaten',
+      '{count} servings': '{count} Portionen',
+      '{kcal} kcal / serving': '{kcal} kcal / Portion',
+      '{grams} g protein': '{grams} g Protein',
+      '{count} items': '{count} Einträge',
+      '{count} steps': '{count} Schritte',
+      'Garmin Connect connected! Synced: {count} activities.':
+          'Garmin Connect verbunden! Synchronisiert: {count} Aktivitäten.',
+      'Set as Virtual Ghost Pacer ({pace})':
+          'Als Virtual Ghost Pacer festlegen ({pace})',
+      'Virtual Ghost Pacer locked at {pace}!':
+          'Virtual Ghost Pacer auf {pace} festgelegt!',
+      'Wet road conditions detected. {shoeName} is a racing flat with smooth outsole. Wet surfaces increase slippage risk. Consider switching to your daily trainer with better rubber grip.':
+          'Nasse Straße erkannt. {shoeName} ist ein Wettkampfschuh mit glatter Sohle. Nässe erhöht die Rutschgefahr. Wechsle auf einen Trainingsschuh mit besserem Grip.',
+      'Trail running on wet/muddy terrain requires deep lugged outsoles. {shoeName} is a road trainer. Slippery mud requires trail lugs for grip. Consider switching to trail gear.':
+          'Trailrunning auf nassem/matschigem Boden erfordert tiefe Stollen. {shoeName} ist ein Straßenschuh. Wechsle für besseren Halt auf Trailschuhe.',
+      'High temperatures ({temp}) detected. {shoeName} uses a waterproof/shield membrane which severely limits breathability in heat, increasing blister risk. Switch to standard mesh.':
+          'Hohe Temperaturen ({temp}) erkannt. {shoeName} hat eine wasserdichte Membran, die bei Hitze die Atmungsaktivität stark einschränkt. Wähle klassisches Mesh.',
+      'Freezing temperature ({temp}) causes carbon plates to stiffen excessively, altering gait biomechanics and increasing lower leg strain. A flexible training shoe is safer.':
+          'Frosttemperaturen ({temp}) versteifen Carbonplatten stark und erhöhen die Belastung der Unterschenkel. Ein flexibler Trainingsschuh ist sicherer.',
+      '{phase} phase • {date}': 'Phase {phase} • {date}',
+      'Today: {count} / ∞ (PRO)': 'Heute: {count} / ∞ (PRO)',
+      'Today: {count}/{limit}': 'Heute: {count}/{limit}',
+      '{action} NOW!': '{action} JETZT!',
+      'LOAD POWER ({step}/{total})': 'KRAFT AUFLADEN ({step}/{total})',
+      '{days}d avg': '{days}T-Schnitt',
+      '{days}-Day Readiness Trend': '{days}-Tage-Bereitschaftstrend',
+      'Most time in {zone}': 'Meiste Zeit in {zone}',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -15397,6 +15833,228 @@ class AppStrings {
       '10/10 – Maximal exhaustion (all-out finish)':
           '10/10 – Agotamiento máximo (final al límite)',
       'Calculated average pace: ': 'Ritmo medio calculado: ',
+      'Tactical Race Plan': 'Plan táctico de carrera',
+      'Race Fueling Plan & Hydration':
+          'Plan de nutrición e hidratación de carrera',
+      'TARGET RACE TIME': 'TIEMPO OBJETIVO DE CARRERA',
+      'Negative Split': 'Split negativo',
+      'Conservative start, fast finish (-2.5%)':
+          'Salida conservadora, final rápido (-2,5 %)',
+      'Even Pace': 'Ritmo uniforme',
+      'Steady pace throughout the course':
+          'Ritmo constante durante todo el recorrido',
+      'By Profile': 'Según perfil',
+      'Adjusted pace for climbs and descents':
+          'Ritmo ajustado para subidas y bajadas',
+      'COURSE ELEVATION PROFILE': 'PERFIL DE ELEVACIÓN DEL RECORRIDO',
+      'Liver and muscle glycogen reserve (~450 g)':
+          'Reserva de glucógeno hepático y muscular (~450 g)',
+      '{pct}% depleted': '{pct} % consumido',
+      'ENERGY GEL SCHEDULE': 'CALENDARIO DE GELES ENERGÉTICOS',
+      'Open full fueling & hydration plan':
+          'Abrir plan completo de nutrición e hidratación',
+      'KILOMETER SPLITS & ZONES': 'PARCIALES POR KILÓMETRO Y ZONAS',
+      'Finding your latest long run with heart rate…':
+          'Buscando tu última tirada larga con frecuencia cardíaca…',
+      'No long run (20+ minutes) with heart rate and pace yet to measure drift. The slider is model-only.':
+          'Aún no hay una tirada larga (20+ min) con frecuencia cardíaca y ritmo para medir la deriva. El control es solo orientativo.',
+      'Measured from run on {date} ({minutes} min analyzed): HR rose from {hr1} to {hr2} bpm, measured decoupling {decoupling}%.':
+          'Medido de la carrera del {date} ({minutes} min analizados): la FC subió de {hr1} a {hr2} lpm, desacoplamiento medido {decoupling} %.',
+      'You moved the slider manually.': 'Moviste el control manualmente.',
+      'Track aerobic decoupling between heart rate and pace. When heart rate rises at steady pace (drift), cardiac stroke volume drops.':
+          'Sigue el desacoplamiento aeróbico entre frecuencia cardíaca y ritmo. Si la FC sube a ritmo constante (deriva), baja el volumen sistólico.',
+      'Coupling normal': 'Acoplamiento normal',
+      'Blood thickening from dehydration':
+          'Espesamiento sanguíneo por deshidratación',
+      'Muscle glycogen depletion': 'Agotamiento de glucógeno muscular',
+      'Stroke volume (per beat)': 'Volumen sistólico (por latido)',
+      'CARDIOVASCULAR AI ASSESSMENT': 'EVALUACIÓN IA CARDIOVASCULAR',
+      'Decoupling and circulation:': 'Desacoplamiento y circulación:',
+      'Aerobic decoupling detected! Your decoupling index reached {decoupling}% (above the 5.0% physiological threshold). Heart rate rose by {driftBpm} BPM while pace stayed constant. This signals lower stroke volume from thermoregulatory blood shift to the skin (sweating) and plasma concentration (dehydration at {plasmaPct}%). To maintain cardiac output, heart rate climbs, aerobic efficiency drops, and muscles lean more on glycolysis (glycogen at {glycogenPct}%).':
+          '¡Desacoplamiento aeróbico detectado! Tu índice alcanzó el {decoupling} % (por encima del umbral fisiológico del 5,0 %). La FC subió {driftBpm} lpm con el ritmo constante. Esto indica un menor volumen sistólico por la redistribución sanguínea termorreguladora a la piel (sudoración) y la concentración del plasma (hidratación al {plasmaPct} %). Para mantener el gasto cardíaco, sube la FC, baja la eficiencia aeróbica y los músculos dependen más de la glucólisis (glucógeno al {glycogenPct} %).',
+      'Excellent aerobic efficiency! Your decoupling index is {decoupling}% (safely under 5.0%). Circulation and stroke volume stay stable, indicating strong mitochondrial density, solid hydration, and pace adaptation. Your body burns fat efficiently and spares glycogen stores.':
+          '¡Excelente eficiencia aeróbica! Tu índice de desacoplamiento es del {decoupling} % (muy por debajo del 5,0 %). La circulación y el volumen sistólico siguen estables, señal de gran densidad mitocondrial, buena hidratación y adaptación al ritmo. Tu cuerpo quema grasa con eficiencia y ahorra glucógeno.',
+      'Workout saved ({volume}, {sets} sets)':
+          'Entrenamiento guardado ({volume}, {sets} series)',
+      'Detected workout review': 'Revisión del entrenamiento detectado',
+      'Edit title': 'Editar título',
+      'DETECTED EXERCISES ({count})': 'EJERCICIOS DETECTADOS ({count})',
+      'No exercises in plan': 'No hay ejercicios en el plan',
+      'Choose from catalog': 'Elegir del catálogo',
+      'Confirm and save to log': 'Confirmar y guardar en el diario',
+      'WEIGHT VOLUME': 'VOLUMEN DE PESO',
+      'TOTAL SETS': 'SERIES TOTALES',
+      'TARGETED MUSCLE GROUPS': 'GRUPOS MUSCULARES TRABAJADOS',
+      'Bodyweight exercise': 'Ejercicio con peso corporal',
+      'Decrease weight by 5 lb': 'Reducir peso en 5 lb',
+      'Decrease weight by 2.5 kg': 'Reducir peso en 2,5 kg',
+      'Increase weight by 5 lb': 'Aumentar peso en 5 lb',
+      'Increase weight by 2.5 kg': 'Aumentar peso en 2,5 kg',
+      'Decrease reps': 'Reducir repeticiones',
+      'Increase reps': 'Aumentar repeticiones',
+      'Remove set': 'Eliminar serie',
+      '+ Add set': '+ Añadir serie',
+      'Exercise catalog (65+ exercises)':
+          'Catálogo de ejercicios (65+ ejercicios)',
+      'Search exercise': 'Buscar ejercicio',
+      'Search exercise (e.g. bench, squat, pull-ups)...':
+          'Buscar ejercicio (p. ej. press, sentadilla, dominadas)...',
+      'Exercises found: {count}': 'Ejercicios encontrados: {count}',
+      'No matching exercises': 'No hay ejercicios coincidentes',
+      'Loading your current fitness and fatigue…':
+          'Cargando tu forma y fatiga actuales…',
+      'No workouts yet, so set starting CTL/ATL manually — the projection is model-only.':
+          'Aún no hay entrenamientos, así que ajusta CTL/ATL inicial manualmente — la proyección es solo modelo.',
+      'You adjusted the starting values manually. Actual: CTL {ctl}, ATL {atl}.':
+          'Ajustaste los valores iniciales manualmente. Real: CTL {ctl}, ATL {atl}.',
+      'Loaded from your {count} workouts, but history is still short ({days} days) — CTL is underestimated.':
+          'Cargado de tus {count} entrenamientos, pero el historial es corto ({days} días) — el CTL está subestimado.',
+      'Loaded from your training log: CTL {ctl}, ATL {atl}.':
+          'Cargado de tu diario de entrenamiento: CTL {ctl}, ATL {atl}.',
+      'Overload / Fatigue Zone': 'Zona de sobrecarga / fatiga',
+      'Caution! Your taper is too short or intense. On race day you will start with accumulated muscle fatigue, limiting full neuromuscular recruitment. Consider reducing total volume by another 20%.':
+          '¡Atención! Tu puesta a punto es demasiado corta o intensa. Llegarás a la carrera con fatiga acumulada, limitando el reclutamiento neuromuscular. Reduce el volumen total un 20 % más.',
+      'Transitional Recovery Zone': 'Zona de recuperación transitoria',
+      'Your fatigue is dropping, though peak form is not quite there yet. You are on the right track — consider extra sleep and capping longer runs at 30 minutes.':
+          'Tu fatiga está bajando, aunque el pico de forma aún no llega. Vas por buen camino: considera dormir más y limitar las salidas largas a 30 minutos.',
+      'SUPERCOMPENSATION ZONE': 'ZONA DE SUPERCOMPENSACIÓN',
+      'Spot on! You found the ideal balance: fatigue is near its minimum while fitness stays high. Muscle glycogen is topped up and ready for explosive stride power — prime race readiness!':
+          '¡Perfecto! Encontraste el equilibrio ideal: fatiga mínima y forma alta. El glucógeno muscular está lleno — ¡listo para rendir al máximo!',
+      'High Freshness Zone': 'Zona de alta frescura',
+      'You are very well rested, though muscle tone may start softening slightly. Add 2–3 short strides at race pace to awaken fast-twitch fibers.':
+          'Estás muy descansado, aunque el tono muscular puede aflojarse un poco. Añade 2–3 rectas cortas a ritmo de carrera para activar fibras rápidas.',
+      'Detraining Zone': 'Zona de pérdida de forma',
+      'Your rest period is too long or complete. Fitness (CTL) has dropped enough to lose aerobic enzymes and cardiovascular sharpness. Add a light tempo run soon!':
+          'El descanso es demasiado largo o total. Tu forma (CTL) ha bajado bastante. ¡Añade pronto un rodaje a ritmo suave!',
+      'Mathematical projection of race-day peaking. The Banister model relates fitness (CTL), fatigue (ATL), and form (TSB) to find your ideal supercompensation window.':
+          'Proyección matemática del pico de forma. El modelo de Banister relaciona forma física (CTL), fatiga (ATL) y frescura (TSB) para hallar tu ventana ideal.',
+      'Projected race-day form: TSB {tsb}':
+          'Forma proyectada el día de carrera: TSB {tsb}',
+      'Fatigue (ATL)': 'Fatiga (ATL)',
+      'TAPERING STRATEGY:': 'ESTRATEGIA DE PUESTA A PUNTO:',
+      '{days} days': '{days} días',
+      'Projected form (TSB)': 'Forma proyectada (TSB)',
+      'Your net muscular freshness': 'Tu frescura muscular neta',
+      'Projected fitness (CTL)': 'Forma física proyectada (CTL)',
+      'Remaining aerobic capacity': 'Capacidad aeróbica restante',
+      'Projected fatigue (ATL)': 'Fatiga proyectada (ATL)',
+      'Dissipated metabolic stress': 'Estrés metabólico disipado',
+      'Cut volume (running distance) by 40–60%, while keeping intensity (speed)! Research shows race-pace efforts at low volume preserve muscle tone without accumulating fatigue.':
+          'Reduce el volumen (kilómetros) un 40–60 % manteniendo la intensidad. Los estudios muestran que el ritmo de carrera con poco volumen preserva el tono muscular sin acumular fatiga.',
+      'Strength workout': 'Entrenamiento de fuerza',
+      'Rest complete': 'Descanso completado',
+      'Rest skipped': 'Descanso omitido',
+      'Rest {seconds} s': 'Descanso {seconds} s',
+      '🏆 New e1RM PR: {exercise} — {weight}!':
+          '🏆 Nuevo récord e1RM: {exercise} — {weight}!',
+      'Target: {target} (actual {actual})':
+          'Objetivo: {target} (real {actual})',
+      'Load on EACH side of the bar:': 'Carga en CADA lado de la barra:',
+      'Search exercise (squat, bench, pull, calves...)':
+          'Buscar ejercicio (sentadilla, press, jalón, gemelos...)',
+      'Workout saved 💪': 'Entrenamiento guardado 💪',
+      'Volume: {volume} • {sets} sets • {duration}':
+          'Volumen: {volume} • {sets} series • {duration}',
+      'New records:': 'Nuevos récords:',
+      'Saved to routines: {title}': 'Guardado en rutinas: {title}',
+      'Save as routine': 'Guardar como rutina',
+      'Finish': 'Finalizar',
+      'VOLUME': 'VOLUMEN',
+      'Rest {seconds}s': 'Descanso {seconds}s',
+      'Rest: {duration}': 'Descanso: {duration}',
+      'Add your first exercise and start a set':
+          'Añade tu primer ejercicio y comienza una serie',
+      'Progress: {exercise}': 'Progreso: {exercise}',
+      'MAX WEIGHT': 'PESO MÁX.',
+      'BEST e1RM': 'MEJOR e1RM',
+      'MAX VOLUME': 'VOLUMEN MÁX.',
+      'Not enough entries for a trend chart yet — e1RM progress appears after 2+ workouts.':
+          'Aún faltan registros para el gráfico de tendencia — el progreso e1RM aparece tras 2+ entrenamientos.',
+      'SET': 'SERIE',
+      'PREV': 'ANTERIOR',
+      'Add set': 'Añadir serie',
+      'Loading your benchmark performance…':
+          'Cargando tu rendimiento de referencia…',
+      'No measured 5 km run or VO2max estimate yet — set your benchmark time manually.':
+          'Aún no hay una carrera medida de 5 km ni estimación de VO2max — ajusta tu tiempo manualmente.',
+      'from your race': 'de tu carrera',
+      'from the fastest 5 km segment of your training':
+          'del tramo de 5 km más rápido de tu entrenamiento',
+      'estimated from your VO2max': 'estimado a partir de tu VO2max',
+      'You adjusted the value manually, so predictions follow your setting.':
+          'Ajustaste el valor manualmente, las predicciones usan tu ajuste.',
+      'Prefilled {origin}: {value} for 5 km.{suffix}':
+          'Precompletado {origin}: {value} en 5 km.{suffix}',
+      'Jack Daniels VDOT & climate adjustment':
+          'Jack Daniels VDOT y ajuste climático',
+      'ENVIRONMENTAL PACE ADJUSTMENT': 'AJUSTE AMBIENTAL DE RITMO',
+      '+{pct}% ADJUSTMENT': '+{pct}% AJUSTE',
+      'Climate shift': 'Desplazamiento climático',
+      '5 km benchmark time': 'Tiempo de referencia en 5 km',
+      'Restore my measured performance': 'Restaurar mi rendimiento medido',
+      'Air temperature ({unit})': 'Temperatura del aire ({unit})',
+      'Altitude (m)': 'Altitud (m)',
+      'High correlation with lab VO2max':
+          'Alta correlación con el VO2max de laboratorio',
+      'TRAINING PACES AND ZONES': 'RITMOS Y ZONAS DE ENTRENAMIENTO',
+      'Easy Pace (Recovery runs)': 'Ritmo suave (recuperación)',
+      'Marathon Pace': 'Ritmo de maratón',
+      'Threshold Pace': 'Ritmo de umbral',
+      'Interval Pace (VO2max intervals)': 'Ritmo de intervalos (VO2max)',
+      'Repetition (Neuromuscular speed)':
+          'Repeticiones (velocidad neuromuscular)',
+      'RACE TIME PREDICTIONS (RIEGEL)': 'PREDICCIONES DE CARRERA (RIEGEL)',
+      '1500 meters': '1500 metros',
+      '3,000 meters (3K)': '3.000 metros (3K)',
+      '5,000 meters (5K)': '5.000 metros (5K)',
+      '10 kilometers (10K)': '10 kilómetros (10K)',
+      'Half Marathon': 'Media maratón',
+      'COACH CLIMATE RECOMMENDATION': 'RECOMENDACIÓN CLIMÁTICA DEL ENTRENADOR',
+      'Watch for high climate stress! Running at {temp} and {alt} requires shifting muscular and cardiovascular thresholds by +{pct}% (factor: {factor}x). Running your standard threshold pace ({baseline}) would feel like a VO2max interval effort, risking rapid acidosis and overload. Shift your threshold pace to {adjusted}.':
+          '¡Atención al alto estrés climático! Correr a {temp} y {alt} exige ajustar los umbrales +{pct} % (factor: {factor}x). Tu ritmo de umbral habitual ({baseline}) equivaldría a un esfuerzo de VO2max con riesgo de sobrecarga. Ajusta tu ritmo de umbral a {adjusted}.',
+      'Optimal climate conditions for training. Temperature {temp} and low altitude let you use your baseline pace zones with no penalty. Enjoy full oxygen delivery and cardiovascular stability.':
+          'Condiciones climáticas óptimas para entrenar. La temperatura de {temp} y la baja altitud permiten usar tus zonas base sin penalización. Disfruta de máxima oxigenación y estabilidad cardiovascular.',
+      'Optimal: {value}': 'Óptimo: {value}',
+      'Course profile': 'Perfil del recorrido',
+      'SPLITS': 'PARCIALES',
+      'MILE SPLIT BREAKDOWN': 'DESGLOSE POR MILLA',
+      'KILOMETER BREAKDOWN': 'DESGLOSE POR KILÓMETRO',
+      'Divide into {servings} servings, about {weight} g each.':
+          'Divide en {servings} raciones, unos {weight} g cada una.',
+      '{count} ATHLETES COMPETING': '{count} ATLETAS COMPITIENDO',
+      '{count} ATHLETES TRACKED': '{count} ATLETAS SEGUIDOS',
+      '{count} ACTIVE FANTASY PICKS': '{count} PRONÓSTICOS FANTASY ACTIVOS',
+      '{pct}% Completed': '{pct} % completado',
+      '{grams} g carbs': '{grams} g carbohidratos',
+      '{grams} g portion': '{grams} g ración',
+      '{count} ingredients': '{count} ingredientes',
+      '{count} servings': '{count} raciones',
+      '{kcal} kcal / serving': '{kcal} kcal / ración',
+      '{grams} g protein': '{grams} g proteína',
+      '{count} items': '{count} elementos',
+      '{count} steps': '{count} pasos',
+      'Garmin Connect connected! Synced: {count} activities.':
+          '¡Garmin Connect conectado! Sincronizadas: {count} actividades.',
+      'Set as Virtual Ghost Pacer ({pace})':
+          'Establecer como Virtual Ghost Pacer ({pace})',
+      'Virtual Ghost Pacer locked at {pace}!':
+          '¡Virtual Ghost Pacer fijado en {pace}!',
+      'Wet road conditions detected. {shoeName} is a racing flat with smooth outsole. Wet surfaces increase slippage risk. Consider switching to your daily trainer with better rubber grip.':
+          'Asfalto mojado detectado. {shoeName} es una zapatilla de competición con suela lisa. El agua aumenta el riesgo de resbalar. Considera usar tu zapatilla diaria con mayor agarre.',
+      'Trail running on wet/muddy terrain requires deep lugged outsoles. {shoeName} is a road trainer. Slippery mud requires trail lugs for grip. Consider switching to trail gear.':
+          'El trail en terreno mojado o con barro requiere tacos profundos. {shoeName} es de asfalto. Considera cambiar a zapatillas de trail.',
+      'High temperatures ({temp}) detected. {shoeName} uses a waterproof/shield membrane which severely limits breathability in heat, increasing blister risk. Switch to standard mesh.':
+          'Altas temperaturas ({temp}) detectadas. {shoeName} tiene membrana impermeable, que reduce mucho la transpiración con calor. Cambia a malla estándar.',
+      'Freezing temperature ({temp}) causes carbon plates to stiffen excessively, altering gait biomechanics and increasing lower leg strain. A flexible training shoe is safer.':
+          'Las temperaturas bajo cero ({temp}) endurecen las placas de carbono y aumentan la carga en la pierna inferior. Una zapatilla flexible es más segura.',
+      '{phase} phase • {date}': 'Fase {phase} • {date}',
+      'Today: {count} / ∞ (PRO)': 'Hoy: {count} / ∞ (PRO)',
+      'Today: {count}/{limit}': 'Hoy: {count}/{limit}',
+      '{action} NOW!': '¡{action} AHORA!',
+      'LOAD POWER ({step}/{total})': 'CARGAR POTENCIA ({step}/{total})',
+      '{days}d avg': 'media {days} d',
+      '{days}-Day Readiness Trend': 'Tendencia de disposición ({days} días)',
+      'Most time in {zone}': 'Más tiempo en {zone}',
     },
   };
 

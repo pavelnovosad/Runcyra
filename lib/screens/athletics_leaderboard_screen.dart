@@ -138,7 +138,9 @@ class AthleticsLeaderboardScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 CyraSectionHeader(
                   title: 'RANKED DIVISION'.tr(),
-                  subtitle: '${entries.length} ATHLETES COMPETING'.tr(),
+                  subtitle: '{count} ATHLETES COMPETING'.trWith({
+                    'count': '${entries.length}',
+                  }),
                   accent: AppTheme.cyanAccent,
                 ),
                 const SizedBox(height: 12),

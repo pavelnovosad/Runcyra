@@ -542,8 +542,19 @@ class MapService {
   }
 
   /// Save detected areas
-  Future<void> saveAreas(List<MapArea> areas) async {
+  Future<void> saveAreas(
+    List<MapArea> areas, {
+    int? expectedEpoch,
+    int? expectedStorageEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
     final secureStorage = SecureStorageService.instance;
+    final storageEpoch = expectedStorageEpoch ?? secureStorage.clearEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     final desired = <String, String>{
       for (final area in areas)
         _areaStorageKey(area.id): jsonEncode(area.toJson()),
@@ -552,21 +563,38 @@ class MapService {
       SecureStorageDomain.mapRoutes,
       prefix: _areaKeyPrefix,
     );
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     final staleKeys = existingKeys
         .where((key) => !desired.containsKey(key))
         .toList(growable: false);
-    await secureStorage.domainPutAll(SecureStorageDomain.mapRoutes, desired);
+    await secureStorage.domainPutAll(
+      SecureStorageDomain.mapRoutes,
+      desired,
+      expectedEpoch: storageEpoch,
+    );
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     if (staleKeys.isNotEmpty) {
       await secureStorage.domainRemoveAll(
         SecureStorageDomain.mapRoutes,
         staleKeys,
+        expectedEpoch: storageEpoch,
       );
+    }
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
     }
     if (secureStorage.isHealthy) {
       await secureStorage.removeBoth(_mapAreasKey);
     }
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     _areasCache = List<MapArea>.from(areas, growable: false);
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   /// Get routes for a specific session

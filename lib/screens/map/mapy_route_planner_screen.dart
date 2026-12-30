@@ -3923,7 +3923,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   'asc': _currentRoute!.elevationExtremes.totalAscentM.round(),
                   'desc': _currentRoute!.elevationExtremes.totalDescentM
                       .round(),
-                  'sub': _currentRoute!.routePathSubtitle,
+                  'sub': _currentRoute!.exportRoutePathSubtitle(),
                 }),
       ),
     );

@@ -570,7 +570,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
             ),
             _heroSignalTile(
               icon: Icons.analytics_rounded,
-              label: '${widget.visibleDays}d avg'.tr(),
+              label: '{days}d avg'.trWith({'days': '${widget.visibleDays}'}),
               value: '${rangeAverage.round()}/100',
               accent: _colorReady,
             ),
@@ -2823,7 +2823,9 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
     );
 
     return _chartCard(
-      title: '${widget.visibleDays}-Day Readiness Trend'.tr(),
+      title: '{days}-Day Readiness Trend'.trWith({
+        'days': '${widget.visibleDays}',
+      }),
       subtitle:
           'The color bands show when your system looks open, cautious, or under strain. Tap a point for the exact day.'
               .tr(),

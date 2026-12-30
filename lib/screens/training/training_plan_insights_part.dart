@@ -5475,8 +5475,12 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          '${currentWeek.phase.displayName} phase • ${_TrainingPlanScreenState._dfDayMonth.format(currentWeek.startDate)}'
-                              .tr(),
+                          '{phase} phase • {date}'.trWith({
+                            'phase': currentWeek.phase.displayName,
+                            'date': _TrainingPlanScreenState._dfDayMonth.format(
+                              currentWeek.startDate,
+                            ),
+                          }),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.68),
                             height: 1.35,

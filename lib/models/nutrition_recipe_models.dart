@@ -294,8 +294,10 @@ class CookbookRecipe {
       ...steps.map((step) => step.tr().trim()),
       finishStep.tr(),
       if (servings > 1)
-        'Divide into $servings servings, about ${servingWeight.toStringAsFixed(0)} g each.'
-            .tr(),
+        'Divide into {servings} servings, about {weight} g each.'.trWith({
+          'servings': '$servings',
+          'weight': servingWeight.toStringAsFixed(0),
+        }),
     ];
   }
 

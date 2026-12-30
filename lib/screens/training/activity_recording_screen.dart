@@ -6408,8 +6408,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         child: ElevatedButton.icon(
                           icon: const Icon(Icons.check_circle_outline),
                           label: Text(
-                            'Set as Virtual Ghost Pacer (${plan.formattedAveragePace})'
-                                .tr(),
+                            'Set as Virtual Ghost Pacer ({pace})'.trWith({
+                              'pace': plan.formattedAveragePace,
+                            }),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFFF5A36),
@@ -6434,9 +6435,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             Navigator.of(context).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               CyraSnackBar.build(
-                                message:
-                                    'Virtual Ghost Pacer locked at ${plan.formattedAveragePace}!'
-                                        .tr(),
+                                message: 'Virtual Ghost Pacer locked at {pace}!'
+                                    .trWith({
+                                      'pace': plan.formattedAveragePace,
+                                    }),
                                 backgroundColor: const Color(0xFF10B981),
                               ),
                             );

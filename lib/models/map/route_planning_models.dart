@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'package:xml/xml.dart';
 import '../../services/privacy/privacy_geofence_service.dart';
 
 /// Transport modes supported by Mapy route planner.
@@ -357,6 +358,33 @@ class PlannedRoute {
     return '$start → $end';
   }
 
+  /// Privacy-aware route subtitle for GPX metadata and shared summaries.
+  /// Replaces masked start/end place names with neutral labels when
+  /// [maskPrivacyZones] is true while leaving [routePathSubtitle] intact for
+  /// on-device UI.
+  String exportRoutePathSubtitle({bool maskPrivacyZones = true}) {
+    if (stops.isEmpty) return 'Start → Cíl';
+    final privacy = PrivacyGeofenceService.instance;
+    final first = stops.first;
+    final last = stops.last;
+    final maskStart =
+        maskPrivacyZones &&
+        privacy.isPointInsideAnyZone(
+          first.point.latitude,
+          first.point.longitude,
+        );
+    final maskEnd =
+        maskPrivacyZones &&
+        privacy.isPointInsideAnyZone(last.point.latitude, last.point.longitude);
+    final start = maskStart || first.placeName.trim().isEmpty
+        ? 'Start'
+        : first.placeName;
+    final end = maskEnd || last.placeName.trim().isEmpty
+        ? 'Cíl'
+        : last.placeName;
+    return '$start → $end';
+  }
+
   /// Exports standard GPX XML representation, masking configured privacy zones
   /// and trimming start/end coordinates by default.
   String toGpx({bool maskPrivacyZones = true}) {
@@ -375,50 +403,80 @@ class PlannedRoute {
               .toList(growable: false)
         : stops;
 
-    final buffer = StringBuffer();
-    buffer.writeln('<?xml version="1.0" encoding="UTF-8"?>');
-    buffer.writeln(
-      '<gpx version="1.1" creator="Runcyra Mapy Route Planner" xmlns="http://www.topografix.com/GPX/1/1">',
-    );
-    buffer.writeln('  <metadata>');
-    buffer.writeln(
-      '    <name>Trasa $formattedDistance ($formattedDuration)</name>',
-    );
-    buffer.writeln('    <desc>$routePathSubtitle</desc>');
-    buffer.writeln(
-      '    <time>${DateTime.now().toUtc().toIso8601String()}</time>',
-    );
-    buffer.writeln('  </metadata>');
+    final builder = XmlBuilder();
+    builder.processing('xml', 'version="1.0" encoding="UTF-8"');
+    builder.element(
+      'gpx',
+      attributes: const {
+        'version': '1.1',
+        'creator': 'Runcyra Mapy Route Planner',
+        'xmlns': 'http://www.topografix.com/GPX/1/1',
+      },
+      nest: () {
+        builder.element(
+          'metadata',
+          nest: () {
+            builder.element(
+              'name',
+              nest: 'Trasa $formattedDistance ($formattedDuration)',
+            );
+            builder.element(
+              'desc',
+              nest: exportRoutePathSubtitle(maskPrivacyZones: maskPrivacyZones),
+            );
+            builder.element(
+              'time',
+              nest: DateTime.now().toUtc().toIso8601String(),
+            );
+          },
+        );
 
-    // Waypoints
-    for (final stop in exportedStops) {
-      buffer.writeln(
-        '  <wpt lat="${stop.point.latitude.toStringAsFixed(6)}" lon="${stop.point.longitude.toStringAsFixed(6)}">',
-      );
-      buffer.writeln('    <name>${stop.title}: ${stop.placeName}</name>');
-      buffer.writeln('  </wpt>');
-    }
+        // Waypoints
+        for (final stop in exportedStops) {
+          builder.element(
+            'wpt',
+            attributes: {
+              'lat': stop.point.latitude.toStringAsFixed(6),
+              'lon': stop.point.longitude.toStringAsFixed(6),
+            },
+            nest: () {
+              builder.element('name', nest: '${stop.title}: ${stop.placeName}');
+            },
+          );
+        }
 
-    // Track
-    buffer.writeln('  <trk>');
-    buffer.writeln('    <name>Runcyra Trasa</name>');
-    buffer.writeln('    <type>Running</type>');
-    buffer.writeln('    <trkseg>');
-    for (int i = 0; i < exportedPolyline.length; i++) {
-      final p = exportedPolyline[i];
-      final double ele = i < elevationProfile.length
-          ? elevationProfile[i].elevationMeters
-          : elevationExtremes.minAltitudeM;
-      buffer.writeln(
-        '      <trkpt lat="${p.latitude.toStringAsFixed(6)}" lon="${p.longitude.toStringAsFixed(6)}">',
-      );
-      buffer.writeln('        <ele>${ele.toStringAsFixed(1)}</ele>');
-      buffer.writeln('      </trkpt>');
-    }
-    buffer.writeln('    </trkseg>');
-    buffer.writeln('  </trk>');
-    buffer.writeln('</gpx>');
-    return buffer.toString();
+        // Track
+        builder.element(
+          'trk',
+          nest: () {
+            builder.element('name', nest: 'Runcyra Trasa');
+            builder.element('type', nest: 'Running');
+            builder.element(
+              'trkseg',
+              nest: () {
+                for (int i = 0; i < exportedPolyline.length; i++) {
+                  final p = exportedPolyline[i];
+                  final double ele = i < elevationProfile.length
+                      ? elevationProfile[i].elevationMeters
+                      : elevationExtremes.minAltitudeM;
+                  builder.element(
+                    'trkpt',
+                    attributes: {
+                      'lat': p.latitude.toStringAsFixed(6),
+                      'lon': p.longitude.toStringAsFixed(6),
+                    },
+                    nest: () {
+                      builder.element('ele', nest: ele.toStringAsFixed(1));
+                    },
+                  );
+                }
+              },
+            );
+          },
+        );
+      },
+    );
+    return builder.buildDocument().toXmlString(pretty: true);
   }
 
   /// Encodes turn-by-turn maneuvers & course points into raw bytes, omitting

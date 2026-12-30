@@ -153,7 +153,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${(progress * 100).round()}% Completed'.tr(),
+                      '{pct}% Completed'.trWith({
+                        'pct': '${(progress * 100).round()}',
+                      }),
                       style: const TextStyle(
                         color: _text,
                         fontSize: 16,

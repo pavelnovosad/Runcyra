@@ -3687,9 +3687,14 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
             const SizedBox(height: 12),
             Text(
               _athlete.isPro
-                  ? 'Dnes: ${_selectedEventCount} / ∞ (PRO)'.tr()
-                  : 'Today: ${_selectedEventCount.clamp(0, GameModeAthlete.dailyMeetSimulationLimit)}/${GameModeAthlete.dailyMeetSimulationLimit}'
-                        .tr(),
+                  ? 'Today: {count} / ∞ (PRO)'.trWith({
+                      'count': '$_selectedEventCount',
+                    })
+                  : 'Today: {count}/{limit}'.trWith({
+                      'count':
+                          '${_selectedEventCount.clamp(0, GameModeAthlete.dailyMeetSimulationLimit)}',
+                      'limit': '${GameModeAthlete.dailyMeetSimulationLimit}',
+                    }),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: _athlete.isPro
@@ -4152,7 +4157,9 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                         ? 'IN THE AIR...'.tr()
                         : (_phaseProgress >= _jumpWindow.start &&
                                   _phaseProgress <= _jumpWindow.end
-                              ? '${_spec.actionLabel.toUpperCase()} NOW!'.tr()
+                              ? '{action} NOW!'.trWith({
+                                  'action': _spec.actionLabel.toUpperCase(),
+                                })
                               : _spec.actionLabel.toUpperCase().tr()),
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
@@ -4192,8 +4199,10 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                         : (_throwCharge >= _throwWindow.start
                               ? 'RELEASE NOW!'.tr()
                               : (_phaseIndex < _spec.throwPhases
-                                    ? 'LOAD POWER (${_phaseIndex + 1}/${_spec.throwPhases})'
-                                          .tr()
+                                    ? 'LOAD POWER ({step}/{total})'.trWith({
+                                        'step': '${_phaseIndex + 1}',
+                                        'total': '${_spec.throwPhases}',
+                                      })
                                     : 'RELEASE'.tr())),
                     style: TextStyle(
                       fontWeight: FontWeight.w900,

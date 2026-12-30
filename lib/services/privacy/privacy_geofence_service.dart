@@ -39,6 +39,30 @@ class PrivacyGeofenceService extends ChangeNotifier {
   static const String _prefZonesKey = 'runcyra_privacy_zones_v1';
   static const int maxZonesLimit = 3;
 
+  final List<VoidCallback> _zoneMutationListeners = <VoidCallback>[];
+
+  /// Registers a callback invoked whenever privacy zone definitions change
+  /// or are cleared in memory (add/update, toggle, delete, sign-out reset).
+  void addZoneMutationListener(VoidCallback listener) {
+    if (!_zoneMutationListeners.contains(listener)) {
+      _zoneMutationListeners.add(listener);
+    }
+  }
+
+  void removeZoneMutationListener(VoidCallback listener) {
+    _zoneMutationListeners.remove(listener);
+  }
+
+  void _notifyZoneMutationListeners() {
+    for (final listener in List<VoidCallback>.of(_zoneMutationListeners)) {
+      try {
+        listener();
+      } catch (e) {
+        debugPrint('[PrivacyGeofenceService] Zone listener error: $e');
+      }
+    }
+  }
+
   final List<PrivacyZone> _zones = [];
   bool _isInitialized = false;
 
@@ -118,6 +142,7 @@ class PrivacyGeofenceService extends ChangeNotifier {
       _zones.add(zone);
     }
     await _persist();
+    _notifyZoneMutationListeners();
     notifyListeners();
     return true;
   }
@@ -127,6 +152,7 @@ class PrivacyGeofenceService extends ChangeNotifier {
     await init();
     _zones.removeWhere((z) => z.id == id);
     await _persist();
+    _notifyZoneMutationListeners();
     notifyListeners();
   }
 
@@ -137,6 +163,7 @@ class PrivacyGeofenceService extends ChangeNotifier {
     if (index >= 0) {
       _zones[index] = _zones[index].copyWith(isEnabled: isEnabled);
       await _persist();
+      _notifyZoneMutationListeners();
       notifyListeners();
     }
   }
@@ -441,6 +468,7 @@ class PrivacyGeofenceService extends ChangeNotifier {
     _broadcastStatus = PrivacyBroadcastStatus.outsideActive;
     _hasEverExitedSafeZone = false;
     _activeInsideZoneName = null;
+    _notifyZoneMutationListeners();
     notifyListeners();
   }
 }

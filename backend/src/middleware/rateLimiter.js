@@ -5,7 +5,7 @@ const MAX_MEMORY_KEYS = 5000;
 const HEALTH_PROBE_PATHS = new Set(['/health', '/health/live', '/health/ready']);
 
 /**
- * Declarative registry matching all 12 scoped route/app rate-limiter buckets across
+ * Declarative registry matching all 13 scoped route/app rate-limiter buckets across
  * legacy and /api/v1 mounts so `pipelinedAuthAndLimit` enforces both the global and
  * matching scoped bucket in a single Redis MULTI/EXEC round-trip.
  */
@@ -95,6 +95,13 @@ const ROUTE_RATE_LIMIT_POLICIES = [
     max: 30,
     windowMs: 60000,
     excludeMethods: new Set(['GET']),
+  },
+  {
+    scope: 'mapy-proxy',
+    methods: null,
+    pattern: /^(?:\/api\/v1|\/api)?\/mapy(?:\/|$)/,
+    max: 60,
+    windowMs: 60000,
   },
 ];
 

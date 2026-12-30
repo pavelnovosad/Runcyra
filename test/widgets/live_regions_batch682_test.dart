@@ -17,16 +17,16 @@ void main() {
         ],
         'lib/screens/training/live_gym_workout_screen.dart': [
           'AccessibilityAnnouncer.announce',
-          'Pauza dokončena',
-          'Pauza přeskočena',
+          'Rest complete',
+          'Rest skipped',
         ],
         'lib/widgets/training/gps_route_recording_card.dart': [
           'liveRegion: true',
         ],
         'lib/screens/training/gym_workout_review_screen.dart': [
           'liveRegion: true',
-          'Nalezeno cviků:',
-          'Žádné odpovídající cviky',
+          'Exercises found: {count}',
+          'No matching exercises',
         ],
       };
 

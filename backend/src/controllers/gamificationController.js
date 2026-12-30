@@ -669,15 +669,17 @@ const getPricing = async (req, res) => {
  */
 const checkUsageLimits = async (req, res) => {
   try {
-    const tierId = await resolveUserSubscriptionTier(req);
     const pool = req.app?.get?.('db') || require('../config/database').pool;
-    const usageResult = await pool.query(
-      `SELECT COUNT(*)::int AS activities_this_month
-       FROM activities
-       WHERE user_id = $1
-         AND start_date >= date_trunc('month', NOW())`,
-      [req.userId]
-    );
+    const [tierId, usageResult] = await Promise.all([
+      resolveUserSubscriptionTier(req),
+      pool.query(
+        `SELECT COUNT(*)::int AS activities_this_month
+         FROM activities
+         WHERE user_id = $1
+           AND start_date >= date_trunc('month', NOW())`,
+        [req.userId]
+      ),
+    ]);
     const serverUsage = {
       activitiesThisMonth: Number(usageResult?.rows?.[0]?.activities_this_month) || 0,
     };

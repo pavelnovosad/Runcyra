@@ -743,8 +743,8 @@ class _AddEditTrainingSessionScreenState
     if (isRainy && isCarbonPlated) {
       title = 'Traction Advisory: Racing Carbon Flat'.tr();
       message =
-          'Wet road conditions detected. $shoeName is a racing flat with smooth outsole. Wet surfaces increase slippage risk. Consider switching to your daily trainer with better rubber grip.'
-              .tr();
+          'Wet road conditions detected. {shoeName} is a racing flat with smooth outsole. Wet surfaces increase slippage risk. Consider switching to your daily trainer with better rubber grip.'
+              .trWith({'shoeName': shoeName});
       alertColor = const Color(0xFFEF4444); // Red
       alertIcon = Icons.warning_amber_rounded;
     } else if (isRainy &&
@@ -752,8 +752,8 @@ class _AddEditTrainingSessionScreenState
         !isTrailShoe) {
       title = 'Traction Alert: Road Shoe on Wet Trail'.tr();
       message =
-          'Trail running on wet/muddy terrain requires deep lugged outsoles. $shoeName is a road trainer. Slippery mud requires trail lugs for grip. Consider switching to trail gear.'
-              .tr();
+          'Trail running on wet/muddy terrain requires deep lugged outsoles. {shoeName} is a road trainer. Slippery mud requires trail lugs for grip. Consider switching to trail gear.'
+              .trWith({'shoeName': shoeName});
       alertColor = const Color(0xFFEF4444); // Red
       alertIcon = Icons.warning_amber_rounded;
     } else if (temp >= 28.0 &&
@@ -764,15 +764,20 @@ class _AddEditTrainingSessionScreenState
             shoeNameLower.contains('winflo'))) {
       title = 'Thermal Alert: Non-Breathable Upper'.tr();
       message =
-          'High temperatures (${UnitPreferencesService.instance.formatTemperature(temp)}) detected. $shoeName uses a waterproof/shield membrane which severely limits breathability in heat, increasing blister risk. Switch to standard mesh.'
-              .tr();
+          'High temperatures ({temp}) detected. {shoeName} uses a waterproof/shield membrane which severely limits breathability in heat, increasing blister risk. Switch to standard mesh.'
+              .trWith({
+                'temp': UnitPreferencesService.instance.formatTemperature(temp),
+                'shoeName': shoeName,
+              });
       alertColor = const Color(0xFFF97316); // Orange
       alertIcon = Icons.wb_sunny_rounded;
     } else if (temp <= 2.0 && isCarbonPlated) {
       title = 'Temperature Alert: Stiff Carbon Plate'.tr();
       message =
-          'Freezing temperature (${UnitPreferencesService.instance.formatTemperature(temp)}) causes carbon plates to stiffen excessively, altering gait biomechanics and increasing lower leg strain. A flexible training shoe is safer.'
-              .tr();
+          'Freezing temperature ({temp}) causes carbon plates to stiffen excessively, altering gait biomechanics and increasing lower leg strain. A flexible training shoe is safer.'
+              .trWith({
+                'temp': UnitPreferencesService.instance.formatTemperature(temp),
+              });
       alertColor = const Color(0xFF06B6D4); // Cyan
       alertIcon = Icons.ac_unit_rounded;
     }

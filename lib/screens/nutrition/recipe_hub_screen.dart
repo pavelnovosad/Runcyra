@@ -780,18 +780,24 @@ class _RecipeCard extends StatelessWidget {
                     runSpacing: 8,
                     children: [
                       _miniStat(
-                        '${recipe.carbsPerServing.toStringAsFixed(0)} g carbs'
-                            .tr(),
+                        '{grams} g carbs'.trWith({
+                          'grams': recipe.carbsPerServing.toStringAsFixed(0),
+                        }),
                       ),
                       _miniStat(
-                        '${recipe.fatPerServing.toStringAsFixed(0)} g fat'.tr(),
+                        '{grams} g fat'.trWith({
+                          'grams': recipe.fatPerServing.toStringAsFixed(0),
+                        }),
                       ),
                       _miniStat(
-                        '${recipe.servingWeight.toStringAsFixed(0)} g portion'
-                            .tr(),
+                        '{grams} g portion'.trWith({
+                          'grams': recipe.servingWeight.toStringAsFixed(0),
+                        }),
                       ),
                       _miniStat(
-                        '${recipe.ingredients.length} ingredients'.tr(),
+                        '{count} ingredients'.trWith({
+                          'count': '${recipe.ingredients.length}',
+                        }),
                       ),
                     ],
                   ),
@@ -959,14 +965,22 @@ class RecipeDetailScreen extends StatelessWidget {
                               children: [
                                 _detailChip(recipe.course.displayName),
                                 _detailChip('${recipe.minutes} min'),
-                                _detailChip('${recipe.servings} servings'.tr()),
                                 _detailChip(
-                                  '${recipe.caloriesPerServing.round()} kcal / serving'
-                                      .tr(),
+                                  '{count} servings'.trWith({
+                                    'count': '${recipe.servings}',
+                                  }),
                                 ),
                                 _detailChip(
-                                  '${recipe.proteinPerServing.toStringAsFixed(0)} g protein'
-                                      .tr(),
+                                  '{kcal} kcal / serving'.trWith({
+                                    'kcal':
+                                        '${recipe.caloriesPerServing.round()}',
+                                  }),
+                                ),
+                                _detailChip(
+                                  '{grams} g protein'.trWith({
+                                    'grams': recipe.proteinPerServing
+                                        .toStringAsFixed(0),
+                                  }),
                                 ),
                               ],
                             ),
@@ -1055,7 +1069,9 @@ class RecipeDetailScreen extends StatelessWidget {
                           ),
                           _nutritionBox(
                             'Ingredients'.tr(),
-                            '${recipe.ingredients.length} items'.tr(),
+                            '{count} items'.trWith({
+                              'count': '${recipe.ingredients.length}',
+                            }),
                           ),
                         ],
                       ),
@@ -1094,7 +1110,9 @@ class RecipeDetailScreen extends StatelessWidget {
                           ),
                           _nutritionBox(
                             'Portions'.tr(),
-                            '${recipe.servings} servings'.tr(),
+                            '{count} servings'.trWith({
+                              'count': '${recipe.servings}',
+                            }),
                           ),
                         ],
                       ),

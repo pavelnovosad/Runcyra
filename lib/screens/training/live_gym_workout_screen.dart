@@ -82,7 +82,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           )
           .toList();
     } else {
-      _titleController.text = 'Silový trénink';
+      _titleController.text = 'Strength workout'.tr();
       _exercises = [];
     }
 
@@ -164,7 +164,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
         timer.cancel();
         _restSecondsNotifier.value = 0;
         HapticService.heavy();
-        unawaited(AccessibilityAnnouncer.announce(context, 'Pauza dokončena'));
+        unawaited(
+          AccessibilityAnnouncer.announce(context, 'Rest complete'.tr(context)),
+        );
         unawaited(
           WatchConnectivityService.instance.syncGymRestTimer(
             exerciseName: exerciseName,
@@ -191,14 +193,16 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     unawaited(
       AccessibilityAnnouncer.announce(
         context,
-        next == 0 ? 'Pauza přeskočena' : 'Pauza $next s',
+        next == 0
+            ? 'Rest skipped'.tr(context)
+            : 'Rest {seconds} s'.trWith({'seconds': '$next'}),
       ),
     );
     if (next == 0) {
       _restTimer?.cancel();
       unawaited(
         WatchConnectivityService.instance.syncGymRestTimer(
-          exerciseName: 'Posilovna',
+          exerciseName: 'Gym'.tr(context),
           secondsRemaining: 0,
           isActive: false,
         ),
@@ -252,7 +256,12 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           SnackBar(
             backgroundColor: const Color(0xFF1E293B),
             content: Text(
-              '🏆 Nové e1RM PR: ${ex.displayName} — ${UnitPreferencesService.instance.formatWeight(set.estimated1RM)}!',
+              '🏆 New e1RM PR: {exercise} — {weight}!'.trWith({
+                'exercise': ex.displayName,
+                'weight': UnitPreferencesService.instance.formatWeight(
+                  set.estimated1RM,
+                ),
+              }),
               style: const TextStyle(
                 color: Color(0xFFFBBF24),
                 fontWeight: FontWeight.w700,
@@ -368,9 +377,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                       Semantics(
                         header: true,
                         headingLevel: 2,
-                        child: const Text(
-                          'Kalkulačka kotoučů',
-                          style: TextStyle(
+                        child: Text(
+                          'Plate calculator'.tr(context),
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -405,7 +414,14 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Cíl: ${UnitPreferencesService.instance.formatWeight(target)} (reálně ${UnitPreferencesService.instance.formatWeight(breakdown.achievedWeightKg)})',
+                    'Target: {target} (actual {actual})'.trWith({
+                      'target': UnitPreferencesService.instance.formatWeight(
+                        target,
+                      ),
+                      'actual': UnitPreferencesService.instance.formatWeight(
+                        breakdown.achievedWeightKg,
+                      ),
+                    }),
                     style: const TextStyle(
                       color: Color(0xFF38BDF8),
                       fontSize: 15,
@@ -441,9 +457,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Na KAŽDOU stranu osy nalož:',
-                          style: TextStyle(
+                        Text(
+                          'Load on EACH side of the bar:'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF8E8E93),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -506,9 +522,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                         child: Semantics(
                           header: true,
                           headingLevel: 2,
-                          child: const Text(
-                            'Přidat cvik',
-                            style: TextStyle(
+                          child: Text(
+                            'Add exercise'.tr(context),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
@@ -523,8 +539,10 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                         autofocus: true,
                         style: const TextStyle(color: Colors.white),
                         decoration: InputDecoration(
-                          labelText: 'Hledat cvik',
-                          hintText: 'Hledat cvik (dřep, bench, tah, lýtka...)',
+                          labelText: 'Search exercise'.tr(context),
+                          hintText:
+                              'Search exercise (squat, bench, pull, calves...)'
+                                  .tr(context),
                           hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
                           prefixIcon: const Icon(
                             Icons.search_rounded,
@@ -564,7 +582,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                           liveRegion: true,
                           container: true,
                           child: Text(
-                            'Nalezeno cviků: ${filtered.length}',
+                            'Exercises found: {count}'.trWith({
+                              'count': '${filtered.length}',
+                            }),
                             style: const TextStyle(
                               color: Color(0xFF8E8E93),
                               fontSize: 12,
@@ -580,9 +600,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                               child: Semantics(
                                 liveRegion: true,
                                 container: true,
-                                child: const Text(
-                                  'Žádné odpovídající cviky',
-                                  style: TextStyle(
+                                child: Text(
+                                  'No matching exercises'.tr(context),
+                                  style: const TextStyle(
                                     color: Color(0xFF8E8E93),
                                     fontSize: 14,
                                   ),
@@ -684,7 +704,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     final workout = ScannedGymWorkout(
       id: 'live_${DateTime.now().millisecondsSinceEpoch}',
       title: _titleController.text.trim().isEmpty
-          ? 'Silový trénink'
+          ? 'Strength workout'.tr(context)
           : _titleController.text.trim(),
       timestamp: DateTime.now(),
       exercises: completedExercises.isNotEmpty
@@ -708,17 +728,26 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.primaryLightGray,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Trénink uložen 💪',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        title: Text(
+          'Workout saved 💪'.tr(context),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Tonáž: ${UnitPreferencesService.instance.formatWeight(result.workout.totalVolumeKg, decimals: 0)} • '
-              '${result.workout.totalSetsCount} sérií • ${_formatDuration(_elapsedNotifier.value)}',
+              'Volume: {volume} • {sets} sets • {duration}'.trWith({
+                'volume': UnitPreferencesService.instance.formatWeight(
+                  result.workout.totalVolumeKg,
+                  decimals: 0,
+                ),
+                'sets': '${result.workout.totalSetsCount}',
+                'duration': _formatDuration(_elapsedNotifier.value),
+              }),
               style: const TextStyle(
                 color: Color(0xFF38BDF8),
                 fontWeight: FontWeight.w600,
@@ -726,9 +755,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
             ),
             if (result.newPersonalRecords.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text(
-                'Nové rekordy:',
-                style: TextStyle(
+              Text(
+                'New records:'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFFFBBF24),
                   fontWeight: FontWeight.w700,
                 ),
@@ -767,16 +796,20 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
               if (ctx.mounted) {
                 messenger.showSnackBar(
                   SnackBar(
-                    content: Text('Uloženo do rutin: ${result.workout.title}'),
+                    content: Text(
+                      'Saved to routines: {title}'.trWith({
+                        'title': result.workout.title,
+                      }),
+                    ),
                   ),
                 );
               }
             },
-            child: const Text('Uložit jako rutinu'),
+            child: Text('Save as routine'.tr(context)),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Hotovo'),
+            child: Text('Done'.tr(context)),
           ),
         ],
       ),
@@ -817,10 +850,10 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Název tréninku',
-                  hintText: 'Název tréninku',
-                  hintStyle: TextStyle(color: Colors.white54),
+                decoration: InputDecoration(
+                  labelText: 'Workout title'.tr(context),
+                  hintText: 'Workout title'.tr(context),
+                  hintStyle: const TextStyle(color: Colors.white54),
                   border: InputBorder.none,
                   isDense: true,
                 ),
@@ -838,7 +871,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 foregroundColor: Colors.black,
               ),
               child: Text(
-                _isSaving ? 'Ukládám...' : 'Dokončit',
+                _isSaving ? 'Saving...'.tr(context) : 'Finish'.tr(context),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -863,11 +896,13 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 children: [
                   ValueListenableBuilder<Duration>(
                     valueListenable: _elapsedNotifier,
-                    builder: (_, elapsed, _) =>
-                        _KpiTile(label: 'ČAS', value: _formatDuration(elapsed)),
+                    builder: (_, elapsed, _) => _KpiTile(
+                      label: 'TIME'.tr(context),
+                      value: _formatDuration(elapsed),
+                    ),
                   ),
                   _KpiTile(
-                    label: 'TONÁŽ',
+                    label: 'VOLUME'.tr(context),
                     value: UnitPreferencesService.instance.formatWeight(
                       _completedVolumeKg,
                       decimals: 0,
@@ -875,7 +910,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     accent: const Color(0xFF38BDF8),
                   ),
                   _KpiTile(
-                    label: 'SÉRIE',
+                    label: 'SETS'.tr(context),
                     value: '$_completedSetsCount',
                     accent: const Color(0xFF30D158),
                   ),
@@ -884,38 +919,38 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     initialValue: _defaultRestSeconds,
                     onSelected: (v) => setState(() => _defaultRestSeconds = v),
                     color: const Color(0xFF1C1C1E),
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(
                         value: 60,
                         child: Text(
-                          'Pauza 60s',
-                          style: TextStyle(color: Colors.white),
+                          'Rest {seconds}s'.trWith({'seconds': '60'}),
+                          style: const TextStyle(color: Colors.white),
                         ),
                       ),
                       PopupMenuItem(
                         value: 90,
                         child: Text(
-                          'Pauza 90s',
-                          style: TextStyle(color: Colors.white),
+                          'Rest {seconds}s'.trWith({'seconds': '90'}),
+                          style: const TextStyle(color: Colors.white),
                         ),
                       ),
                       PopupMenuItem(
                         value: 120,
                         child: Text(
-                          'Pauza 120s',
-                          style: TextStyle(color: Colors.white),
+                          'Rest {seconds}s'.trWith({'seconds': '120'}),
+                          style: const TextStyle(color: Colors.white),
                         ),
                       ),
                       PopupMenuItem(
                         value: 180,
                         child: Text(
-                          'Pauza 180s',
-                          style: TextStyle(color: Colors.white),
+                          'Rest {seconds}s'.trWith({'seconds': '180'}),
+                          style: const TextStyle(color: Colors.white),
                         ),
                       ),
                     ],
                     child: _KpiTile(
-                      label: 'PAUZA',
+                      label: 'REST'.tr(context),
                       value: '${_defaultRestSeconds}s',
                       accent: const Color(0xFFFF9F0A),
                     ),
@@ -951,7 +986,11 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Odpočinek: ${_formatDuration(Duration(seconds: restSeconds))}',
+                        'Rest: {duration}'.trWith({
+                          'duration': _formatDuration(
+                            Duration(seconds: restSeconds),
+                          ),
+                        }),
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
@@ -968,7 +1007,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                       ),
                       TextButton(
                         onPressed: () => _adjustRestTimer(-restSeconds),
-                        child: const Text('Přeskočit'),
+                        child: Text('Skip'.tr(context)),
                       ),
                     ],
                   ),
@@ -989,9 +1028,11 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                             color: Colors.white.withValues(alpha: 0.25),
                           ),
                           const SizedBox(height: 12),
-                          const Text(
-                            'Přidej první cvik a začni sérii',
-                            style: TextStyle(color: Color(0xFF8E8E93)),
+                          Text(
+                            'Add your first exercise and start a set'.tr(
+                              context,
+                            ),
+                            style: const TextStyle(color: Color(0xFF8E8E93)),
                           ),
                         ],
                       ),
@@ -1010,9 +1051,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
         backgroundColor: const Color(0xFF38BDF8),
         foregroundColor: Colors.black,
         icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'Přidat cvik',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        label: Text(
+          'Add exercise'.tr(context),
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
     );
@@ -1043,7 +1084,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 header: true,
                 headingLevel: 2,
                 child: Text(
-                  'Progres: ${ex.displayName}',
+                  'Progress: {exercise}'.trWith({'exercise': ex.displayName}),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 17,
@@ -1056,7 +1097,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 Row(
                   children: [
                     _KpiTile(
-                      label: 'MAX VÁHA',
+                      label: 'MAX WEIGHT'.tr(context),
                       value: UnitPreferencesService.instance.formatWeight(
                         pr.maxWeightKg,
                       ),
@@ -1064,7 +1105,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     ),
                     const SizedBox(width: 20),
                     _KpiTile(
-                      label: 'NEJLEPŠÍ e1RM',
+                      label: 'BEST e1RM'.tr(context),
                       value: UnitPreferencesService.instance.formatWeight(
                         pr.bestEstimated1RM,
                       ),
@@ -1072,7 +1113,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     ),
                     const SizedBox(width: 20),
                     _KpiTile(
-                      label: 'MAX TONÁŽ',
+                      label: 'MAX VOLUME'.tr(context),
                       value: UnitPreferencesService.instance.formatWeight(
                         pr.maxSessionVolumeKg,
                         decimals: 0,
@@ -1083,11 +1124,15 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 ),
               const SizedBox(height: 16),
               if (points.length < 2)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Text(
-                    'Zatím nedostatek záznamů pro graf trendu — po 2+ trénincích se zde zobrazí vývoj e1RM.',
-                    style: TextStyle(color: Color(0xFF8E8E93), fontSize: 13),
+                    'Not enough entries for a trend chart yet — e1RM progress appears after 2+ workouts.'
+                        .tr(context),
+                    style: const TextStyle(
+                      color: Color(0xFF8E8E93),
+                      fontSize: 13,
+                    ),
                   ),
                 )
               else
@@ -1246,7 +1291,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 onPressed: () => _openExerciseProgressSheet(ex),
               ),
               IconButton(
-                tooltip: 'Kalkulačka kotoučů',
+                tooltip: 'Plate calculator'.tr(context),
                 icon: const Icon(
                   Icons.calculate_outlined,
                   color: Color(0xFF38BDF8),
@@ -1307,13 +1352,13 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             children: [
               SizedBox(
                 width: 34,
                 child: Text(
-                  'SÉR',
-                  style: TextStyle(
+                  'SET'.tr(context),
+                  style: const TextStyle(
                     color: Color(0xFF8E8E93),
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -1323,8 +1368,8 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
               Expanded(
                 flex: 2,
                 child: Text(
-                  'MINULE',
-                  style: TextStyle(
+                  'PREV'.tr(context),
+                  style: const TextStyle(
                     color: Color(0xFF8E8E93),
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -1656,7 +1701,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           TextButton.icon(
             onPressed: () => _addSet(exIdx),
             icon: const Icon(Icons.add_rounded, size: 16),
-            label: const Text('Přidat sérii'),
+            label: Text('Add set'.tr(context)),
             style: TextButton.styleFrom(
               foregroundColor: const Color(0xFF38BDF8),
             ),

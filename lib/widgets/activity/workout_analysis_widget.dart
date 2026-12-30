@@ -787,7 +787,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
           style: const TextStyle(fontSize: 11),
           children: [
             TextSpan(
-              text: '$label '.tr(),
+              text: '${label.tr()} ',
               style: const TextStyle(
                 color: AppTheme.shellMuted,
                 fontWeight: FontWeight.w700,

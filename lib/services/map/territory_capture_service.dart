@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import '../../models/map/territory_models.dart';
 import '../../models/map_area.dart';
 import '../crash_reporting_service.dart';
+import '../privacy/privacy_geofence_service.dart';
 import '../security/secure_storage_service.dart';
 import 'mapy_route_planner_service.dart';
 
@@ -167,7 +168,9 @@ _BatchCaptureComputeOutput _applyBatchCaptureIsolate(
 }
 
 class TerritoryCaptureService {
-  TerritoryCaptureService._();
+  TerritoryCaptureService._() {
+    PrivacyGeofenceService.instance.addZoneMutationListener(clearZoneNameCache);
+  }
 
   static final TerritoryCaptureService instance = TerritoryCaptureService._();
 
@@ -197,6 +200,12 @@ class TerritoryCaptureService {
   final Map<String, String> _zoneNameCache = <String, String>{};
   final Map<String, Future<String?>> _inFlightZoneLookups =
       <String, Future<String?>>{};
+
+  void clearZoneNameCache() {
+    _cacheEpoch++;
+    _zoneNameCache.clear();
+    _inFlightZoneLookups.clear();
+  }
 
   void resetCache() {
     _cacheEpoch++;
@@ -766,6 +775,14 @@ class TerritoryCaptureService {
     http.Client? client,
     String? apiKey,
   }) async {
+    await PrivacyGeofenceService.instance.init();
+    if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
+      point.latitude,
+      point.longitude,
+    )) {
+      return null;
+    }
+
     final cacheKey =
         '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
     final cached = _zoneNameCache.remove(cacheKey);

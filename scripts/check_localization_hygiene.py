@@ -48,6 +48,12 @@ LOCKED_NO_CZECH_SCREENS = (
     "lib/screens/wellness/gym_anatomy/gym_strength_section_part.dart",
     "lib/screens/wellness/gym_anatomy_atlas_screen.dart",
     "lib/screens/training/sports_intelligence_reports_screen.dart",
+    "lib/screens/training/tactical_race_pacing_screen.dart",
+    "lib/screens/training/cardio_drift_screen.dart",
+    "lib/screens/training/gym_workout_review_screen.dart",
+    "lib/screens/training/supercompensation_taper_screen.dart",
+    "lib/screens/training/live_gym_workout_screen.dart",
+    "lib/screens/training/race_predictor_screen.dart",
 )
 CZECH_DIACRITIC_RE = re.compile(r"[ěščřžýáíéůúďťňóĚŠČŘŽÝÁÍÉŮÚĎŤŇÓ]")
 NON_DIACRITIC_CZ_BLOCKLIST = (
@@ -365,6 +371,24 @@ def main() -> int:
                     errors.append(
                         f"czech UI token leak ({token}) in {rel}:{idx}: {stripped[:60]!r}"
                     )
+
+    # Enforce zero $-interpolated .tr() calls anywhere under lib/.
+    interp_tr_re = re.compile(
+        r"(['\"])(?:(?!\1).)*\$[a-zA-Z_{](?:(?!\1).)*\1\s*\.tr\(",
+        re.DOTALL,
+    )
+    for dart_path in sorted(LIB_DIR.rglob("*.dart")):
+        text = dart_path.read_text(encoding="utf-8", errors="ignore")
+        rel = dart_path.relative_to(REPO_ROOT).as_posix()
+        for m in interp_tr_re.finditer(text):
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            if text[line_start : m.start()].lstrip().startswith("//"):
+                continue
+            line_no = text.count("\n", 0, m.start()) + 1
+            snippet = m.group(0).replace("\n", " ")[:60]
+            errors.append(
+                f"interpolated .tr() call in {rel}:{line_no} (use .trWith): {snippet!r}"
+            )
 
     if errors:
         print(f"Localization hygiene FAILED ({len(errors)} issue(s)):")

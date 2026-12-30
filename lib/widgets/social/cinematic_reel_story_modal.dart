@@ -169,7 +169,7 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           CyraSnackBar.build(
-            message: 'Export failed: $e'.tr(),
+            message: 'Export failed: {error}'.trWith({'error': '$e'}),
             backgroundColor: Colors.redAccent,
           ),
         );

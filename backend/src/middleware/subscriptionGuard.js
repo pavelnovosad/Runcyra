@@ -8,6 +8,8 @@ const USER_PROFILE_CACHE_TTL_MS = 30 * 1000;
 // while sharing a bounded short-TTL LRU cache across requests on the production pool.
 let poolProfileCaches = new WeakMap();
 const activeCacheMaps = new Set();
+let poolInFlightLookups = new WeakMap();
+const activeInFlightMaps = new Set();
 
 function getCacheForPool(pool) {
   if (!pool || typeof pool !== 'object') return null;
@@ -18,6 +20,17 @@ function getCacheForPool(pool) {
     activeCacheMaps.add(cache);
   }
   return cache;
+}
+
+function getInFlightForPool(pool) {
+  if (!pool || typeof pool !== 'object') return null;
+  let inFlight = poolInFlightLookups.get(pool);
+  if (!inFlight) {
+    inFlight = new Map();
+    poolInFlightLookups.set(pool, inFlight);
+    activeInFlightMaps.add(inFlight);
+  }
+  return inFlight;
 }
 
 function getCachedEntry(pool, userId) {
@@ -56,6 +69,9 @@ function invalidateUserSubscriptionCache(userId) {
   for (const cache of activeCacheMaps) {
     cache.delete(userId);
   }
+  for (const inFlight of activeInFlightMaps) {
+    inFlight.delete(userId);
+  }
 }
 
 function clearSubscriptionCache() {
@@ -64,11 +80,17 @@ function clearSubscriptionCache() {
   }
   activeCacheMaps.clear();
   poolProfileCaches = new WeakMap();
+  for (const inFlight of activeInFlightMaps) {
+    inFlight.clear();
+  }
+  activeInFlightMaps.clear();
+  poolInFlightLookups = new WeakMap();
 }
 
 /**
  * Resolve the authenticated user's authoritative subscription tier and AI profile fields
- * from PostgreSQL using a bounded short-TTL per-pool LRU cache.
+ * from PostgreSQL using a bounded short-TTL per-pool LRU cache and single-flight
+ * in-process promise coalescing.
  * Fail-closed: unauthenticated callers or database errors default to 'free' (and are never cached).
  */
 async function resolveUserSubscriptionTier(req) {
@@ -84,26 +106,42 @@ async function resolveUserSubscriptionTier(req) {
     return cached.tier;
   }
 
-  try {
-    const result = await pool.query(
-      `SELECT id, subscription_tier, estimated_vo2max, threshold_pace, max_heart_rate,
-              current_phase, training_age_weeks, sleep_quality, previous_injuries
-       FROM users WHERE id = $1 LIMIT 1`,
-      [req.userId]
-    );
-    const row = result?.rows?.[0] || null;
-    const rawTier = String(row?.subscription_tier || 'free').toLowerCase();
-    const tier = VALID_SUBSCRIPTION_TIERS.has(rawTier) ? rawTier : 'free';
-
-    setCachedEntry(pool, req.userId, tier, row);
-    req.subscriptionTier = tier;
-    if (row) {
-      req.userProfile = row;
+  const inFlightMap = getInFlightForPool(pool);
+  let lookupPromise = inFlightMap?.get(req.userId);
+  if (!lookupPromise) {
+    const userId = req.userId;
+    lookupPromise = (async () => {
+      try {
+        const result = await pool.query(
+          `SELECT id, subscription_tier, estimated_vo2max, threshold_pace, max_heart_rate,
+                  current_phase, training_age_weeks, sleep_quality, previous_injuries
+           FROM users WHERE id = $1 LIMIT 1`,
+          [userId]
+        );
+        const row = result?.rows?.[0] || null;
+        const rawTier = String(row?.subscription_tier || 'free').toLowerCase();
+        const tier = VALID_SUBSCRIPTION_TIERS.has(rawTier) ? rawTier : 'free';
+        setCachedEntry(pool, userId, tier, row);
+        return { tier, profile: row };
+      } catch (_) {
+        return { tier: 'free', profile: null };
+      }
+    })().finally(() => {
+      if (inFlightMap && inFlightMap.get(userId) === lookupPromise) {
+        inFlightMap.delete(userId);
+      }
+    });
+    if (inFlightMap) {
+      inFlightMap.set(userId, lookupPromise);
     }
-    return tier;
-  } catch (_) {
-    return 'free';
   }
+
+  const resolved = await lookupPromise;
+  req.subscriptionTier = resolved.tier;
+  if (resolved.profile) {
+    req.userProfile = resolved.profile;
+  }
+  return resolved.tier;
 }
 
 /**

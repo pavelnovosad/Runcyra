@@ -106,11 +106,14 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
   }
 
   String _benchmarkProvenance() {
-    if (_isResolvingBenchmark) return 'Načítám tvůj referenční výkon…';
+    if (_isResolvingBenchmark) {
+      return 'Loading your benchmark performance…'.tr(context);
+    }
 
     final benchmark = _resolvedBenchmark;
     if (benchmark == null) {
-      return 'Zatím nemám tvůj měřený běh na 5 km ani odhad VO2max — nastav referenční čas ručně.';
+      return 'No measured 5 km run or VO2max estimate yet — set your benchmark time manually.'
+          .tr(context);
     }
 
     final dateLabel = benchmark.date == null
@@ -118,20 +121,27 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
         : _dfBenchmarkDate.format(benchmark.date!);
 
     final origin = switch (benchmark.source) {
-      RaceBenchmarkSource.race => 'z tvého závodu',
+      RaceBenchmarkSource.race => 'from your race'.tr(context),
       RaceBenchmarkSource.measuredEffort =>
-        'z nejrychlejšího 5km úseku tvého tréninku',
-      RaceBenchmarkSource.vo2maxEstimate => 'odhadnuto z tvého VO2max',
+        'from the fastest 5 km segment of your training'.tr(context),
+      RaceBenchmarkSource.vo2maxEstimate => 'estimated from your VO2max'.tr(
+        context,
+      ),
     };
 
     final suffix = _benchmarkOverriddenByUser
-        ? ' Posunul jsi hodnotu ručně, predikce počítá s tvým nastavením.'
+        ? ' ${'You adjusted the value manually, so predictions follow your setting.'.tr(context)}'
         : '';
 
     final measuredValue =
         '${benchmark.fiveKMinutes.floor()}:${((benchmark.fiveKMinutes - benchmark.fiveKMinutes.floor()) * 60).round().toString().padLeft(2, '0')}';
 
-    return 'Předvyplněno $origin${dateLabel != null ? ' ($dateLabel)' : ''}: $measuredValue na 5 km.$suffix';
+    final originWithDate = dateLabel != null ? '$origin ($dateLabel)' : origin;
+    return 'Prefilled {origin}: {value} for 5 km.{suffix}'.trWith({
+      'origin': originWithDate,
+      'value': measuredValue,
+      'suffix': suffix,
+    });
   }
 
   void _recalculatePaces({bool notifyRoot = true}) {
@@ -216,9 +226,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
               letterSpacing: -0.4,
             ),
           ),
-          const Text(
-            'Jack Daniels VDOT & klimatická korekce',
-            style: TextStyle(
+          Text(
+            'Jack Daniels VDOT & climate adjustment'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 11,
               fontWeight: FontWeight.w400,
@@ -240,9 +250,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'ENVIRONMENTÁLNÍ KOREKCE TEMPA',
-                          style: TextStyle(
+                        Text(
+                          'ENVIRONMENTAL PACE ADJUSTMENT'.tr(context),
+                          style: const TextStyle(
                             color: AppTheme.shellMuted,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -273,8 +283,11 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               ),
                               child: Text(
                                 adjustedPenaltyPct < 0.5
-                                    ? 'OPTIMÁLNÍ KLIMA'
-                                    : '+${adjustedPenaltyPct.toStringAsFixed(1)}% KOREKCE',
+                                    ? 'OPTIMAL CLIMATE'.tr(context)
+                                    : '+{pct}% ADJUSTMENT'.trWith({
+                                        'pct': adjustedPenaltyPct
+                                            .toStringAsFixed(1),
+                                      }),
                                 style: TextStyle(
                                   color: adjustedPenaltyPct < 0.5
                                       ? _accentGreen
@@ -344,7 +357,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                           ),
                         ),
                         AccessibleLegendEntry(
-                          label: 'Klimatický posun',
+                          label: 'Climate shift'.tr(context),
                           style: AccessibleChartSeriesStyle.forIndex(
                             1,
                             color: _accentCoral,
@@ -367,9 +380,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Referenční čas na 5 km',
-                            style: TextStyle(
+                          Text(
+                            '5 km benchmark time'.tr(context),
+                            style: const TextStyle(
                               color: AppTheme.shellText,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
@@ -423,9 +436,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                   .clamp(15.0, 40.0);
                               _recalculatePaces(notifyRoot: false);
                             },
-                            child: const Text(
-                              'Obnovit můj naměřený výkon',
-                              style: TextStyle(
+                            child: Text(
+                              'Restore my measured performance'.tr(context),
+                              style: const TextStyle(
                                 color: _accentBlue,
                                 fontSize: 11,
                               ),
@@ -437,7 +450,11 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Teplota vzduchu (${UnitPreferencesService.instance.temperatureUnit})',
+                            'Air temperature ({unit})'.trWith({
+                              'unit': UnitPreferencesService
+                                  .instance
+                                  .temperatureUnit,
+                            }),
                             style: const TextStyle(
                               color: AppTheme.shellText,
                               fontSize: 13.5,
@@ -473,9 +490,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Nadmořská výška (m)',
-                            style: TextStyle(
+                          Text(
+                            'Altitude (m)'.tr(context),
+                            style: const TextStyle(
                               color: AppTheme.shellText,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
@@ -515,10 +532,10 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'JACK DANIELS VDOT INDEX',
                           style: TextStyle(
                             color: AppTheme.shellMuted,
@@ -527,10 +544,10 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                             letterSpacing: 0.5,
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
-                          'Vysoká korelace s laboratorním VO2max',
-                          style: TextStyle(
+                          'High correlation with lab VO2max'.tr(context),
+                          style: const TextStyle(
                             color: AppTheme.shellMuted,
                             fontSize: 11,
                           ),
@@ -560,9 +577,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'TRÉNINKOVÁ TEMPA A ZÓNY',
-                      style: TextStyle(
+                    Text(
+                      'TRAINING PACES AND ZONES'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -575,35 +592,35 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       builder: (context, _, _) => Column(
                         children: [
                           _buildPaceRow(
-                            'Easy Pace (Regenerační běhy)',
+                            'Easy Pace (Recovery runs)'.tr(context),
                             _easyPaceSec,
                             _easyPaceSec * _climatePenaltyFactor,
                             _accentGreen,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPaceRow(
-                            'Marathon Pace (Maratonské tempo)',
+                            'Marathon Pace'.tr(context),
                             _marathonPaceSec,
                             _marathonPaceSec * _climatePenaltyFactor,
                             _accentBlue,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPaceRow(
-                            'Threshold Pace (Tempový práh)',
+                            'Threshold Pace'.tr(context),
                             _thresholdPaceSec,
                             _thresholdPaceSec * _climatePenaltyFactor,
                             _accentAmber,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPaceRow(
-                            'Interval Pace (VO2max intervaly)',
+                            'Interval Pace (VO2max intervals)'.tr(context),
                             _intervalPaceSec,
                             _intervalPaceSec * _climatePenaltyFactor,
                             _accentCoral,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPaceRow(
-                            'Repetition (Neuromuskulární rychlost)',
+                            'Repetition (Neuromuscular speed)'.tr(context),
                             _repetitionPaceSec,
                             _repetitionPaceSec * _climatePenaltyFactor,
                             AppTheme.shellText,
@@ -621,9 +638,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'PREDIKCE ZÁVODNÍCH ČASŮ (RIEGEL)',
-                      style: TextStyle(
+                    Text(
+                      'RACE TIME PREDICTIONS (RIEGEL)'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -636,42 +653,42 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       builder: (context, _, _) => Column(
                         children: [
                           _buildPredictionRow(
-                            '1500 metrů',
+                            '1500 meters'.tr(context),
                             1.5,
                             _time1500mSec,
                             _time1500mSec * _climatePenaltyFactor,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPredictionRow(
-                            '3 000 metrů (3K)',
+                            '3,000 meters (3K)'.tr(context),
                             3.0,
                             _time3kSec,
                             _time3kSec * _climatePenaltyFactor,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPredictionRow(
-                            '5 000 metrů (5K)',
+                            '5,000 meters (5K)'.tr(context),
                             5.0,
                             _time5kSec,
                             _time5kSec * _climatePenaltyFactor,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPredictionRow(
-                            '10 kilometrů (10K)',
+                            '10 kilometers (10K)'.tr(context),
                             10.0,
                             _time10kSec,
                             _time10kSec * _climatePenaltyFactor,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPredictionRow(
-                            'Půlmaraton',
+                            'Half Marathon'.tr(context),
                             21.0975,
                             _timeHalfSec,
                             _timeHalfSec * _climatePenaltyFactor,
                           ),
                           const Divider(color: AppTheme.hairline, height: 16),
                           _buildPredictionRow(
-                            'Maraton',
+                            'Marathon'.tr(context),
                             42.195,
                             _timeMarathonSec,
                             _timeMarathonSec * _climatePenaltyFactor,
@@ -704,9 +721,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               size: 18,
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              'KLIMATICKÉ DOPORUČENÍ KOUČE',
-                              style: TextStyle(
+                            Text(
+                              'COACH CLIMATE RECOMMENDATION'.tr(context),
+                              style: const TextStyle(
                                 color: AppTheme.shellText,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -718,8 +735,30 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         const SizedBox(height: 10),
                         Text(
                           _temperatureC > 25.0 || _altitudeMeters > 800.0
-                              ? 'Pozor na vysoký klimatický stres! Běh v teplotě ${UnitPreferencesService.instance.formatTemperature(_temperatureC)} a výšce ${UnitPreferencesService.instance.formatElevation(_altitudeMeters)} vyžaduje posun svalových i kardiovaskulárních prahů o +${adjustedPenaltyPct.toStringAsFixed(1)} % (korekční faktor: ${_climatePenaltyFactor.toStringAsFixed(3)}x). Pokud bys v těchto podmínkách běžel své standardní prahové tempo (${_formatPace(_thresholdPaceSec)}), zátěž pro srdce by odpovídala intervalovému VO2max úsilí, což povede k rychlému zakyselení a přetížení. Pro zachování správného tréninkového přínosu uprav své tempové prahy na doporučených ${_formatPace(_thresholdPaceSec * _climatePenaltyFactor)}.'
-                              : 'Optimální klimatické podmínky pro trénink. Teplota ${UnitPreferencesService.instance.formatTemperature(_temperatureC)} a minimální nadmořská výška ti umožňují plně využít baseline tempo zón bez penalizace. Užívej si maximální dodávku kyslíku do svalů a plnou oběhovou stabilitu.',
+                              ? 'Watch for high climate stress! Running at {temp} and {alt} requires shifting muscular and cardiovascular thresholds by +{pct}% (factor: {factor}x). Running your standard threshold pace ({baseline}) would feel like a VO2max interval effort, risking rapid acidosis and overload. Shift your threshold pace to {adjusted}.'
+                                    .trWith({
+                                      'temp': UnitPreferencesService.instance
+                                          .formatTemperature(_temperatureC),
+                                      'alt': UnitPreferencesService.instance
+                                          .formatElevation(_altitudeMeters),
+                                      'pct': adjustedPenaltyPct.toStringAsFixed(
+                                        1,
+                                      ),
+                                      'factor': _climatePenaltyFactor
+                                          .toStringAsFixed(3),
+                                      'baseline': _formatPace(
+                                        _thresholdPaceSec,
+                                      ),
+                                      'adjusted': _formatPace(
+                                        _thresholdPaceSec *
+                                            _climatePenaltyFactor,
+                                      ),
+                                    })
+                              : 'Optimal climate conditions for training. Temperature {temp} and low altitude let you use your baseline pace zones with no penalty. Enjoy full oxygen delivery and cardiovascular stability.'
+                                    .trWith({
+                                      'temp': UnitPreferencesService.instance
+                                          .formatTemperature(_temperatureC),
+                                    }),
                           style: const TextStyle(
                             color: AppTheme.shellMuted,
                             fontSize: 12,
@@ -809,7 +848,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Optimální: ${_formatPace(baselinePace)}',
+                  'Optimal: {value}'.trWith({
+                    'value': _formatPace(baselinePace),
+                  }),
                   style: const TextStyle(
                     color: AppTheme.shellMuted,
                     fontSize: 11,
@@ -875,7 +916,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Optimální: ${_formatDuration(baselineTime)}',
+                    'Optimal: {value}'.trWith({
+                      'value': _formatDuration(baselineTime),
+                    }),
                     style: const TextStyle(
                       color: AppTheme.shellMuted,
                       fontSize: 11,
@@ -956,9 +999,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'TAKTIKA ZÁVODU & GHOST RUNNER',
-                                style: TextStyle(
+                              Text(
+                                'RACE TACTICS & GHOST RUNNER'.tr(context),
+                                style: const TextStyle(
                                   color: AppTheme.shellMuted,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -1016,11 +1059,11 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                   child: ChoiceChip(
                                     label: Text(switch (type) {
                                       RacePacingStrategyType.evenPacing =>
-                                        'Rovnoměrné',
+                                        'Even Pace'.tr(context),
                                       RacePacingStrategyType.negativeSplit =>
-                                        'Negativní split',
+                                        'Negative Split'.tr(context),
                                       RacePacingStrategyType.gradeAdjusted =>
-                                        'Profil trati',
+                                        'Course profile'.tr(context),
                                     }),
                                     selected: isSelected,
                                     selectedColor: AppTheme.accessibleBlue,
@@ -1086,19 +1129,19 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: [
                                 _buildStatMetric(
-                                  label: 'CÍLOVÝ ČAS',
+                                  label: 'TARGET TIME'.tr(context),
                                   value: _formatDuration(adjustedTimeSec),
                                   color: AppTheme.shellText,
                                 ),
                                 _buildStatMetric(
-                                  label: 'PRŮMĚRNÉ TEMPO',
+                                  label: 'AVERAGE PACE'.tr(context),
                                   value: _formatPace(
                                     plan.averagePaceSecondsPerKm,
                                   ),
                                   color: _accentBlue,
                                 ),
                                 _buildStatMetric(
-                                  label: 'SPLITY',
+                                  label: 'SPLITS'.tr(context),
                                   value:
                                       '${plan.splits.length} ${UnitPreferencesService.instance.distanceUnit}',
                                   color: _accentGreen,
@@ -1111,8 +1154,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                           // Distance Splits List
                           Text(
                             UnitPreferencesService.instance.isImperial
-                                ? 'ROZPIS SPLITŮ (MI)'
-                                : 'KILOMETROVÝ ROZPIS',
+                                ? 'MILE SPLIT BREAKDOWN'.tr(context)
+                                : 'KILOMETER BREAKDOWN'.tr(context),
                             style: const TextStyle(
                               color: AppTheme.shellMuted,
                               fontSize: 10.5,

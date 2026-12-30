@@ -42,7 +42,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
   double _decouplingIndex = 2.4; // % decoupling PW:HR
   double _plasmaVolumePct = 98.0; // % remaining plasma
   double _glycogenReservePct = 85.0; // % remaining glycogen
-  String _efficiencyStatus = 'AEROBNĚ EFEKTIVNÍ';
+  String _efficiencyStatus = 'AEROBICALLY STABLE (EFFICIENT)';
 
   static const Color _neonCyan = Color(0xFF5AC8FA);
   static const Color _neonGold = Color(0xFFFFD700);
@@ -84,23 +84,34 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
 
   /// One line saying whether the number on screen was measured or dialled in.
   String _measurementProvenance() {
-    if (_isMeasuring) return 'Hledám tvůj poslední dlouhý běh s tepovkou…';
+    if (_isMeasuring) {
+      return 'Finding your latest long run with heart rate…'.tr(context);
+    }
 
     final measured = _measured;
     if (measured == null) {
-      return 'Zatím nemám dlouhý běh (20+ minut) se záznamem tepové frekvence a tempa, ze kterého by šel drift změřit. Posuvník je proto jen modelový.';
+      return 'No long run (20+ minutes) with heart rate and pace yet to measure drift. The slider is model-only.'
+          .tr(context);
     }
 
     final date = _dfMeasuredDate.format(measured.session.dateTime);
     final minutes = measured.analysedDuration.inMinutes;
-    final measuredIndex =
-        'změřený decoupling ${measured.decouplingPercent.toStringAsFixed(1)} %';
+    final decoupling = measured.decouplingPercent.toStringAsFixed(1);
+    final hr1 = measured.firstHalfHeartRate.toStringAsFixed(0);
+    final hr2 = measured.secondHalfHeartRate.toStringAsFixed(0);
     final base =
-        'Změřeno z běhu $date ($minutes min analyzováno): tep vzrostl z '
-        '${measured.firstHalfHeartRate.toStringAsFixed(0)} na '
-        '${measured.secondHalfHeartRate.toStringAsFixed(0)} bpm, $measuredIndex.';
+        'Measured from run on {date} ({minutes} min analyzed): HR rose from {hr1} to {hr2} bpm, measured decoupling {decoupling}%.'
+            .trWith({
+              'date': date,
+              'minutes': '$minutes',
+              'hr1': hr1,
+              'hr2': hr2,
+              'decoupling': decoupling,
+            });
 
-    return _driftOverriddenByUser ? '$base Posuvník jsi posunul ručně.' : base;
+    return _driftOverriddenByUser
+        ? '$base ${'You moved the slider manually.'.tr(context)}'
+        : base;
   }
 
   void _recalculateDriftMetrics({bool notifyRoot = true}) {
@@ -167,9 +178,14 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Sledujte rozpad aerobní vazby (decoupling) mezi tepovou frekvencí a tempem. Pokud při stálém tempu stoupá srdeční frekvence (drift), dochází k poklesu srdečního rázového objemu.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              Text(
+                'Track aerobic decoupling between heart rate and pace. When heart rate rises at steady pace (drift), cardiac stroke volume drops.'
+                    .tr(context),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -399,8 +415,8 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   _decouplingIndex < 5.0
-                                      ? 'Vazba v normě'
-                                      : 'Aerobní rozpad',
+                                      ? 'Coupling normal'.tr(context)
+                                      : 'Aerobic decoupling'.tr(context),
                                   style: TextStyle(
                                     color: _decouplingIndex < 5.0
                                         ? _neonCyan
@@ -444,9 +460,11 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                const Text(
-                                  'Zahuštění krve dehydratací',
-                                  style: TextStyle(
+                                Text(
+                                  'Blood thickening from dehydration'.tr(
+                                    context,
+                                  ),
+                                  style: const TextStyle(
                                     color: _neonCyan,
                                     fontSize: 9,
                                     fontWeight: FontWeight.w700,
@@ -492,9 +510,9 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                const Text(
-                                  'Vyčerpání svalového cukru',
-                                  style: TextStyle(
+                                Text(
+                                  'Muscle glycogen depletion'.tr(context),
+                                  style: const TextStyle(
                                     color: _neonGold,
                                     fontSize: 9,
                                     fontWeight: FontWeight.w700,
@@ -535,9 +553,9 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                const Text(
-                                  'Stroke Volume (srdeční ráz)',
-                                  style: TextStyle(
+                                Text(
+                                  'Stroke volume (per beat)'.tr(context),
+                                  style: const TextStyle(
                                     color: _neonCyan,
                                     fontSize: 9,
                                     fontWeight: FontWeight.w700,
@@ -568,16 +586,16 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.heart_broken_rounded,
                           color: _neonCyan,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'KARDIOVASKULÁRNÍ AI POSUDEK (CZ)',
-                          style: TextStyle(
+                          'CARDIOVASCULAR AI ASSESSMENT'.tr(context),
+                          style: const TextStyle(
                             color: _neonCyan,
                             fontSize: 11,
                             fontWeight: FontWeight.w900,
@@ -587,9 +605,9 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'Decoupling a krevní oběh:',
-                      style: TextStyle(
+                    Text(
+                      'Decoupling and circulation:'.tr(context),
+                      style: const TextStyle(
                         color: _textWhite,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -598,16 +616,31 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                     const SizedBox(height: 6),
                     ValueListenableBuilder<int>(
                       valueListenable: _controlsTick,
-                      builder: (context, _, _) => Text(
-                        _decouplingIndex >= 5.0
-                            ? 'Aerobní decoupling prokázán! Tvůj decoupling index dosáhl ${_decouplingIndex.toStringAsFixed(1)} % (překročena fyziologická hranice 5.0 %). Tepová frekvence stoupla o ${_heartRateDriftBpm.toStringAsFixed(0)} BPM, zatímco tréninkové tempo zůstalo konstantní. Tento jev značí pokles rázového objemu srdce (Stroke Volume) v důsledku termoregulačního přesunu krve do kůže (pocení) a zahuštění krevní plazmy (dehydratace na ${_plasmaVolumePct.toStringAsFixed(0)} %). Aby srdce udrželo minutový oběh krve, musí zvýšit frekvenci stahů. Klesá aerobní efektivita a svaly přecházejí na náhradní glykolytické krytí (svalový glykogen klesl na ${_glycogenReservePct.toStringAsFixed(0)} %).'
-                            : 'Vynikající aerobní efektivita! Decoupling index je na skvělé úrovni ${_decouplingIndex.toStringAsFixed(1)} % (bezpečně pod 5.0 %). Oběhová soustava i srdeční ráz jsou stabilní, což značí špičkovou mitochondriální hustotu, dokonalou hydrataci a adaptaci na tempo. Tělo efektivně spaluje tuky a šetří glykogenové zásoby.',
-                        style: const TextStyle(
-                          color: _textMuted,
-                          fontSize: 12,
-                          height: 1.5,
-                        ),
-                      ),
+                      builder: (context, _, _) {
+                        final decoupling = _decouplingIndex.toStringAsFixed(1);
+                        final driftBpm = _heartRateDriftBpm.toStringAsFixed(0);
+                        final plasmaPct = _plasmaVolumePct.toStringAsFixed(0);
+                        final glycogenPct = _glycogenReservePct.toStringAsFixed(
+                          0,
+                        );
+                        return Text(
+                          _decouplingIndex >= 5.0
+                              ? 'Aerobic decoupling detected! Your decoupling index reached {decoupling}% (above the 5.0% physiological threshold). Heart rate rose by {driftBpm} BPM while pace stayed constant. This signals lower stroke volume from thermoregulatory blood shift to the skin (sweating) and plasma concentration (dehydration at {plasmaPct}%). To maintain cardiac output, heart rate climbs, aerobic efficiency drops, and muscles lean more on glycolysis (glycogen at {glycogenPct}%).'
+                                    .trWith({
+                                      'decoupling': decoupling,
+                                      'driftBpm': driftBpm,
+                                      'plasmaPct': plasmaPct,
+                                      'glycogenPct': glycogenPct,
+                                    })
+                              : 'Excellent aerobic efficiency! Your decoupling index is {decoupling}% (safely under 5.0%). Circulation and stroke volume stay stable, indicating strong mitochondrial density, solid hydration, and pace adaptation. Your body burns fat efficiently and spares glycogen stores.'
+                                    .trWith({'decoupling': decoupling}),
+                          style: const TextStyle(
+                            color: _textMuted,
+                            fontSize: 12,
+                            height: 1.5,
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

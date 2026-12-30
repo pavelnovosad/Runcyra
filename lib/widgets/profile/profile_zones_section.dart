@@ -1385,7 +1385,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                 ),
                 child: Center(
                   child: Text(
-                    'Z${zone.zone}'.tr(context),
+                    'Z${zone.zone}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,

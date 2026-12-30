@@ -211,7 +211,7 @@ class ZoneVisualizer extends StatelessWidget {
         : 'Speed Zones'.tr();
     final subtitle = dominantZone == null
         ? 'No activity stream available yet'.tr()
-        : 'Most time in ${dominantZone.name}'.tr();
+        : 'Most time in {zone}'.trWith({'zone': dominantZone.name});
 
     return Container(
       padding: const EdgeInsets.all(14),

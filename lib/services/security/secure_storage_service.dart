@@ -421,8 +421,14 @@ class SecureStorageService {
     _bumpDomainVersion(domain);
   }
 
-  Future<void> domainRemove(SecureStorageDomain domain, String key) async {
+  Future<void> domainRemove(
+    SecureStorageDomain domain,
+    String key, {
+    int? expectedEpoch,
+  }) async {
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
     final box = await _openLazyBox(domain);
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
     debugDomainMutationLog?.add(('remove', domain, key));
     if (box != null) {
       await box.delete(key);
@@ -434,11 +440,14 @@ class SecureStorageService {
 
   Future<void> domainRemoveAll(
     SecureStorageDomain domain,
-    Iterable<String> keys,
-  ) async {
+    Iterable<String> keys, {
+    int? expectedEpoch,
+  }) async {
     final keyList = keys.toList(growable: false);
     if (keyList.isEmpty) return;
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
     final box = await _openLazyBox(domain);
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
     final log = debugDomainMutationLog;
     if (log != null) {
       for (final key in keyList) {

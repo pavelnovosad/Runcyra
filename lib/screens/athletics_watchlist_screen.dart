@@ -79,7 +79,9 @@ class AthleticsWatchlistScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 CyraSectionHeader(
                   title: 'WATCHLIST ROSTER'.tr(),
-                  subtitle: '${entries.length} ATHLETES TRACKED'.tr(),
+                  subtitle: '{count} ATHLETES TRACKED'.trWith({
+                    'count': '${entries.length}',
+                  }),
                   accent: AppTheme.purpleAccent,
                 ),
                 const SizedBox(height: 12),

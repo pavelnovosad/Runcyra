@@ -59,8 +59,21 @@ class MapyRoutePlannerService {
   static final LinkedHashMap<String, Map<String, dynamic>> _rgeocodeItemCache =
       LinkedHashMap<String, Map<String, dynamic>>();
 
+  static bool _zoneListenerRegistered = false;
+
+  static void _ensureZoneMutationListener() {
+    if (_zoneListenerRegistered) return;
+    _zoneListenerRegistered = true;
+    PrivacyGeofenceService.instance.addZoneMutationListener(
+      clearReverseGeocodeCache,
+    );
+  }
+
   static void clearReverseGeocodeCache() {
     _rgeocodeItemCache.clear();
+    for (final instance in _instances) {
+      instance._geocodeCache.clear();
+    }
   }
 
   static void clearCache() {
@@ -194,6 +207,7 @@ class MapyRoutePlannerService {
     String? apiKey,
     http.Client? client,
   }) async {
+    _ensureZoneMutationListener();
     await PrivacyGeofenceService.instance.init();
     if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
       point.latitude,
@@ -239,6 +253,15 @@ class MapyRoutePlannerService {
 
   /// Reverse geocodes a coordinate using Mapy.com API (or authenticated backend proxy) to get a human-friendly Czech place/street name.
   Future<String> reverseGeocode(LatLng point, {String? apiKey}) async {
+    _ensureZoneMutationListener();
+    await PrivacyGeofenceService.instance.init();
+    if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
+      point.latitude,
+      point.longitude,
+    )) {
+      return 'Zóna soukromí';
+    }
+
     final key =
         '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
     final cached = _geocodeCache.remove(key);

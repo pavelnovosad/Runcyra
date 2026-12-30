@@ -223,8 +223,13 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       CyraSnackBar.build(
-        message:
-            'Trénink uložen (${UnitPreferencesService.instance.formatWeight(_currentWorkout.totalVolumeKg, decimals: 0)}, ${_currentWorkout.totalSetsCount} sérií)',
+        message: 'Workout saved ({volume}, {sets} sets)'.trWith({
+          'volume': UnitPreferencesService.instance.formatWeight(
+            _currentWorkout.totalVolumeKg,
+            decimals: 0,
+          ),
+          'sets': '${_currentWorkout.totalSetsCount}',
+        }),
         icon: Icons.check_circle_rounded,
         backgroundColor: AppTheme.shellSurfaceAlt,
         duration: const Duration(seconds: 5),
@@ -247,7 +252,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
         backgroundColor: AppTheme.shellSurface,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Zpět',
+          tooltip: 'Back'.tr(context),
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
             color: AppTheme.shellText,
@@ -270,9 +275,12 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                 ),
               ),
             ),
-            const Text(
-              'Revize rozpoznaného tréninku',
-              style: TextStyle(color: AppTheme.accessibleCyan, fontSize: 11),
+            Text(
+              'Detected workout review'.tr(context),
+              style: const TextStyle(
+                color: AppTheme.accessibleCyan,
+                fontSize: 11,
+              ),
             ),
           ],
         ),
@@ -283,7 +291,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
               color: AppTheme.shellMuted,
               size: 20,
             ),
-            tooltip: 'Upravit název',
+            tooltip: 'Edit title'.tr(context),
             onPressed: () => _editTitleDialog(),
           ),
         ],
@@ -311,7 +319,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'ROZPOZNANÉ CVIKY (${_exercises.length})',
+                        'DETECTED EXERCISES ({count})'.trWith({
+                          'count': '${_exercises.length}',
+                        }),
                         style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 12,
@@ -326,9 +336,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                         ),
                         onPressed: _openAddExerciseCatalogModal,
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text(
-                          'Přidat cvik',
-                          style: TextStyle(
+                        label: Text(
+                          'Add exercise'.tr(context),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -350,9 +360,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                             color: AppTheme.shellMuted,
                           ),
                           const SizedBox(height: 12),
-                          const Text(
-                            'Žádné cviky v rozpisu',
-                            style: TextStyle(
+                          Text(
+                            'No exercises in plan'.tr(context),
+                            style: const TextStyle(
                               color: AppTheme.shellMuted,
                               fontSize: 14,
                             ),
@@ -364,7 +374,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                               foregroundColor: Colors.black,
                             ),
                             onPressed: _openAddExerciseCatalogModal,
-                            child: const Text('Vybrat z katalogu'),
+                            child: Text('Choose from catalog'.tr(context)),
                           ),
                         ],
                       ),
@@ -399,14 +409,14 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                         ),
                       ),
                       onPressed: _exercises.isNotEmpty ? _saveAndFinish : null,
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.check_rounded, size: 20),
-                          SizedBox(width: 8),
+                          const Icon(Icons.check_rounded, size: 20),
+                          const SizedBox(width: 8),
                           Text(
-                            'Potvrdit a uložit do deníku',
-                            style: TextStyle(
+                            'Confirm and save to log'.tr(context),
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                             ),
@@ -429,7 +439,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
       children: [
         Expanded(
           child: _buildMetricCard(
-            label: 'OBJEM VÁHY',
+            label: 'WEIGHT VOLUME'.tr(context),
             value: UnitPreferencesService.instance.isImperial
                 ? UnitPreferencesService.instance.formatWeight(
                     workout.totalVolumeKg,
@@ -444,7 +454,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: _buildMetricCard(
-            label: 'CELKEM SÉRIÍ',
+            label: 'TOTAL SETS'.tr(context),
             value: '${workout.totalSetsCount}',
             color: AppTheme.accessibleAmber,
           ),
@@ -452,7 +462,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: _buildMetricCard(
-            label: 'OPAKOVÁNÍ',
+            label: 'REPS'.tr(context),
             value: '${workout.totalRepsCount}',
             color: AppTheme.accessibleGreen,
           ),
@@ -516,17 +526,17 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.pie_chart_outline_rounded,
                 size: 16,
                 color: AppTheme.accessibleCyan,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                'ZASAŽENÉ SVALOVÉ PARTIE',
-                style: TextStyle(
+                'TARGETED MUSCLE GROUPS'.tr(context),
+                style: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -652,9 +662,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                         ),
                       ),
                       if (exercise.isBodyweight)
-                        const Text(
-                          'Cvik s vlastní vahou',
-                          style: TextStyle(
+                        Text(
+                          'Bodyweight exercise'.tr(context),
+                          style: const TextStyle(
                             color: AppTheme.shellMuted,
                             fontSize: 11,
                           ),
@@ -779,8 +789,12 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                               UnitPreferencesService
                                                   .instance
                                                   .isImperial
-                                              ? 'Snížit váhu o 5 lb'
-                                              : 'Snížit váhu o 2,5 kg',
+                                              ? 'Decrease weight by 5 lb'.tr(
+                                                  context,
+                                                )
+                                              : 'Decrease weight by 2.5 kg'.tr(
+                                                  context,
+                                                ),
                                           exposeDisabledSemantics: true,
                                           excludeSemantics: true,
                                           onTap: canDecreaseWeight
@@ -817,8 +831,12 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                               UnitPreferencesService
                                                   .instance
                                                   .isImperial
-                                              ? 'Zvýšit váhu o 5 lb'
-                                              : 'Zvýšit váhu o 2,5 kg',
+                                              ? 'Increase weight by 5 lb'.tr(
+                                                  context,
+                                                )
+                                              : 'Increase weight by 2.5 kg'.tr(
+                                                  context,
+                                                ),
                                           exposeDisabledSemantics: true,
                                           excludeSemantics: true,
                                           onTap: canIncreaseWeight
@@ -888,8 +906,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         CyraFocusableTap(
-                                          semanticLabel:
-                                              'Snížit počet opakování',
+                                          semanticLabel: 'Decrease reps'.tr(
+                                            context,
+                                          ),
                                           exposeDisabledSemantics: true,
                                           excludeSemantics: true,
                                           onTap: canDecreaseReps
@@ -922,8 +941,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                           ),
                                         ),
                                         CyraFocusableTap(
-                                          semanticLabel:
-                                              'Zvýšit počet opakování',
+                                          semanticLabel: 'Increase reps'.tr(
+                                            context,
+                                          ),
                                           exposeDisabledSemantics: true,
                                           excludeSemantics: true,
                                           onTap: canIncreaseReps
@@ -957,7 +977,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
                           // Delete Set Button
                           IconButton(
-                            tooltip: 'Odebrat sérii',
+                            tooltip: 'Remove set'.tr(context),
                             icon: const Icon(
                               Icons.close_rounded,
                               size: 16,
@@ -985,9 +1005,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
               ),
               onPressed: () => _addSet(exIndex),
               icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
-              label: const Text(
-                '+ Přidat sérii',
-                style: TextStyle(fontSize: 12),
+              label: Text(
+                '+ Add set'.tr(context),
+                style: const TextStyle(fontSize: 12),
               ),
             ),
           ),
@@ -1119,9 +1139,9 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
           Semantics(
             header: true,
             headingLevel: 2,
-            child: const Text(
-              'Katalog cviků (65+ cviků)',
-              style: TextStyle(
+            child: Text(
+              'Exercise catalog (65+ exercises)'.tr(context),
+              style: const TextStyle(
                 color: AppTheme.shellText,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
@@ -1133,8 +1153,10 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
             autofocus: true,
             style: const TextStyle(color: AppTheme.shellText),
             decoration: InputDecoration(
-              labelText: 'Hledat cvik',
-              hintText: 'Hledat cvik (např. bench, dřep, shyby)...',
+              labelText: 'Search exercise'.tr(context),
+              hintText: 'Search exercise (e.g. bench, squat, pull-ups)...'.tr(
+                context,
+              ),
               hintStyle: const TextStyle(
                 color: AppTheme.shellMuted,
                 fontSize: 13,
@@ -1178,7 +1200,9 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Nalezeno cviků: ${filtered.length}',
+                'Exercises found: {count}'.trWith({
+                  'count': '${filtered.length}',
+                }),
                 style: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 12,
@@ -1192,10 +1216,10 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
             child: filtered.isEmpty
                 ? Semantics(
                     liveRegion: true,
-                    child: const Center(
+                    child: Center(
                       child: Text(
-                        'Žádné odpovídající cviky',
-                        style: TextStyle(
+                        'No matching exercises'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,

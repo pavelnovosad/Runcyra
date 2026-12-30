@@ -207,7 +207,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 header: true,
                 headingLevel: 1,
                 child: Text(
-                  'Taktický Závodní Plán',
+                  'Tactical Race Plan'.tr(context),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -221,7 +221,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Závodní Palivový Plán & Hydratace',
+            tooltip: 'Race Fueling Plan & Hydration'.tr(context),
             icon: const Icon(Icons.bolt_rounded, color: Color(0xFFFF9F0A)),
             onPressed: () {
               HapticService.selection();
@@ -409,7 +409,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'CÍLOVÝ ČAS ZÁVODU',
+                    'TARGET RACE TIME'.tr(context),
                     style: const TextStyle(
                       color: Colors.white54,
                       fontSize: 10,
@@ -526,19 +526,19 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
         child: Row(
           children: [
             _buildStrategyTab(
-              label: 'Negativní Split',
+              label: 'Negative Split'.tr(context),
               type: RacePacingStrategyType.negativeSplit,
-              tooltip: 'Konzervativní začátek, rychlý finiš (-2.5%)',
+              tooltip: 'Conservative start, fast finish (-2.5%)'.tr(context),
             ),
             _buildStrategyTab(
-              label: 'Rovnoměrné',
+              label: 'Even Pace'.tr(context),
               type: RacePacingStrategyType.evenPacing,
-              tooltip: 'Stálé tempo po celou trať',
+              tooltip: 'Steady pace throughout the course'.tr(context),
             ),
             _buildStrategyTab(
-              label: 'Dle profilu',
+              label: 'By Profile'.tr(context),
               type: RacePacingStrategyType.gradeAdjusted,
-              tooltip: 'Korigované tempo dle stoupání a klesání',
+              tooltip: 'Adjusted pace for climbs and descents'.tr(context),
             ),
           ],
         ),
@@ -624,11 +624,11 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                     size: 18,
                   ),
                   const SizedBox(width: 8),
-                  const SemanticHeading(
+                  SemanticHeading(
                     level: 2,
                     child: Text(
-                      'VÝŠKOVÝ PROFIL TRATĚ',
-                      style: TextStyle(
+                      'COURSE ELEVATION PROFILE'.tr(context),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 13,
                         fontWeight: FontWeight.w900,
@@ -808,11 +808,11 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 children: [
                   const Icon(Icons.bolt_rounded, color: _accentGold, size: 18),
                   const SizedBox(width: 8),
-                  const SemanticHeading(
+                  SemanticHeading(
                     level: 2,
                     child: Text(
-                      'ENERGETICKÁ MATRICE & GLYKOGEN',
-                      style: TextStyle(
+                      'ENERGY MATRIX & GLYCOGEN'.tr(context),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 13,
                         fontWeight: FontWeight.w900,
@@ -888,14 +888,17 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Rezerva jaterního a svalového glykogenu (~450 g)',
+                'Liver and muscle glycogen reserve (~450 g)'.tr(context),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.5),
                   fontSize: 10,
                 ),
               ),
               Text(
-                '${((energy.totalCarbsBurnedGrams / 450.0) * 100).round()}% vyčerpáno',
+                '{pct}% depleted'.trWith({
+                  'pct':
+                      '${((energy.totalCarbsBurnedGrams / 450.0) * 100).round()}',
+                }),
                 style: TextStyle(
                   color: energy.isWallRiskDetected
                       ? _accentRed
@@ -927,14 +930,18 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
-              Icon(Icons.lunch_dining_rounded, color: _brandOrange, size: 18),
-              SizedBox(width: 8),
+            children: [
+              const Icon(
+                Icons.lunch_dining_rounded,
+                color: _brandOrange,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
               SemanticHeading(
                 level: 2,
                 child: Text(
-                  'ČASOVÝ HARMONOGRAM ENERGETICKÝCH GELŮ',
-                  style: TextStyle(
+                  'ENERGY GEL SCHEDULE'.tr(context),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
@@ -1058,21 +1065,25 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                   width: 0.8,
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.bolt_rounded, color: Color(0xFFFF9F0A), size: 16),
-                  SizedBox(width: 6),
+                  const Icon(
+                    Icons.bolt_rounded,
+                    color: Color(0xFFFF9F0A),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
                   Text(
-                    'Otevřít kompletní palivový plán & hydrataci',
-                    style: TextStyle(
+                    'Open full fueling & hydration plan'.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFFFF9F0A),
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  SizedBox(width: 4),
-                  Icon(
+                  const SizedBox(width: 4),
+                  const Icon(
                     Icons.arrow_forward_ios_rounded,
                     color: Color(0xFFFF9F0A),
                     size: 10,
@@ -1103,9 +1114,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'KILOMETROVÉ MEZIČASY & ZÓNY',
-                style: TextStyle(
+              Text(
+                'KILOMETER SPLITS & ZONES'.tr(context),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
@@ -1113,7 +1124,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 ),
               ),
               Text(
-                '${plan.splits.length} splitů',
+                '{count} splits'.trWith({'count': '${plan.splits.length}'}),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.5),
                   fontSize: 11,
@@ -1244,21 +1255,25 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                   width: 0.8,
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.bolt_rounded, color: Color(0xFFFF9F0A), size: 16),
-                  SizedBox(width: 6),
+                  const Icon(
+                    Icons.bolt_rounded,
+                    color: Color(0xFFFF9F0A),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
                   Text(
-                    'Otevřít kompletní palivový plán & hydrataci',
-                    style: TextStyle(
+                    'Open full fueling & hydration plan'.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFFFF9F0A),
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  SizedBox(width: 4),
-                  Icon(
+                  const SizedBox(width: 4),
+                  const Icon(
                     Icons.arrow_forward_ios_rounded,
                     color: Color(0xFFFF9F0A),
                     size: 10,
@@ -1290,7 +1305,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
           );
         },
         icon: const Icon(Icons.rocket_launch_rounded, size: 20),
-        label: const Text('SPUSTIT ZÁVOD S TÍMTO PACEREM'),
+        label: Text('START RACE WITH THIS PACER'.tr(context)),
         style: ElevatedButton.styleFrom(
           backgroundColor: _brandOrange,
           foregroundColor: AppTheme.onSurfaceForBackground(_brandOrange),
