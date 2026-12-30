@@ -4,6 +4,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/game_mode_athlete.dart';
+import '../../models/user_profile.dart'
+    show SubscriptionTier, SubscriptionTierEntitlements;
+import '../monetization/monetization_service.dart';
 import '../../utils/calorie_calculator.dart';
 import '../aws/aws_config.dart';
 import '../training/training_service.dart';
@@ -60,7 +63,14 @@ class UnitySyncManager {
   /// Computes a raw HMAC-SHA256 hex digest for a canonical JSON envelope.
   String signPayload(String payload) => _generateHMACSignature(payload);
 
-  Future<Map<String, dynamic>> buildSyncPayload(GameModeAthlete athlete) async {
+  Future<Map<String, dynamic>> buildSyncPayload(
+    GameModeAthlete athlete, {
+    SubscriptionTier? subscriptionTier,
+  }) async {
+    final tier =
+        subscriptionTier ??
+        MonetizationService.instance.subscriptionTierNotifier.value;
+    final isPro = tier.isProOrHigher;
     final today = DateTime.now();
     final startOfWeek = today.subtract(const Duration(days: 7));
 
@@ -127,14 +137,14 @@ class UnitySyncManager {
     }
 
     // Scale rewards on double boost multiplier for PRO subscription tier
-    final multiplier = athlete.isPro ? 2.0 : 1.0;
+    final multiplier = isPro ? 2.0 : 1.0;
     final int coinsEarned = (totalCalories * 0.1 * multiplier).floor().clamp(
       0,
-      athlete.isPro ? 400 : 150,
+      isPro ? 400 : 150,
     );
     final int staminaRestored = (totalCalories * 0.08 * multiplier)
         .floor()
-        .clamp(0, athlete.isPro ? 100 : 50);
+        .clamp(0, isPro ? 100 : 50);
 
     double weeklyKmTotal = 0;
     final weekSessionIds = <String>{};
@@ -156,7 +166,7 @@ class UnitySyncManager {
       "todayDistanceKm": double.parse(totalDistance.toStringAsFixed(1)),
       "pendingSponsorCoins": coinsEarned,
       "pendingEnergyRestored": staminaRestored,
-      "activeSponsorshipId": athlete.isPro ? "aura_gold_30k" : "aura_bronze_8k",
+      "activeSponsorshipId": isPro ? "aura_gold_30k" : "aura_bronze_8k",
       "weeklyAccumulatedKm": double.parse(weeklyKmTotal.toStringAsFixed(1)),
     };
 
@@ -176,8 +186,8 @@ class UnitySyncManager {
       "prestige": athlete.prestige,
       "fans": athlete.fans,
       "dailyMeetDate": athlete.dailyMeetDate,
-      "initialAtmosphere": athlete.isPro ? "golden_hour" : "midday",
-      "isPro": athlete.isPro,
+      "initialAtmosphere": isPro ? "golden_hour" : "midday",
+      "isPro": isPro,
       "currentWeather": mappedWeather,
       "currentWind": windMps,
       "syncData": syncData,

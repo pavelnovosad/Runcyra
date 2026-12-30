@@ -1053,4 +1053,701 @@ void main() {
       expect(equip, contains(': AppTheme.shellMuted,'));
     });
   });
+
+  group('Batch 833 training detail, recording, and plan contrast (f4884cf7)', () {
+    test(
+      'all 49 remediated pairings meet SC 1.4.3 (>=4.5) or SC 1.4.11 (>=3.0)',
+      () {
+        const white = AppTheme.shellSurface;
+        const bg = AppTheme.shellBackground;
+
+        final textPairings = <(String, Color, Color)>[
+          ('Detail compare subtitle', AppTheme.shellMuted, white),
+          ('Detail overlay count', AppTheme.shellMuted, white),
+          (
+            'Detail splits selected ChoiceChip',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF5E3A),
+              bg,
+              tintAlpha: 0.16,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFFF5E3A).withValues(alpha: 0.16),
+              bg,
+            ),
+          ),
+          ('Detail header date', AppTheme.shellMuted, white),
+          ('Detail COMPLETED DISTANCE', AppTheme.shellMuted, white),
+          (
+            'Detail Zone badge',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF5AC8FA),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF5AC8FA).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          ('Detail Total duration', AppTheme.shellMuted, white),
+          (
+            'Detail PTE badge',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF5E3A),
+              bg,
+              tintAlpha: 0.14,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFFF5E3A).withValues(alpha: 0.14),
+              bg,
+            ),
+          ),
+          ('Detail bento subValue', AppTheme.shellMuted, white),
+          ('Detail ROUTE header', AppTheme.shellMuted, white),
+          ('Detail pace legend', AppTheme.shellMuted, white),
+          ('Detail elevation Gain', AppTheme.accessibleGreen, white),
+          ('Detail elevation Distance', AppTheme.accessibleBlue, white),
+          ('Detail elevation Grade', AppTheme.accessibleAmber, white),
+          ('Detail metabolic insufficient body', AppTheme.shellMuted, white),
+          (
+            'Detail metabolic CTA text',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF5AC8FA),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF5AC8FA).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          (
+            'Detail VT1/VT2 pill text',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF5AC8FA),
+              bg,
+              tintAlpha: 0.12,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF5AC8FA).withValues(alpha: 0.12),
+              bg,
+            ),
+          ),
+          ('Recording guided route distance', AppTheme.accessibleBlue, white),
+          ('Recording rename route hint', AppTheme.shellMuted, bg),
+          (
+            'Recording PAUSED pill',
+            AppTheme.ensureContrastOnTint(
+              const Color(0xFFFF9F0A),
+              const Color(0xFFFF9500),
+              white,
+              alpha: 0.15,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFFF9500).withValues(alpha: 0.15),
+              white,
+            ),
+          ),
+          (
+            'Recording RECORDING RUN pill',
+            AppTheme.ensureContrastOnTint(
+              const Color(0xFF30D158),
+              const Color(0xFF34C759),
+              white,
+              alpha: 0.15,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF34C759).withValues(alpha: 0.15),
+              white,
+            ),
+          ),
+          ('Recording READY pill', AppTheme.shellMuted, white),
+          ('Recording DISTANCE label', AppTheme.shellMuted, white),
+          ('Recording PACE/SPEED label', AppTheme.shellMuted, white),
+          (
+            'Recording ghost ahead text',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF30D158),
+              white,
+              tintAlpha: 0.12,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF30D158).withValues(alpha: 0.12),
+              white,
+            ),
+          ),
+          (
+            'Recording ghost behind text',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF9F0A),
+              white,
+              tintAlpha: 0.12,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFFF9F0A).withValues(alpha: 0.12),
+              white,
+            ),
+          ),
+          ('Recording HEART RATE label', AppTheme.shellMuted, white),
+          ('Recording TARGET PACE label', AppTheme.shellMuted, white),
+          ('Recording QuickAddGear hint', AppTheme.shellMuted, white),
+          ('Plan inactive segmented tab', AppTheme.shellMuted, bg),
+          (
+            'Plan unselected today weekday',
+            AppTheme.resolveLightForeground(
+              AppTheme.trackOrange,
+              white,
+              minRatio: 4.5,
+            ),
+            white,
+          ),
+          ('Plan unselected weekday', AppTheme.shellMuted, white),
+          ('Plan rest day dash', AppTheme.shellMuted, white),
+          (
+            'Plan coach phase eyebrow',
+            AppTheme.resolveLightForeground(
+              AppTheme.trackOrange,
+              white,
+              minRatio: 4.5,
+            ),
+            white,
+          ),
+          ('Plan horizon separator', AppTheme.shellMuted, white),
+          (
+            'Plan life-mode active status',
+            AppTheme.resolveLightForeground(
+              AppTheme.trackOrange,
+              white,
+              minRatio: 4.5,
+            ),
+            white,
+          ),
+        ];
+        expect(textPairings.length, 36);
+        for (final (name, fg, surface) in textPairings) {
+          expect(
+            AppTheme.contrastRatio(fg, surface),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name failed 4.5:1',
+          );
+        }
+
+        final nonTextPairings = <(String, Color, Color)>[
+          ('Detail compare chevron', AppTheme.shellMuted, white),
+          (
+            'Detail Performance Card icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFF97316),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFF97316).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          (
+            'Detail Route header icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF5E3A),
+              bg,
+              tintAlpha: 0.15,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFFF5E3A).withValues(alpha: 0.15),
+              bg,
+            ),
+          ),
+          (
+            'Detail VO2MAX air icon',
+            AppTheme.ensureContrastOnTint(
+              const Color(0xFF2DD4BF),
+              const Color(0xFF0F766E),
+              white,
+              alpha: 0.18,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF0F766E).withValues(alpha: 0.18),
+              white,
+            ),
+          ),
+          (
+            'Detail Elevation Profile icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF34D399),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF34D399).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          (
+            'Detail Elevation fallback icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF34D399),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF34D399).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          (
+            'Detail Details icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF38BDF8),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF38BDF8).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          (
+            'Detail metabolic insufficient icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF5AC8FA),
+              white,
+              tintAlpha: 0.12,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF5AC8FA).withValues(alpha: 0.12),
+              white,
+            ),
+          ),
+          (
+            'Detail metabolic CTA icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF5AC8FA),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF5AC8FA).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          (
+            'Detail VT1/VT2 pill icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF5AC8FA),
+              bg,
+              tintAlpha: 0.12,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF5AC8FA).withValues(alpha: 0.12),
+              bg,
+            ),
+          ),
+          (
+            'Detail Gear icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF38BDF8),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF38BDF8).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          (
+            'Recording ghost ahead icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF30D158),
+              white,
+              tintAlpha: 0.12,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFF30D158).withValues(alpha: 0.12),
+              white,
+            ),
+          ),
+          (
+            'Recording ghost behind icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF9F0A),
+              white,
+              tintAlpha: 0.12,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFFF9F0A).withValues(alpha: 0.12),
+              white,
+            ),
+          ),
+        ];
+        expect(nonTextPairings.length, 13);
+        for (final (name, fg, surface) in nonTextPairings) {
+          expect(
+            AppTheme.contrastRatio(fg, surface),
+            greaterThanOrEqualTo(3.0),
+            reason: '$name failed 3.0:1',
+          );
+        }
+      },
+    );
+
+    test('all 3 Batch 833 screens delegate to AppTheme contrast helpers', () {
+      final detail = File(
+        'lib/screens/training/training_session_detail_screen.dart',
+      ).readAsStringSync();
+      expect(detail, contains('AppTheme.shellMuted'));
+      expect(detail, contains('AppTheme.resolveLightForeground('));
+      expect(detail, contains('AppTheme.ensureContrastOnTint('));
+      expect(detail, contains('AppTheme.accessibleGreen'));
+      expect(detail, contains('AppTheme.accessibleBlue'));
+      expect(detail, contains('AppTheme.accessibleAmber'));
+      expect(detail, isNot(contains('color: Color(0xFF98989D)')));
+      expect(detail, isNot(contains('color: Color(0xFF2DD4BF)')));
+      expect(detail, isNot(contains('color: Color(0xFF34D399)')));
+      expect(detail, isNot(contains('color: Color(0xFF38BDF8)')));
+
+      final recording = File(
+        'lib/screens/training/activity_recording_screen.dart',
+      ).readAsStringSync();
+      expect(recording, contains('AppTheme.shellMuted'));
+      expect(recording, contains('AppTheme.ensureContrastOnTint('));
+      expect(recording, contains('AppTheme.resolveLightForeground('));
+      expect(recording, contains('color: AppTheme.accessibleBlue'));
+      expect(
+        recording,
+        isNot(contains('hintStyle: const TextStyle(color: Color(0xFF8E8E93))')),
+      );
+
+      final plan = File(
+        'lib/screens/training/training_plan_screen.dart',
+      ).readAsStringSync();
+      expect(plan, contains('AppTheme.shellMuted'));
+      expect(plan, contains('AppTheme.resolveLightForeground('));
+      expect(plan, isNot(contains('color: Color(0xFFAEAEB2)')));
+      expect(
+        plan,
+        isNot(
+          contains(
+            'style: const TextStyle(\n                        color: Color(0xFFFF5E3A),',
+          ),
+        ),
+      );
+      expect(
+        plan,
+        isNot(
+          contains(
+            'style: const TextStyle(\n                      color: Color(0xFFFF5E3A),',
+          ),
+        ),
+      );
+      expect(
+        plan,
+        isNot(
+          contains(
+            ': (isToday\n                                          ? const Color(0xFFFF5E3A)',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('Batch 834 centralized helpers, 43 sites, and repo-wide guard (c0a0d10d)', () {
+    test(
+      'AppTheme.lightHintStyle, lightDisclosureChevronColor, and resolveLightStatusTone meet WCAG 2.2 AA',
+      () {
+        const surfaces = <Color>[
+          AppTheme.shellSurface,
+          AppTheme.shellBackground,
+          Color(0xFFF8FAFC),
+        ];
+        final hintStyle = AppTheme.lightHintStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+        );
+        expect(hintStyle.color, AppTheme.shellMuted);
+        expect(hintStyle.fontSize, 12.5);
+        expect(hintStyle.fontWeight, FontWeight.w500);
+        expect(AppTheme.lightDisclosureChevronColor, AppTheme.shellMuted);
+
+        for (final surface in surfaces) {
+          expect(
+            AppTheme.contrastRatio(hintStyle.color!, surface),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.lightDisclosureChevronColor,
+              surface,
+            ),
+            greaterThanOrEqualTo(3.0),
+          );
+        }
+
+        final accents = <Color>[
+          const Color(0xFF34C759),
+          const Color(0xFFFFD60A),
+          const Color(0xFFFF9F0A),
+          const Color(0xFFFF453A),
+          const Color(0xFFFF9500),
+          const Color(0xFF10B981),
+          const Color(0xFF38BDF8),
+          const Color(0xFFF59E0B),
+        ];
+        for (final accent in accents) {
+          for (final surface in surfaces) {
+            final textTone = AppTheme.resolveLightStatusTone(
+              accent,
+              surface: surface,
+              tintAlpha: 0.10,
+            );
+            final tint10 = Color.alphaBlend(
+              accent.withValues(alpha: 0.10),
+              surface,
+            );
+            expect(
+              AppTheme.contrastRatio(textTone, tint10),
+              greaterThanOrEqualTo(4.5),
+              reason: 'text tone for $accent on $surface failed 4.5:1',
+            );
+
+            final iconTone = AppTheme.resolveLightStatusTone(
+              accent,
+              surface: surface,
+              tintAlpha: 0.14,
+              isNonText: true,
+            );
+            final tint14 = Color.alphaBlend(
+              accent.withValues(alpha: 0.14),
+              surface,
+            );
+            expect(
+              AppTheme.contrastRatio(iconTone, tint14),
+              greaterThanOrEqualTo(3.0),
+              reason: 'icon tone for $accent on $surface failed 3.0:1',
+            );
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'LightSurfaceStatusBanner resolves WCAG 2.2 AA icon and title contrast',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  LightSurfaceStatusBanner(
+                    icon: Icons.thermostat_rounded,
+                    title: 'HEAT NORMAL',
+                    subtitle: 'Safe conditions',
+                    accent: Color(0xFF34C759),
+                  ),
+                  LightSurfaceStatusBanner(
+                    icon: Icons.thermostat_rounded,
+                    title: 'HEAT CAUTION',
+                    subtitle: 'Drink extra water',
+                    accent: Color(0xFFFFD60A),
+                  ),
+                  LightSurfaceStatusBanner(
+                    icon: Icons.thermostat_rounded,
+                    title: 'HEAT EXTREME',
+                    subtitle: 'Reduce pace',
+                    accent: Color(0xFFFF9F0A),
+                  ),
+                  LightSurfaceStatusBanner(
+                    icon: Icons.thermostat_rounded,
+                    title: 'HEAT DANGER',
+                    subtitle: 'Postpone hard efforts',
+                    accent: Color(0xFFFF453A),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final cases = <(String, Color)>[
+          ('HEAT NORMAL', const Color(0xFF34C759)),
+          ('HEAT CAUTION', const Color(0xFFFFD60A)),
+          ('HEAT EXTREME', const Color(0xFFFF9F0A)),
+          ('HEAT DANGER', const Color(0xFFFF453A)),
+        ];
+        for (final (title, accent) in cases) {
+          final bg = Color.alphaBlend(
+            accent.withValues(alpha: 0.10),
+            AppTheme.shellSurface,
+          );
+          final text = tester.widget<Text>(find.text(title));
+          expect(
+            AppTheme.contrastRatio(text.style!.color!, bg),
+            greaterThanOrEqualTo(4.5),
+            reason: '$title contrast failed 4.5:1',
+          );
+        }
+      },
+    );
+
+    test('all 9 Batch 834 files migrate to shared helpers', () {
+      final profile = File(
+        'lib/screens/profile_screen.dart',
+      ).readAsStringSync();
+      expect(profile, contains('AppTheme.lightDisclosureChevronColor'));
+      expect(profile, contains('color: AppTheme.shellMuted'));
+
+      final equip = File(
+        'lib/widgets/profile/profile_equipment_section.dart',
+      ).readAsStringSync();
+      expect(equip, contains('AppTheme.lightHintStyle('));
+      expect(equip, contains('AppTheme.resolveLightStatusTone('));
+      expect(
+        equip,
+        isNot(contains('hintStyle: const TextStyle(color: Color(0xFF8E8E93))')),
+      );
+
+      final pb = File(
+        'lib/widgets/personal_bests/personal_bests_progression_hub.dart',
+      ).readAsStringSync();
+      expect(pb, contains('color: AppTheme.shellMuted'));
+      expect(
+        pb,
+        isNot(
+          contains(
+            'style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5)',
+          ),
+        ),
+      );
+
+      final onboarding = File(
+        'lib/screens/onboarding/apple_runner_onboarding_screen.dart',
+      ).readAsStringSync();
+      expect(onboarding, contains('AppTheme.resolveLightStatusTone('));
+      expect(onboarding, contains('AppTheme.accessibleGreen'));
+      expect(onboarding, isNot(contains('color: Color(0xFF34C759)')));
+
+      final fueling = File(
+        'lib/screens/nutrition/race_fueling_strategy_screen.dart',
+      ).readAsStringSync();
+      expect(fueling, contains('color: AppTheme.shellMuted'));
+      expect(fueling, contains('color: AppTheme.accessibleAmber'));
+      expect(fueling, contains('color: AppTheme.accessibleBlue'));
+
+      final cmd = File(
+        'lib/screens/nutrition/nutrition_command_center_screen.dart',
+      ).readAsStringSync();
+      expect(cmd, contains('LightSurfaceStatusBanner('));
+      expect(
+        cmd,
+        isNot(
+          contains(
+            'style: const TextStyle(\n                                        color: Color(0xFF007AFF),\n                                        fontWeight: FontWeight.bold,\n                                        fontSize: 12,',
+          ),
+        ),
+      );
+
+      final addFood = File(
+        'lib/screens/nutrition/add_food_screen.dart',
+      ).readAsStringSync();
+      expect(addFood, contains('hintStyle: AppTheme.lightHintStyle()'));
+      expect(addFood, isNot(contains('AppTheme.shellMuted.withValues(')));
+
+      final habits = File(
+        'lib/widgets/whoop/habit_impact_analytics_sheet.dart',
+      ).readAsStringSync();
+      expect(habits, contains('color: AppTheme.shellMuted'));
+      expect(habits, isNot(contains('color: Color(0xFF8E8E93)')));
+
+      final anatomy = File(
+        'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
+      ).readAsStringSync();
+      expect(anatomy, contains('AppTheme.resolveLightStatusTone('));
+      expect(anatomy, contains('color: AppTheme.shellMuted'));
+    });
+
+    test(
+      'repo-wide static guard blocks new low-contrast hintStyle and raw status text literals',
+      () {
+        final hintPattern = RegExp(
+          r'hintStyle:\s*(?:const\s+)?TextStyle\([^)]*(?:0xFF(?:8E8E93|94A3B8|AEAEB2)|shellMuted\.withValues)[^)]*\)',
+        );
+        final statusPattern = RegExp(
+          r'TextStyle\([^)]*color:\s*(?:const\s+)?Color\(0xFF(?:34C759|FFD60A|FF9F0A)\)',
+        );
+
+        // Explicit baseline allowlist for pre-existing dark-surface or unmigrated
+        // overlays outside Batch 834 scope. Do NOT add new files here without
+        // verifying dark-surface context.
+        const hintAllowlist = <String>{
+          'lib/screens/training/add_edit_training_session_screen.dart',
+          'lib/screens/training/live_gym_workout_screen.dart',
+        };
+        const statusAllowlist = <String>{
+          'lib/screens/game_mode/training_screen.dart',
+          'lib/screens/gamification/cyra_arena_screen.dart',
+          'lib/screens/training/live_gym_workout_screen.dart',
+          'lib/screens/training/tactical_race_pacing_screen.dart',
+          'lib/screens/wellness/gym_anatomy_atlas_screen.dart', // dark workout log modal L4765-L4880
+          'lib/widgets/live/live_training_bar.dart',
+          'lib/widgets/training/best_efforts_section.dart',
+          'lib/widgets/training/matched_run_history_card.dart',
+        };
+
+        final hintViolations = <String>[];
+        final statusViolations = <String>[];
+        for (final root in ['lib/screens', 'lib/widgets']) {
+          final dir = Directory(root);
+          if (!dir.existsSync()) continue;
+          for (final entity in dir.listSync(recursive: true)) {
+            if (entity is! File || !entity.path.endsWith('.dart')) continue;
+            final normalized = entity.path.replaceAll('\\', '/');
+            final content = entity.readAsStringSync();
+            if (!hintAllowlist.contains(normalized) &&
+                hintPattern.hasMatch(content)) {
+              hintViolations.add(normalized);
+            }
+            if (!statusAllowlist.contains(normalized) &&
+                statusPattern.hasMatch(content)) {
+              statusViolations.add(normalized);
+            }
+          }
+        }
+
+        expect(
+          hintViolations,
+          isEmpty,
+          reason:
+              'Use AppTheme.lightHintStyle() or inherit inputDecorationTheme.hintStyle: $hintViolations',
+        );
+        expect(
+          statusViolations,
+          isEmpty,
+          reason:
+              'Use AppTheme.resolveLightStatusTone() on light surfaces: $statusViolations',
+        );
+      },
+    );
+  });
 }

@@ -3,9 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/game_mode_athlete.dart';
-import '../models/user_profile.dart';
 import 'aws/aws_backup_service.dart';
-import 'monetization/monetization_service.dart';
 
 class GameModeService {
   static const String _athleteKey = 'game_mode_athlete_v2';
@@ -20,47 +18,31 @@ class GameModeService {
   }
 
   Future<GameModeAthlete> getAthlete({required String profileName}) async {
-    final isPro = MonetizationService
-        .instance
-        .subscriptionTierNotifier
-        .value
-        .isProOrHigher;
-
     final cached = _athleteCache;
     if (cached != null) {
       final athlete = cached.ensureDailyCounters(DateTime.now());
-      final synced = athlete.isPro == isPro
-          ? athlete
-          : athlete.copyWith(isPro: isPro);
-      _athleteCache = synced;
-      return synced;
+      _athleteCache = athlete;
+      return athlete;
     }
 
     final prefs = await _prefs();
     final raw = prefs.getString(_athleteKey);
 
     if (raw == null) {
-      final athlete = GameModeAthlete.defaultFor(
-        profileName,
-      ).copyWith(isPro: isPro);
+      final athlete = GameModeAthlete.defaultFor(profileName);
       _athleteCache = athlete;
       return athlete;
     }
 
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      var athlete = GameModeAthlete.fromJson(
+      final athlete = GameModeAthlete.fromJson(
         decoded,
       ).ensureDailyCounters(DateTime.now());
-      if (athlete.isPro != isPro) {
-        athlete = athlete.copyWith(isPro: isPro);
-      }
       _athleteCache = athlete;
       return athlete;
     } catch (_) {
-      final athlete = GameModeAthlete.defaultFor(
-        profileName,
-      ).copyWith(isPro: isPro);
+      final athlete = GameModeAthlete.defaultFor(profileName);
       _athleteCache = athlete;
       return athlete;
     }

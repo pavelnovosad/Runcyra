@@ -24,8 +24,8 @@ output "redis_primary_endpoint" {
 }
 
 output "cloudfront_cdn_domain" {
-  value       = aws_cloudfront_distribution.cdn.domain_name
-  description = "The global CloudFront CDN domain name for Unity asset bundles"
+  value       = var.enable_unity_assets_cdn ? aws_cloudfront_distribution.cdn[0].domain_name : null
+  description = "The global CloudFront CDN domain name for Unity asset bundles (null when enable_unity_assets_cdn is false)"
 }
 
 output "rds_endpoint" {

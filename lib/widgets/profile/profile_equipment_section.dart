@@ -519,7 +519,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     _showRotationGuidelines
                         ? Icons.lightbulb_rounded
                         : Icons.lightbulb_outline_rounded,
-                    color: const Color(0xFFFF9500),
+                    color: AppTheme.resolveLightStatusTone(
+                      const Color(0xFFFF9500),
+                      surface: AppTheme.shellBackground,
+                      isNonText: true,
+                    ),
                   ),
                 ),
               ),
@@ -551,7 +555,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               color: accentColor.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: accentColor, size: 17),
+            child: Icon(
+              icon,
+              color: AppTheme.resolveLightStatusTone(
+                accentColor,
+                surface: AppTheme.shellSurface,
+                tintAlpha: 0.14,
+                isNonText: true,
+              ),
+              size: 17,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -698,7 +711,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       color: accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(icon, color: accent, size: 18),
+                    child: Icon(
+                      icon,
+                      color: AppTheme.resolveLightStatusTone(
+                        accent,
+                        surface: AppTheme.shellSurface,
+                        tintAlpha: 0.14,
+                        isNonText: true,
+                      ),
+                      size: 18,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -877,10 +899,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       fontSize: 11.5,
                     ),
                     hintText: 'Hledat model, značku, poznámku...',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFF8E8E93),
-                      fontSize: 12.5,
-                    ),
+                    hintStyle: AppTheme.lightHintStyle(fontSize: 12.5),
                     prefixIcon: const Icon(
                       Icons.search_rounded,
                       size: 18,
@@ -2142,36 +2161,49 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             ],
           ),
           for (final gear in _unlinkedExternalGear.take(5))
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${gear.displayName ?? gear.externalGearId} • ${gear.sessionCount} • ${unitPrefs.formatDistance(gear.totalDistanceKm, decimals: 1)}',
-                      style: const TextStyle(
-                        color: Color(0xFF3A3A3C),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
+            Builder(
+              builder: (rowContext) {
+                final gearLabel = gear.displayName ?? gear.externalGearId;
+                final textScale = MediaQuery.textScalerOf(rowContext).scale(1);
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$gearLabel • ${gear.sessionCount} • ${unitPrefs.formatDistance(gear.totalDistanceKm, decimals: 1)}',
+                          style: const TextStyle(
+                            color: Color(0xFF3A3A3C),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: textScale >= 1.35 ? 3 : 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                      const SizedBox(width: 8),
+                      Semantics(
+                        button: true,
+                        excludeSemantics: true,
+                        label: 'Link {gear}'.trWith({
+                          'gear': gearLabel,
+                        }, rowContext),
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(44, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          onPressed: () => _showLinkExternalGearSheet(
+                            externalGearId: gear.externalGearId,
+                            displayName: gear.displayName,
+                          ),
+                          child: Text('Link'.tr(rowContext)),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(44, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    onPressed: () => _showLinkExternalGearSheet(
-                      externalGearId: gear.externalGearId,
-                      displayName: gear.displayName,
-                    ),
-                    child: Text('Link'.tr(context)),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
         ],
       ),
@@ -2189,6 +2221,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
     final selectedId = await showCyraModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       semanticLabel: 'Link Strava gear'.tr(context),
       backgroundColor: const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(
@@ -2196,56 +2229,75 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
       ),
       builder: (sheetContext) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Link Strava gear'.tr(sheetContext),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1C1C1E),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  displayName ?? externalGearId,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF6C6C70),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                for (final shoe in activeShoes)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
-                      Icons.directions_run_rounded,
-                      color: Color(0xFF007AFF),
-                    ),
-                    title: Text(
-                      shoe.name,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: Text(
+                      'Link Strava gear'.tr(sheetContext),
                       style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
                         color: Color(0xFF1C1C1E),
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    subtitle: Text(
-                      UnitPreferencesService.instance.formatDistance(
-                        shoe.totalDistance,
-                        decimals: 1,
-                      ),
-                      style: const TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 12,
-                      ),
-                    ),
-                    onTap: () => Navigator.of(sheetContext).pop(shoe.id),
                   ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    displayName ?? externalGearId,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF6C6C70),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final shoe in activeShoes)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.directions_run_rounded,
+                                color: Color(0xFF007AFF),
+                              ),
+                              title: Text(
+                                shoe.name,
+                                style: const TextStyle(
+                                  color: Color(0xFF1C1C1E),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                UnitPreferencesService.instance.formatDistance(
+                                  shoe.totalDistance,
+                                  decimals: 1,
+                                ),
+                                style: const TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              onTap: () =>
+                                  Navigator.of(sheetContext).pop(shoe.id),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -2631,9 +2683,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             hintText: selectedBrand != null
                                 ? 'např. Vaporfly 3'
                                 : 'např. Nike Vaporfly 3',
-                            hintStyle: const TextStyle(
-                              color: Color(0xFF8E8E93),
-                            ),
                             filled: true,
                             fillColor: Colors.white,
                             prefixIcon: const Icon(
@@ -2792,9 +2841,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                           'Počáteční stav (${UnitPreferencesService.instance.distanceUnit})',
                                       errorText: initialKmError,
                                       hintText: '0.0',
-                                      hintStyle: const TextStyle(
-                                        color: Color(0xFF8E8E93),
-                                      ),
                                       suffixText: UnitPreferencesService
                                           .instance
                                           .distanceUnit,
@@ -2850,9 +2896,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                       hintText: UnitPreferencesService.instance
                                           .distanceInPreferredUnit(700)
                                           .toStringAsFixed(0),
-                                      hintStyle: const TextStyle(
-                                        color: Color(0xFF8E8E93),
-                                      ),
                                       suffixText: UnitPreferencesService
                                           .instance
                                           .distanceUnit,
@@ -2912,9 +2955,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                         labelText: 'Hmotnost (volitelné)',
                                         errorText: weightError,
                                         hintText: 'např. 210',
-                                        hintStyle: const TextStyle(
-                                          color: Color(0xFF8E8E93),
-                                        ),
                                         suffixText: 'g',
                                         suffixStyle: const TextStyle(
                                           color: Color(0xFF6C6C70),
@@ -2967,9 +3007,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                         labelText: 'Drop pata-špička',
                                         errorText: dropError,
                                         hintText: 'např. 8',
-                                        hintStyle: const TextStyle(
-                                          color: Color(0xFF8E8E93),
-                                        ),
                                         suffixText: 'mm',
                                         suffixStyle: const TextStyle(
                                           color: Color(0xFF6C6C70),
@@ -3011,9 +3048,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             labelText: 'Poznámka / přezdívka',
                             hintText:
                                 'např. Závodní speciál na podzimní maraton',
-                            hintStyle: const TextStyle(
-                              color: Color(0xFF8E8E93),
-                            ),
                             filled: true,
                             fillColor: Colors.white,
                             border: OutlineInputBorder(
@@ -3587,7 +3621,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     errorText: distanceError,
                     hintText:
                         'Nebo zadejte vlastní počet ${UnitPreferencesService.instance.distanceUnit}',
-                    hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
                     suffixText: UnitPreferencesService.instance.distanceUnit,
                     suffixStyle: const TextStyle(color: Color(0xFF6C6C70)),
                     filled: true,

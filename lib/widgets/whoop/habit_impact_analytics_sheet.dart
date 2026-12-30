@@ -658,7 +658,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                   '0 % (BÁZE)',
                   style: TextStyle(
                     fontFamily: 'SF Pro Text',
-                    color: Color(0xFF8E8E93),
+                    color: AppTheme.shellMuted,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -703,7 +703,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
           label,
           style: const TextStyle(
             fontFamily: 'SF Pro Text',
-            color: Color(0xFF8E8E93),
+            color: AppTheme.shellMuted,
             fontSize: 10.5,
             fontWeight: FontWeight.w600,
           ),
@@ -1010,7 +1010,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                           'Zaznamenáno v ${item.loggedDays30} ze 30 dní',
                           style: const TextStyle(
                             fontFamily: 'SF Pro Text',
-                            color: Color(0xFF8E8E93),
+                            color: AppTheme.shellMuted,
                             fontSize: 10.5,
                           ),
                         ),

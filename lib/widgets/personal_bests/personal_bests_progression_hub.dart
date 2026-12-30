@@ -1075,7 +1075,7 @@ class _PersonalBestsProgressionHubState
                                               neglected.record.discipline,
                                         }),
                                     style: const TextStyle(
-                                      color: Color(0xFF8E8E93),
+                                      color: AppTheme.shellMuted,
                                       fontSize: 11.5,
                                     ),
                                   ),
@@ -1920,7 +1920,7 @@ class _HeroMetricTile extends StatelessWidget {
           ),
           Text(
             caption,
-            style: const TextStyle(color: Color(0xFF8E8E93), fontSize: 11),
+            style: const TextStyle(color: AppTheme.shellMuted, fontSize: 11),
           ),
         ],
       ),
@@ -1968,7 +1968,7 @@ class _InsightTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             caption,
-            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+            style: const TextStyle(color: AppTheme.shellMuted, fontSize: 11.5),
           ),
         ],
       ),
@@ -2230,7 +2230,7 @@ class _RecordTile extends StatelessWidget {
                   Text(
                     '${DateFormat('d MMM yyyy').format(entry!.date)}${entry!.location != null ? ' • ${entry!.location}' : ''}',
                     style: const TextStyle(
-                      color: Color(0xFF94A3B8),
+                      color: AppTheme.shellMuted,
                       fontSize: 11.5,
                     ),
                   ),

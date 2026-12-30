@@ -11,6 +11,7 @@ import '../../services/nutrition/nutrition_command_service.dart';
 import '../../services/nutrition/smart_hydration_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class NutritionCommandCenterScreen extends StatefulWidget {
@@ -484,50 +485,12 @@ class _NutritionCommandCenterScreenState
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                         children: activeTabIndex == 0
                             ? [
-                                Container(
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                    color: riskColor.withValues(alpha: 0.10),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: riskColor.withValues(alpha: 0.30),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.thermostat_rounded,
-                                        color: riskColor,
-                                        size: 28,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'POCIŤOVÁ TEPLOTA: ${UnitPreferencesService.instance.formatTemperature(hydrationPlan.effectiveTemperatureC, decimals: 1)}',
-                                              style: TextStyle(
-                                                color: riskColor,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w900,
-                                                letterSpacing: 0.6,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              heatRisk.guidance,
-                                              style: const TextStyle(
-                                                color: AppTheme.shellMuted,
-                                                fontSize: 10,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                LightSurfaceStatusBanner(
+                                  icon: Icons.thermostat_rounded,
+                                  title:
+                                      'POCIŤOVÁ TEPLOTA: ${UnitPreferencesService.instance.formatTemperature(hydrationPlan.effectiveTemperatureC, decimals: 1)}',
+                                  subtitle: heatRisk.guidance,
+                                  accent: riskColor,
                                 ),
                                 const SizedBox(height: 14),
                                 Row(
@@ -548,7 +511,7 @@ class _NutritionCommandCenterScreenState
                                             decimals: 0,
                                           ),
                                       style: const TextStyle(
-                                        color: Color(0xFF007AFF),
+                                        color: AppTheme.accessibleBlue,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12,
                                       ),
@@ -583,7 +546,7 @@ class _NutritionCommandCenterScreenState
                                     Text(
                                       '${humidityPct.toStringAsFixed(0)} %',
                                       style: const TextStyle(
-                                        color: Color(0xFF007AFF),
+                                        color: AppTheme.accessibleBlue,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12,
                                       ),
@@ -620,7 +583,7 @@ class _NutritionCommandCenterScreenState
                                     Text(
                                       '${durationMin.toStringAsFixed(0)} minut',
                                       style: const TextStyle(
-                                        color: Color(0xFF007AFF),
+                                        color: AppTheme.accessibleBlue,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12,
                                       ),

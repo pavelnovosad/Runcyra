@@ -1941,7 +1941,6 @@ class UserProfile {
     this.unlockedChallenges = const [],
     List<String>? pinnedChallenges,
     UserContext? context,
-    bool? isPro,
     SubscriptionTier? tier,
     this.athleteLevel = AthleteLevel.seriousAmateur,
     this.primaryCare = AthleteCare.consistency,
@@ -1949,9 +1948,7 @@ class UserProfile {
   }) : _pinnedChallenges = pinnedChallenges,
        zoneConfig = zoneConfig ?? UserZoneConfig.withDefaults(),
        context = context ?? UserContext.withDefaults(),
-       tier =
-           tier ??
-           (isPro == true ? SubscriptionTier.pro : SubscriptionTier.free);
+       tier = tier ?? SubscriptionTier.free;
 
   int get level {
     if (totalXp <= 0) return 1;
@@ -1996,7 +1993,6 @@ class UserProfile {
     List<String>? unlockedChallenges,
     List<String>? pinnedChallenges,
     UserContext? context,
-    bool? isPro,
     SubscriptionTier? tier,
     AthleteLevel? athleteLevel,
     AthleteCare? primaryCare,
@@ -2017,11 +2013,7 @@ class UserProfile {
       unlockedChallenges: unlockedChallenges ?? this.unlockedChallenges,
       pinnedChallenges: pinnedChallenges ?? this.pinnedChallenges,
       context: context ?? this.context,
-      tier:
-          tier ??
-          (isPro != null
-              ? (isPro ? SubscriptionTier.pro : SubscriptionTier.free)
-              : this.tier),
+      tier: tier ?? this.tier,
       athleteLevel: athleteLevel ?? this.athleteLevel,
       primaryCare: primaryCare ?? this.primaryCare,
       appMode: appMode ?? this.appMode,
@@ -2117,7 +2109,6 @@ class UserProfile {
       'unlockedChallenges': unlockedChallenges,
       'pinnedChallenges': pinnedChallenges,
       'context': context.toJson(),
-      'isPro': isPro,
       'tier': tier.index,
       'athleteLevel': athleteLevel.index,
       'primaryCare': primaryCare.index,

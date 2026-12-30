@@ -599,7 +599,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(width: 8),
                       const Icon(
                         Icons.chevron_right_rounded,
-                        color: Color(0xFFAEAEB2),
+                        color: AppTheme.lightDisclosureChevronColor,
                         size: 20,
                       ),
                     ],
@@ -727,7 +727,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF8E8E93),
+              color: AppTheme.shellMuted,
             ),
           ),
         ],
@@ -814,7 +814,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: Color(0xFFAEAEB2),
+                  color: AppTheme.lightDisclosureChevronColor,
                   size: 20,
                 ),
               ],

@@ -13,6 +13,9 @@ class CalorieCalculator {
       case ActivityType.trailRunning:
         met = 11.5;
         break;
+      case ActivityType.treadmill:
+        met = 9.8;
+        break;
       case ActivityType.cycling:
         met = 8.0;
         break;

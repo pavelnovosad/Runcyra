@@ -337,6 +337,7 @@ class PlatformHealthReader {
     switch (type) {
       case ActivityType.running:
       case ActivityType.trailRunning:
+      case ActivityType.treadmill:
         return HealthWorkoutActivityType.RUNNING;
       case ActivityType.walking:
         return HealthWorkoutActivityType.WALKING;
@@ -384,6 +385,7 @@ class PlatformHealthReader {
     switch (session.activityType) {
       case ActivityType.running:
       case ActivityType.trailRunning:
+      case ActivityType.treadmill:
         rawKcal = distanceKm > 0 ? distanceKm * 65.0 : activeMinutes * 10.5;
       case ActivityType.walking:
       case ActivityType.hiking:

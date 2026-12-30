@@ -4,6 +4,7 @@ import 'split_data.dart';
 enum ActivityType {
   running,
   trailRunning,
+  treadmill,
   walking,
   hiking,
   cycling,
@@ -34,6 +35,13 @@ extension ActivityTypeX on ActivityType {
       case 'trail-running':
       case 'trail running':
         return ActivityType.trailRunning;
+      case 'treadmill':
+      case 'indoor_run':
+      case 'indoor_running':
+      case 'indoorrun':
+      case 'indoorrunning':
+      case 'indoor run':
+        return ActivityType.treadmill;
       case 'walk':
       case 'walking':
         return ActivityType.walking;
@@ -109,9 +117,12 @@ extension ActivityTypeX on ActivityType {
   bool get isCyclingLike =>
       this == ActivityType.cycling || this == ActivityType.mountainBiking;
 
+  bool get isIndoor => this == ActivityType.treadmill;
+
   bool get isRunningLike =>
       this == ActivityType.running ||
       this == ActivityType.trailRunning ||
+      this == ActivityType.treadmill ||
       this == ActivityType.walking ||
       this == ActivityType.hiking;
 
@@ -123,6 +134,8 @@ extension ActivityTypeX on ActivityType {
         return 'Running';
       case ActivityType.trailRunning:
         return 'Trail Running';
+      case ActivityType.treadmill:
+        return 'Treadmill';
       case ActivityType.walking:
         return 'Walking';
       case ActivityType.hiking:
@@ -319,6 +332,9 @@ class TrainingSession {
     bool clearEquipmentId = false,
     bool clearExternalGearId = false,
     bool clearExternalGearName = false,
+    bool clearSplitsData = false,
+    bool clearZoneBreakdown = false,
+    bool clearTelemetryStreams = false,
   }) {
     return TrainingSession(
       id: id ?? this.id,
@@ -351,20 +367,37 @@ class TrainingSession {
       externalGearName: clearExternalGearName
           ? null
           : (externalGearName ?? this.externalGearName),
-      zoneBreakdown: zoneBreakdown ?? this.zoneBreakdown,
-      splitsData: splitsData ?? this.splitsData,
-      heartRateBySecond: heartRateBySecond ?? this.heartRateBySecond,
-      paceBySecond: paceBySecond ?? this.paceBySecond,
-      speedBySecond: speedBySecond ?? this.speedBySecond,
-      powerBySecond: powerBySecond ?? this.powerBySecond,
-      tymeMinuteVolumeBySecond:
-          tymeMinuteVolumeBySecond ?? this.tymeMinuteVolumeBySecond,
-      tymeBreathRateBySecond:
-          tymeBreathRateBySecond ?? this.tymeBreathRateBySecond,
-      tymeTidalVolumeBySecond:
-          tymeTidalVolumeBySecond ?? this.tymeTidalVolumeBySecond,
-      elevationBySecond: elevationBySecond ?? this.elevationBySecond,
-      distanceBySecond: distanceBySecond ?? this.distanceBySecond,
+      zoneBreakdown: clearZoneBreakdown
+          ? null
+          : (zoneBreakdown ?? this.zoneBreakdown),
+      splitsData: clearSplitsData ? null : (splitsData ?? this.splitsData),
+      heartRateBySecond: clearTelemetryStreams
+          ? null
+          : (heartRateBySecond ?? this.heartRateBySecond),
+      paceBySecond: clearTelemetryStreams
+          ? null
+          : (paceBySecond ?? this.paceBySecond),
+      speedBySecond: clearTelemetryStreams
+          ? null
+          : (speedBySecond ?? this.speedBySecond),
+      powerBySecond: clearTelemetryStreams
+          ? null
+          : (powerBySecond ?? this.powerBySecond),
+      tymeMinuteVolumeBySecond: clearTelemetryStreams
+          ? null
+          : (tymeMinuteVolumeBySecond ?? this.tymeMinuteVolumeBySecond),
+      tymeBreathRateBySecond: clearTelemetryStreams
+          ? null
+          : (tymeBreathRateBySecond ?? this.tymeBreathRateBySecond),
+      tymeTidalVolumeBySecond: clearTelemetryStreams
+          ? null
+          : (tymeTidalVolumeBySecond ?? this.tymeTidalVolumeBySecond),
+      elevationBySecond: clearTelemetryStreams
+          ? null
+          : (elevationBySecond ?? this.elevationBySecond),
+      distanceBySecond: clearTelemetryStreams
+          ? null
+          : (distanceBySecond ?? this.distanceBySecond),
       avgSpeed: avgSpeed ?? this.avgSpeed,
       maxSpeed: maxSpeed ?? this.maxSpeed,
       avgPower: avgPower ?? this.avgPower,

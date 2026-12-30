@@ -998,8 +998,11 @@ class _AppleRunnerOnboardingScreenState
           const SizedBox(height: 12),
           Text(
             'STATUS: READY'.tr(context),
-            style: const TextStyle(
-              color: Color(0xFF34C759),
+            style: TextStyle(
+              color: AppTheme.resolveLightStatusTone(
+                const Color(0xFF34C759),
+                surface: AppTheme.shellBackground,
+              ),
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 2.0,
@@ -1125,7 +1128,7 @@ class _AppleRunnerOnboardingScreenState
               children: [
                 Icon(
                   _healthPaired ? Icons.favorite_rounded : Icons.watch_outlined,
-                  color: _healthPaired ? const Color(0xFF34C759) : _appleBlue,
+                  color: _healthPaired ? AppTheme.accessibleGreen : _appleBlue,
                   size: 22,
                 ),
                 const SizedBox(width: 12),
@@ -1285,7 +1288,7 @@ class _AppleRunnerOnboardingScreenState
           padding: EdgeInsets.only(top: 1),
           child: Icon(
             Icons.check_circle_rounded,
-            color: Color(0xFF34C759),
+            color: AppTheme.accessibleGreen,
             size: 19,
           ),
         ),

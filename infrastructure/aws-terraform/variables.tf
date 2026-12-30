@@ -161,3 +161,9 @@ variable "acm_certificate_arn" {
   description = "Optional pre-validated ACM certificate ARN when Route53 DNS validation is managed externally"
 }
 
+variable "enable_unity_assets_cdn" {
+  type        = bool
+  default     = false
+  description = "Opt-in flag to provision the Unity Assets S3 bucket, KMS key, and CloudFront OAC CDN (disabled by default until Unity Addressables are implemented)"
+}
+

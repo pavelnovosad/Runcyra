@@ -1,6 +1,5 @@
 // ignore_for_file: unnecessary_brace_in_string_interps, unnecessary_string_interpolations
 
-import '../../services/crash_reporting_service.dart';
 import '../../services/accessibility_announcer.dart';
 import '../../theme/app_motion.dart';
 import 'dart:async';
@@ -84,7 +83,6 @@ class RaceSimulationOutcome {
   final int prestigeDelta;
   final int fansDelta;
   final Map<String, int>? updatedDailyMeetCounts;
-  final bool? isPro;
   final double windMps;
   final double reactionTimeSeconds;
   final double peakLactateMmol;
@@ -108,7 +106,6 @@ class RaceSimulationOutcome {
     required this.winsDelta,
     required this.podiumsDelta,
     this.updatedDailyMeetCounts,
-    this.isPro,
     this.windMps = 0.0,
     this.reactionTimeSeconds = 0.145,
     this.peakLactateMmol = 1.4,
@@ -1216,8 +1213,10 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
 
   int get _selectedEventCount => _athlete.dailyMeetCountFor(_selectedEvent);
 
-  bool get _selectedEventLimitReached =>
-      _athlete.dailyMeetLimitReachedFor(_selectedEvent);
+  bool get _selectedEventLimitReached => _athlete.dailyMeetLimitReachedFor(
+    _selectedEvent,
+    tier: MonetizationService.instance.subscriptionTierNotifier.value,
+  );
 
   void _finishRace({bool timeout = false}) {
     if (_finished) {
@@ -1402,7 +1401,6 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       winsDelta: placement == 1 ? 1 : 0,
       podiumsDelta: placement <= 3 ? 1 : 0,
       updatedDailyMeetCounts: _athlete.dailyMeetCountsByEvent,
-      isPro: _athlete.isPro,
       windMps: _windMps,
       reactionTimeSeconds: _reactionTimeSeconds,
       peakLactateMmol: _peakLactateMmol,
@@ -3610,24 +3608,30 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              _athlete.isPro
-                  ? 'Today: {count} / ∞ (PRO)'.trWith({
-                      'count': '$_selectedEventCount',
-                    })
-                  : 'Today: {count}/{limit}'.trWith({
-                      'count':
-                          '${_selectedEventCount.clamp(0, GameModeAthlete.dailyMeetSimulationLimit)}',
-                      'limit': '${GameModeAthlete.dailyMeetSimulationLimit}',
-                    }),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _athlete.isPro
-                    ? const Color(0xFFFFD700)
-                    : Colors.white70,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
+            ValueListenableBuilder<SubscriptionTier>(
+              valueListenable:
+                  MonetizationService.instance.subscriptionTierNotifier,
+              builder: (context, tier, _) {
+                final isProUser = tier.isProOrHigher;
+                return Text(
+                  isProUser
+                      ? 'Today: {count} / ∞ (PRO)'.trWith({
+                          'count': '$_selectedEventCount',
+                        })
+                      : 'Today: {count}/{limit}'.trWith({
+                          'count':
+                              '${_selectedEventCount.clamp(0, GameModeAthlete.dailyMeetSimulationLimit)}',
+                          'limit':
+                              '${GameModeAthlete.dailyMeetSimulationLimit}',
+                        }),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: isProUser ? const Color(0xFFFFD700) : Colors.white70,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 8),
             if (_selectedEventLimitReached) ...[
@@ -6316,27 +6320,7 @@ extension _RaceStateMonetization on _RaceSimulatorScreenState {
       MonetizationService.instance.showPaywall(
         context,
         sourceFeature: 'race_simulator_pro',
-        onPurchased: () async {
-          try {
-            final isProUser = MonetizationService
-                .instance
-                .subscriptionTierNotifier
-                .value
-                .isProOrHigher;
-
-            final updatedAthlete = _athlete.copyWith(isPro: isProUser);
-            updateAthlete(updatedAthlete);
-            await GameModeService().saveAthlete(updatedAthlete);
-          } catch (e, st) {
-            unawaited(
-              CrashReportingService.instance.recordError(
-                e,
-                st,
-                reason: 'race_simulator_screen_error',
-              ),
-            );
-          }
-        },
+        onPurchased: () async {},
       ),
     );
   }

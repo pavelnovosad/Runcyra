@@ -14,6 +14,7 @@ import '../native/watch_connectivity_service.dart';
 import '../preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import 'recording_checkpoint_store.dart';
+import 'split_derivation_service.dart';
 
 class ActivityRecordingService extends ChangeNotifier {
   static final ActivityRecordingService shared = ActivityRecordingService();
@@ -62,6 +63,97 @@ class ActivityRecordingService extends ChangeNotifier {
   bool _isAutoPaused = false;
   DateTime? _lowSpeedSince;
   DateTime? _lastMovementAt;
+
+  // Indoor treadmill state (pure Dart, zero GPS permissions required)
+  double _treadmillSpeedKmh = 0.0;
+  double _treadmillInclinePercent = 0.0;
+
+  bool get isIndoorMode => _activityType.isIndoor;
+  double get treadmillSpeedKmh => _treadmillSpeedKmh;
+  double get treadmillInclinePercent => _treadmillInclinePercent;
+
+  void setTreadmillSpeedKmh(double kmh) {
+    final clamped = kmh.isFinite ? kmh.clamp(0.0, 30.0) : 0.0;
+    _treadmillSpeedKmh = clamped;
+    if (isIndoorMode && _isRecording && !_isPaused) {
+      _currentSpeedKmh = clamped;
+      if (clamped > _maxSpeedKmh) _maxSpeedKmh = clamped;
+    }
+    _notifyNow();
+  }
+
+  void adjustTreadmillSpeed(double deltaKmh) {
+    setTreadmillSpeedKmh(_treadmillSpeedKmh + deltaKmh);
+  }
+
+  void setTreadmillInclinePercent(double pct) {
+    final clamped = pct.isFinite ? pct.clamp(0.0, 20.0) : 0.0;
+    _treadmillInclinePercent = clamped;
+    if (isIndoorMode) {
+      _currentGradePercent = clamped;
+    }
+    _notifyNow();
+  }
+
+  void adjustTreadmillIncline(double deltaPct) {
+    setTreadmillInclinePercent(_treadmillInclinePercent + deltaPct);
+  }
+
+  /// Proportionally calibrates a finished indoor treadmill session to the
+  /// exact console distance, updating per-second streams, average pace/speed,
+  /// and rebuilding splits while keeping `route` null.
+  static TrainingSession calibrateIndoorSession(
+    TrainingSession session, {
+    required double calibratedDistanceKm,
+    double? averageInclinePercent,
+    bool? isImperial,
+  }) {
+    final safeDistanceKm =
+        (calibratedDistanceKm.isFinite && calibratedDistanceKm > 0)
+        ? calibratedDistanceKm
+        : session.distance;
+    final scale = (session.distance > 0 && safeDistanceKm > 0)
+        ? safeDistanceKm / session.distance
+        : 1.0;
+
+    final nextDistanceStream = session.distanceBySecond
+        ?.map((d) => d * scale)
+        .toList(growable: false);
+    final nextSpeedStream = session.speedBySecond
+        ?.map((s) => s * scale)
+        .toList(growable: false);
+    final nextPaceStream = session.paceBySecond
+        ?.map((p) => (p > 0 && scale > 0) ? p / scale : p)
+        .toList(growable: false);
+
+    final movingSec = session.movingTime.inSeconds > 0
+        ? session.movingTime.inSeconds
+        : session.duration.inSeconds;
+    final nextAvgPace = (safeDistanceKm > 0 && movingSec > 0)
+        ? (movingSec / 60.0) / safeDistanceKm
+        : session.averagePace;
+    final nextAvgSpeed = (safeDistanceKm > 0 && movingSec > 0)
+        ? (safeDistanceKm / (movingSec / 3600.0))
+        : session.avgSpeed;
+
+    final calibrated = session.copyWith(
+      distance: safeDistanceKm,
+      averagePace: nextAvgPace,
+      avgSpeed: nextAvgSpeed,
+      distanceBySecond: nextDistanceStream,
+      speedBySecond: nextSpeedStream,
+      paceBySecond: nextPaceStream,
+      clearRoute: true,
+      clearSplitsData: true,
+    );
+
+    return const SplitDerivationService().enrich(
+      calibrated,
+      isImperial: isImperial,
+      force: true,
+    );
+  }
+
   void Function(bool isAutoPaused)? onAutoPauseStateChanged;
   String? _activeIntervalLabel;
 
@@ -451,7 +543,8 @@ class ActivityRecordingService extends ChangeNotifier {
   }
 
   Future<bool> start(ActivityType activityType) async {
-    if (!await requestPermissions()) {
+    final indoor = activityType.isIndoor;
+    if (!indoor && !await requestPermissions()) {
       return false;
     }
 
@@ -462,6 +555,11 @@ class ActivityRecordingService extends ChangeNotifier {
     _activityType = activityType;
     _isRecording = true;
     _isPaused = false;
+    if (indoor) {
+      _errorMessage = null;
+      _hasPermission = true;
+      _currentGradePercent = _treadmillInclinePercent;
+    }
     _resetLiveTelemetryThrottle();
     _startedAt = DateTime.now();
     _lastResumeAt = _startedAt;
@@ -502,7 +600,12 @@ class ActivityRecordingService extends ChangeNotifier {
     _activeElapsed = Duration.zero;
     _errorMessage = null;
 
-    _startPositionStream();
+    if (!indoor) {
+      _startPositionStream();
+    } else if (_treadmillSpeedKmh > 0) {
+      _currentSpeedKmh = _treadmillSpeedKmh;
+      _maxSpeedKmh = _treadmillSpeedKmh;
+    }
 
     // Sample at t=0 so a stream index is exactly the elapsed second.
     _appendStreamSample();
@@ -526,6 +629,23 @@ class ActivityRecordingService extends ChangeNotifier {
     // wrong part of the run after the first stop.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!_isRecording) return;
+      if (isIndoorMode && !_isPaused && !_isAutoPaused) {
+        if (_treadmillSpeedKmh > 0) {
+          _distanceKm += _treadmillSpeedKmh / 3600.0;
+          _currentSpeedKmh = _treadmillSpeedKmh;
+          if (_treadmillSpeedKmh > _maxSpeedKmh) {
+            _maxSpeedKmh = _treadmillSpeedKmh;
+          }
+          _currentGradePercent = _treadmillInclinePercent;
+          final paceSec = 3600.0 / _treadmillSpeedKmh;
+          final gradeFactor = 1.0 + (_treadmillInclinePercent * 0.03);
+          _currentGapSecondsPerKm = gradeFactor > 0
+              ? paceSec / gradeFactor
+              : paceSec;
+        } else {
+          _currentSpeedKmh = 0.0;
+        }
+      }
       _appendStreamSample();
       _secondsSinceLastCheckpoint += 1;
       if (_secondsSinceLastCheckpoint >= 15 &&
@@ -611,7 +731,7 @@ class ActivityRecordingService extends ChangeNotifier {
     required double speedKmh,
     required DateTime timestamp,
   }) {
-    if (!_autoPauseEnabled || !_isRecording) return;
+    if (isIndoorMode || !_autoPauseEnabled || !_isRecording) return;
 
     if (_isAutoPaused) {
       if (speedKmh >= _autoResumeThresholdKmh) {
@@ -884,7 +1004,6 @@ class ActivityRecordingService extends ChangeNotifier {
   }
 
   /// Rejects implausible GPS spikes/teleports before mutating distance or route.
-  @visibleForTesting
   static bool isPlausibleGpsSegment({
     required double segmentMeters,
     required double dtSeconds,
@@ -1313,6 +1432,23 @@ class ActivityRecordingService extends ChangeNotifier {
 
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!_isRecording) return;
+      if (isIndoorMode && !_isPaused && !_isAutoPaused) {
+        if (_treadmillSpeedKmh > 0) {
+          _distanceKm += _treadmillSpeedKmh / 3600.0;
+          _currentSpeedKmh = _treadmillSpeedKmh;
+          if (_treadmillSpeedKmh > _maxSpeedKmh) {
+            _maxSpeedKmh = _treadmillSpeedKmh;
+          }
+          _currentGradePercent = _treadmillInclinePercent;
+          final paceSec = 3600.0 / _treadmillSpeedKmh;
+          final gradeFactor = 1.0 + (_treadmillInclinePercent * 0.03);
+          _currentGapSecondsPerKm = gradeFactor > 0
+              ? paceSec / gradeFactor
+              : paceSec;
+        } else {
+          _currentSpeedKmh = 0.0;
+        }
+      }
       _appendStreamSample();
       _secondsSinceLastCheckpoint += 1;
       if (_secondsSinceLastCheckpoint >= 15 &&

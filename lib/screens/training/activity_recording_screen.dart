@@ -790,6 +790,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         return 'Run'.tr();
       case ActivityType.trailRunning:
         return 'Trail Run'.tr();
+      case ActivityType.treadmill:
+        return 'Treadmill'.tr();
       case ActivityType.walking:
         return 'Walk'.tr();
       case ActivityType.hiking:
@@ -1070,6 +1072,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         totalDistanceKm: _recordingService.distanceKm,
         movingElapsed: _recordingService.movingTime,
         isPaused: _recordingService.isPaused,
+        isIndoor: _recordingService.isIndoorMode,
       );
       _recordingService.setActiveIntervalLabel(
         _intervalController.hasPreset && !_intervalController.isCompleted
@@ -1304,7 +1307,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     }
   }
 
-  Future<void> _finishRecording() async {
+  Future<void> _finishRecording({double? calibratedDistanceKm}) async {
     if (_isSaving) return;
     LiveBeaconService.instance.stopBeacon();
     AiPaceAudioCoachService.instance.stopCadenceMetronome();
@@ -1337,17 +1340,25 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     // heart rate to the platform health store during the same window, pull it
     // in so zones, training load and VO2max have something real to work with.
     final zoneConfig = await zoneConfigFuture;
-    final rawSession = await _heartRateBackfill.backfill(
+    final backfilledSession = await _heartRateBackfill.backfill(
       recorded,
       zoneConfig: zoneConfig,
     );
+    final rawSession = backfilledSession.activityType.isIndoor
+        ? ActivityRecordingService.calibrateIndoorSession(
+            backfilledSession,
+            calibratedDistanceKm:
+                calibratedDistanceKm ?? backfilledSession.distance,
+            averageInclinePercent: _recordingService.treadmillInclinePercent,
+          )
+        : backfilledSession;
 
-    // Module 1.3: Apply privacy geofencing: mask initial & final 100m of polyline coordinates
-    // for export while keeping total distance and time exact!
-    if (rawSession.route != null) {
+    // Module 1.3: Apply privacy geofencing only for outdoor GPS routes.
+    if (!rawSession.activityType.isIndoor && rawSession.route != null) {
       await privacyInitFuture;
     }
-    final safeRoute = rawSession.route != null
+    final safeRoute =
+        (!rawSession.activityType.isIndoor && rawSession.route != null)
         ? PrivacyGeofenceService.instance
               .maskPolylineForExport(
                 rawSession.route!
@@ -1695,6 +1706,107 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   Future<void> _confirmAndFinishRecording() async {
     if (_isSaving) return;
     HapticFeedback.heavyImpact();
+    if (_recordingService.isIndoorMode) {
+      final units = UnitPreferencesService.instance;
+      final controller = TextEditingController(
+        text: units
+            .distanceInPreferredUnit(_recordingService.distanceKm)
+            .toStringAsFixed(2),
+      );
+      double? calibratedKm;
+      try {
+        calibratedKm = await showModalBottomSheet<double>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: const Color(0xFFF2F2F7),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          builder: (ctx) => ModalSemanticsScope(
+            label: 'Calibrate & Save'.tr(ctx),
+            child: SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  16,
+                  20,
+                  20 + MediaQuery.viewInsetsOf(ctx).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Calibrate & Save'.tr(ctx),
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Enter the exact distance shown on your treadmill console.'
+                          .tr(ctx),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: controller,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Console distance ({unit})'.trWith({
+                          'unit': units.distanceUnit,
+                        }, ctx),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          final raw = double.tryParse(
+                            controller.text.trim().replaceAll(',', '.'),
+                          );
+                          final km = raw != null && raw > 0
+                              ? units.distanceToKm(raw)
+                              : _recordingService.distanceKm;
+                          Navigator.pop(ctx, km);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1C1C1E),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text('Save'.tr(ctx)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      } finally {
+        controller.dispose();
+      }
+      if (calibratedKm == null || !mounted) return;
+      await _finishRecording(calibratedDistanceKm: calibratedKm);
+      return;
+    }
     // Accidental touch protection: confirm before stopping if meaningful distance/time recorded
     if (_recordingService.distanceKm > 0.05 ||
         _recordingService.elapsed.inSeconds > 30) {
@@ -3216,7 +3328,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         decimals: 1,
                       ),
                       style: const TextStyle(
-                        color: Color(0xFF38BDF8),
+                        color: AppTheme.accessibleBlue,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -3768,7 +3880,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               decoration: InputDecoration(
                 labelText: 'Route name'.tr(dialogCtx),
                 hintText: 'Route name'.tr(dialogCtx),
-                hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                hintStyle: const TextStyle(color: AppTheme.shellMuted),
                 errorText: errorText,
                 filled: true,
                 fillColor: const Color(0xFFF2F2F7),
@@ -4473,7 +4585,151 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     );
   }
 
+  Widget _buildIndoorTreadmillDeck() {
+    final units = UnitPreferencesService.instance;
+    final speedKmh = _recordingService.treadmillSpeedKmh;
+    final speedDisplay = units.isImperial
+        ? '${(speedKmh / UnitPreferencesService.milesToKm).toStringAsFixed(1)} mph'
+        : '${speedKmh.toStringAsFixed(1)} km/h';
+    final incline = _recordingService.treadmillInclinePercent;
+    final step = units.isImperial
+        ? 0.5 * UnitPreferencesService.milesToKm
+        : 0.5;
+    return Container(
+      height: 220,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.08),
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.fitness_center_rounded,
+                color: Color(0xFFFF5E3A),
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Treadmill'.tr(context),
+                style: const TextStyle(
+                  color: Color(0xFF1C1C1E),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      'Belt speed'.tr(context),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      speedDisplay,
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton.filledTonal(
+                          tooltip: '${'Belt speed'.tr(context)} -',
+                          onPressed: () =>
+                              _recordingService.adjustTreadmillSpeed(-step),
+                          icon: const Icon(Icons.remove_rounded),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filledTonal(
+                          tooltip: '${'Belt speed'.tr(context)} +',
+                          onPressed: () =>
+                              _recordingService.adjustTreadmillSpeed(step),
+                          icon: const Icon(Icons.add_rounded),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 84,
+                color: Colors.black.withValues(alpha: 0.08),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      'Incline'.tr(context),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${incline.toStringAsFixed(1)} %',
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton.filledTonal(
+                          tooltip: '${'Incline'.tr(context)} -',
+                          onPressed: () =>
+                              _recordingService.adjustTreadmillIncline(-0.5),
+                          icon: const Icon(Icons.remove_rounded),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filledTonal(
+                          tooltip: '${'Incline'.tr(context)} +',
+                          onPressed: () =>
+                              _recordingService.adjustTreadmillIncline(0.5),
+                          icon: const Icon(Icons.add_rounded),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAppleMapView() {
+    if (_recordingService.isIndoorMode) {
+      return _buildIndoorTreadmillDeck();
+    }
     final liveRoutePoints = _getCachedLiveRoutePoints();
     final guidedRoutePoints = _getCachedGuidedRoutePoints();
     final rivals = _territorySnapshot?.rivalTerritories ?? const [];
@@ -4919,9 +5175,21 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               style: TextStyle(
                                 color: isRecording
                                     ? (isPaused
-                                          ? const Color(0xFFFF9F0A)
-                                          : const Color(0xFF30D158))
-                                    : const Color(0xFF8E8E93),
+                                          ? AppTheme.ensureContrastOnTint(
+                                              const Color(0xFFFF9F0A),
+                                              const Color(0xFFFF9500),
+                                              AppTheme.shellSurface,
+                                              alpha: 0.15,
+                                              minRatio: 4.5,
+                                            )
+                                          : AppTheme.ensureContrastOnTint(
+                                              const Color(0xFF30D158),
+                                              const Color(0xFF34C759),
+                                              AppTheme.shellSurface,
+                                              alpha: 0.15,
+                                              minRatio: 4.5,
+                                            ))
+                                    : AppTheme.shellMuted,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.5,
@@ -4988,7 +5256,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         Text(
                           'DISTANCE'.tr(context),
                           style: const TextStyle(
-                            color: Color(0xFF8E8E93),
+                            color: AppTheme.shellMuted,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.6,
@@ -5022,7 +5290,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         Text(
                           (isCycling ? 'SPEED' : 'PACE').tr(context),
                           style: const TextStyle(
-                            color: Color(0xFF8E8E93),
+                            color: AppTheme.shellMuted,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.6,
@@ -5140,8 +5408,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             ? Icons.arrow_upward_rounded
                             : Icons.arrow_downward_rounded,
                         color: isAhead
-                            ? const Color(0xFF30D158)
-                            : const Color(0xFFFF9F0A),
+                            ? AppTheme.resolveLightForeground(
+                                const Color(0xFF30D158),
+                                AppTheme.shellSurface,
+                                tintAlpha: 0.12,
+                                minRatio: 3.0,
+                              )
+                            : AppTheme.resolveLightForeground(
+                                const Color(0xFFFF9F0A),
+                                AppTheme.shellSurface,
+                                tintAlpha: 0.12,
+                                minRatio: 3.0,
+                              ),
                         size: 14,
                       ),
                       const SizedBox(width: 4),
@@ -5155,8 +5433,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               }, context),
                         style: TextStyle(
                           color: isAhead
-                              ? const Color(0xFF30D158)
-                              : const Color(0xFFFF9F0A),
+                              ? AppTheme.resolveLightForeground(
+                                  const Color(0xFF30D158),
+                                  AppTheme.shellSurface,
+                                  tintAlpha: 0.12,
+                                  minRatio: 4.5,
+                                )
+                              : AppTheme.resolveLightForeground(
+                                  const Color(0xFFFF9F0A),
+                                  AppTheme.shellSurface,
+                                  tintAlpha: 0.12,
+                                  minRatio: 4.5,
+                                ),
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -5225,7 +5513,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       Text(
                         'HEART RATE'.tr(context),
                         style: const TextStyle(
-                          color: Color(0xFF8E8E93),
+                          color: AppTheme.shellMuted,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
@@ -5319,7 +5607,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               Text(
                 'TARGET PACE (PACER)'.tr(context),
                 style: const TextStyle(
-                  color: Color(0xFF8E8E93),
+                  color: AppTheme.shellMuted,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.5,
@@ -6634,6 +6922,11 @@ class _AppleActivityTypeSelector extends StatelessWidget {
     final types = [
       (ActivityType.running, 'Run'.tr(context), Icons.directions_run_rounded),
       (ActivityType.trailRunning, 'Trail', Icons.terrain_rounded),
+      (
+        ActivityType.treadmill,
+        'Treadmill'.tr(context),
+        Icons.fitness_center_rounded,
+      ),
       (ActivityType.walking, 'Walk'.tr(context), Icons.directions_walk_rounded),
       (ActivityType.cycling, 'Ride'.tr(context), Icons.directions_bike_rounded),
     ];
@@ -7383,7 +7676,7 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
                             : 'e.g. Nike Pegasus 41')
                         .tr(context),
                 labelStyle: const TextStyle(color: Color(0xFF6C6C70)),
-                hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                hintStyle: const TextStyle(color: AppTheme.shellMuted),
                 errorText: _errorText,
                 filled: true,
                 fillColor: Colors.white,

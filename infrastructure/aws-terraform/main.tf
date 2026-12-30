@@ -301,30 +301,13 @@ resource "aws_iam_role" "ecs_task_role" {
   })
 }
 
-# Grant Task Role permissions to write to DynamoDB and Kinesis
+# Grant Task Role least-privilege permissions for Bedrock AI Coach
 resource "aws_iam_policy" "ecs_task_permissions" {
   name = "runcyra-${var.environment}-ecs-task-permissions-policy"
 
-  # DynamoDB access is scoped to the two tables this stack actually defines.
-  # The GSI ARNs are included because a query against an index is
-  # authorised against the index ARN, not the table's.
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "dynamodb:PutItem",
-          "dynamodb:GetItem",
-          "dynamodb:UpdateItem"
-        ]
-        Resource = [
-          aws_dynamodb_table.athlete_profiles.arn,
-          "${aws_dynamodb_table.athlete_profiles.arn}/index/*",
-          aws_dynamodb_table.strava_auth_codes.arn,
-          "${aws_dynamodb_table.strava_auth_codes.arn}/index/*"
-        ]
-      },
       {
         Effect = "Allow"
         Action = [
@@ -1240,8 +1223,9 @@ resource "aws_s3_bucket_policy" "user_backups_tls_only" {
   })
 }
 
-# --- S3 Bucket for Unity Dynamic Asset Bundles ---
+# --- S3 Bucket for Unity Dynamic Asset Bundles (opt-in via enable_unity_assets_cdn) ---
 resource "aws_s3_bucket" "unity_assets" {
+  count         = var.enable_unity_assets_cdn ? 1 : 0
   bucket        = "runcyra-unity-assets-${var.environment}-2026"
   force_destroy = false
 
@@ -1252,7 +1236,8 @@ resource "aws_s3_bucket" "unity_assets" {
 }
 
 resource "aws_s3_bucket_public_access_block" "unity_assets_privacy" {
-  bucket = aws_s3_bucket.unity_assets.id
+  count  = var.enable_unity_assets_cdn ? 1 : 0
+  bucket = aws_s3_bucket.unity_assets[0].id
 
   block_public_acls       = true
   block_public_policy     = true
@@ -1261,6 +1246,7 @@ resource "aws_s3_bucket_public_access_block" "unity_assets_privacy" {
 }
 
 resource "aws_cloudfront_origin_access_control" "oac" {
+  count                             = var.enable_unity_assets_cdn ? 1 : 0
   name                              = "runcyra-${var.environment}-cloudfront-oac"
   description                       = "CloudFront Access Control for S3 bucket"
   origin_access_control_origin_type = "s3"
@@ -1271,10 +1257,12 @@ resource "aws_cloudfront_origin_access_control" "oac" {
 # --- CloudFront CDN Distribution ---
 # trivy:ignore:AWS-0011 Read-only static Unity asset CDN backed by private S3 OAC
 resource "aws_cloudfront_distribution" "cdn" {
+  count = var.enable_unity_assets_cdn ? 1 : 0
+
   origin {
-    domain_name              = aws_s3_bucket.unity_assets.bucket_regional_domain_name
+    domain_name              = aws_s3_bucket.unity_assets[0].bucket_regional_domain_name
     origin_id                = "S3-UnityAssets"
-    origin_access_control_id = aws_cloudfront_origin_access_control.oac.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.oac[0].id
   }
 
   enabled         = true
@@ -1308,6 +1296,7 @@ resource "aws_cloudfront_distribution" "cdn" {
 }
 
 resource "aws_kms_key" "unity_assets" {
+  count                   = var.enable_unity_assets_cdn ? 1 : 0
   description             = "Dedicated KMS key for encrypting Runcyra Unity asset bundles with CloudFront OAC decrypt access"
   enable_key_rotation     = true
   deletion_window_in_days = 7
@@ -1338,7 +1327,7 @@ resource "aws_kms_key" "unity_assets" {
         Resource = "*"
         Condition = {
           StringEquals = {
-            "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
+            "AWS:SourceArn" = aws_cloudfront_distribution.cdn[0].arn
           }
         }
       }
@@ -1352,17 +1341,19 @@ resource "aws_kms_key" "unity_assets" {
 }
 
 resource "aws_kms_alias" "unity_assets" {
+  count         = var.enable_unity_assets_cdn ? 1 : 0
   name          = "alias/runcyra-${var.environment}-unity-assets"
-  target_key_id = aws_kms_key.unity_assets.key_id
+  target_key_id = aws_kms_key.unity_assets[0].key_id
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "unity_assets_encryption" {
-  bucket = aws_s3_bucket.unity_assets.id
+  count  = var.enable_unity_assets_cdn ? 1 : 0
+  bucket = aws_s3_bucket.unity_assets[0].id
 
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm     = "aws:kms"
-      kms_master_key_id = aws_kms_key.unity_assets.arn
+      kms_master_key_id = aws_kms_key.unity_assets[0].arn
     }
     bucket_key_enabled = true
   }
@@ -1370,7 +1361,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "unity_assets_encr
 
 # Policy allowing CloudFront to access the private S3 bucket
 resource "aws_s3_bucket_policy" "unity_assets_policy" {
-  bucket = aws_s3_bucket.unity_assets.id
+  count  = var.enable_unity_assets_cdn ? 1 : 0
+  bucket = aws_s3_bucket.unity_assets[0].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -1381,10 +1373,10 @@ resource "aws_s3_bucket_policy" "unity_assets_policy" {
           Service = "cloudfront.amazonaws.com"
         }
         Action   = "s3:GetObject"
-        Resource = "${aws_s3_bucket.unity_assets.arn}/*"
+        Resource = "${aws_s3_bucket.unity_assets[0].arn}/*"
         Condition = {
           StringEquals = {
-            "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
+            "AWS:SourceArn" = aws_cloudfront_distribution.cdn[0].arn
           }
         }
       }
@@ -1446,7 +1438,7 @@ resource "aws_db_subnet_group" "postgres" {
 
 resource "aws_security_group" "rds_sg" {
   name        = "runcyra-${var.environment}-rds-sg"
-  description = "Allow inbound PostgreSQL connections from ECS and Lambda"
+  description = "Allow inbound PostgreSQL connections from ECS backend"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -1454,7 +1446,6 @@ resource "aws_security_group" "rds_sg" {
     to_port   = 5432
     protocol  = "tcp"
     security_groups = [
-      aws_security_group.lambda_sg.id,
       aws_security_group.ecs_backend_sg.id
     ]
   }

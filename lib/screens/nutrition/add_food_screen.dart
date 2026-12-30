@@ -402,11 +402,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                                   contentPadding: EdgeInsets.zero,
                                   border: InputBorder.none,
                                   hintText: '0',
-                                  hintStyle: TextStyle(
-                                    color: AppTheme.shellMuted.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                  ),
+                                  hintStyle: AppTheme.lightHintStyle(),
                                 ),
                                 onChanged: (_) => setDialogState(() {
                                   if (amountError != null) amountError = null;

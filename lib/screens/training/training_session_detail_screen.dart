@@ -250,6 +250,8 @@ class _TrainingSessionDetailScreenState
     if (mounted) setState(() {});
   }
 
+  static final Map<String, Timer> _pendingDeleteTimers = {};
+
   @override
   void dispose() {
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
@@ -505,6 +507,10 @@ class _TrainingSessionDetailScreenState
   }
 
   Future<void> _deleteSession() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final deletedMsg = 'Activity deleted'.tr(context);
+    final undoLabel = 'Undo'.tr(context);
+    final navigator = Navigator.of(context);
     final confirmed = await CyraModal.showActionSheet<bool>(
       context: context,
       title: 'Delete Training Session'.tr(),
@@ -521,9 +527,29 @@ class _TrainingSessionDetailScreenState
     );
 
     if (confirmed == true) {
-      await _trainingService.deleteTrainingSession(widget.session.id);
+      final sessionId = widget.session.id;
+
+      final trainingService = _trainingService;
+      _pendingDeleteTimers.remove(sessionId)?.cancel();
+      _pendingDeleteTimers[sessionId] = Timer(const Duration(seconds: 5), () {
+        _pendingDeleteTimers.remove(sessionId);
+        unawaited(trainingService.deleteTrainingSession(sessionId));
+      });
+
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text(deletedMsg),
+          action: SnackBarAction(
+            label: undoLabel,
+            onPressed: () {
+              _pendingDeleteTimers.remove(sessionId)?.cancel();
+            },
+          ),
+        ),
+      );
       if (mounted) {
-        Navigator.pop(context, true);
+        navigator.pop(true);
       }
     }
   }
@@ -730,14 +756,14 @@ class _TrainingSessionDetailScreenState
                               '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${UnitPreferencesService.instance.formatDistance(item.distance, decimals: 2)}'
                               '${pace != null ? ' • ${UnitPreferencesService.instance.isImperial ? Split.formatPace(pace / UnitPreferencesService.kmToMiles) : Split.formatPace(pace)} ${UnitPreferencesService.instance.paceUnit}' : ''}',
                               style: const TextStyle(
-                                color: Color(0xFF8E8E93),
+                                color: AppTheme.shellMuted,
                                 fontSize: 12,
                                 fontFeatures: [ui.FontFeature.tabularFigures()],
                               ),
                             ),
                             trailing: const Icon(
                               Icons.chevron_right_rounded,
-                              color: Color(0xFF8E8E93),
+                              color: AppTheme.shellMuted,
                             ),
                             onTap: () => Navigator.of(ctx).pop(item),
                           );
@@ -1007,7 +1033,7 @@ class _TrainingSessionDetailScreenState
                               ),
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF8E8E93),
+                                color: AppTheme.shellMuted,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1132,7 +1158,12 @@ class _TrainingSessionDetailScreenState
                                     ).withValues(alpha: 0.16),
                                     labelStyle: TextStyle(
                                       color: isColSelected
-                                          ? const Color(0xFFFF5E3A)
+                                          ? AppTheme.resolveLightForeground(
+                                              const Color(0xFFFF5E3A),
+                                              AppTheme.shellBackground,
+                                              tintAlpha: 0.16,
+                                              minRatio: 4.5,
+                                            )
                                           : const Color(0xFF48484A),
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -1630,7 +1661,7 @@ class _TrainingSessionDetailScreenState
                         '${_formatDayOfWeek(widget.session.dateTime)}, ${_formatDate(widget.session.dateTime)}',
                         style: const TextStyle(
                           fontSize: 12.5,
-                          color: Color(0xFF8E8E93),
+                          color: AppTheme.shellMuted,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -1698,7 +1729,7 @@ class _TrainingSessionDetailScreenState
                       Text(
                         'COMPLETED DISTANCE'.tr(),
                         style: TextStyle(
-                          color: Color(0xFF8E8E93),
+                          color: AppTheme.shellMuted,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
@@ -1741,8 +1772,13 @@ class _TrainingSessionDetailScreenState
                         'Zone {zone}'.trWith({
                           'zone': '${widget.session.heartRateZone}',
                         }, context),
-                        style: const TextStyle(
-                          color: Color(0xFF5AC8FA),
+                        style: TextStyle(
+                          color: AppTheme.resolveLightForeground(
+                            const Color(0xFF5AC8FA),
+                            AppTheme.shellSurface,
+                            tintAlpha: 0.14,
+                            minRatio: 4.5,
+                          ),
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1766,7 +1802,7 @@ class _TrainingSessionDetailScreenState
                           'time': _formatDuration(widget.session.duration),
                         }),
                         style: const TextStyle(
-                          color: Color(0xFF8E8E93),
+                          color: AppTheme.shellMuted,
                           fontSize: 11.5,
                           fontFeatures: [ui.FontFeature.tabularFigures()],
                         ),
@@ -1872,8 +1908,13 @@ class _TrainingSessionDetailScreenState
                     ),
                     child: Text(
                       'PTE $pte',
-                      style: const TextStyle(
-                        color: Color(0xFFFF5E3A),
+                      style: TextStyle(
+                        color: AppTheme.resolveLightForeground(
+                          const Color(0xFFFF5E3A),
+                          AppTheme.shellBackground,
+                          tintAlpha: 0.14,
+                          minRatio: 4.5,
+                        ),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                       ),
@@ -1966,7 +2007,7 @@ class _TrainingSessionDetailScreenState
           Text(
             subValue,
             style: const TextStyle(
-              color: Color(0xFF8E8E93),
+              color: AppTheme.shellMuted,
               fontSize: 11,
               fontWeight: FontWeight.w500,
               fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -2252,9 +2293,14 @@ class _TrainingSessionDetailScreenState
               color: const Color(0xFFF97316).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.auto_awesome_rounded,
-              color: Color(0xFFF97316),
+              color: AppTheme.resolveLightForeground(
+                const Color(0xFFF97316),
+                AppTheme.shellSurface,
+                tintAlpha: 0.14,
+                minRatio: 3.0,
+              ),
               size: 24,
             ),
           ),
@@ -3866,17 +3912,22 @@ class _TrainingSessionDetailScreenState
                       color: const Color(0xFFFF5E3A).withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.map_rounded,
                       size: 14,
-                      color: Color(0xFFFF5E3A),
+                      color: AppTheme.resolveLightForeground(
+                        const Color(0xFFFF5E3A),
+                        AppTheme.shellBackground,
+                        tintAlpha: 0.15,
+                        minRatio: 3.0,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     'ROUTE'.tr(context),
                     style: const TextStyle(
-                      color: Color(0xFF8E8E93),
+                      color: AppTheme.shellMuted,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
@@ -4213,7 +4264,7 @@ class _TrainingSessionDetailScreenState
       ),
       label: label,
       textStyle: const TextStyle(
-        color: Color(0xFF8E8E93),
+        color: AppTheme.shellMuted,
         fontSize: 11,
         fontWeight: FontWeight.w600,
       ),
@@ -4366,9 +4417,15 @@ class _TrainingSessionDetailScreenState
                   color: const Color(0xFF0F766E).withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.air_rounded,
-                  color: Color(0xFF2DD4BF),
+                  color: AppTheme.ensureContrastOnTint(
+                    const Color(0xFF2DD4BF),
+                    const Color(0xFF0F766E),
+                    AppTheme.shellSurface,
+                    alpha: 0.18,
+                    minRatio: 3.0,
+                  ),
                   size: 22,
                 ),
               ),
@@ -5100,9 +5157,14 @@ class _TrainingSessionDetailScreenState
                     color: const Color(0xFF34D399).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.terrain_rounded,
-                    color: Color(0xFF34D399),
+                    color: AppTheme.resolveLightForeground(
+                      const Color(0xFF34D399),
+                      AppTheme.shellSurface,
+                      tintAlpha: 0.14,
+                      minRatio: 3.0,
+                    ),
                     size: 18,
                   ),
                 ),
@@ -5153,9 +5215,14 @@ class _TrainingSessionDetailScreenState
                   color: const Color(0xFF34D399).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.terrain_rounded,
-                  color: Color(0xFF34D399),
+                  color: AppTheme.resolveLightForeground(
+                    const Color(0xFF34D399),
+                    AppTheme.shellSurface,
+                    tintAlpha: 0.14,
+                    minRatio: 3.0,
+                  ),
                   size: 18,
                 ),
               ),
@@ -5177,7 +5244,7 @@ class _TrainingSessionDetailScreenState
               _buildElevStat(
                 'Gain',
                 '${widget.session.elevationGain!.toInt()} m',
-                const Color(0xFF34D399),
+                AppTheme.accessibleGreen,
               ),
               _buildElevStat(
                 'Distance',
@@ -5185,12 +5252,12 @@ class _TrainingSessionDetailScreenState
                   widget.session.distance,
                   decimals: 1,
                 ),
-                const Color(0xFF38BDF8),
+                AppTheme.accessibleBlue,
               ),
               _buildElevStat(
                 'Grade',
                 '${((widget.session.elevationGain! / 1000) / widget.session.distance * 100).toStringAsFixed(1)}%',
-                const Color(0xFFF59E0B),
+                AppTheme.accessibleAmber,
               ),
             ],
           ),
@@ -5244,9 +5311,14 @@ class _TrainingSessionDetailScreenState
                   color: const Color(0xFF38BDF8).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.tune_rounded,
-                  color: Color(0xFF38BDF8),
+                  color: AppTheme.resolveLightForeground(
+                    const Color(0xFF38BDF8),
+                    AppTheme.shellSurface,
+                    tintAlpha: 0.14,
+                    minRatio: 3.0,
+                  ),
                   size: 16,
                 ),
               ),
@@ -5376,9 +5448,14 @@ class _TrainingSessionDetailScreenState
                       color: const Color(0xFF5AC8FA).withValues(alpha: 0.25),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.speed_rounded,
-                    color: Color(0xFF5AC8FA),
+                    color: AppTheme.resolveLightForeground(
+                      const Color(0xFF5AC8FA),
+                      AppTheme.shellSurface,
+                      tintAlpha: 0.12,
+                      minRatio: 3.0,
+                    ),
                     size: 18,
                   ),
                 ),
@@ -5415,7 +5492,7 @@ class _TrainingSessionDetailScreenState
               'This run does not contain enough continuous heart rate and pace telemetry to reliably estimate virtual VT1/VT2 ventilatory thresholds and substrate oxidation.'
                   .tr(),
               style: TextStyle(
-                color: Color(0xFF98989D),
+                color: AppTheme.shellMuted,
                 fontSize: 12.5,
                 height: 1.35,
               ),
@@ -5442,16 +5519,26 @@ class _TrainingSessionDetailScreenState
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.play_circle_outline_rounded,
-                      color: Color(0xFF5AC8FA),
+                      color: AppTheme.resolveLightForeground(
+                        const Color(0xFF5AC8FA),
+                        AppTheme.shellSurface,
+                        tintAlpha: 0.14,
+                        minRatio: 3.0,
+                      ),
                       size: 18,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Run graded VT1/VT2 metabolic test'.tr(),
-                      style: const TextStyle(
-                        color: Color(0xFF5AC8FA),
+                      style: TextStyle(
+                        color: AppTheme.resolveLightForeground(
+                          const Color(0xFF5AC8FA),
+                          AppTheme.shellSurface,
+                          tintAlpha: 0.14,
+                          minRatio: 4.5,
+                        ),
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
@@ -5551,19 +5638,29 @@ class _TrainingSessionDetailScreenState
                         width: 0.8,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.tune_rounded,
                           size: 12,
-                          color: Color(0xFF5AC8FA),
+                          color: AppTheme.resolveLightForeground(
+                            const Color(0xFF5AC8FA),
+                            AppTheme.shellBackground,
+                            tintAlpha: 0.12,
+                            minRatio: 3.0,
+                          ),
                         ),
-                        SizedBox(width: 4),
+                        const SizedBox(width: 4),
                         Text(
                           'Test VT1/VT2',
                           style: TextStyle(
-                            color: Color(0xFF5AC8FA),
+                            color: AppTheme.resolveLightForeground(
+                              const Color(0xFF5AC8FA),
+                              AppTheme.shellBackground,
+                              tintAlpha: 0.12,
+                              minRatio: 4.5,
+                            ),
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
@@ -6126,9 +6223,14 @@ class _TrainingSessionDetailScreenState
                   color: const Color(0xFF38BDF8).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.sports_rounded,
-                  color: Color(0xFF38BDF8),
+                  color: AppTheme.resolveLightForeground(
+                    const Color(0xFF38BDF8),
+                    AppTheme.shellSurface,
+                    tintAlpha: 0.14,
+                    minRatio: 3.0,
+                  ),
                   size: 16,
                 ),
               ),
@@ -6293,6 +6395,7 @@ class _TrainingSessionDetailScreenState
     switch (type) {
       case ActivityType.running:
       case ActivityType.trailRunning:
+      case ActivityType.treadmill:
         return Icons.directions_run;
       case ActivityType.walking:
       case ActivityType.hiking:
@@ -6923,6 +7026,7 @@ class _TrainingStoryShareCard extends StatelessWidget {
     switch (type) {
       case ActivityType.running:
       case ActivityType.trailRunning:
+      case ActivityType.treadmill:
       case ActivityType.walking:
       case ActivityType.hiking:
         return Icons.directions_run_rounded;
@@ -6947,6 +7051,7 @@ class _TrainingStoryShareCard extends StatelessWidget {
     switch (type) {
       case ActivityType.running:
       case ActivityType.trailRunning:
+      case ActivityType.treadmill:
         return const Color(0xFFF97316);
       case ActivityType.walking:
       case ActivityType.hiking:

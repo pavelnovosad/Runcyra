@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:athletics_app/models/game_mode_athlete.dart';
+import 'package:athletics_app/models/user_profile.dart' show SubscriptionTier;
 import 'package:athletics_app/services/game_mode/unity_bridge.dart';
 import 'package:athletics_app/services/game_mode/unity_sync_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,9 +43,12 @@ void main() {
     () async {
       final athlete = GameModeAthlete.defaultFor(
         'Test',
-      ).copyWith(isPro: true, rnaShards: 42);
+      ).copyWith(rnaShards: 42);
 
-      final payload = await UnitySyncManager.instance.buildSyncPayload(athlete);
+      final payload = await UnitySyncManager.instance.buildSyncPayload(
+        athlete,
+        subscriptionTier: SubscriptionTier.pro,
+      );
       expect(payload['isPro'], isTrue);
       expect(payload['signature'], isA<String>());
       expect(payload.keys.last, equals('signature'));

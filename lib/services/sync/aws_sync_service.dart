@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../../localization/app_strings.dart';
 import '../../models/user_profile.dart';
+import '../monetization/monetization_service.dart';
 import '../game_mode_service.dart';
 import '../training/training_service.dart';
 import '../aws/aws_auth_service.dart';
@@ -399,7 +400,14 @@ class AwsSyncService {
 
       final payload = {
         "user_id": userId,
-        "is_pro": athlete.isPro ? 1 : 0,
+        "is_pro":
+            MonetizationService
+                .instance
+                .subscriptionTierNotifier
+                .value
+                .isProOrHigher
+            ? 1
+            : 0,
         "display_name": profile.name,
         "focus_event": athlete.focusEvent,
         "morale": athlete.morale,

@@ -23,9 +23,14 @@ class SplitDerivationService {
   static const double _minimumPartialSplitKm = 0.05;
 
   /// Returns [session] with derived splits, or the original session when the
-  /// data does not support it.
-  TrainingSession enrich(TrainingSession session, {bool? isImperial}) {
-    if (session.splitsData?.splits.isNotEmpty ?? false) {
+  /// data does not support it. Pass [force] = true to recompute even if
+  /// splits already exist (e.g. after trimming a recorded activity).
+  TrainingSession enrich(
+    TrainingSession session, {
+    bool? isImperial,
+    bool force = false,
+  }) {
+    if (!force && (session.splitsData?.splits.isNotEmpty ?? false)) {
       return session;
     }
 

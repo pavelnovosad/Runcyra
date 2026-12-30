@@ -1052,7 +1052,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     style: TextStyle(
                       color: isSelected
                           ? const Color(0xFF111111)
-                          : const Color(0xFF8E8E93),
+                          : AppTheme.shellMuted,
                       fontWeight: isSelected
                           ? FontWeight.w700
                           : FontWeight.w500,
@@ -1941,8 +1941,12 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                 color: isSelected
                                     ? Colors.white70
                                     : (isToday
-                                          ? const Color(0xFFFF5E3A)
-                                          : const Color(0xFF8E8E93)),
+                                          ? AppTheme.resolveLightForeground(
+                                              AppTheme.trackOrange,
+                                              AppTheme.shellSurface,
+                                              minRatio: 4.5,
+                                            )
+                                          : AppTheme.shellMuted),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1992,7 +1996,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                     ? Colors.white70
                                     : (hasWorkout
                                           ? const Color(0xFF6C6C70)
-                                          : const Color(0xFFAEAEB2)),
+                                          : AppTheme.shellMuted),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                                 fontFeatures: const [
@@ -2132,8 +2136,12 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   children: [
                     Text(
                       _czechPhaseLabel(coachPlan.currentPhase).toUpperCase(),
-                      style: const TextStyle(
-                        color: Color(0xFFFF5E3A),
+                      style: TextStyle(
+                        color: AppTheme.resolveLightForeground(
+                          AppTheme.trackOrange,
+                          AppTheme.shellSurface,
+                          minRatio: 4.5,
+                        ),
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
@@ -2143,7 +2151,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       const Text(
                         '·',
                         style: TextStyle(
-                          color: Color(0xFFAEAEB2),
+                          color: AppTheme.shellMuted,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -5834,8 +5842,12 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   const Spacer(),
                   Text(
                     _lifeModeState.mode.localizedLabel,
-                    style: const TextStyle(
-                      color: Color(0xFFFF5E3A),
+                    style: TextStyle(
+                      color: AppTheme.resolveLightForeground(
+                        AppTheme.trackOrange,
+                        AppTheme.shellSurface,
+                        minRatio: 4.5,
+                      ),
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),

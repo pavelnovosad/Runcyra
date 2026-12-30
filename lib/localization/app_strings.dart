@@ -429,7 +429,6 @@ class AppStrings {
       'Not synced yet': 'Zatím nesynchronizováno',
       'Pace Correction Cues': 'Hlášení korekce tempa',
       'Post-Session Story': 'Příběh po tréninku',
-      'Record Live GPS Activity': 'Zaznamenat živou GPS aktivitu',
       'Select a voice language or follow app language':
           'Vyber jazyk hlasu nebo následuj jazyk aplikace',
       'Share Story': 'Sdílet příběh',
@@ -5490,6 +5489,7 @@ class AppStrings {
       'Change': 'Změnit',
       'Unlinked Strava gear': 'Nepropojená výbava ze Stravy',
       'Link': 'Propojit',
+      'Link {gear}': 'Propojit {gear}',
       'Link Strava gear': 'Propojit výbavu ze Stravy',
       'Linked Strava gear ({n} runs updated).':
           'Výbava ze Stravy propojena ({n} běhů aktualizováno).',
@@ -5531,6 +5531,23 @@ class AppStrings {
           'Týden je za námi! Otevři RunCyra a zkontroluj svůj přehled!',
       'Your week is complete. Review your performance summary and plan ahead.':
           'Tvůj týden je u konce. Podívej se na shrnutí výkonu a naplánuj další týden.',
+      'Seconds': 'Sekundy',
+      'Recalculate distance': 'Přepočítat vzdálenost',
+      'Trim start / end': 'Oříznout začátek / konec',
+      'Trim start (s)': 'Oříznout začátek (s)',
+      'Trim end (s)': 'Oříznout konec (s)',
+      'Apply trim': 'Použít oříznutí',
+      'Activity deleted': 'Aktivita smazána',
+      'Distance recalculated from GPS.': 'Vzdálenost přepočítána z GPS.',
+      'Activity trimmed.': 'Aktivita oříznuta.',
+      'Treadmill': 'Běžecký pás',
+      'Record Live Activity': 'Zaznamenat živou aktivitu',
+      'Belt speed': 'Rychlost pásu',
+      'Incline': 'Sklon',
+      'Calibrate & Save': 'Kalibrovat a uložit',
+      'Enter the exact distance shown on your treadmill console.':
+          'Zadejte přesnou vzdálenost z displeje běžeckého pásu.',
+      'Console distance ({unit})': 'Vzdálenost z pásu ({unit})',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -8974,7 +8991,6 @@ class AppStrings {
       'Not synced yet': 'Noch nicht synchronisiert',
       'Pace Correction Cues': 'Tempo-Korrektur-Ansagen',
       'Post-Session Story': 'Story nach der Einheit',
-      'Record Live GPS Activity': 'Live-GPS-Aktivität aufzeichnen',
       'Select a voice language or follow app language':
           'Sprache wählen oder App-Sprache folgen',
       'Share Story': 'Story teilen',
@@ -10994,6 +11010,7 @@ class AppStrings {
       'Change': 'Ändern',
       'Unlinked Strava gear': 'Nicht verknüpfte Strava-Ausrüstung',
       'Link': 'Verknüpfen',
+      'Link {gear}': '{gear} verknüpfen',
       'Link Strava gear': 'Strava-Ausrüstung verknüpfen',
       'Linked Strava gear ({n} runs updated).':
           'Strava-Ausrüstung verknüpft ({n} Läufe aktualisiert).',
@@ -11034,6 +11051,23 @@ class AppStrings {
           'Woche abgeschlossen! Öffne RunCyra für deinen Wochenbericht!',
       'Your week is complete. Review your performance summary and plan ahead.':
           'Deine Woche ist vorbei. Schau dir die Zusammenfassung an und plane voraus.',
+      'Seconds': 'Sekunden',
+      'Recalculate distance': 'Distanz neu berechnen',
+      'Trim start / end': 'Start / Ende zuschneiden',
+      'Trim start (s)': 'Start kürzen (s)',
+      'Trim end (s)': 'Ende kürzen (s)',
+      'Apply trim': 'Zuschnitt anwenden',
+      'Activity deleted': 'Aktivität gelöscht',
+      'Distance recalculated from GPS.': 'Distanz aus GPS neu berechnet.',
+      'Activity trimmed.': 'Aktivität zugeschnitten.',
+      'Treadmill': 'Laufband',
+      'Record Live Activity': 'Live-Aktivität aufzeichnen',
+      'Belt speed': 'Bandgeschwindigkeit',
+      'Incline': 'Steigung',
+      'Calibrate & Save': 'Kalibrieren & speichern',
+      'Enter the exact distance shown on your treadmill console.':
+          'Gib die genaue Distanz vom Laufband-Display ein.',
+      'Console distance ({unit})': 'Laufband-Distanz ({unit})',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -14412,7 +14446,6 @@ class AppStrings {
       'On today\'s schedule': 'En el plan de hoy',
       'Pace Correction Cues': 'Avisos de corrección de ritmo',
       'Post-Session Story': 'Historia post-sesión',
-      'Record Live GPS Activity': 'Grabar actividad GPS en vivo',
       'Select a voice language or follow app language':
           'Elige un idioma de voz o sigue el de la app',
       'Share Story': 'Compartir historia',
@@ -16519,6 +16552,7 @@ class AppStrings {
       'Change': 'Cambiar',
       'Unlinked Strava gear': 'Equipamiento de Strava sin vincular',
       'Link': 'Vincular',
+      'Link {gear}': 'Vincular {gear}',
       'Link Strava gear': 'Vincular equipamiento de Strava',
       'Linked Strava gear ({n} runs updated).':
           'Equipamiento de Strava vinculado ({n} carreras actualizadas).',
@@ -16559,6 +16593,23 @@ class AppStrings {
           '¡Semana completada! Abre RunCyra para revisar tu informe.',
       'Your week is complete. Review your performance summary and plan ahead.':
           'Tu semana terminó. Revisa el resumen y planifica la siguiente.',
+      'Seconds': 'Segundos',
+      'Recalculate distance': 'Recalcular distancia',
+      'Trim start / end': 'Recortar inicio / fin',
+      'Trim start (s)': 'Recortar inicio (s)',
+      'Trim end (s)': 'Recortar fin (s)',
+      'Apply trim': 'Aplicar recorte',
+      'Activity deleted': 'Actividad eliminada',
+      'Distance recalculated from GPS.': 'Distancia recalculada desde GPS.',
+      'Activity trimmed.': 'Actividad recortada.',
+      'Treadmill': 'Cinta',
+      'Record Live Activity': 'Grabar actividad en vivo',
+      'Belt speed': 'Velocidad de cinta',
+      'Incline': 'Inclinación',
+      'Calibrate & Save': 'Calibrar y guardar',
+      'Enter the exact distance shown on your treadmill console.':
+          'Introduce la distancia exacta de la consola de la cinta.',
+      'Console distance ({unit})': 'Distancia de consola ({unit})',
     },
   };
 

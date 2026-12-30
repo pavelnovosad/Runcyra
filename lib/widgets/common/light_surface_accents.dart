@@ -117,3 +117,92 @@ class LightSurfaceTintedIconBox extends StatelessWidget {
     );
   }
 }
+
+/// Tinted light-surface status banner that composites [tintAlpha] over
+/// [surface] and resolves both icon (SC 1.4.11 >= 3.0:1) and heading text
+/// (SC 1.4.3 >= 4.5:1) contrast automatically.
+class LightSurfaceStatusBanner extends StatelessWidget {
+  const LightSurfaceStatusBanner({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    this.surface = AppTheme.shellSurface,
+    this.tintAlpha = 0.10,
+    this.borderAlpha = 0.30,
+    this.padding = const EdgeInsets.all(14),
+    this.borderRadius = 16,
+    this.iconSize = 28,
+    this.titleStyle,
+    this.subtitleStyle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final Color surface;
+  final double tintAlpha;
+  final double borderAlpha;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+  final double iconSize;
+  final TextStyle? titleStyle;
+  final TextStyle? subtitleStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = AppTheme.resolveLightStatusTone(
+      accent,
+      surface: surface,
+      tintAlpha: tintAlpha,
+      isNonText: true,
+    );
+    final titleColor = AppTheme.resolveLightStatusTone(
+      accent,
+      surface: surface,
+      tintAlpha: tintAlpha,
+    );
+
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: tintAlpha),
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: accent.withValues(alpha: borderAlpha)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor, size: iconSize),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style:
+                      (titleStyle ??
+                              const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.6,
+                              ))
+                          .copyWith(color: titleColor),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style:
+                      subtitleStyle ??
+                      const TextStyle(color: AppTheme.shellMuted, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

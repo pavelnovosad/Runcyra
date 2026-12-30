@@ -336,8 +336,15 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     }
   }
 
+  final Map<String, Timer> _pendingDeleteTimers = {};
+
   @override
   void dispose() {
+    for (final entry in _pendingDeleteTimers.entries) {
+      entry.value.cancel();
+      unawaited(_trainingService.deleteTrainingSession(entry.key));
+    }
+    _pendingDeleteTimers.clear();
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
       _onUnitPreferenceChanged,
     );
@@ -628,7 +635,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       actions: [
         CyraActionSheetItem<String>(
           value: 'record',
-          label: 'Record Live GPS Activity'.tr(),
+          label: 'Record Live Activity'.tr(),
           icon: Icons.radio_button_checked,
         ),
         CyraActionSheetItem<String>(
@@ -2377,6 +2384,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   }
 
   Future<void> _deleteSession(TrainingSession session) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final deletedMsg = 'Activity deleted'.tr(context);
+    final undoLabel = 'Undo'.tr(context);
     final confirmed = await CyraModal.showActionSheet<bool>(
       context: context,
       title: 'Delete Training Session?'.tr(),
@@ -2394,8 +2404,38 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     );
     if (confirmed == true) {
       HapticService.medium();
-      await _trainingService.deleteTrainingSession(session.id);
-      _loadSessions();
+      final sessionId = session.id;
+
+      setState(() {
+        _sessions.removeWhere((s) => s.id == sessionId);
+      });
+      _pendingDeleteTimers.remove(sessionId)?.cancel();
+      _pendingDeleteTimers[sessionId] = Timer(const Duration(seconds: 5), () {
+        _pendingDeleteTimers.remove(sessionId);
+        unawaited(_trainingService.deleteTrainingSession(sessionId));
+      });
+
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text(deletedMsg),
+          action: SnackBarAction(
+            label: undoLabel,
+            onPressed: () {
+              final timer = _pendingDeleteTimers.remove(sessionId);
+              if (timer != null) {
+                timer.cancel();
+                if (mounted) {
+                  setState(() {
+                    _sessions.add(session);
+                    _sessions.sort((a, b) => b.dateTime.compareTo(a.dateTime));
+                  });
+                }
+              }
+            },
+          ),
+        ),
+      );
     }
   }
 

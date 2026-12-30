@@ -84,3 +84,13 @@ for ENV in staging production; do
 done
 ```
 
+---
+
+## 6. Opt-In Unity Assets CDN (`enable_unity_assets_cdn`)
+
+The eight Unity Assets S3, CloudFront OAC, and KMS resources in `infrastructure/aws-terraform/main.tf` are gated behind `var.enable_unity_assets_cdn` (default `false`) to avoid recurring KMS charges until Unity Addressables are implemented.
+
+- **Pre-disable check:** Because `force_destroy = false`, confirm the `runcyra-unity-assets-<env>-2026` S3 bucket is empty before applying with `enable_unity_assets_cdn = false`.
+- **Staged rollout:** Adding `count` changes Terraform addresses from `<type>.<name>` to `<type>.<name>[0]`. If keeping the CDN enabled in an environment during rollout, add `moved` blocks before applying to prevent recreating the bucket, distribution, and KMS key.
+- **Re-enabling:** Set `enable_unity_assets_cdn = true` in `terraform.tfvars` and add a dedicated `s3:PutObject` uploader IAM policy when the asset pipeline ships.
+

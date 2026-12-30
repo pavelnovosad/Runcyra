@@ -2248,13 +2248,22 @@ test('ECS sets TRUST_PROXY=1, Unity S3 uses dedicated CloudFront-authorized KMS 
   assert(tfMain.includes('{ name = "TRUST_PROXY", value = "1" }'));
   assert(tfMain.includes('resource "aws_kms_key" "unity_assets"'));
   assert(tfMain.includes('"cloudfront.amazonaws.com"'));
-  assert(tfMain.includes('"AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn'));
+  assert(tfMain.includes('"AWS:SourceArn" = aws_cloudfront_distribution.cdn[0].arn'));
   const encStart = tfMain.indexOf(
     'resource "aws_s3_bucket_server_side_encryption_configuration" "unity_assets_encryption"'
   );
   const encBlock = tfMain.slice(encStart, tfMain.indexOf('# Policy allowing CloudFront', encStart));
-  assert(encBlock.includes('aws_kms_key.unity_assets.arn'));
+  assert(encBlock.includes('aws_kms_key.unity_assets[0].arn'));
   assert(!encBlock.includes('aws_kms_key.lambda_env.arn'));
+  const ecsPolicyStart = tfMain.indexOf('resource "aws_iam_policy" "ecs_task_permissions"');
+  const ecsPolicyBlock = tfMain.slice(
+    ecsPolicyStart,
+    tfMain.indexOf('}', tfMain.indexOf('bedrock:ApplyGuardrail', ecsPolicyStart))
+  );
+  assert(!ecsPolicyBlock.includes('dynamodb:PutItem'));
+  const rdsSgStart = tfMain.indexOf('resource "aws_security_group" "rds_sg"');
+  const rdsSgBlock = tfMain.slice(rdsSgStart, tfMain.indexOf('}', rdsSgStart));
+  assert(!rdsSgBlock.includes('aws_security_group.lambda_sg.id'));
 
   const fastfile = fs.readFileSync(path.join(__dirname, '../../fastlane/Fastfile'), 'utf8');
   assert(fastfile.includes('REPO_ROOT = File.expand_path("..", __dir__)'));

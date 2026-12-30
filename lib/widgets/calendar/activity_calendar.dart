@@ -173,6 +173,7 @@ class StravaSportPalette {
     switch (type) {
       case ActivityType.running:
       case ActivityType.trailRunning:
+      case ActivityType.treadmill:
         return runOrange;
       case ActivityType.cycling:
       case ActivityType.mountainBiking:
@@ -201,6 +202,7 @@ class StravaSportPalette {
     switch (type) {
       case ActivityType.running:
       case ActivityType.trailRunning:
+      case ActivityType.treadmill:
         return Icons.directions_run_rounded;
       case ActivityType.cycling:
       case ActivityType.mountainBiking:
@@ -235,6 +237,8 @@ class StravaSportPalette {
         return 'Běh';
       case ActivityType.trailRunning:
         return 'Trailový běh';
+      case ActivityType.treadmill:
+        return 'Treadmill'.tr();
       case ActivityType.cycling:
         return 'Kolo';
       case ActivityType.mountainBiking:

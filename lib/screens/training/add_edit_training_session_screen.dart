@@ -10,6 +10,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import '../../services/training/training_service.dart';
 import '../../services/training/activity_import_service.dart';
+import '../../services/training/activity_trim_service.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../localization/app_strings.dart';
@@ -92,6 +93,7 @@ class _AddEditTrainingSessionScreenState
   late ActivityType _activityType;
   String? _trainingTag;
   String? _equipmentId;
+  TrainingSession? _pendingTrimmedSession;
 
   bool _isLoading = false;
   bool _wasImperial = false;
@@ -188,8 +190,9 @@ class _AddEditTrainingSessionScreenState
   void _updateDurationDisplay() {
     final hours = _duration.inHours;
     final minutes = _duration.inMinutes.remainder(60);
+    final seconds = _duration.inSeconds.remainder(60);
     _durationDisplayController.text =
-        '$hours:${minutes.toString().padLeft(2, '0')}';
+        '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
   void _onUnitPreferenceChanged() {
@@ -377,12 +380,28 @@ class _AddEditTrainingSessionScreenState
               ? (_duration.inSeconds / 60.0) / finalDistance
               : null);
 
-    // Preserve all recorded per-second telemetry, splits, zones, and movingTime when editing
-    final session = widget.session != null
-        ? widget.session!.copyWith(
+    // Reconcile telemetry only when scalar distance, duration, or route removal changes.
+    // Metadata-only edits preserve all recorded streams, splits, zones, and movingTime.
+    final baseSession = _pendingTrimmedSession ?? widget.session;
+    final bool distanceChanged =
+        baseSession != null &&
+        (finalDistance - baseSession.distance).abs() > 0.01;
+    final bool durationChanged =
+        baseSession != null &&
+        (_duration.inSeconds - baseSession.duration.inSeconds).abs() >= 1;
+    final bool routeRemoved =
+        baseSession != null &&
+        (baseSession.route?.isNotEmpty ?? false) &&
+        (_route == null || _route!.isEmpty);
+    final bool shouldClearStaleTelemetry =
+        distanceChanged || durationChanged || routeRemoved;
+
+    final session = baseSession != null
+        ? baseSession.copyWith(
             dateTime: _dateTime,
             distance: finalDistance,
             duration: _duration,
+            movingTime: durationChanged ? _duration : baseSession.movingTime,
             heartRateZone: _heartRateZone,
             paceZone: _paceZone,
             perceivedExertion: _perceivedExertion,
@@ -399,6 +418,10 @@ class _AddEditTrainingSessionScreenState
             clearTrainingTag: trainingTagText.isEmpty,
             equipmentId: _equipmentId,
             clearEquipmentId: _equipmentId == null,
+            clearSplitsData: shouldClearStaleTelemetry,
+            clearZoneBreakdown: shouldClearStaleTelemetry,
+            clearTelemetryStreams:
+                routeRemoved || distanceChanged || durationChanged,
           )
         : TrainingSession(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -1866,6 +1889,68 @@ class _AddEditTrainingSessionScreenState
                         ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              final route = _route;
+                              if (route == null || route.length < 2) return;
+                              final km =
+                                  ActivityTrimService.recalculateGpsDistanceKm(
+                                    route,
+                                    totalDurationSeconds: _duration.inSeconds
+                                        .toDouble(),
+                                    isCyclingLike: _activityType.isCyclingLike,
+                                  );
+                              if (km <= 0) return;
+                              final units = UnitPreferencesService.instance;
+                              setState(() {
+                                _distance = km;
+                                _distanceController.text = units
+                                    .distanceInPreferredUnit(km)
+                                    .toStringAsFixed(2);
+                                if (_duration.inSeconds > 0) {
+                                  _averagePace =
+                                      (_duration.inSeconds / 60.0) / km;
+                                  _avgPaceController.text = units
+                                      .paceMinPerKmInPreferredUnit(
+                                        _averagePace!,
+                                      )
+                                      .toStringAsFixed(2);
+                                }
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                CyraSnackBar.build(
+                                  message: 'Distance recalculated from GPS.'.tr(
+                                    context,
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.straighten_rounded,
+                              size: 18,
+                            ),
+                            label: Text('Recalculate distance'.tr(context)),
+                          ),
+                        ),
+                        if (widget.session != null) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _showTrimDialog(context),
+                              icon: const Icon(
+                                Icons.content_cut_rounded,
+                                size: 18,
+                              ),
+                              label: Text('Trim start / end'.tr(context)),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     const SizedBox(height: 16),
                   ] else ...[
                     const SizedBox(height: 8),
@@ -2463,19 +2548,123 @@ class _AddEditTrainingSessionScreenState
     }
   }
 
+  Future<void> _showTrimDialog(BuildContext context) async {
+    final base = _pendingTrimmedSession ?? widget.session;
+    if (base == null) return;
+    final startCtrl = TextEditingController(text: '0');
+    final endCtrl = TextEditingController(text: '0');
+    String? errorText;
+    try {
+      final applied = await showDialog<TrainingSession>(
+        context: context,
+        builder: (dialogCtx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text('Trim start / end'.tr(ctx)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: startCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Trim start (s)'.tr(ctx),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: endCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Trim end (s)'.tr(ctx),
+                  ),
+                ),
+                if (errorText != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    errorText!,
+                    style: const TextStyle(
+                      color: Colors.redAccent,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text('Cancel'.tr(ctx)),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final startSec = int.tryParse(startCtrl.text.trim()) ?? -1;
+                  final endSec = int.tryParse(endCtrl.text.trim()) ?? -1;
+                  try {
+                    final next = const ActivityTrimService().trimSession(
+                      base,
+                      trimStartSeconds: startSec,
+                      trimEndSeconds: endSec,
+                    );
+                    Navigator.of(ctx).pop(next);
+                  } on ArgumentError catch (e) {
+                    setDialogState(() => errorText = '${e.message}');
+                  }
+                },
+                child: Text('Apply trim'.tr(ctx)),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (applied == null || !mounted) return;
+      final units = UnitPreferencesService.instance;
+      setState(() {
+        _pendingTrimmedSession = applied;
+        _dateTime = applied.dateTime;
+        _distance = applied.distance;
+        _distanceController.text = units
+            .distanceInPreferredUnit(applied.distance)
+            .toStringAsFixed(2);
+        _duration = applied.duration;
+        _updateDurationDisplay();
+        _route = applied.route;
+        _averagePace = applied.averagePace;
+        if (applied.averagePace != null) {
+          _avgPaceController.text = units
+              .paceMinPerKmInPreferredUnit(applied.averagePace!)
+              .toStringAsFixed(2);
+        }
+        _averageHeartRate = applied.averageHeartRate;
+        _maxHeartRate = applied.maxHeartRate;
+      });
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        CyraSnackBar.build(message: 'Activity trimmed.'.tr(context)),
+      );
+    } finally {
+      startCtrl.dispose();
+      endCtrl.dispose();
+    }
+  }
+
   Future<void> _selectDuration(BuildContext context) async {
     int selectedHours = _duration.inHours.clamp(0, 11);
     int selectedMinutes = _duration.inMinutes.remainder(60).clamp(0, 59);
+    int selectedSeconds = _duration.inSeconds.remainder(60).clamp(0, 59);
     final hoursController = FixedExtentScrollController(
       initialItem: selectedHours,
     );
     final minutesController = FixedExtentScrollController(
       initialItem: selectedMinutes,
     );
+    final secondsController = FixedExtentScrollController(
+      initialItem: selectedSeconds,
+    );
 
     Map<String, int>? result;
     bool hoursFocused = false;
     bool minutesFocused = false;
+    bool secondsFocused = false;
     try {
       result = await showDialog<Map<String, int>>(
         context: context,
@@ -2499,6 +2688,16 @@ class _AddEditTrainingSessionScreenState
                 setDialogState(() => selectedMinutes = clamped);
                 if (minutesController.hasClients) {
                   minutesController.jumpToItem(clamped);
+                }
+              }
+
+              void setSeconds(int next) {
+                final clamped = next.clamp(0, 59);
+                if (clamped == selectedSeconds) return;
+                HapticService.selection();
+                setDialogState(() => selectedSeconds = clamped);
+                if (secondsController.hasClients) {
+                  secondsController.jumpToItem(clamped);
                 }
               }
 
@@ -2803,6 +3002,123 @@ class _AddEditTrainingSessionScreenState
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      // Seconds picker
+                      Expanded(
+                        child: Semantics(
+                          label: 'Seconds'.tr(),
+                          value: '$selectedSeconds',
+                          increasedValue: selectedSeconds < 59
+                              ? '${selectedSeconds + 1}'
+                              : null,
+                          decreasedValue: selectedSeconds > 0
+                              ? '${selectedSeconds - 1}'
+                              : null,
+                          onIncrease: selectedSeconds < 59
+                              ? () => setSeconds(selectedSeconds + 1)
+                              : null,
+                          onDecrease: selectedSeconds > 0
+                              ? () => setSeconds(selectedSeconds - 1)
+                              : null,
+                          child: CallbackShortcuts(
+                            bindings: <ShortcutActivator, VoidCallback>{
+                              const SingleActivator(
+                                LogicalKeyboardKey.arrowUp,
+                              ): () =>
+                                  setSeconds(selectedSeconds + 1),
+                              const SingleActivator(
+                                LogicalKeyboardKey.arrowDown,
+                              ): () =>
+                                  setSeconds(selectedSeconds - 1),
+                              const SingleActivator(
+                                LogicalKeyboardKey.home,
+                              ): () =>
+                                  setSeconds(0),
+                              const SingleActivator(
+                                LogicalKeyboardKey.end,
+                              ): () =>
+                                  setSeconds(59),
+                            },
+                            child: Focus(
+                              onFocusChange: (focused) {
+                                if (secondsFocused != focused) {
+                                  setDialogState(
+                                    () => secondsFocused = focused,
+                                  );
+                                }
+                              },
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: secondsFocused
+                                      ? Border.all(
+                                          color: AppTheme.focusRingColor,
+                                          width: 2,
+                                        )
+                                      : null,
+                                ),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      'Seconds'.tr(),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: ListWheelScrollView.useDelegate(
+                                        itemExtent: 40,
+                                        perspective: 0.003,
+                                        diameterRatio: 1.5,
+                                        controller: secondsController,
+                                        onSelectedItemChanged: (index) {
+                                          HapticService.selection();
+                                          setDialogState(() {
+                                            selectedSeconds = index;
+                                          });
+                                        },
+                                        childDelegate:
+                                            ListWheelChildBuilderDelegate(
+                                              childCount: 60,
+                                              builder: (context, index) {
+                                                return Center(
+                                                  child: Text(
+                                                    index.toString().padLeft(
+                                                      2,
+                                                      '0',
+                                                    ),
+                                                    style: TextStyle(
+                                                      fontSize: 24,
+                                                      fontFeatures: const [
+                                                        ui.FontFeature.tabularFigures(),
+                                                      ],
+                                                      fontWeight:
+                                                          index ==
+                                                              selectedSeconds
+                                                          ? FontWeight.bold
+                                                          : FontWeight.normal,
+                                                      color:
+                                                          index ==
+                                                              selectedSeconds
+                                                          ? Theme.of(context)
+                                                                .colorScheme
+                                                                .primary
+                                                          : Colors.grey,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -2820,6 +3136,7 @@ class _AddEditTrainingSessionScreenState
                       Navigator.of(context).pop({
                         'hours': selectedHours,
                         'minutes': selectedMinutes,
+                        'seconds': selectedSeconds,
                       });
                     },
                     child: Text('OK'.tr()),
@@ -2833,6 +3150,7 @@ class _AddEditTrainingSessionScreenState
     } finally {
       hoursController.dispose();
       minutesController.dispose();
+      secondsController.dispose();
     }
 
     final selected = result;
@@ -2841,6 +3159,7 @@ class _AddEditTrainingSessionScreenState
         _duration = Duration(
           hours: selected['hours']!,
           minutes: selected['minutes']!,
+          seconds: selected['seconds'] ?? 0,
         );
         _updateDurationDisplay();
       });
@@ -2888,6 +3207,7 @@ class _AddEditTrainingSessionScreenState
   static const List<ActivityType> _supportedActivityTypes = [
     ActivityType.running,
     ActivityType.trailRunning,
+    ActivityType.treadmill,
     ActivityType.walking,
     ActivityType.hiking,
     ActivityType.cycling,
@@ -2908,6 +3228,7 @@ class _AddEditTrainingSessionScreenState
     switch (type) {
       case ActivityType.running:
       case ActivityType.trailRunning:
+      case ActivityType.treadmill:
         return Icons.directions_run;
       case ActivityType.walking:
       case ActivityType.hiking:

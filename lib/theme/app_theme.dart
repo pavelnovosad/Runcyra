@@ -88,6 +88,31 @@ class AppTheme {
     return safe;
   }
 
+  /// SC 1.4.11 compliant disclosure chevron color for light surfaces
+  /// (`#6C6C70`: 5.23:1 on `#FFFFFF`, 4.69:1 on `#F2F2F7`).
+  static const Color lightDisclosureChevronColor = shellMuted;
+
+  /// SC 1.4.3 compliant hint [TextStyle] for light surfaces using opaque
+  /// [shellMuted] (`#6C6C70`: 5.23:1 on `#FFFFFF`, 4.69:1 on `#F2F2F7`,
+  /// 5.00:1 on `#F8FAFC`). Prefer inheriting [inputDecorationTheme.hintStyle]
+  /// unless overriding [fontSize] or [fontWeight].
+  static TextStyle lightHintStyle({double? fontSize, FontWeight? fontWeight}) =>
+      TextStyle(color: shellMuted, fontSize: fontSize, fontWeight: fontWeight);
+
+  /// Resolves a semantic status [accent] color for light surfaces under
+  /// WCAG 2.2 SC 1.4.3 (>= 4.5:1 text) or SC 1.4.11 (>= 3.0:1 non-text).
+  static Color resolveLightStatusTone(
+    Color accent, {
+    Color surface = shellSurface,
+    double? tintAlpha,
+    bool isNonText = false,
+  }) => resolveLightForeground(
+    accent,
+    surface,
+    tintAlpha: tintAlpha,
+    minRatio: isNonText ? 3.0 : 4.5,
+  );
+
   /// SC 1.4.11 compliant focused [OutlineInputBorder] for light surfaces using
   /// [focusRingColor] (`#1476FF`).
   static OutlineInputBorder lightFocusedBorder({
@@ -541,6 +566,8 @@ class AppTheme {
           borderSide: const BorderSide(color: Color(0xFFC62828), width: 1.5),
         ),
         labelStyle: const TextStyle(color: shellMuted, fontSize: 13.5),
+        // Prefer inheriting inputDecorationTheme.hintStyle over local overrides;
+        // use AppTheme.lightHintStyle() only when changing fontSize/fontWeight.
         hintStyle: const TextStyle(color: shellMuted, fontSize: 13.5),
         prefixIconColor: shellMuted,
         suffixIconColor: shellMuted,

@@ -574,10 +574,24 @@ class LiveIntervalController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static final RegExp _paceTokenPattern = RegExp(r'(\d+):(\d{2})');
+
+  static double _parseFallbackPaceSecPerKm(String? label) {
+    if (label == null || label.isEmpty) return 300.0;
+    final match = _paceTokenPattern.firstMatch(label);
+    if (match == null) return 300.0;
+    final mins = int.tryParse(match.group(1) ?? '');
+    final secs = int.tryParse(match.group(2) ?? '');
+    if (mins == null || secs == null || secs >= 60) return 300.0;
+    final total = (mins * 60 + secs).toDouble();
+    return (total >= 120.0 && total <= 900.0) ? total : 300.0;
+  }
+
   IntervalTransitionEvent? updateProgress({
     required double totalDistanceKm,
     required Duration movingElapsed,
     required bool isPaused,
+    bool isIndoor = false,
   }) {
     final preset = _selectedPreset;
     if (preset == null || !_isStarted || _phase == IntervalPhase.completed) {
@@ -608,7 +622,20 @@ class LiveIntervalController extends ChangeNotifier {
     final bool phaseDone;
     if (_phase == IntervalPhase.work && preset.isDistanceBased) {
       final targetMeters = preset.workDistanceMetersForRep(_currentRepetition)!;
-      phaseDone = _phaseDistanceDoneMeters + 1e-6 >= targetMeters;
+      if (isIndoor && deltaMeters <= 0.0 && _phaseDistanceDoneMeters <= 0.0) {
+        final fallbackPaceSec = _parseFallbackPaceSecPerKm(
+          preset.targetPaceLabel,
+        );
+        final fallbackDuration = Duration(
+          seconds: math.max(
+            1,
+            ((targetMeters / 1000.0) * fallbackPaceSec).round(),
+          ),
+        );
+        phaseDone = _phaseElapsed >= fallbackDuration;
+      } else {
+        phaseDone = _phaseDistanceDoneMeters + 1e-6 >= targetMeters;
+      }
     } else {
       final targetDuration = _currentTargetDuration(preset);
       phaseDone = targetDuration != null && _phaseElapsed >= targetDuration;

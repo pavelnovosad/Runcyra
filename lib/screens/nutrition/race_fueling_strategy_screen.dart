@@ -213,7 +213,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                       child: Text(
                         'ZÁVODNÍ ITINERÁŘ OBČERSTVENÍ',
                         style: TextStyle(
-                          color: Color(0xFF8E8E93),
+                          color: AppTheme.shellMuted,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,
@@ -574,7 +574,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                       child: Text(
                         'PŘEDZÁVODNÍ NAKARBOVÁNÍ',
                         style: TextStyle(
-                          color: Color(0xFFD97706),
+                          color: AppTheme.accessibleAmber,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,
@@ -910,7 +910,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 child: Text(
                   'ZLATÁ PRAVIDLA ZÁVODNÍHO DNE',
                   style: TextStyle(
-                    color: Color(0xFF007AFF),
+                    color: AppTheme.accessibleBlue,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,

@@ -3758,6 +3758,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   : (liveFatigue >= 30.0
                         ? const Color(0xFFFF9F0A)
                         : const Color(0xFF34C759));
+              final Color liveFatigueTextColor =
+                  AppTheme.resolveLightStatusTone(
+                    liveFatigueColor,
+                    surface: AppTheme.shellBackground,
+                  );
               final String liveFatigueStatusText = liveFatigue >= 65.0
                   ? 'High load / DOMS — recovery required'.tr(context)
                   : (liveFatigue >= 30.0
@@ -3805,7 +3810,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         Text(
                           '${liveFatigue.round()} %',
                           style: TextStyle(
-                            color: liveFatigueColor,
+                            color: liveFatigueTextColor,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -3817,7 +3822,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     Text(
                       liveFatigueStatusText,
                       style: TextStyle(
-                        color: liveFatigueColor,
+                        color: liveFatigueTextColor,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -3862,14 +3867,14 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         Text(
                           '0 % (Fresh)'.tr(context),
                           style: const TextStyle(
-                            color: Color(0xFF8E8E93),
+                            color: AppTheme.shellMuted,
                             fontSize: 9.5,
                           ),
                         ),
                         Text(
                           '100 % (Exhaustion / DOMS)'.tr(context),
                           style: const TextStyle(
-                            color: Color(0xFF8E8E93),
+                            color: AppTheme.shellMuted,
                             fontSize: 9.5,
                           ),
                         ),

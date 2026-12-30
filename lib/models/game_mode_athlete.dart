@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'user_profile.dart' show SubscriptionTier, SubscriptionTierEntitlements;
+
 class GameRaceResult {
   final String meetName;
   final String event;
@@ -115,7 +117,6 @@ class GameModeAthlete {
   final Map<String, int> gearLevels;
   final Map<String, int> researchLevels;
   final List<GameRaceResult> raceHistory;
-  final bool isPro;
   final int rnaShards;
   final int glycogenCores;
   final int talentPoints;
@@ -157,7 +158,6 @@ class GameModeAthlete {
     required this.gearLevels,
     required this.researchLevels,
     this.raceHistory = const <GameRaceResult>[],
-    this.isPro = false,
     this.rnaShards = 12,
     this.glycogenCores = 4,
     this.talentPoints = 16,
@@ -204,7 +204,6 @@ class GameModeAthlete {
       dailyMeetCountsByEvent: const <String, int>{},
       gearLevels: _defaultGearLevels(),
       researchLevels: _defaultResearchLevels(),
-      isPro: false,
       rnaShards: 12,
       glycogenCores: 4,
       talentPoints: 16,
@@ -270,7 +269,6 @@ class GameModeAthlete {
         fallback: _defaultResearchLevels(),
       ),
       raceHistory: _parseRaceHistory(json['raceHistory']),
-      isPro: json['isPro'] as bool? ?? false,
       rnaShards: json['rnaShards'] as int? ?? 12,
       glycogenCores: json['glycogenCores'] as int? ?? 4,
       talentPoints: json['talentPoints'] as int? ?? 16,
@@ -316,7 +314,6 @@ class GameModeAthlete {
       'gearLevels': gearLevels,
       'researchLevels': researchLevels,
       'raceHistory': raceHistory.map((entry) => entry.toJson()).toList(),
-      'isPro': isPro,
       'rnaShards': rnaShards,
       'glycogenCores': glycogenCores,
       'talentPoints': talentPoints,
@@ -360,7 +357,6 @@ class GameModeAthlete {
     Map<String, int>? gearLevels,
     Map<String, int>? researchLevels,
     List<GameRaceResult>? raceHistory,
-    bool? isPro,
     int? rnaShards,
     int? glycogenCores,
     int? talentPoints,
@@ -403,7 +399,6 @@ class GameModeAthlete {
       gearLevels: gearLevels ?? this.gearLevels,
       researchLevels: researchLevels ?? this.researchLevels,
       raceHistory: raceHistory ?? this.raceHistory,
-      isPro: isPro ?? this.isPro,
       rnaShards: rnaShards ?? this.rnaShards,
       glycogenCores: glycogenCores ?? this.glycogenCores,
       talentPoints: talentPoints ?? this.talentPoints,
@@ -973,8 +968,11 @@ class GameModeAthlete {
 
   int get dailyMeetCount => dailyMeetCountFor(focusEvent);
 
-  bool dailyMeetLimitReachedFor(String event) {
-    if (isPro) return false;
+  bool dailyMeetLimitReachedFor(
+    String event, {
+    SubscriptionTier tier = SubscriptionTier.free,
+  }) {
+    if (tier.isProOrHigher) return false;
     return dailyMeetCountFor(event) >= dailyMeetSimulationLimit;
   }
 
