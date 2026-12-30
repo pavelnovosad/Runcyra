@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:athletics_app/localization/app_strings.dart';
 import 'package:athletics_app/models/best_estimated_effort.dart';
 import 'package:athletics_app/models/shop_browsing.dart';
 import 'package:athletics_app/screens/game_mode/equipment_shop_screen.dart';
 import 'package:athletics_app/services/accessibility_announcer.dart';
+import 'package:athletics_app/services/feedback/feedback_history_service.dart';
 import 'package:athletics_app/theme/app_theme.dart';
+import 'package:athletics_app/widgets/common/feedback_history_sheet.dart';
 import 'package:athletics_app/widgets/game_mode/shop/shop_navigation.dart';
 import 'package:athletics_app/widgets/training/best_efforts_medal_grid.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +41,11 @@ void main() {
     '{n} section|{n} sections|{n} sections',
     '{n} effort|{n} efforts|{n} efforts',
     '{n} correlation|{n} correlations|{n} correlations',
+    'Search cleared',
+    'Search cleared: {count} shown',
+    'Feedback history cleared',
+    '{n} benchmark|{n} benchmarks|{n} benchmarks',
+    '{n} food|{n} foods|{n} foods',
   ];
 
   test(
@@ -257,6 +266,89 @@ void main() {
       );
       expect(updated, isNotEmpty);
       handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'FeedbackHistorySheet announces clear history and marks empty state as liveRegion (9487bdd4)',
+    (tester) async {
+      final announcements = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<dynamic>(SystemChannels.accessibility, (
+            message,
+          ) async {
+            if (message is Map && message['type'] == 'announce') {
+              final data = message['data'];
+              if (data is Map && data['message'] is String) {
+                announcements.add(data['message'] as String);
+              }
+            }
+            return null;
+          });
+      addTearDown(() {
+        FeedbackHistoryService.instance.clear();
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<dynamic>(
+              SystemChannels.accessibility,
+              null,
+            );
+      });
+
+      FeedbackHistoryService.instance.clear();
+      FeedbackHistoryService.instance.record('Saved workout');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getTheme(),
+          home: const Scaffold(body: FeedbackHistorySheet()),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Saved workout'), findsOneWidget);
+
+      await tester.tap(find.text('Clear history'));
+      await tester.pump();
+
+      expect(announcements, contains('Feedback history cleared'));
+      final emptyLive = find.ancestor(
+        of: find.text('No recent messages yet.'),
+        matching: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.liveRegion == true,
+        ),
+      );
+      expect(emptyLive, findsOneWidget);
+    },
+  );
+
+  test(
+    'CommandDeck, PersonalBestsProgressionHub, and AddFoodScreen wire persistent live regions (9487bdd4)',
+    () {
+      final commandDeck = File(
+        'lib/screens/command_deck_screen.dart',
+      ).readAsStringSync();
+      expect(commandDeck, contains('AccessibilityAnnouncer.announce('));
+      expect(
+        commandDeck,
+        contains("'{n} module|{n} modules|{n} modules'.trPlural("),
+      );
+      expect(
+        "'Search cleared: {count} shown'".allMatches(commandDeck).length,
+        greaterThanOrEqualTo(2),
+      );
+
+      final pbHub = File(
+        'lib/widgets/personal_bests/personal_bests_progression_hub.dart',
+      ).readAsStringSync();
+      expect(pbHub, contains('liveRegion: true'));
+      expect(pbHub, contains("'{n} benchmark|{n} benchmarks|{n} benchmarks'"));
+      expect(pbHub, contains('AccessibilityAnnouncer.announce('));
+
+      final addFood = File(
+        'lib/screens/nutrition/add_food_screen.dart',
+      ).readAsStringSync();
+      expect(addFood, contains("'{n} food|{n} foods|{n} foods'.trPlural("));
+      expect(addFood, contains("'Search cleared'.tr(context)"));
+      expect(addFood, contains('_hasSearchedFood'));
     },
   );
 }

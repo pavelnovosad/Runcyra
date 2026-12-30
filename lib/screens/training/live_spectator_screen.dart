@@ -773,6 +773,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: Colors.transparent,
+        closeIconColor: AppTheme.shellText,
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 240, left: 40, right: 40),
         duration: const Duration(seconds: 5),

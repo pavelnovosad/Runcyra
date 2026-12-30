@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/haptic_service.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/coach/voice_coach_service.dart';
 import '../../services/nutrition/food_api_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
@@ -52,10 +54,12 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _nlpController = TextEditingController();
   final VoiceCoachService _voiceCoach = VoiceCoachService();
+  StreamSubscription<String>? _voicePartialSub;
   bool _isVoiceListening = false;
 
   bool _isLoading = true;
   bool _isSearching = false;
+  bool _hasSearchedFood = false;
   int _tabIndex = 0;
   List<Food> _searchResults = [];
   List<Food> _recentItems = [];
@@ -93,6 +97,8 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     _tabController.dispose();
     _searchController.dispose();
     _nlpController.dispose();
+    _voicePartialSub?.cancel();
+    _voiceCoach.dispose();
     super.dispose();
   }
 
@@ -149,6 +155,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       _searchResults = results;
       _quickEntrySuggestion = quickEntry;
       _isSearching = false;
+      _hasSearchedFood = true;
     });
   }
 
@@ -1094,13 +1101,26 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                         size: 18,
                       ),
                       onPressed: () {
+                        final hadResultsOrQuery =
+                            _searchController.text.isNotEmpty ||
+                            _searchResults.isNotEmpty ||
+                            _quickEntrySuggestion != null ||
+                            _hasSearchedFood;
                         _searchController.clear();
                         if (_searchResults.isNotEmpty ||
-                            _quickEntrySuggestion != null) {
+                            _quickEntrySuggestion != null ||
+                            _hasSearchedFood) {
                           setState(() {
                             _searchResults = [];
                             _quickEntrySuggestion = null;
+                            _hasSearchedFood = false;
                           });
+                        }
+                        if (hadResultsOrQuery) {
+                          AccessibilityAnnouncer.announce(
+                            context,
+                            'Search cleared'.tr(context),
+                          );
                         }
                       },
                     );
@@ -1119,6 +1139,17 @@ class _AddFoodScreenState extends State<AddFoodScreen>
               ],
             ),
           ),
+        ),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          label: (!_isSearching && _hasSearchedFood)
+              ? '{n} food|{n} foods|{n} foods'.trPlural(
+                  _searchResults.length,
+                  context,
+                )
+              : '',
+          child: const SizedBox(width: double.infinity, height: 0),
         ),
         Expanded(
           child: _isSearching
@@ -1422,7 +1453,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
                         color: isInLibrary
-                            ? const Color(0xFFF59E0B)
+                            ? AppTheme.accessibleAmber
                             : AppTheme.shellMuted,
                         size: 18,
                       ),
@@ -1569,17 +1600,23 @@ class _AddFoodScreenState extends State<AddFoodScreen>
             onPressed: _handlePhotoMealScan,
             icon: const Icon(
               Icons.camera_alt_rounded,
-              color: Color(0xFF38BDF8),
+              color: AppTheme.accessibleCyan,
             ),
           ),
           IconButton(
-            tooltip: 'Voice meal entry'.tr(context),
-            onPressed: _isVoiceListening ? null : _handleVoiceFoodDictation,
+            tooltip: _isVoiceListening
+                ? 'Stop voice entry'.tr(context)
+                : 'Voice meal entry'.tr(context),
+            onPressed: _isVoiceListening
+                ? _voiceCoach.stop
+                : _handleVoiceFoodDictation,
             icon: Icon(
-              _isVoiceListening ? Icons.mic_rounded : Icons.mic_none_rounded,
+              _isVoiceListening
+                  ? Icons.stop_circle_rounded
+                  : Icons.mic_none_rounded,
               color: _isVoiceListening
-                  ? const Color(0xFFFF453A)
-                  : const Color(0xFF34D399),
+                  ? AppTheme.danger
+                  : AppTheme.accessibleGreen,
             ),
           ),
           Expanded(
@@ -1592,7 +1629,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                   context,
                 ),
                 hintStyle: const TextStyle(
-                  color: Color(0xFF8E8E93),
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                 ),
                 border: InputBorder.none,
@@ -1606,7 +1643,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
             child: Text(
               'Recognize'.tr(context),
               style: const TextStyle(
-                color: Color(0xFF34D399),
+                color: AppTheme.accessibleGreen,
                 fontWeight: FontWeight.w800,
                 fontSize: 12.5,
               ),
@@ -1619,6 +1656,8 @@ class _AddFoodScreenState extends State<AddFoodScreen>
 
   Future<void> _handleVoiceFoodDictation() async {
     HapticService.selection();
+    await _voicePartialSub?.cancel();
+    if (!mounted) return;
     setState(() => _isVoiceListening = true);
     final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
     final speechLocale = switch (lang) {
@@ -1627,14 +1666,29 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       'es' => 'es_ES',
       _ => 'en_US',
     };
-    final transcript = await _voiceCoach.listen(
-      localeId: speechLocale,
-      customSimulatedTranscript: lang == 'cs'
-          ? '3 vejce, 2 krajíce žitného chleba a banán'
-          : '3 eggs, 2 slices of rye bread and a banana',
-    );
+    _voicePartialSub = _voiceCoach.partialResults.listen((partial) {
+      if (!mounted) return;
+      _nlpController.value = TextEditingValue(
+        text: partial,
+        selection: TextSelection.collapsed(offset: partial.length),
+      );
+    });
+    String? transcript;
+    try {
+      transcript = await _voiceCoach.listen(
+        localeId: speechLocale,
+        customSimulatedTranscript: lang == 'cs'
+            ? '3 vejce, 2 krajíce žitného chleba a banán'
+            : '3 eggs, 2 slices of rye bread and a banana',
+      );
+    } finally {
+      await _voicePartialSub?.cancel();
+      _voicePartialSub = null;
+      if (mounted) {
+        setState(() => _isVoiceListening = false);
+      }
+    }
     if (!mounted) return;
-    setState(() => _isVoiceListening = false);
     if (transcript != null && transcript.trim().isNotEmpty) {
       _nlpController.text = transcript.trim();
       await _parseAndPreviewMealText(transcript);
@@ -1769,7 +1823,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                   subtitle: Text(
                     '${item.calories.round()} kcal • B ${item.protein.round()}g • S ${item.carbs.round()}g • T ${item.fat.round()}g',
                     style: const TextStyle(
-                      color: Color(0xFF8E8E93),
+                      color: AppTheme.shellMuted,
                       fontSize: 11.5,
                     ),
                   ),
@@ -1779,7 +1833,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
               Text(
                 'Celkem: ${totalKcal.round()} kcal (B ${totalProt.round()}g / S ${totalCarbs.round()}g / T ${totalFat.round()}g)',
                 style: const TextStyle(
-                  color: Color(0xFF34D399),
+                  color: AppTheme.accessibleGreen,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -1787,7 +1841,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
               const SizedBox(height: 14),
               CyraButton(
                 variant: CyraButtonVariant.primary,
-                accent: const Color(0xFF34D399),
+                accent: AppTheme.accessibleGreen,
                 label: 'Add all ({count})'.trWith({
                   'count': '${active.length}',
                 }, sheetCtx),

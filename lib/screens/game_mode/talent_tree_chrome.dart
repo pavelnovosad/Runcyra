@@ -289,10 +289,8 @@ Future<String?> _askPresetName(
                 hintText: 'Sprinter, Distance runner…'.tr(dialogContext),
                 hintStyle: TextStyle(color: SovereignColors.textMuted),
                 errorText: errorText,
-                enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(
-                    color: palette.core.withValues(alpha: 0.3),
-                  ),
+                enabledBorder: const UnderlineInputBorder(
+                  borderSide: BorderSide(color: SovereignColors.controlBorder),
                 ),
                 focusedBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: palette.core),

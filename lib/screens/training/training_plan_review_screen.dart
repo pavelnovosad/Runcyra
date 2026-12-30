@@ -1620,8 +1620,13 @@ class _WatchExportModalState extends State<_WatchExportModal> {
         SnackBar(
           content: Text(
             'Export error: {error}'.trWith({'error': '$e'}, context),
+            style: TextStyle(
+              color: AppTheme.onSurfaceForBackground(AppTheme.danger),
+              fontWeight: FontWeight.w600,
+            ),
           ),
           backgroundColor: AppTheme.danger,
+          closeIconColor: AppTheme.onSurfaceForBackground(AppTheme.danger),
         ),
       );
     }

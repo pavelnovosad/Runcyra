@@ -1065,7 +1065,7 @@ class _AddEditTrainingSessionScreenState
           Text(
             'Activity Type'.tr().toUpperCase(),
             style: const TextStyle(
-              color: Color(0xFF8E8E93),
+              color: AppTheme.shellMuted,
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
@@ -1122,15 +1122,25 @@ class _AddEditTrainingSessionScreenState
                               _iconForActivity(type),
                               size: 15,
                               color: selected
-                                  ? const Color(0xFFFF5E3A)
-                                  : const Color(0xFF8E8E93),
+                                  ? AppTheme.resolveLightForeground(
+                                      const Color(0xFFFF5E3A),
+                                      AppTheme.shellSurface,
+                                      tintAlpha: 0.14,
+                                      minRatio: 3.0,
+                                    )
+                                  : AppTheme.shellMuted,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               type.displayName,
                               style: TextStyle(
                                 color: selected
-                                    ? const Color(0xFFFF5E3A)
+                                    ? AppTheme.resolveLightForeground(
+                                        const Color(0xFFFF5E3A),
+                                        AppTheme.shellSurface,
+                                        tintAlpha: 0.14,
+                                        minRatio: 4.5,
+                                      )
                                     : AppTheme.shellText,
                                 fontSize: 12.5,
                                 fontWeight: selected
@@ -1211,7 +1221,7 @@ class _AddEditTrainingSessionScreenState
                       Text(
                         'Equipment'.tr().toUpperCase(),
                         style: const TextStyle(
-                          color: Color(0xFF8E8E93),
+                          color: AppTheme.shellMuted,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.6,
@@ -1223,7 +1233,7 @@ class _AddEditTrainingSessionScreenState
                         style: TextStyle(
                           color: selected != null
                               ? AppTheme.shellText
-                              : const Color(0xFF8E8E93),
+                              : AppTheme.shellMuted,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
                         ),

@@ -667,17 +667,14 @@ class _UserContextScreenState extends State<UserContextScreen>
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     semanticsLabel: 'Loading'.tr(),
-                    color: Colors.white,
+                    color: AppTheme.onSurfaceForBackground(_accentBlue),
                   ),
                 ),
               )
-            : const Icon(Icons.save_rounded, color: Colors.white),
+            : const Icon(Icons.save_rounded),
         label: Text(
           'Apply & Replan'.tr(context),
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
     );

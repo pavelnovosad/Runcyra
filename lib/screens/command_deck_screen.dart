@@ -27,6 +27,7 @@ import '../models/shareable_athlete_card_models.dart';
 import '../models/wellness_functional_age.dart';
 import '../models/wellness_snapshot.dart';
 import '../services/athletics_service.dart';
+import '../services/accessibility_announcer.dart';
 import '../services/activity/activity_storytelling_service.dart';
 import '../services/command_deck_service.dart';
 import '../services/event_hub_service.dart';
@@ -622,6 +623,17 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                     semanticsLabel: 'Refreshing Command Deck',
                   ),
                 ),
+              Semantics(
+                liveRegion: true,
+                container: true,
+                label: _searchQuery.trim().isEmpty
+                    ? ''
+                    : '{n} module|{n} modules|{n} modules'.trPlural(
+                        filteredCards.length,
+                        context,
+                      ),
+                child: const SizedBox(width: double.infinity, height: 0),
+              ),
               Expanded(
                 child: RefreshIndicator(
                   color: const Color(0xFF007AFF),
@@ -857,6 +869,13 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                         _searchQuery = '';
                         _rebuildFilteredCards();
                       });
+                      AccessibilityAnnouncer.announce(
+                        context,
+                        'Search cleared: {count} shown'.trWith({
+                          'count': '{n} module|{n} modules|{n} modules'
+                              .trPlural(_allCards.length, context),
+                        }, context),
+                      );
                     },
                     child: Container(
                       padding: const EdgeInsets.all(4),
@@ -992,30 +1011,26 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Semantics(
-                      liveRegion: true,
-                      container: true,
-                      child: const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Nenalezeny žádné odpovídající moduly.',
-                            style: TextStyle(
-                              color: Color(0xFF1C1C1E),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Nenalezeny žádné odpovídající moduly.',
+                          style: TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
                           ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Zkus upravit hledaný výraz nebo procházet kategorie níže.',
-                            style: TextStyle(
-                              color: Color(0xFF6E6E73),
-                              fontSize: 12,
-                            ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Zkus upravit hledaný výraz nebo procházet kategorie níže.',
+                          style: TextStyle(
+                            color: Color(0xFF6E6E73),
+                            fontSize: 12,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 14),
                     CyraFocusableTap(
@@ -1026,6 +1041,13 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                           _searchQuery = '';
                           _rebuildFilteredCards();
                         });
+                        AccessibilityAnnouncer.announce(
+                          context,
+                          'Search cleared: {count} shown'.trWith({
+                            'count': '{n} module|{n} modules|{n} modules'
+                                .trPlural(_allCards.length, context),
+                          }, context),
+                        );
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(

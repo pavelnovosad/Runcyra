@@ -23,6 +23,7 @@ import '../../widgets/nutrition/food_entry_tile.dart';
 import '../../widgets/nutrition/premium_hydration_card.dart';
 import '../../utils/calendar_date_utils.dart';
 import '../../widgets/calendar/activity_calendar.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../training/add_edit_training_session_screen.dart';
 import '../training/training_session_detail_screen.dart';
@@ -984,30 +985,25 @@ class _NutritionScreenState extends State<NutritionScreen> {
                               Text(
                                 'RACE NUTRITION & STRATEGY'.tr(context),
                                 style: const TextStyle(
-                                  color: Color(0xFFFF9500),
+                                  color: AppTheme.accessibleAmber,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.8,
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
+                              const LightSurfaceAccentPill(
+                                label: 'SGLT1+GLUT5',
+                                accent: Color(0xFFFF9500),
+                                surface: AppTheme.shellSurface,
+                                tintAlpha: 0.14,
+                                padding: EdgeInsets.symmetric(
                                   horizontal: 5,
                                   vertical: 1.5,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFFF9500,
-                                  ).withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'SGLT1+GLUT5',
-                                  style: TextStyle(
-                                    color: Color(0xFFFF9500),
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                borderRadius: 4,
+                                textStyle: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
@@ -1722,10 +1718,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide(color: AppTheme.inputBorderColor),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: accent),
-                  ),
+                  focusedBorder: AppTheme.lightFocusedBorder(borderRadius: 14),
                 ),
                 onChanged: (v) => setDialogState(() {
                   amountText = v;
@@ -1778,9 +1771,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
               ),
               const SizedBox(height: 20),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: Colors.white,
+                style: AppTheme.elevatedButtonStyleFor(
+                  accent,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(

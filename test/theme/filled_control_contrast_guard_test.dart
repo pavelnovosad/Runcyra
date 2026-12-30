@@ -181,7 +181,24 @@ void main() {
     }
   });
 
-  test('static guard: no unguarded bright filled SnackBar/button/FAB in lib/', () {
+  test(
+    'AppTheme sets high-contrast inverseSurface, onInverseSurface, and SnackBar closeIconColor',
+    () {
+      final theme = AppTheme.getTheme();
+      expect(theme.colorScheme.inverseSurface, AppTheme.shellText);
+      expect(theme.colorScheme.onInverseSurface, AppTheme.primaryWhite);
+      expect(theme.snackBarTheme.closeIconColor, AppTheme.primaryWhite);
+      expect(
+        AppTheme.contrastRatio(
+          theme.snackBarTheme.closeIconColor!,
+          theme.snackBarTheme.backgroundColor!,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+    },
+  );
+
+  List<String> scanSourceForContrastViolations(String path, String txt) {
     final namedColors = <String, int>{
       'Colors.white': 0xFFFFFF,
       'Colors.red': 0xF44336,
@@ -199,42 +216,94 @@ void main() {
       'AppTheme.shellSurface': 0xFFFFFF,
       'AppTheme.shellSurfaceAlt': 0xE5E5EA,
       'AppTheme.trackOrange': 0xFF5E3A,
+      'AppTheme.danger': 0xFF453A,
+      'AppTheme.success': 0x30D158,
+      'AppTheme.warning': 0xFF9F0A,
     };
+    int? parseColorToken(String token) {
+      final t = token.trim();
+      final hexMatch = RegExp(
+        r'^(?:const\s+)?Color\(0x([0-9A-Fa-f]{8})\)$',
+      ).firstMatch(t);
+      if (hexMatch != null) {
+        final hx = hexMatch.group(1)!;
+        if (int.parse(hx.substring(0, 2), radix: 16) < 230) return null;
+        return int.parse(hx.substring(2), radix: 16);
+      }
+      return namedColors[t.replaceFirst(RegExp(r'^const\s+'), '')];
+    }
+
     final callPat = RegExp(
       r'\b(SnackBar|ElevatedButton\.styleFrom|FilledButton\.styleFrom|FloatingActionButton(?:\.extended|\.small|\.large)?)\s*\(',
     );
     final bgPat = RegExp(
       r'\bbackgroundColor\s*:\s*(?:const\s+)?(?:Color\(0x([0-9A-Fa-f]{8})\)|([A-Za-z_][A-Za-z0-9_.]*))',
     );
+    final bgTernaryPat = RegExp(
+      r'\bbackgroundColor\s*:\s*[^,\n;]+\?\s*((?:const\s+)?(?:Color\(0x[0-9A-Fa-f]{8}\)|[A-Za-z_][A-Za-z0-9_.]*))\s*:\s*((?:const\s+)?(?:Color\(0x[0-9A-Fa-f]{8}\)|[A-Za-z_][A-Za-z0-9_.]*))',
+    );
     final fgPat = RegExp(
       r'\bforegroundColor\s*:\s*(?:const\s+)?(?:Color\(0x([0-9A-Fa-f]{8})\)|([A-Za-z_][A-Za-z0-9_.]*))',
     );
+    final closeIconCheckPat = RegExp(r'\bshowCloseIcon\s*:\s*true\b');
+    final closeIconColorPat = RegExp(r'\bcloseIconColor\s*:');
+    final transparentBgPat = RegExp(
+      r'\bbackgroundColor\s*:\s*Colors\.transparent\b',
+    );
 
     final violations = <String>[];
-    for (final entity in Directory('lib').listSync(recursive: true)) {
-      if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      if (entity.path.endsWith('cyra_snack_bar.dart') ||
-          entity.path.endsWith('app_theme.dart')) {
-        continue;
-      }
-      final txt = entity.readAsStringSync();
-      for (final m in callPat.allMatches(txt)) {
-        final kind = m.group(1)!;
-        final openIdx = m.end - 1;
-        var depth = 0;
-        var endIdx = openIdx;
-        for (var i = openIdx; i < txt.length && i < openIdx + 4000; i++) {
-          if (txt[i] == '(') depth++;
-          if (txt[i] == ')') {
-            depth--;
-            if (depth == 0) {
-              endIdx = i;
-              break;
-            }
+    for (final m in callPat.allMatches(txt)) {
+      final kind = m.group(1)!;
+      final openIdx = m.end - 1;
+      var depth = 0;
+      var endIdx = openIdx;
+      for (var i = openIdx; i < txt.length && i < openIdx + 4000; i++) {
+        if (txt[i] == '(') depth++;
+        if (txt[i] == ')') {
+          depth--;
+          if (depth == 0) {
+            endIdx = i;
+            break;
           }
         }
-        final body = txt.substring(openIdx, endIdx + 1);
-        if (body.contains('onSurfaceForBackground')) continue;
+      }
+      final body = txt.substring(openIdx, endIdx + 1);
+      final line = '\n'.allMatches(txt.substring(0, m.start)).length + 1;
+
+      if (kind == 'SnackBar' &&
+          closeIconCheckPat.hasMatch(body) &&
+          !closeIconColorPat.hasMatch(body) &&
+          !body.contains('onSurfaceForBackground')) {
+        final bm = bgPat.firstMatch(body);
+        final isTransparent = transparentBgPat.hasMatch(body);
+        final bgRgb = bm?.group(1) != null
+            ? (int.parse(bm!.group(1)!.substring(0, 2), radix: 16) >= 230
+                  ? int.parse(bm.group(1)!.substring(2), radix: 16)
+                  : null)
+            : (bm?.group(2) != null ? namedColors[bm!.group(2)!] : null);
+        if (isTransparent ||
+            (bgRgb != null &&
+                AppTheme.contrastRatio(
+                      Colors.white,
+                      Color(0xFF000000 | bgRgb),
+                    ) <
+                    3.0)) {
+          violations.add(
+            '$path:$line SnackBar showCloseIcon missing closeIconColor',
+          );
+        }
+      }
+
+      if (body.contains('onSurfaceForBackground')) continue;
+
+      final btm = bgTernaryPat.firstMatch(body);
+      final candidateBgs = <int>[];
+      if (btm != null) {
+        final c1 = parseColorToken(btm.group(1)!);
+        final c2 = parseColorToken(btm.group(2)!);
+        if (c1 != null) candidateBgs.add(c1);
+        if (c2 != null) candidateBgs.add(c2);
+      } else {
         final bm = bgPat.firstMatch(body);
         if (bm == null) continue;
         final after = body.substring(bm.end).trimLeft();
@@ -251,40 +320,95 @@ void main() {
         } else {
           bgRgb = namedColors[bm.group(2)!];
         }
-        if (bgRgb == null) continue;
+        if (bgRgb != null) candidateBgs.add(bgRgb);
+      }
+      if (candidateBgs.isEmpty) continue;
 
-        final bgColor = Color(0xFF000000 | bgRgb);
-        Color fgColor = Colors.white;
-        if (kind == 'SnackBar') {
-          if (RegExp(
-            r'color\s*:\s*(?:const\s+)?(?:Colors\.black|AppTheme\.shellText|Color\(0xFF0[0-9A-Fa-f]{5}\)|Color\(0xFF1[0-9A-Fa-f]{5}\))',
-          ).hasMatch(body)) {
+      Color fgColor = Colors.white;
+      if (kind == 'SnackBar') {
+        if (RegExp(
+          r'color\s*:\s*(?:const\s+)?(?:Colors\.black|AppTheme\.shellText|Color\(0xFF0[0-9A-Fa-f]{5}\)|Color\(0xFF1[0-9A-Fa-f]{5}\))',
+        ).hasMatch(body)) {
+          continue;
+        }
+      } else {
+        final fm = fgPat.firstMatch(body);
+        if (fm != null) {
+          if (fm.group(1) != null) {
+            fgColor = Color(
+              0xFF000000 | int.parse(fm.group(1)!.substring(2), radix: 16),
+            );
+          } else if (fm.group(2) == 'Colors.white' ||
+              fm.group(2) == 'AppTheme.primaryWhite') {
+            fgColor = Colors.white;
+          } else {
             continue;
           }
-        } else {
-          final fm = fgPat.firstMatch(body);
-          if (fm != null) {
-            if (fm.group(1) != null) {
-              fgColor = Color(
-                0xFF000000 | int.parse(fm.group(1)!.substring(2), radix: 16),
-              );
-            } else if (fm.group(2) == 'Colors.white' ||
-                fm.group(2) == 'AppTheme.primaryWhite') {
-              fgColor = Colors.white;
-            } else {
-              continue;
-            }
-          }
         }
+      }
+
+      for (final bgRgb in candidateBgs) {
+        final bgColor = Color(0xFF000000 | bgRgb);
         final ratio = AppTheme.contrastRatio(fgColor, bgColor);
         if (ratio < 4.5) {
-          final line = '\n'.allMatches(txt.substring(0, m.start)).length + 1;
           violations.add(
-            '${entity.path}:$line $kind bg=0x${bgRgb.toRadixString(16)} ratio=${ratio.toStringAsFixed(2)}',
+            '$path:$line $kind bg=0x${bgRgb.toRadixString(16)} ratio=${ratio.toStringAsFixed(2)}',
           );
         }
       }
     }
-    expect(violations, isEmpty, reason: violations.join('\n'));
+    return violations;
+  }
+
+  test('static guard self-test catches danger, ternary, and closeIconColor gaps', () {
+    expect(
+      scanSourceForContrastViolations(
+        'sample.dart',
+        "SnackBar(content: Text('Err'), backgroundColor: AppTheme.danger)",
+      ),
+      isNotEmpty,
+    );
+    expect(
+      scanSourceForContrastViolations(
+        'sample.dart',
+        'ElevatedButton.styleFrom(backgroundColor: ok ? const Color(0xFF30D158) : const Color(0xFFFF9F0A), foregroundColor: Colors.white)',
+      ).length,
+      2,
+    );
+    expect(
+      scanSourceForContrastViolations(
+        'sample.dart',
+        "SnackBar(backgroundColor: Colors.white, showCloseIcon: true, content: Text('Hi', style: TextStyle(color: Colors.black)))",
+      ),
+      isNotEmpty,
+    );
+    expect(
+      scanSourceForContrastViolations(
+        'sample.dart',
+        "SnackBar(backgroundColor: Colors.transparent, showCloseIcon: true, content: Text('Hi'))",
+      ),
+      isNotEmpty,
+    );
   });
+
+  test(
+    'static guard: no unguarded bright filled SnackBar/button/FAB in lib/',
+    () {
+      final violations = <String>[];
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        if (entity.path.endsWith('cyra_snack_bar.dart') ||
+            entity.path.endsWith('app_theme.dart')) {
+          continue;
+        }
+        violations.addAll(
+          scanSourceForContrastViolations(
+            entity.path,
+            entity.readAsStringSync(),
+          ),
+        );
+      }
+      expect(violations, isEmpty, reason: violations.join('\n'));
+    },
+  );
 }

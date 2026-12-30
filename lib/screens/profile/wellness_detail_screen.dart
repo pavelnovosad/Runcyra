@@ -688,13 +688,7 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                       width: 1.0,
                     ),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: palette.accent.withValues(alpha: 0.60),
-                      width: 1,
-                    ),
-                  ),
+                  focusedBorder: AppTheme.lightFocusedBorder(borderRadius: 14),
                 ),
               ),
               const SizedBox(height: 14),
@@ -702,9 +696,8 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(
                   onPressed: _savingAnnotation ? null : _saveAnnotation,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: palette.accent,
-                    foregroundColor: Colors.white,
+                  style: AppTheme.filledButtonStyleFor(
+                    palette.accent,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 10,
@@ -722,8 +715,8 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               semanticsLabel: 'Loading'.tr(),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                Colors.white,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppTheme.onSurfaceForBackground(palette.accent),
                               ),
                             ),
                           ),

@@ -469,4 +469,216 @@ void main() {
       expect(addEditSession, contains('AppTheme.lightFocusedBorder'));
     });
   });
+
+  group('Batch 806 remaining 21 light-surface contrast sites (bbc3983b)', () {
+    test(
+      'all 21 remediated pairings meet SC 1.4.3 (>=4.5) or SC 1.4.11 (>=3.0)',
+      () {
+        final white = AppTheme.shellSurface;
+        final bg = AppTheme.shellBackground;
+
+        final textPairings = <(String, Color, Color, double?)>[
+          ('AddFood NLP hint', AppTheme.shellMuted, white, null),
+          ('AddFood Recognize CTA', AppTheme.accessibleGreen, white, null),
+          ('AddEdit Activity Type heading', AppTheme.shellMuted, white, null),
+          (
+            'AddEdit selected activity label',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF5E3A),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 4.5,
+            ),
+            white,
+            0.14,
+          ),
+          ('AddEdit Equipment heading', AppTheme.shellMuted, white, null),
+          ('AddEdit No equipment label', AppTheme.shellMuted, white, null),
+          (
+            'CustomFood live kcal pill',
+            AppTheme.resolveLightForeground(
+              AppTheme.goldAccent,
+              white,
+              tintAlpha: 0.12,
+              minRatio: 4.5,
+            ),
+            white,
+            0.12,
+          ),
+          ('Nutrition race eyebrow', AppTheme.accessibleAmber, white, null),
+          (
+            'Nutrition SGLT1+GLUT5 pill',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF9500),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 4.5,
+            ),
+            white,
+            0.14,
+          ),
+          ('TrainingLog time label', AppTheme.shellMuted, white, null),
+          ('TrainingLog date label', AppTheme.shellMuted, white, null),
+          (
+            'TrainingLog PB pill',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFFD60A),
+              white,
+              tintAlpha: 0.16,
+              minRatio: 4.5,
+            ),
+            white,
+            0.16,
+          ),
+          (
+            'TrainingLog Zone pill Z3',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFFD60A),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 4.5,
+            ),
+            white,
+            0.14,
+          ),
+          (
+            'Today Active pill',
+            AppTheme.resolveLightForeground(
+              const Color(0xFF34C759),
+              bg,
+              tintAlpha: 0.14,
+              minRatio: 4.5,
+            ),
+            bg,
+            0.14,
+          ),
+          (
+            'Today Start free run CTA',
+            Colors.white,
+            AppTheme.accessibleGreen,
+            null,
+          ),
+        ];
+        for (final (name, fg, surface, alpha) in textPairings) {
+          final effectiveBg = alpha == null
+              ? surface
+              : Color.alphaBlend(
+                  (name == 'CustomFood live kcal pill'
+                          ? AppTheme.goldAccent
+                          : name == 'Nutrition SGLT1+GLUT5 pill'
+                          ? const Color(0xFFFF9500)
+                          : name == 'AddEdit selected activity label'
+                          ? const Color(0xFFFF5E3A)
+                          : name == 'Today Active pill'
+                          ? const Color(0xFF34C759)
+                          : const Color(0xFFFFD60A))
+                      .withValues(alpha: alpha),
+                  surface,
+                );
+          expect(
+            AppTheme.contrastRatio(fg, effectiveBg),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name failed 4.5:1',
+          );
+        }
+
+        final nonTextPairings = <(String, Color, Color)>[
+          ('AddFood bookmark icon', AppTheme.accessibleAmber, white),
+          ('AddFood camera icon', AppTheme.accessibleCyan, white),
+          ('AddFood mic icon', AppTheme.accessibleGreen, white),
+          ('RecipeHub card bookmark', AppTheme.accessibleAmber, white),
+          ('RecipeHub detail bookmark', AppTheme.accessibleAmber, bg),
+          (
+            'AddEdit selected activity icon',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF5E3A),
+              white,
+              tintAlpha: 0.14,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFFF5E3A).withValues(alpha: 0.14),
+              white,
+            ),
+          ),
+          (
+            'TrainingLog Z3 icon box',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFFD60A),
+              white,
+              tintAlpha: 0.15,
+              minRatio: 3.0,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFFFD60A).withValues(alpha: 0.15),
+              white,
+            ),
+          ),
+        ];
+        for (final (name, fg, bgSurface) in nonTextPairings) {
+          expect(
+            AppTheme.contrastRatio(fg, bgSurface),
+            greaterThanOrEqualTo(3.0),
+            reason: '$name failed 3.0:1',
+          );
+        }
+      },
+    );
+
+    test(
+      'all 7 Batch 806 screens use accessible tokens or contrast primitives',
+      () {
+        final addFood = File(
+          'lib/screens/nutrition/add_food_screen.dart',
+        ).readAsStringSync();
+        expect(addFood, contains('AppTheme.accessibleAmber'));
+        expect(addFood, contains('color: AppTheme.accessibleCyan'));
+        expect(addFood, contains('AppTheme.accessibleGreen'));
+        expect(addFood, isNot(contains('color: Color(0xFF38BDF8)')));
+        expect(addFood, isNot(contains('color: Color(0xFF34D399)')));
+
+        final recipeHub = File(
+          'lib/screens/nutrition/recipe_hub_screen.dart',
+        ).readAsStringSync();
+        expect(recipeHub, isNot(contains('color: Color(0xFFF59E0B)')));
+        expect(
+          'color: AppTheme.accessibleAmber'.allMatches(recipeHub).length,
+          greaterThanOrEqualTo(2),
+        );
+
+        final customFood = File(
+          'lib/screens/nutrition/custom_food_screen.dart',
+        ).readAsStringSync();
+        expect(customFood, contains('LightSurfaceAccentPill('));
+        expect(customFood, isNot(contains('color: AppTheme.goldAccent')));
+
+        final nutrition = File(
+          'lib/screens/nutrition/nutrition_screen.dart',
+        ).readAsStringSync();
+        expect(nutrition, contains('color: AppTheme.accessibleAmber'));
+        expect(nutrition, contains("label: 'SGLT1+GLUT5'"));
+        expect(nutrition, contains('LightSurfaceAccentPill('));
+
+        final addEdit = File(
+          'lib/screens/training/add_edit_training_session_screen.dart',
+        ).readAsStringSync();
+        expect(addEdit, contains('AppTheme.resolveLightForeground('));
+        expect(addEdit, contains('color: AppTheme.shellMuted'));
+
+        final trainingLog = File(
+          'lib/screens/training/training_log_screen.dart',
+        ).readAsStringSync();
+        expect(trainingLog, contains('LightSurfaceTintedIconBox('));
+        expect(trainingLog, contains("label: 'PB'"));
+        expect(trainingLog, isNot(contains('color: Color(0xFFFFD60A)')));
+
+        final today = File(
+          'lib/screens/today/apple_today_screen.dart',
+        ).readAsStringSync();
+        expect(today, contains("label: 'Active'.tr(ctx)"));
+        expect(today, contains('color: AppTheme.accessibleGreen'));
+        expect(today, isNot(contains('color: const Color(0xFF34C759)')));
+      },
+    );
+  });
 }

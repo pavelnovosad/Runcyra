@@ -4207,8 +4207,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           }
                         });
                       },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: downloaded
+                      style: AppTheme.filledButtonStyleFor(
+                        downloaded
                             ? const Color(0xFF00A300)
                             : const Color(0xFF5C6BC0),
                         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -4217,11 +4217,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         ),
                       ),
                       icon: downloaded
-                          ? const Icon(Icons.check_rounded, color: Colors.white)
-                          : const Icon(
-                              Icons.download_rounded,
-                              color: Colors.white,
-                            ),
+                          ? const Icon(Icons.check_rounded)
+                          : const Icon(Icons.download_rounded),
                       label: Text(
                         downloaded
                             ? 'Done!'.tr(context)

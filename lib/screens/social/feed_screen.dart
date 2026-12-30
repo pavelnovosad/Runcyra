@@ -266,9 +266,8 @@ class _FeedScreenState extends State<FeedScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _feedAccent,
-                    foregroundColor: Colors.white,
+                  style: AppTheme.elevatedButtonStyleFor(
+                    _feedAccent,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(

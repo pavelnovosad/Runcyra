@@ -16,6 +16,7 @@ import '../../services/training/live_interval_controller.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/training/volume_goal_service.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/whoop/today_whoop_dashboard_card.dart';
 import '../../widgets/whoop/weekly_mileage_whoop_ring.dart';
@@ -1294,24 +1295,19 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               ],
                             ),
                           ),
-                          Container(
+                          LightSurfaceAccentPill(
+                            label: 'Active'.tr(ctx),
+                            accent: const Color(0xFF34C759),
+                            surface: AppTheme.shellBackground,
+                            tintAlpha: 0.14,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 4,
                             ),
-                            decoration: BoxDecoration(
-                              color: const Color(
-                                0xFF34C759,
-                              ).withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'Active'.tr(ctx),
-                              style: const TextStyle(
-                                color: Color(0xFF34C759),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            borderRadius: 8,
+                            textStyle: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -3034,13 +3030,13 @@ class _HeroWorkoutCard extends StatelessWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF34C759),
+                      color: AppTheme.accessibleGreen,
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(
-                            0xFF34C759,
-                          ).withValues(alpha: 0.22),
+                          color: AppTheme.accessibleGreen.withValues(
+                            alpha: 0.22,
+                          ),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -3393,8 +3389,8 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                                 : Icons.spa_rounded,
                             size: 15,
                             color: selectedDayKm > 0
-                                ? const Color(0xFF34C759)
-                                : const Color(0xFF6C6C70),
+                                ? AppTheme.accessibleGreen
+                                : AppTheme.shellMuted,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -3442,7 +3438,7 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                             width: 6,
                             height: 6,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF34C759),
+                              color: AppTheme.accessibleGreen,
                               shape: BoxShape.circle,
                             ),
                           ),

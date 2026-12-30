@@ -14,6 +14,7 @@ import '../../localization/app_strings.dart';
 import '../../screens/wellness/gym_anatomy/realistic_muscle_model_painter.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../cyra/cyra_selector_group.dart';
 import '../../theme/app_theme.dart';
 
 /// Luxury Apple-style Instagram Story & Social Media sharing modal for Gym Workouts & Tonnage.
@@ -569,26 +570,29 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             color: Colors.white.withValues(alpha: 0.08),
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _buildMiniToggle(
-                              selected: !_isPlannedMode,
-                              label: 'Odcvičeno',
-                              onTap: () {
-                                setState(() => _isPlannedMode = false);
-                                HapticFeedback.selectionClick();
-                              },
-                            ),
-                            _buildMiniToggle(
-                              selected: _isPlannedMode,
-                              label: 'V plánu',
-                              onTap: () {
-                                setState(() => _isPlannedMode = true);
-                                HapticFeedback.selectionClick();
-                              },
-                            ),
-                          ],
+                        child: CyraSelectorGroup.radio(
+                          semanticLabel: 'Workout mode'.tr(context),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildMiniToggle(
+                                selected: !_isPlannedMode,
+                                label: 'Odcvičeno',
+                                onTap: () {
+                                  setState(() => _isPlannedMode = false);
+                                  HapticFeedback.selectionClick();
+                                },
+                              ),
+                              _buildMiniToggle(
+                                selected: _isPlannedMode,
+                                label: 'V plánu',
+                                onTap: () {
+                                  setState(() => _isPlannedMode = true);
+                                  HapticFeedback.selectionClick();
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       ),
 
@@ -602,30 +606,33 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             color: Colors.white.withValues(alpha: 0.08),
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _buildMiniToggle(
-                              selected: _viewSide == MuscleViewSide.anterior,
-                              label: 'Přední',
-                              onTap: () {
-                                setState(
-                                  () => _viewSide = MuscleViewSide.anterior,
-                                );
-                                HapticFeedback.selectionClick();
-                              },
-                            ),
-                            _buildMiniToggle(
-                              selected: _viewSide == MuscleViewSide.posterior,
-                              label: 'Zadní',
-                              onTap: () {
-                                setState(
-                                  () => _viewSide = MuscleViewSide.posterior,
-                                );
-                                HapticFeedback.selectionClick();
-                              },
-                            ),
-                          ],
+                        child: CyraSelectorGroup.radio(
+                          semanticLabel: 'Anatomy view'.tr(context),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildMiniToggle(
+                                selected: _viewSide == MuscleViewSide.anterior,
+                                label: 'Přední',
+                                onTap: () {
+                                  setState(
+                                    () => _viewSide = MuscleViewSide.anterior,
+                                  );
+                                  HapticFeedback.selectionClick();
+                                },
+                              ),
+                              _buildMiniToggle(
+                                selected: _viewSide == MuscleViewSide.posterior,
+                                label: 'Zadní',
+                                onTap: () {
+                                  setState(
+                                    () => _viewSide = MuscleViewSide.posterior,
+                                  );
+                                  HapticFeedback.selectionClick();
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       ),
 
@@ -639,26 +646,29 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             color: Colors.white.withValues(alpha: 0.08),
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _buildMiniToggle(
-                              selected: _isMale,
-                              label: 'Muž',
-                              onTap: () {
-                                setState(() => _isMale = true);
-                                HapticFeedback.selectionClick();
-                              },
-                            ),
-                            _buildMiniToggle(
-                              selected: !_isMale,
-                              label: 'Žena',
-                              onTap: () {
-                                setState(() => _isMale = false);
-                                HapticFeedback.selectionClick();
-                              },
-                            ),
-                          ],
+                        child: CyraSelectorGroup.radio(
+                          semanticLabel: 'Body model'.tr(context),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildMiniToggle(
+                                selected: _isMale,
+                                label: 'Muž',
+                                onTap: () {
+                                  setState(() => _isMale = true);
+                                  HapticFeedback.selectionClick();
+                                },
+                              ),
+                              _buildMiniToggle(
+                                selected: !_isMale,
+                                label: 'Žena',
+                                onTap: () {
+                                  setState(() => _isMale = false);
+                                  HapticFeedback.selectionClick();
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],

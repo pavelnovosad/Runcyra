@@ -4229,6 +4229,11 @@ class AppStrings {
       'Timing': 'Načasování',
       'Turn off flashlight': 'Vypnout svítilnu',
       'Turn on flashlight': 'Zapnout svítilnu',
+      'Stop': 'Zastavit',
+      'Stop voice entry': 'Zastavit hlasový zápis',
+      'Review transcript': 'Zkontrolovat přepis',
+      'No speech detected. Tap Retry to try again.':
+          'Nebyla rozpoznána žádná řeč. Klepnutím na Zkusit znovu to opakujte.',
       'Voice meal entry': 'Hlasový zápis jídla',
       'Volume': 'Objem',
       'e.g. "3 eggs, 2 slices of bread and a banana"...':
@@ -4534,6 +4539,22 @@ class AppStrings {
       'Readiness sort enabled': 'Řazení podle připravenosti zapnuto',
       'Readiness sort disabled': 'Řazení podle připravenosti vypnuto',
       'Filters cleared: {count} shown': 'Filtry vyčištěny: zobrazeno {count}',
+      'Search cleared': 'Vyhledávání vymazáno',
+      'Workout mode': 'Režim tréninku',
+      'Anatomy view': 'Pohled anatomie',
+      'Body model': 'Model těla',
+      'Target pace': 'Cílové tempo',
+      'Equipment category': 'Kategorie vybavení',
+      'Workout deck pages': 'Stránky karet tréninku',
+      'Weekly aura preview': 'Náhled týdenní aury',
+      'Interactive muscle anatomy map': 'Interaktivní mapa svalové anatomie',
+      'Search cleared: {count} shown':
+          'Vyhledávání vymazáno: zobrazeno {count}',
+      'Feedback history cleared': 'Historie zpráv vymazána',
+      '{n} benchmark|{n} benchmarks|{n} benchmarks':
+          '{n} benchmark|{n} benchmarky|{n} benchmarků',
+      '{n} food|{n} foods|{n} foods':
+          '{n} potravina|{n} potraviny|{n} potravin',
       'Sorted by {sort}': 'Seřazeno podle: {sort}',
       'Section {section} selected': 'Sekce {section} vybrána',
       '{item} added to wishlist': '{item} přidáno do sledovaných',
@@ -9553,6 +9574,11 @@ class AppStrings {
       'Timing': 'Zeitpunkt',
       'Turn off flashlight': 'Taschenlampe ausschalten',
       'Turn on flashlight': 'Taschenlampe einschalten',
+      'Stop': 'Stopp',
+      'Stop voice entry': 'Spracheingabe stoppen',
+      'Review transcript': 'Transkript prüfen',
+      'No speech detected. Tap Retry to try again.':
+          'Keine Sprache erkannt. Tippe auf Erneut versuchen.',
       'Voice meal entry': 'Spracheingabe für Mahlzeiten',
       'Volume': 'Volumen',
       'e.g. "3 eggs, 2 slices of bread and a banana"...':
@@ -9865,6 +9891,21 @@ class AppStrings {
       'Readiness sort disabled': 'Bereitschaftssortierung deaktiviert',
       'Filters cleared: {count} shown':
           'Filter zurückgesetzt: {count} angezeigt',
+      'Search cleared': 'Suche gelöscht',
+      'Workout mode': 'Trainingsmodus',
+      'Anatomy view': 'Anatomieansicht',
+      'Body model': 'Körpermodell',
+      'Target pace': 'Zieltempo',
+      'Equipment category': 'Ausrüstungskategorie',
+      'Workout deck pages': 'Seiten der Trainingskarten',
+      'Weekly aura preview': 'Wöchentliche Aura-Vorschau',
+      'Interactive muscle anatomy map': 'Interaktive Muskelanatomiekarte',
+      'Search cleared: {count} shown': 'Suche gelöscht: {count} angezeigt',
+      'Feedback history cleared': 'Nachrichtenverlauf gelöscht',
+      '{n} benchmark|{n} benchmarks|{n} benchmarks':
+          '{n} Benchmark|{n} Benchmarks|{n} Benchmarks',
+      '{n} food|{n} foods|{n} foods':
+          '{n} Lebensmittel|{n} Lebensmittel|{n} Lebensmittel',
       'Section {section} selected': 'Bereich {section} ausgewählt',
       'Showing all {count}': 'Alle {count} angezeigt',
       'Filter {filter}: {count} shown': 'Filter {filter}: {count} angezeigt',
@@ -14908,6 +14949,11 @@ class AppStrings {
       'Timing': 'Momento',
       'Turn off flashlight': 'Apagar linterna',
       'Turn on flashlight': 'Encender linterna',
+      'Stop': 'Detener',
+      'Stop voice entry': 'Detener entrada por voz',
+      'Review transcript': 'Revisar transcripción',
+      'No speech detected. Tap Retry to try again.':
+          'No se detectó voz. Toca Reintentar para volver a intentarlo.',
       'Voice meal entry': 'Entrada por voz de comida',
       'Volume': 'Volumen',
       'e.g. "3 eggs, 2 slices of bread and a banana"...':
@@ -15218,6 +15264,21 @@ class AppStrings {
       'Readiness sort enabled': 'Orden por preparación activado',
       'Readiness sort disabled': 'Orden por preparación desactivado',
       'Filters cleared: {count} shown': 'Filtros borrados: {count} mostrados',
+      'Search cleared': 'Búsqueda borrada',
+      'Workout mode': 'Modo de entrenamiento',
+      'Anatomy view': 'Vista anatómica',
+      'Body model': 'Modelo corporal',
+      'Target pace': 'Ritmo objetivo',
+      'Equipment category': 'Categoría de equipamiento',
+      'Workout deck pages': 'Páginas del mazo de entrenamientos',
+      'Weekly aura preview': 'Vista previa del aura semanal',
+      'Interactive muscle anatomy map': 'Mapa interactivo de anatomía muscular',
+      'Search cleared: {count} shown': 'Búsqueda borrada: {count} mostrados',
+      'Feedback history cleared': 'Historial de mensajes borrado',
+      '{n} benchmark|{n} benchmarks|{n} benchmarks':
+          '{n} referencia|{n} referencias|{n} referencias',
+      '{n} food|{n} foods|{n} foods':
+          '{n} alimento|{n} alimentos|{n} alimentos',
       'Section {section} selected': 'Sección {section} seleccionada',
       'Showing all {count}': 'Mostrando todos: {count}',
       'Filter {filter}: {count} shown': 'Filtro {filter}: {count} mostrados',

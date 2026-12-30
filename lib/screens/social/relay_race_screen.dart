@@ -1082,9 +1082,8 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
           // Dismiss action
           FilledButton(
             onPressed: _finishRelay,
-            style: FilledButton.styleFrom(
-              backgroundColor: accentColor,
-              foregroundColor: Colors.white,
+            style: AppTheme.filledButtonStyleFor(
+              accentColor,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),

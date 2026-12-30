@@ -15,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../services/personal_best_level_system.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
@@ -226,7 +227,26 @@ class _PersonalBestsProgressionHubState
                       children: [
                         _buildHeroCard(context, snapshots, summary),
                         const SizedBox(height: 18),
-                        _buildCategoryFilters(context, categories),
+                        _buildCategoryFilters(
+                          context,
+                          categories,
+                          snapshots,
+                          visible.length,
+                        ),
+                        Semantics(
+                          liveRegion: true,
+                          container: true,
+                          label: 'Filter {filter}: {count} shown'.trWith({
+                            'filter': _selectedCategory,
+                            'count':
+                                '{n} benchmark|{n} benchmarks|{n} benchmarks'
+                                    .trPlural(visible.length, context),
+                          }, context),
+                          child: const SizedBox(
+                            width: double.infinity,
+                            height: 0,
+                          ),
+                        ),
                         if (summary.missions.isNotEmpty) ...[
                           const SizedBox(height: 14),
                           _buildMissionRail(summary),
@@ -1076,7 +1096,12 @@ class _PersonalBestsProgressionHubState
     );
   }
 
-  Widget _buildCategoryFilters(BuildContext context, List<String> categories) {
+  Widget _buildCategoryFilters(
+    BuildContext context,
+    List<String> categories,
+    List<DisciplineProgressSnapshot> snapshots,
+    int currentVisibleCount,
+  ) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 42),
       child: Semantics(
@@ -1100,9 +1125,28 @@ class _PersonalBestsProgressionHubState
                       useMaterialInk: true,
                       enforceMinTargetSize: false,
                       onTap: () {
+                        if (_selectedCategory == category) return;
+                        final nextCount = category == _allCategory
+                            ? snapshots.length
+                            : snapshots
+                                  .where(
+                                    (s) => s.benchmark.category == category,
+                                  )
+                                  .length;
                         setState(() {
                           _selectedCategory = category;
                         });
+                        if (nextCount == currentVisibleCount) {
+                          AccessibilityAnnouncer.announce(
+                            context,
+                            'Filter {filter}: {count} shown'.trWith({
+                              'filter': category,
+                              'count':
+                                  '{n} benchmark|{n} benchmarks|{n} benchmarks'
+                                      .trPlural(nextCount, context),
+                            }, context),
+                          );
+                        }
                       },
                       borderRadius: BorderRadius.circular(999),
                       child: AnimatedContainer(

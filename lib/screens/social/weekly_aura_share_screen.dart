@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import '../../services/accessibility_announcer.dart';
-import 'package:flutter/services.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../localization/app_strings.dart';
@@ -14,6 +13,7 @@ import '../../services/effects/celebration_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/common/accessible_adaptive_slider.dart';
+import '../../widgets/common/accessible_interactive_canvas_scope.dart';
 
 class WeeklyAuraShareScreen extends StatefulWidget {
   const WeeklyAuraShareScreen({super.key});
@@ -51,7 +51,25 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
   );
   bool _showReferralWatermark = true;
   bool _showSuccessDialog = false;
-  bool _auraFocused = false;
+
+  void _triggerAuraPulse() {
+    HapticService.light();
+    _touchPositionNotifier.value = const Offset(125, 222);
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) {
+        _touchPositionNotifier.value = null;
+      }
+    });
+  }
+
+  void _cycleAuraProfile(int delta) {
+    HapticService.selection();
+    setState(() {
+      _selectedAuraType =
+          (_selectedAuraType + delta + _auraProfiles.length) %
+          _auraProfiles.length;
+    });
+  }
 
   // Aesthetics (Apple Fitness+ × WHOOP 4.0 functional palette)
   static const Color _neonCyan = Color(0xFF0A84FF); // Aerobic
@@ -335,187 +353,100 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                     Positioned.fill(
                                       child: InertBackgroundScope(
                                         inert: _isExporting,
-                                        child: FocusableActionDetector(
-                                          onShowFocusHighlight: (focused) {
-                                            if (_auraFocused != focused &&
-                                                mounted) {
-                                              setState(
-                                                () => _auraFocused = focused,
-                                              );
-                                            }
-                                          },
-                                          shortcuts:
-                                              const <ShortcutActivator, Intent>{
-                                                SingleActivator(
-                                                  LogicalKeyboardKey.enter,
-                                                ): ActivateIntent(),
-                                                SingleActivator(
-                                                  LogicalKeyboardKey.space,
-                                                ): ActivateIntent(),
-                                                SingleActivator(
-                                                  LogicalKeyboardKey.arrowLeft,
-                                                ): DirectionalFocusIntent(
-                                                  TraversalDirection.left,
+                                        child: AccessibleInteractiveCanvasScope(
+                                          label: 'Weekly aura preview'.tr(
+                                            context,
+                                          ),
+                                          value: profile['title'] as String?,
+                                          hint:
+                                              'Press Enter to pulse, Left or Right arrows to change aura.',
+                                          focusColor: const Color(0xFF4DA3FF),
+                                          borderRadius: 18,
+                                          onActivate: _triggerAuraPulse,
+                                          onNext: () => _cycleAuraProfile(1),
+                                          onPrevious: () =>
+                                              _cycleAuraProfile(-1),
+                                          child: GestureDetector(
+                                            onPanUpdate: (details) {
+                                              _touchPositionNotifier.value =
+                                                  details.localPosition;
+                                            },
+                                            onPanEnd: (_) {
+                                              Future.delayed(
+                                                const Duration(
+                                                  milliseconds: 800,
                                                 ),
-                                                SingleActivator(
-                                                  LogicalKeyboardKey.arrowRight,
-                                                ): DirectionalFocusIntent(
-                                                  TraversalDirection.right,
-                                                ),
-                                              },
-                                          actions: <Type, Action<Intent>>{
-                                            ActivateIntent:
-                                                CallbackAction<ActivateIntent>(
-                                                  onInvoke: (_) {
-                                                    HapticService.light();
+                                                () {
+                                                  if (mounted) {
                                                     _touchPositionNotifier
-                                                        .value = const Offset(
-                                                      125,
-                                                      222,
-                                                    );
-                                                    Future.delayed(
-                                                      const Duration(
-                                                        milliseconds: 800,
-                                                      ),
-                                                      () {
-                                                        if (mounted) {
+                                                            .value =
+                                                        null;
+                                                  }
+                                                },
+                                              );
+                                            },
+                                            onTapDown: (details) {
+                                              _touchPositionNotifier.value =
+                                                  details.localPosition;
+                                              Future.delayed(
+                                                const Duration(
+                                                  milliseconds: 800,
+                                                ),
+                                                () {
+                                                  if (mounted) {
+                                                    _touchPositionNotifier
+                                                            .value =
+                                                        null;
+                                                  }
+                                                },
+                                              );
+                                            },
+                                            child: RepaintBoundary(
+                                              child: AnimatedBuilder(
+                                                animation: _auraPaintAnimation,
+                                                builder: (context, child) {
+                                                  return CustomPaint(
+                                                    painter: _WeeklyAuraPainter(
+                                                      rotationValue:
+                                                          _rotationController
+                                                              .value,
+                                                      pulseValue:
+                                                          _pulseController
+                                                              .value,
+                                                      auraType:
+                                                          _selectedAuraType,
+                                                      rotationSpeed:
+                                                          _rotationSpeedNotifier
+                                                              .value,
+                                                      auraOpacity:
+                                                          _auraOpacityNotifier
+                                                              .value,
+                                                      activeColor: activeColor,
+                                                      weeklyDistance:
+                                                          UnitPreferencesService
+                                                              .instance
+                                                              .formatDistance(
+                                                                profile['weeklyDistanceKm']
+                                                                    as double,
+                                                                decimals: 1,
+                                                              ),
+                                                      hrvRecovery:
+                                                          profile['hrvRecovery']
+                                                              as String,
+                                                      cumulativeStrain:
+                                                          profile['cumulativeStrain']
+                                                              as String,
+                                                      clanPoints:
+                                                          profile['clanPoints']
+                                                              as String,
+                                                      touchPosition:
                                                           _touchPositionNotifier
-                                                                  .value =
-                                                              null;
-                                                        }
-                                                      },
-                                                    );
-                                                    return null;
-                                                  },
-                                                ),
-                                            DirectionalFocusIntent:
-                                                CallbackAction<
-                                                  DirectionalFocusIntent
-                                                >(
-                                                  onInvoke: (intent) {
-                                                    final delta =
-                                                        intent.direction ==
-                                                            TraversalDirection
-                                                                .right
-                                                        ? 1
-                                                        : -1;
-                                                    HapticService.selection();
-                                                    setState(() {
-                                                      _selectedAuraType =
-                                                          (_selectedAuraType +
-                                                              delta +
-                                                              _auraProfiles
-                                                                  .length) %
-                                                          _auraProfiles.length;
-                                                    });
-                                                    return null;
-                                                  },
-                                                ),
-                                          },
-                                          child: Semantics(
-                                            button: true,
-                                            label:
-                                                'Weekly aura preview, ${profile['title']}. Press Enter to pulse, Left or Right arrows to change aura.',
-                                            child: DecoratedBox(
-                                              position:
-                                                  DecorationPosition.foreground,
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(18),
-                                                border: _auraFocused
-                                                    ? Border.all(
-                                                        color: const Color(
-                                                          0xFF4DA3FF,
-                                                        ),
-                                                        width: 2.5,
-                                                      )
-                                                    : null,
-                                              ),
-                                              child: GestureDetector(
-                                                onPanUpdate: (details) {
-                                                  _touchPositionNotifier.value =
-                                                      details.localPosition;
-                                                },
-                                                onPanEnd: (_) {
-                                                  Future.delayed(
-                                                    const Duration(
-                                                      milliseconds: 800,
+                                                              .value,
+                                                      showReferralWatermark:
+                                                          _showReferralWatermark,
                                                     ),
-                                                    () {
-                                                      if (mounted) {
-                                                        _touchPositionNotifier
-                                                                .value =
-                                                            null;
-                                                      }
-                                                    },
                                                   );
                                                 },
-                                                onTapDown: (details) {
-                                                  _touchPositionNotifier.value =
-                                                      details.localPosition;
-                                                  Future.delayed(
-                                                    const Duration(
-                                                      milliseconds: 800,
-                                                    ),
-                                                    () {
-                                                      if (mounted) {
-                                                        _touchPositionNotifier
-                                                                .value =
-                                                            null;
-                                                      }
-                                                    },
-                                                  );
-                                                },
-                                                child: RepaintBoundary(
-                                                  child: AnimatedBuilder(
-                                                    animation:
-                                                        _auraPaintAnimation,
-                                                    builder: (context, child) {
-                                                      return CustomPaint(
-                                                        painter: _WeeklyAuraPainter(
-                                                          rotationValue:
-                                                              _rotationController
-                                                                  .value,
-                                                          pulseValue:
-                                                              _pulseController
-                                                                  .value,
-                                                          auraType:
-                                                              _selectedAuraType,
-                                                          rotationSpeed:
-                                                              _rotationSpeedNotifier
-                                                                  .value,
-                                                          auraOpacity:
-                                                              _auraOpacityNotifier
-                                                                  .value,
-                                                          activeColor:
-                                                              activeColor,
-                                                          weeklyDistance:
-                                                              UnitPreferencesService
-                                                                  .instance
-                                                                  .formatDistance(
-                                                                    profile['weeklyDistanceKm']
-                                                                        as double,
-                                                                    decimals: 1,
-                                                                  ),
-                                                          hrvRecovery:
-                                                              profile['hrvRecovery']
-                                                                  as String,
-                                                          cumulativeStrain:
-                                                              profile['cumulativeStrain']
-                                                                  as String,
-                                                          clanPoints:
-                                                              profile['clanPoints']
-                                                                  as String,
-                                                          touchPosition:
-                                                              _touchPositionNotifier
-                                                                  .value,
-                                                          showReferralWatermark:
-                                                              _showReferralWatermark,
-                                                        ),
-                                                      );
-                                                    },
-                                                  ),
-                                                ),
                                               ),
                                             ),
                                           ),

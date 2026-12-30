@@ -402,14 +402,12 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                 minHeight: 52,
               ),
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryColor,
-                  foregroundColor: Colors.white,
+                style: AppTheme.elevatedButtonStyleFor(
+                  _primaryColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                   elevation: 0,
-                  shadowColor: _primaryColor.withValues(alpha: 0.4),
                 ),
                 onPressed: () {
                   HapticService.heavy();

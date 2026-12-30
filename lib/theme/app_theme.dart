@@ -401,6 +401,8 @@ class AppTheme {
         secondary: trackOrange,
         surface: shellSurface,
         onSurface: shellText,
+        inverseSurface: shellText,
+        onInverseSurface: primaryWhite,
       ),
 
       // Universal high-contrast keyboard focus color (>=3.30:1 on #000000–#FFFFFF, WCAG 2.2 SC 2.4.7 / 1.4.11 / 2.4.13).
@@ -716,6 +718,7 @@ class AppTheme {
 
       snackBarTheme: SnackBarThemeData(
         backgroundColor: shellText,
+        closeIconColor: primaryWhite,
         contentTextStyle: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w600,

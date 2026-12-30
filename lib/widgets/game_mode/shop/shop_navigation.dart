@@ -8,6 +8,7 @@ import '../../../models/shop_browsing.dart';
 import '../../../theme/app_motion.dart';
 import 'shop_cards.dart';
 import '../../cyra/cyra_focusable_tap.dart';
+import '../../cyra/cyra_selector_group.dart';
 import '../../../theme/app_theme.dart';
 
 // ── Pulty obchodu ────────────────────────────────────────────────────────────
@@ -226,6 +227,7 @@ class ShopToolbar extends StatelessWidget {
                 label: 'Na co mám',
                 icon: Icons.savings_outlined,
                 active: onlyAffordable,
+                isBooleanToggle: true,
                 onTap: () => onAffordableToggled(!onlyAffordable),
               ),
               const SizedBox(width: 8),
@@ -233,6 +235,7 @@ class ShopToolbar extends StatelessWidget {
                 label: 'Vlastněné',
                 icon: Icons.inventory_2_outlined,
                 active: onlyOwned,
+                isBooleanToggle: true,
                 onTap: () => onOwnedToggled(!onlyOwned),
               ),
               const SizedBox(width: 8),
@@ -240,25 +243,34 @@ class ShopToolbar extends StatelessWidget {
                 label: 'Sleduji',
                 icon: Icons.bookmark_border,
                 active: onlyWishlist,
+                isBooleanToggle: true,
                 onTap: () => onWishlistToggled(!onlyWishlist),
               ),
               if (categories.length > 1) ...[
                 const SizedBox(width: 8),
                 _VerticalDivider(),
                 const SizedBox(width: 8),
-                _Chip(
-                  label: 'Vše',
-                  active: activeCategory == null,
-                  onTap: () => onCategorySelected(null),
-                ),
-                for (final category in categories) ...[
-                  const SizedBox(width: 8),
-                  _Chip(
-                    label: categoryLabel(category),
-                    active: activeCategory == category,
-                    onTap: () => onCategorySelected(category),
+                CyraSelectorGroup.radio(
+                  semanticLabel: 'Equipment category'.tr(context),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Chip(
+                        label: 'Vše',
+                        active: activeCategory == null,
+                        onTap: () => onCategorySelected(null),
+                      ),
+                      for (final category in categories) ...[
+                        const SizedBox(width: 8),
+                        _Chip(
+                          label: categoryLabel(category),
+                          active: activeCategory == category,
+                          onTap: () => onCategorySelected(category),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
               ],
             ],
           ),
@@ -283,18 +295,21 @@ class _Chip extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.icon,
+    this.isBooleanToggle = false,
   });
 
   final String label;
   final bool active;
   final VoidCallback onTap;
   final IconData? icon;
+  final bool isBooleanToggle;
 
   @override
   Widget build(BuildContext context) {
     return CyraFocusableTap(
       semanticLabel: label,
-      selected: active,
+      selected: isBooleanToggle ? null : active,
+      toggled: isBooleanToggle ? active : null,
       excludeSemantics: true,
       onTap: onTap,
       child: AnimatedContainer(

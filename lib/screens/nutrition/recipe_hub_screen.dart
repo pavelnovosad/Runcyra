@@ -769,7 +769,7 @@ class _RecipeCard extends StatelessWidget {
                       if (isSaved)
                         const Icon(
                           Icons.bookmark,
-                          color: Color(0xFFF59E0B),
+                          color: AppTheme.accessibleAmber,
                           size: 20,
                         ),
                     ],
@@ -920,7 +920,7 @@ class RecipeDetailScreen extends StatelessWidget {
               if (isSaved)
                 const Padding(
                   padding: EdgeInsets.only(right: 8),
-                  child: Icon(Icons.bookmark, color: Color(0xFFF59E0B)),
+                  child: Icon(Icons.bookmark, color: AppTheme.accessibleAmber),
                 ),
             ],
           ),

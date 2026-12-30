@@ -116,6 +116,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
             ],
           ),
           backgroundColor: Colors.white,
+          closeIconColor: AppTheme.shellText,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),

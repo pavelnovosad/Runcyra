@@ -379,9 +379,19 @@ class _DealBannerState extends State<DealBanner> with WidgetsBindingObserver {
     final narrow = MediaQuery.sizeOf(context).width < 360;
 
     return CyraFocusableTap(
-      semanticLabel:
-          'Nabídka dne: ${item.name}, '
-          '${widget.owned ? 'už vlastníš' : 'cena ${widget.finalCost} mincí'}',
+      semanticLabel: cyraJoinSemanticParts([
+        '${'DAILY DEAL'.tr()}: ${item.name}',
+        '-${(widget.discount * 100).round()} %',
+        _countdown,
+        item.desc,
+        item.rarity,
+        widget.owned
+            ? 'ALREADY OWNED'.tr()
+            : '${widget.finalCost} ${'coins'.tr()}',
+        (!widget.owned && !widget.affordable)
+            ? 'not enough coins yet'.tr()
+            : null,
+      ]),
       excludeSemantics: true,
       onTap: widget.onTap,
       child: Container(

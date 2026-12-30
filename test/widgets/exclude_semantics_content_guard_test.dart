@@ -43,8 +43,10 @@ void main() {
           final end = _findBalancedParen(text, match.end - 1);
           if (end == -1) continue;
           final block = text.substring(match.start, end + 1);
-          if (block.contains('excludeSemantics: true') &&
-              block.contains('liveRegion: true')) {
+          final excludesChild =
+              block.contains('excludeSemantics: true') ||
+              RegExp(r'\bsemanticLabel\s*:').hasMatch(block);
+          if (excludesChild && block.contains('liveRegion: true')) {
             violations.add('$path (CyraFocusableTap)');
           }
         }
@@ -94,6 +96,24 @@ void main() {
           'cyraJoinSemanticParts([',
           "'More metrics & recent activity'",
           "'Load • Predictor • Shoes • Smartwatch'",
+        ],
+        'lib/screens/training/ai_coach_chat_screen.dart': [
+          "liveStatusLabel: _isSending ? 'Sending'.tr(context) : null",
+        ],
+        'lib/screens/training/training_log_screen.dart': [
+          "liveStatusLabel: isLoading ? 'Loading'.tr(context) : null",
+          'units.distanceInPreferredUnit(_totalDistance).toStringAsFixed(1)',
+        ],
+        'lib/screens/training/activity_recording_screen.dart': [
+          'gearWearSummary',
+          'activeTracker.totalKm',
+        ],
+        'lib/widgets/game_mode/shop/shop_header.dart': [
+          'widget.discount',
+          '_countdown',
+          'item.desc',
+          'item.rarity',
+          "'not enough coins yet'.tr()",
         ],
       };
 

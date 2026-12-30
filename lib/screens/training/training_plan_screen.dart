@@ -4600,37 +4600,40 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           icon: const Icon(Icons.chevron_left_rounded),
         ),
         Flexible(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: List.generate(count, (index) {
-              final selected = index == activeIndex;
-              return CyraFocusableTap(
-                selected: selected,
-                semanticLabel: '${index + 1} / $count',
-                excludeSemantics: true,
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => _goToCoachDeckPage(index, count),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 8,
-                  ),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    width: selected ? 22 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? accent
-                          : Colors.white.withValues(alpha: 0.30),
-                      borderRadius: BorderRadius.circular(999),
+          child: CyraSelectorGroup.radio(
+            semanticLabel: 'Workout deck pages'.tr(context),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: List.generate(count, (index) {
+                final selected = index == activeIndex;
+                return CyraFocusableTap(
+                  selected: selected,
+                  semanticLabel: '${index + 1} / $count',
+                  excludeSemantics: true,
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => _goToCoachDeckPage(index, count),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      width: selected ? 22 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? accent
+                            : Colors.white.withValues(alpha: 0.30),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ),
         IconButton(

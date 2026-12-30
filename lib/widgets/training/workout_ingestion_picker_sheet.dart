@@ -146,8 +146,15 @@ class _WorkoutIngestionPickerSheetState
       HapticService.error();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Chyba při skenování / nahrávání: $e'),
+          content: Text(
+            'Chyba při skenování / nahrávání: $e',
+            style: TextStyle(
+              color: AppTheme.onSurfaceForBackground(AppTheme.danger),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           backgroundColor: AppTheme.danger,
+          closeIconColor: AppTheme.onSurfaceForBackground(AppTheme.danger),
           duration: const Duration(seconds: 4),
         ),
       );

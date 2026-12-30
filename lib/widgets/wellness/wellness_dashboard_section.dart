@@ -672,7 +672,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                       strokeWidth: 7,
                       backgroundColor: Colors.transparent,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        palette.accent.withValues(alpha: 0.16),
+                        AppTheme.progressTrackFor(dark: true),
                       ),
                     ),
                   ),
@@ -3849,7 +3849,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                     strokeWidth: strokeWidth,
                     backgroundColor: Colors.transparent,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      accent.withValues(alpha: 0.14),
+                      AppTheme.progressTrackFor(dark: true),
                     ),
                   ),
                 ),

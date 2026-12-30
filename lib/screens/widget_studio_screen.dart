@@ -711,13 +711,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
               ],
 
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _isSyncingLiveActivity
-                      ? AppTheme.shellBorder
-                      : neonCyan,
-                  foregroundColor: _isSyncingLiveActivity
-                      ? AppTheme.shellMuted
-                      : Colors.white,
+                style: AppTheme.elevatedButtonStyleFor(
+                  _isSyncingLiveActivity ? AppTheme.shellBorder : neonCyan,
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -1056,32 +1051,22 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                 liveRegion: true,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: AppTheme.onSurfaceForBackground(
+                                    const Color(0xFFE1306C),
+                                  ),
                                   semanticsLabel: 'Exporting widget',
                                 ),
                               ),
                             )
-                          : const Icon(
-                              Icons.camera_alt_outlined,
-                              color: Colors.white,
-                            ),
+                          : const Icon(Icons.camera_alt_outlined),
                       label: Text(
                         _sharingCreatorId == creator.id
                             ? 'Preparing...'.tr()
                             : 'Instagram Story'.tr(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE1306C),
-                        foregroundColor: AppTheme.onSurfaceForBackground(
-                          const Color(0xFFE1306C),
-                        ),
-                        iconColor: AppTheme.onSurfaceForBackground(
-                          const Color(0xFFE1306C),
-                        ),
+                      style: AppTheme.elevatedButtonStyleFor(
+                        const Color(0xFFE1306C),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(999),
                         ),

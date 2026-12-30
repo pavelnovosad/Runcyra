@@ -1268,11 +1268,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isBest
-                        ? const Color(0xFFD97706)
-                        : primaryCyan,
-                    foregroundColor: Colors.white,
+                  style: AppTheme.elevatedButtonStyleFor(
+                    isBest ? const Color(0xFFD97706) : primaryCyan,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 10,

@@ -697,8 +697,8 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                   Navigator.of(context).pop();
                   widget.onStartRun();
                 },
-                style: FilledButton.styleFrom(
-                  backgroundColor: _activeColor.color,
+                style: AppTheme.filledButtonStyleFor(
+                  _activeColor.color,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(13),
@@ -1262,8 +1262,8 @@ class TerritoryDetailSheet extends StatelessWidget {
                       Navigator.of(context).pop();
                       onPrimaryAction();
                     },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: color,
+                    style: AppTheme.filledButtonStyleFor(
+                      color,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(13),

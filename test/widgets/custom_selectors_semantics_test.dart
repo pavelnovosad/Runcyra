@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'dart:ui' show CheckedState, Tristate;
 
+import 'package:athletics_app/models/shop_browsing.dart';
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
 import 'package:athletics_app/widgets/cyra/cyra_selector_group.dart';
+import 'package:athletics_app/widgets/game_mode/shop/shop_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -484,6 +486,153 @@ void main() {
       expect(tabData.flagsCollection.isButton, isFalse);
 
       handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'ShopToolbar isolates boolean filter chips from category radioGroup (071e1b83)',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ShopToolbar(
+              controller: controller,
+              sort: ShopSort.recommended,
+              onSortChanged: (_) {},
+              onlyAffordable: true,
+              onAffordableToggled: (_) {},
+              onlyOwned: false,
+              onOwnedToggled: (_) {},
+              onlyWishlist: false,
+              onWishlistToggled: (_) {},
+              categories: const ['shoes', 'apparel'],
+              activeCategory: 'shoes',
+              onCategorySelected: (_) {},
+              resultCount: 12,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final affordableNode = tester.getSemantics(
+        find.bySemanticsLabel('Na co mám'),
+      );
+      final affordableData = affordableNode.getSemanticsData();
+      expect(
+        affordableData.flagsCollection.isInMutuallyExclusiveGroup,
+        isFalse,
+      );
+      expect(affordableData.flagsCollection.isToggled, Tristate.isTrue);
+
+      final shoesNode = tester.getSemantics(find.bySemanticsLabel('shoes'));
+      final shoesData = shoesNode.getSemanticsData();
+      expect(
+        shoesNode.parent?.getSemanticsData().role,
+        SemanticsRole.radioGroup,
+      );
+      expect(shoesData.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+      expect(shoesData.flagsCollection.isChecked, CheckedState.isTrue);
+      expect(shoesData.flagsCollection.isButton, isFalse);
+
+      final allNode = tester.getSemantics(find.bySemanticsLabel('Vše'));
+      expect(
+        allNode.getSemanticsData().flagsCollection.isChecked,
+        CheckedState.isFalse,
+      );
+
+      handle.dispose();
+    },
+  );
+
+  test(
+    'all CyraFocusableTap(selected: ...) files declare group semantics or reasoned allowlist (071e1b83)',
+    () {
+      const allowlist = <String, String>{
+        'lib/screens/main_shell.dart':
+            'Bottom nav shell items with nav semantics',
+        'lib/screens/training/ai_coach_chat_screen.dart':
+            'Standalone chat prompt toggle',
+        'lib/screens/training/live_gym_workout_screen.dart':
+            'Standalone set/exercise toggle',
+        'lib/screens/training/race_predictor_screen.dart':
+            'Legacy selector wrapper',
+        'lib/screens/training/training_plan_insights_part.dart':
+            'Part file inheriting group from training_plan_screen.dart',
+        'lib/screens/training/training_session_detail_screen.dart':
+            'Standalone card selection state',
+        'lib/screens/setup/welcome_onboarding_screen.dart':
+            'Multi-select onboarding choices',
+        'lib/screens/game_mode/physio_rehab_screen.dart':
+            '2D spatial anatomy/rehab pins',
+        'lib/screens/profile/user_context_screen.dart':
+            'Multi-select context toggle chips',
+        'lib/screens/nutrition/race_fueling_strategy_screen.dart':
+            'Multi-select fueling toggle chips',
+        'lib/widgets/game_mode/shop/shop_cards.dart':
+            'Individual catalog card selection state',
+        'lib/widgets/effects/spatial_3d_cardio_matrix.dart':
+            '3D spatial interactive pins',
+        'lib/widgets/effects/spatial_3d_exploded_shoe.dart':
+            '3D spatial interactive pins',
+        'lib/widgets/effects/spatial_3d_hurdle_kinematics.dart':
+            '3D spatial interactive pins',
+        'lib/widgets/effects/spatial_3d_jump_trajectory.dart':
+            '3D spatial interactive pins',
+        'lib/widgets/effects/spatial_3d_relay_exchange.dart':
+            '3D spatial interactive pins',
+        'lib/widgets/talent/talent_node_card.dart':
+            '2D spatial talent tree node',
+      };
+      const remediatedFiles = <String>[
+        'lib/widgets/social/gym_workout_story_share_modal.dart',
+        'lib/screens/training/activity_recording_screen.dart',
+        'lib/widgets/game_mode/shop/shop_navigation.dart',
+        'lib/screens/training/training_plan_screen.dart',
+      ];
+      for (final p in remediatedFiles) {
+        expect(
+          allowlist.containsKey(p),
+          isFalse,
+          reason: '$p must not be allowlisted',
+        );
+        expect(
+          File(p).readAsStringSync(),
+          contains('CyraSelectorGroup.radio('),
+          reason:
+              '$p must wrap single-select controls in CyraSelectorGroup.radio',
+        );
+      }
+
+      final offenders = <String>[];
+      final selectedPattern = RegExp(r'\bselected\s*:');
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final normalized = entity.path.replaceAll('\\', '/');
+        final text = entity.readAsStringSync();
+        if (!text.contains('CyraFocusableTap(') ||
+            !selectedPattern.hasMatch(text)) {
+          continue;
+        }
+        final hasGroup =
+            text.contains('CyraSelectorGroup') ||
+            text.contains('SliverCyraSelectorGroup') ||
+            text.contains('SemanticsRole.radioGroup') ||
+            text.contains('SemanticsRole.tabBar');
+        if (!hasGroup && !allowlist.containsKey(normalized)) {
+          offenders.add(normalized);
+        }
+      }
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'Ungrouped CyraFocusableTap(selected: ...) files found: $offenders',
+      );
     },
   );
 }

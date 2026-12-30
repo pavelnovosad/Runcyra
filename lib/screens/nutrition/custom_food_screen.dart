@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../localization/app_strings.dart';
 import '../../utils/numeric_form_validators.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class CustomFoodScreen extends StatefulWidget {
@@ -361,12 +362,8 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                                   color: AppTheme.inputBorderColor,
                                 ),
                               ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: accent,
-                                  width: 1.5,
-                                ),
+                              focusedBorder: AppTheme.lightFocusedBorder(
+                                borderRadius: 16,
                               ),
                             ),
                           ),
@@ -508,20 +505,17 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                   color: Color(0xFF64748B),
                 ),
               ),
-              Container(
+              LightSurfaceAccentPill(
+                label: '${calories.toStringAsFixed(0)} kcal',
+                accent: AppTheme.goldAccent,
+                surface: AppTheme.shellSurface,
+                tintAlpha: 0.12,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.goldAccent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${calories.toStringAsFixed(0)} kcal',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.goldAccent,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
-                  ),
+                borderRadius: 10,
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -639,10 +633,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppTheme.inputBorderColor),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: _categoryAccent, width: 1.5),
-        ),
+        focusedBorder: AppTheme.lightFocusedBorder(borderRadius: 16),
       ),
     );
   }
@@ -683,10 +674,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppTheme.inputBorderColor),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: _categoryAccent, width: 1.5),
-        ),
+        focusedBorder: AppTheme.lightFocusedBorder(borderRadius: 16),
       ),
     );
   }

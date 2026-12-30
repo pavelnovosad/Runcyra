@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/feedback/feedback_history_service.dart';
 import '../../theme/app_theme.dart';
 import '../cyra/modal_semantics_scope.dart';
@@ -194,7 +195,17 @@ class FeedbackHistorySheet extends StatelessWidget {
                     style: TextButton.styleFrom(
                       minimumSize: const Size(48, 48),
                     ),
-                    onPressed: FeedbackHistoryService.instance.clear,
+                    onPressed: () {
+                      final hadEntries =
+                          FeedbackHistoryService.instance.entries.isNotEmpty;
+                      FeedbackHistoryService.instance.clear();
+                      if (hadEntries) {
+                        AccessibilityAnnouncer.announce(
+                          context,
+                          'Feedback history cleared'.tr(context),
+                        );
+                      }
+                    },
                     child: Text('Clear history'.tr(context)),
                   ),
                   IconButton(
@@ -225,12 +236,16 @@ class FeedbackHistorySheet extends StatelessWidget {
                     return Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(
-                          'No recent messages yet.'.tr(context),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: cs.onSurfaceVariant,
-                            fontSize: 14,
+                        child: Semantics(
+                          liveRegion: true,
+                          container: true,
+                          child: Text(
+                            'No recent messages yet.'.tr(context),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: cs.onSurfaceVariant,
+                              fontSize: 14,
+                            ),
                           ),
                         ),
                       ),

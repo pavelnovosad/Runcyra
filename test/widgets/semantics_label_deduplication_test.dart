@@ -354,4 +354,41 @@ void main() {
       handle.dispose();
     },
   );
+
+  testWidgets(
+    'Batch 804 (13abb84a): CyraFocusableTap exposes liveStatusLabel outside ExcludeSemantics even when disabled',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: CyraFocusableTap(
+                semanticLabel: 'Send',
+                liveStatusLabel: 'Sending',
+                exposeDisabledSemantics: true,
+                onTap: null,
+                child: CircularProgressIndicator(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final liveNode = tester.getSemantics(find.bySemanticsLabel('Sending'));
+      expect(liveNode.getSemanticsData().flagsCollection.isLiveRegion, isTrue);
+      expect(liveNode.getSemanticsData().label, 'Sending');
+
+      final buttonNode = tester.getSemantics(find.bySemanticsLabel('Send'));
+      expect(buttonNode.getSemanticsData().label, 'Send');
+      expect(
+        buttonNode.getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isFalse,
+      );
+
+      handle.dispose();
+    },
+  );
 }

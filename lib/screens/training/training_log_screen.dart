@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import '../../widgets/common/cyra_snack_bar.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import '../../localization/app_locale_controller.dart';
@@ -1460,7 +1461,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       'goal': (isMonthly ? 'Monthly goal' : 'Weekly goal').tr(
                         context,
                       ),
-                      'dist': units.formatDistance(activeGoalKm, decimals: 0),
+                      'dist':
+                          '${units.distanceInPreferredUnit(_totalDistance).toStringAsFixed(1)} / ${units.formatDistance(activeGoalKm, decimals: 0)}',
                     }, context),
                     onTap: () => _showEditVolumeGoalSheet(isMonthly: isMonthly),
                     borderRadius: BorderRadius.circular(8),
@@ -1710,6 +1712,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         useMaterialInk: true,
         exposeDisabledSemantics: true,
         semanticLabel: tooltip,
+        liveStatusLabel: isLoading ? 'Loading'.tr(context) : null,
         onTap: isLoading
             ? null
             : () {
@@ -1750,13 +1753,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   child: SizedBox(
                     width: 16,
                     height: 16,
-                    child: Semantics(
-                      liveRegion: true,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        semanticsLabel: 'Loading'.tr(),
-                        color: isPrimary ? Colors.white : AppTheme.shellText,
-                      ),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      semanticsLabel: 'Loading'.tr(),
+                      color: isPrimary ? Colors.white : AppTheme.shellText,
                     ),
                   ),
                 )
@@ -2505,22 +2505,14 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
               // Header Row
               Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: zoneColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: zoneColor.withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Icon(
-                      _getActivityIcon(session.activityType),
-                      size: 19,
-                      color: zoneColor,
-                    ),
+                  LightSurfaceTintedIconBox(
+                    icon: _getActivityIcon(session.activityType),
+                    accent: zoneColor,
+                    surface: AppTheme.shellSurface,
+                    tintAlpha: 0.15,
+                    size: 38,
+                    iconSize: 19,
+                    borderRadius: 12,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2544,7 +2536,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                             Text(
                               _timeFormat.format(session.dateTime),
                               style: const TextStyle(
-                                color: Color(0xFF8E8E93),
+                                color: AppTheme.shellMuted,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -2554,7 +2546,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                             const Text(
                               '•',
                               style: TextStyle(
-                                color: Color(0xFF8E8E93),
+                                color: AppTheme.shellMuted,
                                 fontSize: 10,
                               ),
                             ),
@@ -2562,7 +2554,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                             Text(
                               _numericDateFormat.format(session.dateTime),
                               style: const TextStyle(
-                                color: Color(0xFF8E8E93),
+                                color: AppTheme.shellMuted,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -2574,53 +2566,37 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   ),
                   if (_pbSessionIds.contains(session.id)) ...[
                     const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFD60A).withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(
-                          color: const Color(
-                            0xFFFFD60A,
-                          ).withValues(alpha: 0.55),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: const Text(
-                        'PB',
-                        style: TextStyle(
-                          color: Color(0xFFFFD60A),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                        ),
+                    const LightSurfaceAccentPill(
+                      label: 'PB',
+                      accent: Color(0xFFFFD60A),
+                      surface: AppTheme.shellSurface,
+                      tintAlpha: 0.16,
+                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      borderRadius: 7,
+                      showBorder: true,
+                      textStyle: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
                   const SizedBox(width: 8),
                   // Zone Badge Pill
-                  Container(
+                  LightSurfaceAccentPill(
+                    label:
+                        'Z${session.heartRateZone} ${_getZoneName(session.heartRateZone)}',
+                    accent: zoneColor,
+                    surface: AppTheme.shellSurface,
+                    tintAlpha: 0.14,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 4,
                     ),
-                    decoration: BoxDecoration(
-                      color: zoneColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: zoneColor.withValues(alpha: 0.28),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      'Z${session.heartRateZone} ${_getZoneName(session.heartRateZone)}',
-                      style: TextStyle(
-                        color: zoneColor,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    borderRadius: 8,
+                    showBorder: true,
+                    textStyle: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -2759,26 +2735,21 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       const SizedBox(width: 8),
                     ],
                     if (session.isRace) ...[
-                      Container(
+                      LightSurfaceAccentPill(
+                        label: '🏁 {label}'.trWith({
+                          'label': 'Race'.tr(context),
+                        }, context),
+                        accent: const Color(0xFFFFD60A),
+                        surface: AppTheme.shellSurface,
+                        tintAlpha: 0.15,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 3,
                         ),
-                        decoration: BoxDecoration(
-                          color: const Color(
-                            0xFFFFD60A,
-                          ).withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '🏁 {label}'.trWith({
-                            'label': 'Race'.tr(context),
-                          }, context),
-                          style: const TextStyle(
-                            color: Color(0xFFFFD60A),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        borderRadius: 6,
+                        textStyle: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(width: 8),

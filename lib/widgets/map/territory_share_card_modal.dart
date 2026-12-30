@@ -471,9 +471,8 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                   flex: 2,
                   child: FilledButton.icon(
                     onPressed: _isSharing ? null : _shareCard,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
+                    style: AppTheme.filledButtonStyleFor(
+                      accent,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -488,7 +487,7 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 semanticsLabel: 'Loading'.tr(),
-                                color: Colors.white,
+                                color: AppTheme.onSurfaceForBackground(accent),
                               ),
                             ),
                           )

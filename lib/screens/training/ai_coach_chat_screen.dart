@@ -1379,6 +1379,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
             const SizedBox(width: 6),
             CyraFocusableTap(
               semanticLabel: 'Send'.tr(),
+              liveStatusLabel: _isSending ? 'Sending'.tr(context) : null,
               useMaterialInk: true,
               exposeDisabledSemantics: true,
               enforceMinTargetSize: false,
@@ -1404,16 +1405,12 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                       : AppTheme.shellSurfaceAlt,
                 ),
                 child: _isSending
-                    ? Semantics(
-                        liveRegion: true,
-                        container: true,
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                            semanticsLabel: 'Sending'.tr(context),
-                          ),
+                    ? Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                          semanticsLabel: 'Sending'.tr(context),
                         ),
                       )
                     : Icon(
@@ -1646,6 +1643,13 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
   }
 
   Future<void> _startListening() async {
+    await _partialSub?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _currentTranscript = '';
+      _isListening = true;
+    });
+
     // Subscribe to partial results for live transcript display
     _partialSub = widget.voiceService.partialResults.listen((partial) {
       if (mounted) {
@@ -1653,46 +1657,41 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
       }
     });
 
-    // Listen and get final result
+    // Listen with no content-set timeout; user controls Stop/Cancel manually.
     final result = await widget.voiceService.listen(
       localeId: widget.localeId,
-      maxDuration: const Duration(seconds: 10),
       customSimulatedTranscript: widget.customSimulatedTranscript,
     );
 
-    if (mounted && result != null && result.isNotEmpty) {
-      setState(() {
-        _currentTranscript = result;
-        _isListening = false;
-      });
+    if (!mounted) return;
+    await _partialSub?.cancel();
+    _partialSub = null;
+    if (!mounted) return;
 
-      // Auto-close after brief delay to show final transcript
-      await Future.delayed(const Duration(milliseconds: 800));
-      if (mounted) {
-        Navigator.of(context).pop();
-        widget.onComplete(result);
+    setState(() {
+      if (result != null && result.trim().isNotEmpty) {
+        _currentTranscript = result.trim();
       }
-    } else if (mounted) {
-      setState(() => _isListening = false);
-      // Close modal if nothing was recognized
-      await Future.delayed(const Duration(milliseconds: 500));
-      if (mounted) Navigator.of(context).pop();
-    }
+      _isListening = false;
+    });
   }
 
   @override
   void dispose() {
     _waveController.dispose();
     _partialSub?.cancel();
-    widget.voiceService.stop();
+    widget.voiceService.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final listeningText = _isListening
-        ? 'Listening...'.tr()
-        : 'Processing...'.tr();
+    final trimmedTranscript = _currentTranscript.trim();
+    final statusText = _isListening
+        ? 'Listening...'.tr(context)
+        : (trimmedTranscript.isNotEmpty
+              ? 'Review transcript'.tr(context)
+              : 'No speech detected. Tap Retry to try again.'.tr(context));
 
     return CyraCard(
       elevation: CyraElevation.e3,
@@ -1708,7 +1707,8 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
             liveRegion: true,
             container: true,
             child: Text(
-              listeningText,
+              statusText,
+              textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppTheme.shellText,
                 fontSize: 16,
@@ -1747,12 +1747,10 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
           ),
           const SizedBox(height: 24),
           Semantics(
-            header: true,
-            headingLevel: 2,
             liveRegion: true,
             container: true,
             child: Text(
-              _currentTranscript.isEmpty ? '...' : _currentTranscript,
+              trimmedTranscript.isEmpty ? '...' : trimmedTranscript,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppTheme.shellText,
@@ -1762,18 +1760,74 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
             ),
           ),
           const SizedBox(height: 16),
-          // Cancel button
           if (_isListening)
-            TextButton(
-              onPressed: () {
-                HapticService.selection();
-                widget.voiceService.stop();
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                'Cancel'.tr(),
-                style: const TextStyle(color: AppTheme.shellMuted),
-              ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () {
+                    HapticService.selection();
+                    widget.voiceService.cancel();
+                    Navigator.of(context).pop();
+                  },
+                  child: Text(
+                    'Cancel'.tr(context),
+                    style: const TextStyle(color: AppTheme.shellMuted),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.accessibleBlue,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    HapticService.selection();
+                    widget.voiceService.stop();
+                  },
+                  child: Text('Stop'.tr(context)),
+                ),
+              ],
+            )
+          else
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () {
+                    HapticService.selection();
+                    widget.voiceService.cancel();
+                    Navigator.of(context).pop();
+                  },
+                  child: Text(
+                    'Cancel'.tr(context),
+                    style: const TextStyle(color: AppTheme.shellMuted),
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: () {
+                    HapticService.selection();
+                    _startListening();
+                  },
+                  child: Text('Retry'.tr(context)),
+                ),
+                if (trimmedTranscript.isNotEmpty)
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.accessibleBlue,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () {
+                      HapticService.selection();
+                      Navigator.of(context).pop();
+                      widget.onComplete(trimmedTranscript);
+                    },
+                    child: Text('Send'.tr(context)),
+                  ),
+              ],
             ),
           const SizedBox(height: 8),
         ],

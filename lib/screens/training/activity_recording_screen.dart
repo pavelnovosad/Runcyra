@@ -898,18 +898,22 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       _isVoiceCoachEnabled = nextEnabled;
     });
     unawaited(AiPaceAudioCoachService.instance.setEnabled(nextEnabled));
+    final snackBg = _isVoiceCoachEnabled
+        ? const Color(0xFF38BDF8)
+        : const Color(0xFF8E8E93);
+    final snackFg = AppTheme.onSurfaceForBackground(snackBg);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           _isVoiceCoachEnabled
               ? 'Voice AI coach enabled (splits & pace cues)'.tr(context)
               : 'Voice AI coach disabled'.tr(context),
+          style: TextStyle(color: snackFg, fontWeight: FontWeight.w600),
         ),
         duration: const Duration(seconds: 5),
         showCloseIcon: true,
-        backgroundColor: _isVoiceCoachEnabled
-            ? const Color(0xFF38BDF8)
-            : const Color(0xFF8E8E93),
+        closeIconColor: snackFg,
+        backgroundColor: snackBg,
       ),
     );
   }
@@ -1652,6 +1656,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: Colors.transparent,
+        closeIconColor: AppTheme.shellText,
         elevation: 0,
         margin: const EdgeInsets.only(top: 20, left: 24, right: 24),
         duration: const Duration(seconds: 5),
@@ -2927,10 +2932,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         ? emptyLabel
         : (gear?.name ?? 'No gear selected'.tr(context));
 
+    final gearWearSummary = gear != null
+        ? '${UnitPreferencesService.instance.distanceInPreferredUnit(gear.totalDistance).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(gear.effectiveMaxDistanceKm, decimals: 0)}'
+        : null;
+
     return CyraFocusableTap(
       semanticLabel: isEmpty
           ? visibleGearLabel
-          : '$visibleGearLabel — ${'Select active shoes or bike for recording'.tr(context)}',
+          : cyraJoinSemanticParts([
+              visibleGearLabel,
+              gearWearSummary,
+              'Select active shoes or bike for recording'.tr(context),
+            ]),
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(12),
       onTap: isEmpty ? _showQuickAddGearSheet : _showGearPickerSheet,
@@ -3175,7 +3188,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           Expanded(
             child: CyraFocusableTap(
               semanticLabel: hasActiveRoute
-                  ? '$routeName — ${'Active guided route {name}'.trWith({'name': routeName}, context)}'
+                  ? cyraJoinSemanticParts([
+                      routeName,
+                      UnitPreferencesService.instance.formatDistance(
+                        activeTracker.totalKm,
+                        decimals: 1,
+                      ),
+                      'Active guided route {name}'.trWith({
+                        'name': routeName,
+                      }, context),
+                    ])
                   : 'Vybrat trasu / GPX — ${'Select saved route or import GPX'.tr(context)}',
               excludeSemantics: true,
               onTap: _showSavedRoutesSheet,
@@ -5359,39 +5381,42 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           ] else ...[
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                children: UnitPreferencesService.instance.isImperial
-                    ? [
-                        _buildApplePacerChip('Off'.tr(context), null),
-                        _buildApplePacerChip(
-                          '7:00 /mi',
-                          7 * 60 / UnitPreferencesService.milesToKm,
-                        ),
-                        _buildApplePacerChip(
-                          '7:30 /mi',
-                          7.5 * 60 / UnitPreferencesService.milesToKm,
-                        ),
-                        _buildApplePacerChip(
-                          '8:00 /mi',
-                          8 * 60 / UnitPreferencesService.milesToKm,
-                        ),
-                        _buildApplePacerChip(
-                          '8:30 /mi',
-                          8.5 * 60 / UnitPreferencesService.milesToKm,
-                        ),
-                        _buildApplePacerChip(
-                          '9:00 /mi',
-                          9 * 60 / UnitPreferencesService.milesToKm,
-                        ),
-                      ]
-                    : [
-                        _buildApplePacerChip('Off'.tr(context), null),
-                        _buildApplePacerChip('4:30 /km', 270),
-                        _buildApplePacerChip('4:45 /km', 285),
-                        _buildApplePacerChip('5:00 /km', 300),
-                        _buildApplePacerChip('5:30 /km', 330),
-                        _buildApplePacerChip('6:00 /km', 360),
-                      ],
+              child: CyraSelectorGroup.radio(
+                semanticLabel: 'Target pace'.tr(context),
+                child: Row(
+                  children: UnitPreferencesService.instance.isImperial
+                      ? [
+                          _buildApplePacerChip('Off'.tr(context), null),
+                          _buildApplePacerChip(
+                            '7:00 /mi',
+                            7 * 60 / UnitPreferencesService.milesToKm,
+                          ),
+                          _buildApplePacerChip(
+                            '7:30 /mi',
+                            7.5 * 60 / UnitPreferencesService.milesToKm,
+                          ),
+                          _buildApplePacerChip(
+                            '8:00 /mi',
+                            8 * 60 / UnitPreferencesService.milesToKm,
+                          ),
+                          _buildApplePacerChip(
+                            '8:30 /mi',
+                            8.5 * 60 / UnitPreferencesService.milesToKm,
+                          ),
+                          _buildApplePacerChip(
+                            '9:00 /mi',
+                            9 * 60 / UnitPreferencesService.milesToKm,
+                          ),
+                        ]
+                      : [
+                          _buildApplePacerChip('Off'.tr(context), null),
+                          _buildApplePacerChip('4:30 /km', 270),
+                          _buildApplePacerChip('4:45 /km', 285),
+                          _buildApplePacerChip('5:00 /km', 300),
+                          _buildApplePacerChip('5:30 /km', 330),
+                          _buildApplePacerChip('6:00 /km', 360),
+                        ],
+                ),
               ),
             ),
           ],
@@ -5754,11 +5779,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 _recordingService.pause();
                               }
                             },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isPaused
+                            style: AppTheme.elevatedButtonStyleFor(
+                              isPaused
                                   ? const Color(0xFF30D158)
                                   : const Color(0xFFFF9F0A),
-                              foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),

@@ -39,6 +39,11 @@ class CyraFocusableTap extends StatefulWidget {
   final GestureTapUpCallback? onTapUp;
   final GestureTapCancelCallback? onTapCancel;
   final String? semanticLabel;
+
+  /// Optional status announcement (e.g. "Sending" or "Loading") rendered as
+  /// a sibling live-region outside [ExcludeSemantics] so assistive tech hears
+  /// async progress even while [semanticLabel] auto-excludes child text.
+  final String? liveStatusLabel;
   final bool? selected;
   final bool? checked;
   final bool? toggled;
@@ -68,6 +73,7 @@ class CyraFocusableTap extends StatefulWidget {
     this.onTapUp,
     this.onTapCancel,
     this.semanticLabel,
+    this.liveStatusLabel,
     this.selected,
     this.checked,
     this.toggled,
@@ -250,22 +256,47 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
         effectiveRole != null && effectiveRole != SemanticsRole.none;
     final isRadioItem = effectiveExclusive && !isNamedRole;
 
+    Widget wrapWithLiveStatus(Widget control) {
+      final liveStatus = widget.liveStatusLabel?.trim() ?? '';
+      if (liveStatus.isEmpty) return control;
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          control,
+          Positioned(
+            left: 0,
+            top: 0,
+            width: 0,
+            height: 0,
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              label: liveStatus,
+              child: const SizedBox.shrink(),
+            ),
+          ),
+        ],
+      );
+    }
+
     if (!enabled) {
       if (!widget.exposeDisabledSemantics) {
-        return body;
+        return wrapWithLiveStatus(body);
       }
-      return Semantics(
-        role: effectiveRole ?? SemanticsRole.none,
-        button: !isNamedRole && !isRadioItem,
-        container: true,
-        enabled: false,
-        selected: widget.selected,
-        checked: widget.checked ?? (isRadioItem ? widget.selected : null),
-        toggled: widget.toggled,
-        expanded: widget.expanded,
-        inMutuallyExclusiveGroup: effectiveExclusive,
-        label: widget.semanticLabel,
-        child: ExcludeSemantics(excluding: autoExclude, child: body),
+      return wrapWithLiveStatus(
+        Semantics(
+          role: effectiveRole ?? SemanticsRole.none,
+          button: !isNamedRole && !isRadioItem,
+          container: true,
+          enabled: false,
+          selected: widget.selected,
+          checked: widget.checked ?? (isRadioItem ? widget.selected : null),
+          toggled: widget.toggled,
+          expanded: widget.expanded,
+          inMutuallyExclusiveGroup: effectiveExclusive,
+          label: widget.semanticLabel,
+          child: ExcludeSemantics(excluding: autoExclude, child: body),
+        ),
       );
     }
 
@@ -328,10 +359,11 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
         child: ExcludeSemantics(excluding: autoExclude, child: body),
       ),
     );
+    final wrapped = wrapWithLiveStatus(interactive);
     if (kDebugMode) {
-      return CyraInteractiveAncestorScope(child: interactive);
+      return CyraInteractiveAncestorScope(child: wrapped);
     }
-    return interactive;
+    return wrapped;
   }
 }
 
