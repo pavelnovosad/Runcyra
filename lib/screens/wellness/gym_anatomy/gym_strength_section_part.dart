@@ -5,54 +5,46 @@ part of '../gym_anatomy_atlas_screen.dart';
 extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
   static const List<Map<String, dynamic>> _weeklyStrengthPlanDays = [
     {
-      'day': 'Den 1 • Po těžkém běhu',
-      'focus': 'Síla nohou & propulze',
+      'day': 'Day 1 • After hard run',
+      'focus': 'Leg strength & propulsion',
       'subtitle':
-          'Maximální silový impuls pro odraz a ochranu kolen po tempovém běhu.',
+          'Maximum strength impulse for push-off and knee protection after a tempo run.',
       'exercises': [
-        'Hluboké dřepy (Squats)',
-        'Pánevní most se zátěží (Hip Thrust)',
-        'Výpony na schodu (Calf Raises)',
+        'Deep Squats',
+        'Weighted Hip Thrust',
+        'Calf Raises on Step',
       ],
       'targets': ['quadriceps', 'glutes', 'calves'],
       'preferredSide': MuscleViewSide.anterior,
     },
     {
-      'day': 'Den 2 • Regenerační den',
-      'focus': 'Mobilita & stabilita kyčlí',
+      'day': 'Day 2 • Recovery day',
+      'focus': 'Mobility & hip stability',
       'subtitle':
-          'Nízká zátěž bez svalového poškození — aktivace třísel a hlubokého jádra.',
-      'exercises': [
-        'Královský Bird-Dog',
-        'Kodaňský adduktorový plank (Copenhagen Plank)',
-        'Boční Plank (Side Plank)',
-      ],
+          'Low load without muscle damage — groin and deep core activation.',
+      'exercises': ['Bird-Dog', 'Copenhagen Adductor Plank', 'Side Plank'],
       'targets': ['core', 'adductors', 'glutes'],
       'preferredSide': MuscleViewSide.anterior,
     },
     {
-      'day': 'Den 3 • Po intervalech',
-      'focus': 'Zadní řetězec & unilaterální síla',
+      'day': 'Day 3 • After intervals',
+      'focus': 'Posterior chain & unilateral strength',
       'subtitle':
-          'Excentrická odolnost hamstringů a vyrovnání stranových asymetrií.',
+          'Eccentric hamstring resilience and balancing left-right asymmetries.',
       'exercises': [
-        'Mrtvý tah (Deadlifts)',
-        'Bulharské dřepy (Bulgarian Split Squats)',
-        'Rumunský mrtvý tah na jedné noze',
+        'Deadlifts',
+        'Bulgarian Split Squats',
+        'Single-Leg Romanian Deadlift',
       ],
       'targets': ['hamstrings', 'glutes', 'quadriceps'],
       'preferredSide': MuscleViewSide.posterior,
     },
     {
-      'day': 'Den 4 • Horní polovina & Core',
-      'focus': 'Postura & běžecký střed',
+      'day': 'Day 4 • Upper body & Core',
+      'focus': 'Posture & running core',
       'subtitle':
-          'Udržení vzpřímeného hrudníku a efektivního dýchání v závěru závodu.',
-      'exercises': [
-        'Přítahy na obličej s gumou (Face Pulls)',
-        'Shyby na hrazdě (Pullups)',
-        'Stabilizační Plank',
-      ],
+          'Maintain an upright chest and efficient breathing late in a race.',
+      'exercises': ['Band Face Pulls', 'Pullups', 'Stabilization Plank'],
       'targets': ['back', 'shoulders', 'core'],
       'preferredSide': MuscleViewSide.posterior,
     },
@@ -100,25 +92,25 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
   bool _isPlyometricExercise(Map<String, dynamic> ex) {
     final n = (ex['name'] as String? ?? '').toLowerCase();
-    return n.contains('poskoky') || n.contains('hops');
+    return n.contains('hops');
   }
 
   String _classifyExerciseEquipment(Map<String, dynamic> ex) {
     final n = (ex['name'] as String? ?? '').toLowerCase();
-    if (n.contains('mrtvý tah') ||
+    if (n.contains('deadlift') ||
         n.contains('hip thrust') ||
-        n.contains('hluboké dřepy') ||
-        n.contains('bulharské') ||
-        n.contains('shyby') ||
+        n.contains('squat') ||
+        n.contains('bulgarian') ||
+        n.contains('pullup') ||
         n.contains('face pulls')) {
-      return 'ČINKA / GYM';
+      return 'BARBELL / GYM';
     }
-    if (n.contains('tlaky na ramena') ||
-        n.contains('upažování') ||
-        n.contains('výpady')) {
-      return 'JEDNORUČKY';
+    if (n.contains('shoulder press') ||
+        n.contains('lateral raise') ||
+        n.contains('lunge')) {
+      return 'DUMBBELLS';
     }
-    return 'VLASTNÍ VÁHA';
+    return 'BODYWEIGHT';
   }
 
   String _shortExerciseName(String name) => name.split(' (').first.trim();
@@ -144,7 +136,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
     final bool isIso = _isIsometricExercise(ex);
     final bool isPlyo = _isPlyometricExercise(ex);
     final String equip = _classifyExerciseEquipment(ex);
-    final bool isBodyweight = equip == 'VLASTNÍ VÁHA';
+    final bool isBodyweight = equip == 'BODYWEIGHT';
     final String nameLower = (ex['name'] as String? ?? '').toLowerCase();
 
     int defSets = 3;
@@ -156,46 +148,49 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
       defSets = 3;
       defReps = 45;
       defWeight = 0.0;
-      baseRx = '3 série × 40–60 s výdrž • pauza 45 s';
+      baseRx = '3 sets × 40–60 s hold • 45 s rest'.tr();
     } else if (isPlyo) {
       defSets = 3;
       defReps = 12;
       defWeight = 0.0;
-      baseRx = '3 série × 10–12 kontaktů • max. reaktivita';
-    } else if (nameLower.contains('hluboké dřepy') ||
-        nameLower.contains('mrtvý tah (deadlifts)') ||
+      baseRx = '3 sets × 10–12 contacts • max reactivity'.tr();
+    } else if (nameLower.contains('deep squats') ||
+        nameLower.contains('deadlifts') ||
         nameLower.contains('hip thrust')) {
       defSets = 4;
       defReps = 6;
       defWeight = 60.0;
-      baseRx = '4 série × 5–6 opak. • RPE 8 (síla)';
-    } else if (nameLower.contains('výpony')) {
+      baseRx = '4 sets × 5–6 reps • RPE 8 (strength)'.tr();
+    } else if (nameLower.contains('calf raises')) {
       defSets = 4;
       defReps = 15;
       defWeight = 20.0;
-      baseRx = '4 série × 12–15 opak. • 1 s pauza nahoře';
+      baseRx = '4 sets × 12–15 reps • 1 s pause at top'.tr();
     } else if (isBodyweight) {
       defSets = 3;
       defReps = 12;
       defWeight = 0.0;
-      baseRx = '3 série × 10–14 opak. • vlastní váha';
-    } else if (equip == 'JEDNORUČKY') {
+      baseRx = '3 sets × 10–14 reps • bodyweight'.tr();
+    } else if (equip == 'DUMBBELLS') {
       defSets = 3;
       defReps = 10;
       defWeight = 16.0;
-      baseRx = '3 série × 8–10 opak. • kontrolovaná excentrika';
+      baseRx = '3 sets × 8–10 reps • controlled eccentric'.tr();
     } else {
       defSets = 3;
       defReps = 8;
       defWeight = 40.0;
-      baseRx = '3–4 série × 8–10 opak. • RPE 7–8';
+      baseRx = '3–4 sets × 8–10 reps • RPE 7–8'.tr();
     }
 
     if (readinessPct < 45.0) {
       return {
         'text': isIso
-            ? 'Unavená partie (${readinessPct.round()} %) · Deload: 2×30 s lehce'
-            : 'Unavená partie (${readinessPct.round()} %) · Deload: 2 série × -25 % váhy',
+            ? 'Fatigued muscle ({pct} %) · Deload: 2×30 s easy'.trWith({
+                'pct': '${readinessPct.round()}',
+              })
+            : 'Fatigued muscle ({pct} %) · Deload: 2 sets × -25 % weight'
+                  .trWith({'pct': '${readinessPct.round()}'}),
         'isWarning': true,
         'defaultSets': math.max(2, defSets - 1),
         'defaultReps': defReps,
@@ -207,7 +202,10 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
     if (readinessPct < 70.0) {
       return {
-        'text': '$baseRx · Střední únava (${readinessPct.round()} %)',
+        'text': '{rx} · Moderate fatigue ({pct} %)'.trWith({
+          'rx': baseRx,
+          'pct': '${readinessPct.round()}',
+        }),
         'isWarning': false,
         'defaultSets': defSets,
         'defaultReps': defReps,
@@ -234,7 +232,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
     int? repsCount,
     double? weightKg,
   }) {
-    final fullName = ex['name'] as String? ?? 'Cvik';
+    final fullName = ex['name'] as String? ?? 'Exercise';
     final shortName = _shortExerciseName(fullName);
     final targetKey = ex['target'] as String? ?? 'quadriceps';
     final primary = _atlasKeyToMuscleGroup(targetKey);
@@ -312,9 +310,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
       now.month,
       now.day,
     ).difference(DateTime(dt.year, dt.month, dt.day)).inDays;
-    if (diffDays == 0) return 'Dnes';
-    if (diffDays == 1) return 'Včera';
-    if (diffDays < 7) return 'Před $diffDays dny';
+    if (diffDays == 0) return 'Today'.tr();
+    if (diffDays == 1) return 'Yesterday'.tr();
+    if (diffDays < 7) return '{days} days ago'.trWith({'days': '$diffDays'});
     return '${dt.day}.${dt.month}.${dt.year}';
   }
 
@@ -385,9 +383,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Silový trénink',
-                      style: TextStyle(
+                    Text(
+                      'Strength training'.tr(context),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -397,8 +395,10 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                     const SizedBox(height: 2),
                     Text(
                       fatigue != null
-                          ? 'Únava nohou $fatiguePct % · Série a váhy'
-                          : 'Záznam sérií a vah',
+                          ? 'Leg fatigue {pct} % · Sets & weights'.trWith({
+                              'pct': '$fatiguePct',
+                            }, context)
+                          : 'Sets & weights log'.tr(context),
                       style: TextStyle(
                         color: heavyFatigue
                             ? const Color(0xFFFF9F0A)
@@ -481,7 +481,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
               children: [
                 Expanded(
                   child: _buildDarkStatColumn(
-                    label: 'TONÁŽ (7 D)',
+                    label: 'VOLUME (7 D)'.tr(context),
                     value: '${_formatKg(weeklyTonnage)} ${_weightUnit()}',
                   ),
                 ),
@@ -492,7 +492,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 ),
                 Expanded(
                   child: _buildDarkStatColumn(
-                    label: 'TRÉNINKY (7 D)',
+                    label: 'WORKOUTS (7 D)'.tr(context),
                     value: '${recentWorkouts.length}×',
                   ),
                 ),
@@ -625,9 +625,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                           Semantics(
                             header: true,
                             headingLevel: 2,
-                            child: const Text(
-                              'Historie silových tréninků',
-                              style: TextStyle(
+                            child: Text(
+                              'Strength workout history'.tr(ctx),
+                              style: const TextStyle(
                                 color: AppTheme.shellText,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
@@ -635,9 +635,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            'Klepnutím zopakuješ trénink v živém loggeru',
-                            style: TextStyle(
+                          Text(
+                            'Tap to repeat workout in the live logger'.tr(ctx),
+                            style: const TextStyle(
                               color: AppTheme.shellMuted,
                               fontSize: 11.5,
                             ),
@@ -654,10 +654,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   const SizedBox(height: 12),
                   Expanded(
                     child: _liveGymHistory.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
-                              'Zatím nemáš uložený žádný silový trénink.',
-                              style: TextStyle(color: AppTheme.shellMuted),
+                              'No saved strength workouts yet.'.tr(ctx),
+                              style: const TextStyle(
+                                color: AppTheme.shellMuted,
+                              ),
                             ),
                           )
                         : ListView.separated(
@@ -701,7 +703,18 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                '${_formatShortDate(w.timestamp)} · ${w.totalSetsCount} sérií · ${_formatKg(w.totalVolumeKg)} ${_weightUnit()}',
+                                                '{date} · {sets} sets · {vol} {unit}'
+                                                    .trWith({
+                                                      'date': _formatShortDate(
+                                                        w.timestamp,
+                                                      ),
+                                                      'sets':
+                                                          '${w.totalSetsCount}',
+                                                      'vol': _formatKg(
+                                                        w.totalVolumeKg,
+                                                      ),
+                                                      'unit': _weightUnit(),
+                                                    }, ctx),
                                                 style: const TextStyle(
                                                   color: AppTheme.shellMuted,
                                                   fontSize: 11.5,
@@ -791,20 +804,20 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
   Widget _buildEnhancedRunnerStrengthSection() {
     const categories = [
-      'VŠECHNY',
-      'NOHY',
-      'ZADNÍ ŘETĚZEC',
-      'HÝŽDĚ',
-      'LÝTKA',
+      'ALL',
+      'LEGS',
+      'POSTERIOR CHAIN',
+      'GLUTES',
+      'CALVES',
       'CORE',
-      'ZÁDA',
-      'HORNÍ TĚLO',
+      'BACK',
+      'UPPER BODY',
     ];
     const equipmentOptions = [
-      'VŠE',
-      'VLASTNÍ VÁHA',
-      'JEDNORUČKY',
-      'ČINKA / GYM',
+      'ALL',
+      'BODYWEIGHT',
+      'DUMBBELLS',
+      'BARBELL / GYM',
     ];
 
     final query = _exerciseSearchQuery.trim().toLowerCase();
@@ -832,43 +845,44 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           return false;
         }
 
-        if (_selectedEquipmentFilter != 'VŠE' &&
+        if (_selectedEquipmentFilter != 'ALL' &&
             _classifyExerciseEquipment(ex) != _selectedEquipmentFilter) {
           return false;
         }
 
-        if (_selectedCategoryFilter == 'VŠECHNY') return true;
-        if (_selectedCategoryFilter == 'NOHY' &&
+        if (_selectedCategoryFilter == 'ALL') return true;
+        if (_selectedCategoryFilter == 'LEGS' &&
             (target == 'quadriceps' ||
                 target == 'adductors' ||
+                category == 'LEGS' ||
                 category == 'NOHY')) {
           return true;
         }
-        if (_selectedCategoryFilter == 'ZADNÍ ŘETĚZEC' &&
+        if (_selectedCategoryFilter == 'POSTERIOR CHAIN' &&
             (target == 'hamstrings' || target == 'glutes')) {
           return true;
         }
-        if (_selectedCategoryFilter == 'HÝŽDĚ' && target == 'glutes') {
+        if (_selectedCategoryFilter == 'GLUTES' && target == 'glutes') {
           return true;
         }
-        if (_selectedCategoryFilter == 'LÝTKA' && target == 'calves') {
+        if (_selectedCategoryFilter == 'CALVES' && target == 'calves') {
           return true;
         }
         if (_selectedCategoryFilter == 'CORE' &&
-            (target == 'core' || category == 'JÁDRO' || category == 'CORE')) {
+            (target == 'core' || category == 'CORE')) {
           return true;
         }
-        if (_selectedCategoryFilter == 'ZÁDA' &&
-            (target == 'back' || category == 'ZÁDA')) {
+        if (_selectedCategoryFilter == 'BACK' &&
+            (target == 'back' || category == 'BACK')) {
           return true;
         }
-        if (_selectedCategoryFilter == 'HORNÍ TĚLO' &&
+        if (_selectedCategoryFilter == 'UPPER BODY' &&
             (target == 'chest' ||
                 target == 'shoulders' ||
                 target == 'arms' ||
                 target == 'back' ||
-                category == 'TLAKOVÉ' ||
-                category == 'TAHOVÉ')) {
+                category == 'PUSH' ||
+                category == 'PULL')) {
           return true;
         }
         return false;
@@ -919,8 +933,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
               fontWeight: FontWeight.w500,
             ),
             decoration: InputDecoration(
-              labelText: 'Hledat cvik, sval nebo přínos pro běh',
-              hintText: 'Hledat cvik, sval nebo přínos pro běh…',
+              labelText: 'Search exercise, muscle or running benefit'.tr(
+                context,
+              ),
+              hintText: 'Search exercise, muscle or running benefit...'.tr(
+                context,
+              ),
               hintStyle: const TextStyle(
                 color: AppTheme.shellMuted,
                 fontSize: 13,
@@ -1055,7 +1073,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Doporučeno dnes',
+                        'Recommended today'.tr(context),
                         style: TextStyle(
                           color: _sortExercisesByReadiness
                               ? const Color(0xFF248A3D)
@@ -1092,7 +1110,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       ),
                     ),
                     child: Text(
-                      eq,
+                      eq.tr(context),
                       style: TextStyle(
                         color: isSel ? Colors.white : AppTheme.shellMuted,
                         fontSize: 10.5,
@@ -1138,9 +1156,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 Semantics(
                   liveRegion: true,
                   container: true,
-                  child: const Text(
-                    'Žádný cvik neodpovídá filtru.',
-                    style: TextStyle(
+                  child: Text(
+                    'No exercises match the filter.'.tr(context),
+                    style: const TextStyle(
                       color: AppTheme.shellText,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -1154,8 +1172,8 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                     _exerciseSearchController.clear();
                     _setAtlasState(() {
                       _exerciseSearchQuery = '';
-                      _selectedCategoryFilter = 'VŠECHNY';
-                      _selectedEquipmentFilter = 'VŠE';
+                      _selectedCategoryFilter = 'ALL';
+                      _selectedEquipmentFilter = 'ALL';
                     });
                     unawaited(
                       AccessibilityAnnouncer.announce(
@@ -1167,7 +1185,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       ),
                     );
                   },
-                  child: const Text('Zobrazit všechny cviky'),
+                  child: Text('Show all exercises'.tr(context)),
                 ),
               ],
             ),
@@ -1197,7 +1215,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
     final fullName = ex['name'] as String;
     final target = ex['target'] as String? ?? 'quadriceps';
     final muscleName =
-        _muscleDatabase[target]?['name']?.split(' (').first ?? target;
+        ((_muscleDatabase[target]?['name'] as String?)?.tr(context) ?? target)
+            .split(' (')
+            .first;
     final readinessPct = _liveReadinessForMuscle(target);
     final equipment = _classifyExerciseEquipment(ex);
     final protocol = _buildAdaptiveProtocol(ex, readinessPct);
@@ -1250,7 +1270,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      fullName,
+                      fullName.tr(context),
                       style: const TextStyle(
                         color: AppTheme.shellText,
                         fontSize: 15,
@@ -1299,7 +1319,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                             ),
                           ),
                           child: Text(
-                            equipment,
+                            equipment.tr(context),
                             style: const TextStyle(
                               color: AppTheme.shellMuted,
                               fontSize: 10,
@@ -1450,8 +1470,10 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                           ? const Color(0xFFFF9F0A)
                           : const Color(0xFF14B8A6));
                 final String tierName = w >= 0.70
-                    ? 'Primární'
-                    : (w >= 0.40 ? 'Synergista' : 'Stabilizátor');
+                    ? 'Primary'.tr(context)
+                    : (w >= 0.40
+                          ? 'Synergist'.tr(context)
+                          : 'Stabilizer'.tr(context));
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -1514,7 +1536,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      ex['runningBenefit'] as String,
+                      (ex['runningBenefit'] as String).tr(context),
                       style: const TextStyle(
                         color: AppTheme.shellText,
                         fontSize: 11.5,
@@ -1537,9 +1559,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
               child: ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: const EdgeInsets.only(top: 4, bottom: 8),
-                title: const Text(
-                  'Správná technika provedení',
-                  style: TextStyle(
+                title: Text(
+                  'Proper technique'.tr(context),
+                  style: const TextStyle(
                     color: AppTheme.shellMuted,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -1547,7 +1569,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 ),
                 children: [
                   Text(
-                    ex['guide'] as String,
+                    (ex['guide'] as String).tr(context),
                     style: const TextStyle(
                       color: AppTheme.shellText,
                       fontSize: 11.5,
@@ -1620,14 +1642,14 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   final routine = GymRoutineTemplate(
                     id: 'quick_${DateTime.now().millisecondsSinceEpoch}',
                     name: _shortExerciseName(fullName),
-                    folder: 'Běžecká síla',
-                    description: 'Rychlý start z atlasu svalů',
+                    folder: 'Running strength'.tr(context),
+                    description: 'Quick start from muscle atlas'.tr(context),
                     exercises: [item],
                   );
                   _openLiveGymLogger(routine: routine);
                 },
                 icon: const Icon(Icons.play_arrow_rounded, size: 15),
-                label: const Text('Živě'),
+                label: Text('Live'.tr(context)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF111111),
                   foregroundColor: Colors.white,
@@ -1656,10 +1678,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
   void _showEnhancedLogExerciseSetSheet(Map<String, dynamic> ex) {
     HapticFeedback.mediumImpact();
-    final fullName = ex['name'] as String? ?? 'Cvik';
+    final fullName = ex['name'] as String? ?? 'Exercise';
     final target = ex['target'] as String? ?? 'quadriceps';
     final muscleName =
-        _muscleDatabase[target]?['name']?.split(' (').first ?? target;
+        ((_muscleDatabase[target]?['name'] as String?)?.tr(context) ?? target)
+            .split(' (')
+            .first;
     final readiness = _liveReadinessForMuscle(target);
     final proto = _buildAdaptiveProtocol(ex, readiness);
     final prevSets = _lookupPreviousSets(fullName);
@@ -1681,7 +1705,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
     showCyraModalBottomSheet(
       context: context,
       semanticLabel: fullName.trim().isNotEmpty
-          ? fullName.trim()
+          ? fullName.trim().tr(context)
           : 'Log exercise set'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.shellBackground,
@@ -1742,8 +1766,8 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                 ),
                                 Text(
                                   prevSets.isNotEmpty
-                                      ? 'PŘEDVYPLNĚNO Z HISTORIE'
-                                      : 'ADAPTIVNÍ PROTOKOL',
+                                      ? 'PREFILLED FROM HISTORY'.tr(ctx)
+                                      : 'ADAPTIVE PROTOCOL'.tr(ctx),
                                   style: const TextStyle(
                                     color: AppTheme.shellMuted,
                                     fontSize: 9.5,
@@ -1790,7 +1814,14 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   if (pr != null && pr.bestEstimated1RM > 0) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Dosavadní rekord: max ${UnitPreferencesService.instance.formatWeight(pr.maxWeightKg)} · e1RM ${UnitPreferencesService.instance.formatWeight(pr.bestEstimated1RM)}',
+                      'Current PR: max {max} · e1RM {e1rm}'.trWith({
+                        'max': UnitPreferencesService.instance.formatWeight(
+                          pr.maxWeightKg,
+                        ),
+                        'e1rm': UnitPreferencesService.instance.formatWeight(
+                          pr.bestEstimated1RM,
+                        ),
+                      }, ctx),
                       style: const TextStyle(
                         color: Color(0xFF248A3D),
                         fontSize: 11.5,
@@ -1804,9 +1835,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                     children: [
                       Expanded(
                         child: _buildNumberInputTile(
-                          title: 'SÉRIE',
+                          title: 'SETS'.tr(ctx),
                           value: '$sets',
-                          unit: 'sérií',
+                          unit: 'sets'.tr(ctx),
                           onDecrement: sets > 1
                               ? () {
                                   setModalState(() => sets--);
@@ -1822,9 +1853,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       const SizedBox(width: 8),
                       Expanded(
                         child: _buildNumberInputTile(
-                          title: isIso ? 'VÝDRŽ (S)' : 'OPAKOVÁNÍ',
+                          title: (isIso ? 'HOLD (S)' : 'REPS').tr(ctx),
                           value: '$reps',
-                          unit: isIso ? 'sek.' : 'opak.',
+                          unit: (isIso ? 'sec.' : 'reps').tr(ctx),
                           onDecrement: reps > (isIso ? 5 : 1)
                               ? () {
                                   final step = isIso ? 5 : 1;
@@ -1842,7 +1873,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       const SizedBox(width: 8),
                       Expanded(
                         child: _buildNumberInputTile(
-                          title: 'VÁHA (${_weightUnit().toUpperCase()})',
+                          title: 'WEIGHT ({unit})'.trWith({
+                            'unit': _weightUnit().toUpperCase(),
+                          }, ctx),
                           value: UnitPreferencesService.instance
                               .weightInPreferredUnit(weight)
                               .toStringAsFixed(
@@ -1852,7 +1885,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                           ? 0
                                           : 1),
                               ),
-                          unit: weight <= 0 ? 'vlastní' : _weightUnit(),
+                          unit: weight <= 0
+                              ? 'bodyweight'.tr(ctx)
+                              : _weightUnit(),
                           onDecrement: weight > 0
                               ? () {
                                   if (weight >= 2.5) {
@@ -1905,8 +1940,31 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                             children: [
                               Text(
                                 weight > 0
-                                    ? 'TONÁŽ DO TRÉNINKU ($sets × $reps × ${UnitPreferencesService.instance.formatWeight(weight, decimals: UnitPreferencesService.instance.isImperial ? 1 : (weight % 1 == 0 ? 0 : 1))})'
-                                    : 'OBJEM S VLASTNÍ VÁHOU ($sets × $reps ${isIso ? "s" : "opak."})',
+                                    ? 'WORKOUT VOLUME ({sets} × {reps} × {w})'
+                                          .trWith({
+                                            'sets': '$sets',
+                                            'reps': '$reps',
+                                            'w': UnitPreferencesService.instance
+                                                .formatWeight(
+                                                  weight,
+                                                  decimals:
+                                                      UnitPreferencesService
+                                                          .instance
+                                                          .isImperial
+                                                      ? 1
+                                                      : (weight % 1 == 0
+                                                            ? 0
+                                                            : 1),
+                                                ),
+                                          }, ctx)
+                                    : 'BODYWEIGHT VOLUME ({sets} × {reps} {unit})'
+                                          .trWith({
+                                            'sets': '$sets',
+                                            'reps': '$reps',
+                                            'unit': isIso
+                                                ? 's'
+                                                : 'reps'.tr(ctx),
+                                          }, ctx),
                                 style: const TextStyle(
                                   color: Color(0xFFFF5E3A),
                                   fontSize: 9.5,
@@ -1918,7 +1976,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                               Text(
                                 weight > 0
                                     ? '+ ${_formatKg(totalTonnage)} ${_weightUnit()}${est1RM > 0 ? "  ·  e1RM ${UnitPreferencesService.instance.formatWeight(est1RM)}" : ""}'
-                                    : '${sets * reps} ${isIso ? "sekund celkem" : "opakování celkem"}',
+                                    : (isIso
+                                              ? '{total} seconds total'
+                                              : '{total} reps total')
+                                          .trWith({
+                                            'total': '${sets * reps}',
+                                          }, ctx),
                                 style: const TextStyle(
                                   color: AppTheme.shellText,
                                   fontSize: 16.5,
@@ -2004,7 +2067,16 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                               messenger.showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    'Uloženo: ${_shortExerciseName(fullName)} ($sets×$reps${weight > 0 ? " @ ${UnitPreferencesService.instance.formatWeight(weight, decimals: UnitPreferencesService.instance.isImperial ? 1 : (weight % 1 == 0 ? 0 : 1))}" : ""})$prText',
+                                    'Saved: {name} ({sets}×{reps}{weight}){pr}'
+                                        .trWith({
+                                          'name': _shortExerciseName(fullName),
+                                          'sets': '$sets',
+                                          'reps': '$reps',
+                                          'weight': weight > 0
+                                              ? ' @ ${UnitPreferencesService.instance.formatWeight(weight, decimals: UnitPreferencesService.instance.isImperial ? 1 : (weight % 1 == 0 ? 0 : 1))}'
+                                              : '',
+                                          'pr': prText,
+                                        }),
                                   ),
                                 ),
                               );
@@ -2012,10 +2084,13 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       icon: const Icon(Icons.add_task_rounded, size: 18),
                       label: Text(
                         isSaving
-                            ? 'Ukládám…'
+                            ? 'Saving...'.tr(ctx)
                             : (weight > 0
-                                  ? 'Uložit do tréninku (${_formatKg(totalTonnage)} ${_weightUnit()})'
-                                  : 'Uložit do tréninku'),
+                                  ? 'Save to workout ({vol} {unit})'.trWith({
+                                      'vol': _formatKg(totalTonnage),
+                                      'unit': _weightUnit(),
+                                    }, ctx)
+                                  : 'Save to workout'.tr(ctx)),
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13.5,
@@ -2051,7 +2126,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                             final routine = GymRoutineTemplate(
                               id: 'live_${DateTime.now().millisecondsSinceEpoch}',
                               name: _shortExerciseName(fullName),
-                              folder: 'Běžecká síla',
+                              folder: 'Running strength'.tr(ctx),
                               exercises: [item],
                             );
                             _openLiveGymLogger(routine: routine);
@@ -2060,7 +2135,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       Icons.play_circle_outline_rounded,
                       size: 17,
                     ),
-                    label: const Text('Spustit v živém loggeru (s pauzami)'),
+                    label: Text('Start in live logger (with rests)'.tr(ctx)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.shellText,
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -2093,13 +2168,14 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppleScoreHeroCard(
-          title: 'PŘIPRAVENOST SVALŮ',
+          title: 'MUSCLE READINESS'.tr(context),
           score: overallReadiness.round(),
           subtitle: overallReadiness >= 70
-              ? 'Svalová soustava je optimálně připravena na těžký trénink.'
-              : 'Zvýšená svalová únava — upřednostni regenerační nebo deload den.',
+              ? 'Muscles are optimally ready for hard training.'.tr(context)
+              : 'Elevated muscle fatigue — prioritize recovery or a deload day.'
+                    .tr(context),
           accent: overallColor,
-          actionPrompt: 'Zobrazit doporučené cviky',
+          actionPrompt: 'Show recommended exercises'.tr(context),
           onTap: () {
             _setAtlasState(() {
               _sortExercisesByReadiness = true;
@@ -2127,14 +2203,14 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2, bottom: 6),
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 6),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'REGENERACE JEDNOTLIVÝCH PARTIÍ',
-                      style: TextStyle(
+                      'MUSCLE GROUP RECOVERY'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
@@ -2142,8 +2218,8 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       ),
                     ),
                     Text(
-                      'Klepnutím na Atlas',
-                      style: TextStyle(
+                      'Tap to view on Atlas'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.blueAccent,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
@@ -2274,17 +2350,17 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.calendar_today_rounded,
                     size: 15,
                     color: AppTheme.blueAccent,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
-                    'TÝDENNÍ SILOVÝ PLÁN PRO BĚŽCE',
-                    style: TextStyle(
+                    'WEEKLY STRENGTH PLAN FOR RUNNERS'.tr(context),
+                    style: const TextStyle(
                       color: AppTheme.shellText,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -2294,9 +2370,13 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Interaktivní rozpis — každý den můžeš zobrazit na atlasu nebo rovnou spustit v živém tréninku:',
-                style: TextStyle(color: AppTheme.shellMuted, fontSize: 12),
+              Text(
+                'Interactive schedule — preview any day on the atlas or start it directly in the live logger:'
+                    .tr(context),
+                style: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 12,
+                ),
               ),
               const SizedBox(height: 12),
               ..._weeklyStrengthPlanDays.asMap().entries.map((entry) {
@@ -2354,7 +2434,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      dayTitle,
+                      dayTitle.tr(context),
                       style: const TextStyle(
                         color: AppTheme.blueAccent,
                         fontSize: 11,
@@ -2363,7 +2443,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      focus,
+                      focus.tr(context),
                       style: const TextStyle(
                         color: AppTheme.shellText,
                         fontSize: 13.5,
@@ -2409,7 +2489,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           ),
           const SizedBox(height: 6),
           Text(
-            subtitle,
+            subtitle.tr(context),
             style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 11.5,
@@ -2466,7 +2546,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                     _updateModelVisuals();
                   },
                   icon: const Icon(Icons.visibility_outlined, size: 14),
-                  label: const Text('Náhled na Atlasu'),
+                  label: Text('Preview on Atlas'.tr(context)),
                   style:
                       OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.shellText,
@@ -2504,15 +2584,16 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
                     final routine = GymRoutineTemplate(
                       id: 'plan_${dayTitle.hashCode}',
-                      name: '$focus (${dayTitle.split(' • ').first})',
-                      folder: 'Běžecký plán',
-                      description: subtitle,
+                      name:
+                          '${focus.tr(context)} (${dayTitle.tr(context).split(' • ').first})',
+                      folder: 'Running plan'.tr(context),
+                      description: subtitle.tr(context),
                       exercises: items,
                     );
                     _openLiveGymLogger(routine: routine);
                   },
                   icon: const Icon(Icons.play_arrow_rounded, size: 15),
-                  label: const Text('Spustit trénink'),
+                  label: Text('Start workout'.tr(context)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.blueAccent,
                     foregroundColor: AppTheme.onSurfaceForBackground(

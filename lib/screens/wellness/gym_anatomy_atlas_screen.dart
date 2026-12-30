@@ -57,8 +57,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   // Navigation & View selection
   MuscleViewSide _muscleViewSide = MuscleViewSide.anterior;
   int _activeTopTab =
-      0; // 0 = Anatomie, 1 = Posilování pro běžce, 2 = Regenerace & Plán
-  String _selectedCategoryFilter = 'VŠECHNY';
+      0; // 0 = Anatomy, 1 = Runner Strength, 2 = Recovery & Plan
+  String _selectedCategoryFilter = 'ALL';
   bool _isMale = true; // Muscle atlas standard
   bool _use3DModelInAtlas =
       false; // 2D photorealistic plates vs interactive 3D GLB
@@ -113,7 +113,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   String _selectedSubMuscleName = '';
   final bool _isIsolateMode = false; // Isolate focused muscle in 3D wireframe
   final int _selectedLayerMode =
-      0; // 0 = Všechny vrstvy, 1 = Povrchové svaly, 2 = Hluboké svaly, 3 = Šlachy a vazy, 4 = Kostra
+      0; // 0 = All layers, 1 = Superficial muscles, 2 = Deep muscles, 3 = Tendons & ligaments, 4 = Skeleton
 
   // 🍏 Apple Luxury Interactive 3D Anatomy State
   final TransformationController _transformationController =
@@ -141,56 +141,44 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   // Workout Targeting, Tonnage & Instagram Share State
   bool _isWorkoutPlanned =
-      false; // false = 🔥 Odcvičeno (Pump & Zátěž), true = 📋 V plánu (Tréninkový cíl)
-  final Set<String> _selectedExerciseNames = {'Hluboké dřepy (Squats)'};
+      false; // false = Completed (Pump & Load), true = Planned (Training target)
+  final Set<String> _selectedExerciseNames = {'Deep Squats'};
   String? _selectedWorkoutPreset = 'leg_day';
-  String _selectedExerciseCategory = 'VŠECHNY';
+  String _selectedExerciseCategory = 'ALL';
 
   final List<Map<String, dynamic>> _workoutPresets = [
     {
       'id': 'leg_day',
-      'label': 'Nohy & Výbušnost',
-      'exercises': [
-        'Hluboké dřepy (Squats)',
-        'Běžecké výpady (Lunges)',
-        'Výpony na schodu (Calf Raises)',
-      ],
+      'label': 'Legs & Power',
+      'exercises': ['Deep Squats', 'Running Lunges', 'Calf Raises on Step'],
       'tonnage': 8450.0,
       'sets': 14,
       'reps': 98,
     },
     {
       'id': 'posterior_chain',
-      'label': 'Zadní řetězec',
-      'exercises': [
-        'Mrtvý tah (Deadlifts)',
-        'Rumunský mrtvý tah na jedné noze',
-        'Supermanské záklony (Supermans)',
-      ],
+      'label': 'Posterior Chain',
+      'exercises': ['Deadlifts', 'Single-Leg Romanian Deadlift', 'Supermans'],
       'tonnage': 7200.0,
       'sets': 12,
       'reps': 84,
     },
     {
       'id': 'upper_body',
-      'label': 'Horní tělo & Síla',
-      'exercises': [
-        'Kliky na zemi (Pushups)',
-        'Tlaky na ramena (Shoulder Press)',
-        'Shyby na hrazdě (Pullups)',
-      ],
+      'label': 'Upper Body & Strength',
+      'exercises': ['Pushups', 'Shoulder Press', 'Pullups'],
       'tonnage': 5400.0,
       'sets': 12,
       'reps': 90,
     },
     {
       'id': 'runner_core',
-      'label': 'Běžecká stabilita & Core',
+      'label': 'Running Stability & Core',
       'exercises': [
-        'Bulharské dřepy (Bulgarian Split Squats)',
-        'Stabilizační Plank',
-        'Boční Plank (Side Plank)',
-        'Kotníkové poskoky (Tibialis & Calf Hops)',
+        'Bulgarian Split Squats',
+        'Stabilization Plank',
+        'Side Plank',
+        'Ankle Hops (Tibialis & Calf)',
       ],
       'tonnage': 4800.0,
       'sets': 16,
@@ -198,13 +186,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     },
     {
       'id': 'full_body',
-      'label': 'Celé tělo',
+      'label': 'Full Body',
       'exercises': [
-        'Hluboké dřepy (Squats)',
-        'Mrtvý tah (Deadlifts)',
-        'Kliky na zemi (Pushups)',
-        'Shyby na hrazdě (Pullups)',
-        'Stabilizační Plank',
+        'Deep Squats',
+        'Deadlifts',
+        'Pushups',
+        'Pullups',
+        'Stabilization Plank',
       ],
       'tonnage': 10500.0,
       'sets': 20,
@@ -256,7 +244,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     if (_sessionWorkouts.isNotEmpty) {
       final List<String> list = [];
       for (final w in _sessionWorkouts) {
-        final name = (w['name'] as String?)?.split(' (').first ?? 'Cvik';
+        final name = (w['name'] as String?)?.split(' (').first ?? 'Exercise';
         final weight = w['loggedWeight'];
         final reps = w['loggedReps'];
         final sets = w['loggedSets'] ?? 3;
@@ -266,10 +254,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               ? ' = ${UnitPreferencesService.instance.formatWeight(ton.toDouble(), decimals: 0)}'
               : '';
           list.add(
-            '$name ($sets×$reps op. • ${UnitPreferencesService.instance.formatWeight((weight as num).toDouble(), decimals: 0)}$tonStr)',
+            '$name ($sets×$reps • ${UnitPreferencesService.instance.formatWeight((weight as num).toDouble(), decimals: 0)}$tonStr)',
           );
         } else {
-          list.add('$name ($sets série)');
+          list.add('$name (${'{sets} sets'.trWith({'sets': '$sets'})})');
         }
       }
       return list;
@@ -278,8 +266,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     // 2. Vybrané cviky v interaktivním plánovači
     if (_selectedExerciseNames.isNotEmpty) {
       return _selectedExerciseNames.map((name) {
-        final short = name.split(' (').first;
-        return '$short (3–4 série)';
+        final short = name.split(' (').first.tr();
+        return '$short (${'3–4 sets'.tr()})';
       }).toList();
     }
 
@@ -292,17 +280,19 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       final rawList = preset['exercises'] as List?;
       if (rawList != null && rawList.isNotEmpty) {
         return rawList
-            .map((e) => '${e.toString().split(' (').first} (3 série)')
+            .map(
+              (e) =>
+                  '${e.toString().split(' (').first.tr()} (${'3 sets'.tr()})',
+            )
             .toList();
       }
     }
 
-    // Výchozí sestava pro silovou přípravu běžce
-    return const [
-      'Hluboké dřepy (4×10 • 50 kg)',
-      'Bulharské výpady (3×12 • 20 kg)',
-      'Výpony na lýtka (4×15 • 35 kg)',
-      'Stabilizační Plank (3×45s)',
+    return [
+      'Deep Squats (4×10 • 50 kg)'.tr(),
+      'Bulgarian Lunges (3×12 • 20 kg)'.tr(),
+      'Calf Raises (4×15 • 35 kg)'.tr(),
+      'Stabilization Plank (3×45s)'.tr(),
     ];
   }
 
@@ -312,23 +302,24 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         return _sessionWorkouts.first['name'].toString().split(' (').first;
       }
       final count = _sessionWorkouts.length;
-      final declension = (count >= 2 && count <= 4) ? 'cviky' : 'cviků';
-      return 'Kompletní trénink ($count $declension)';
+      return 'Full workout ({count} exercises)'.trWith({'count': '$count'});
     }
     if (_selectedWorkoutPreset != null) {
       final preset = _workoutPresets.firstWhere(
         (p) => p['id'] == _selectedWorkoutPreset,
         orElse: () => _workoutPresets.first,
       );
-      return preset['label'] as String;
+      return (preset['label'] as String).tr();
     }
     if (_selectedExerciseNames.isEmpty) {
-      return 'Silový trénink & regenerace';
+      return 'Strength training & recovery'.tr();
     }
     if (_selectedExerciseNames.length == 1) {
-      return _selectedExerciseNames.first.split(' (').first;
+      return _selectedExerciseNames.first.split(' (').first.tr();
     }
-    return 'Vlastní sestava (${_selectedExerciseNames.length} cviky)';
+    return 'Custom routine ({count} exercises)'.trWith({
+      'count': '${_selectedExerciseNames.length}',
+    });
   }
 
   double get _currentWorkoutTonnage {
@@ -416,28 +407,28 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   String _getMuscleCzechName(String key) {
     switch (key.toLowerCase()) {
       case 'quadriceps':
-        return 'Kvadricepsy';
+        return 'Quadriceps'.tr();
       case 'hamstrings':
-        return 'Hamstringy';
+        return 'Hamstrings'.tr();
       case 'glutes':
-        return 'Hýždě';
+        return 'Glutes'.tr();
       case 'calves':
-        return 'Lýtka';
+        return 'Calves'.tr();
       case 'chest':
-        return 'Hrudník';
+        return 'Chest'.tr();
       case 'back':
-        return 'Záda';
+        return 'Back'.tr();
       case 'shoulders':
       case 'deltoids':
-        return 'Ramena';
+        return 'Shoulders'.tr();
       case 'arms':
       case 'biceps':
       case 'triceps':
-        return 'Paže';
+        return 'Arms'.tr();
       case 'core':
-        return 'Břicho & Core';
+        return 'Abs & Core'.tr();
       case 'neck':
-        return 'Krk';
+        return 'Neck'.tr();
       default:
         return key;
     }
@@ -481,7 +472,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   final bool _showCoContractionChains = true;
   final bool _showXRayMode = false;
   final int _contractionMode =
-      0; // 0 = Auto, 1 = Koncentrická, 2 = Excentrická, 3 = Izometrická
+      0; // 0 = Auto, 1 = Concentric, 2 = Eccentric, 3 = Isometric
   final double _contractionIntensity = 0.65; // 0.0 to 1.0 MVC
   final bool _showTriggerPoints = false;
   String? _selectedTriggerPointId;
@@ -1104,17 +1095,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   // Trio of RPG boosts claimed states
 
-  // Muscle Database in Czech with academic subdivisions and runner syndromes
+  // Muscle Database with academic subdivisions and runner syndromes
   final Map<String, Map<String, dynamic>> _muscleDatabase = {
     'quadriceps': {
-      'name': 'Čtyřhlavý sval stehenní (Kvadriceps)',
+      'name': 'Quadriceps Femoris',
       'latin': 'M. Quadriceps Femoris',
       'function':
-          'Extenze kolenního kloubu, flexe kyčle. Nejdůležitější sval pro odraz a absorbování dopadové energie.',
+          'Knee extension, hip flexion. The primary muscle for push-off and absorbing impact forces.',
       'utility':
-          'Generuje absolutní hnací sílu při běhu do kopce a sprintu. Stabilizuje patelu a zabraňuje běžeckému koleni.',
+          'Generates absolute driving force during uphill running and sprinting. Stabilizes the patella and helps prevent runner\'s knee.',
       'rehab':
-          'Excentrické dřepy na šikmé ploše, pěnový válec (foam rolling) a strečink v kleče.',
+          'Decline eccentric squats, foam rolling, and kneeling quad stretches.',
       'microstructure': {
         'pennationAngle': '14° (Rectus) / 45° (VMO)',
         'type1Pct': 45,
@@ -1128,47 +1119,47 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         {
           'name': 'M. Rectus Femoris',
           'origin': 'Spina iliaca anterior inferior',
-          'insertion': 'Patella a tuberositas tibiae skrze ligamentum patellae',
+          'insertion': 'Patella and tuberositas tibiae via ligamentum patellae',
           'innervation': 'Nervus femoralis (L2-L4)',
         },
         {
           'name': 'M. Vastus Lateralis',
-          'origin': 'Trochanter major a linea aspera femoris',
-          'insertion': 'Báze a laterální okraj pately',
+          'origin': 'Trochanter major and linea aspera femoris',
+          'insertion': 'Base and lateral border of patella',
           'innervation': 'Nervus femoralis (L2-L4)',
         },
         {
           'name': 'M. Vastus Medialis',
-          'origin': 'Linea aspera a linea intertrochanterica femoris',
-          'insertion': 'Báze a mediální okraj pately',
+          'origin': 'Linea aspera and linea intertrochanterica femoris',
+          'insertion': 'Base and medial border of patella',
           'innervation': 'Nervus femoralis (L2-L4)',
         },
         {
           'name': 'M. Vastus Intermedius',
-          'origin': 'Přední a laterální plocha těla stehenní kosti',
-          'insertion': 'Báze pately',
+          'origin': 'Anterior and lateral surface of the femoral shaft',
+          'insertion': 'Base of patella',
           'innervation': 'Nervus femoralis (L2-L4)',
         },
       ],
       'syndromes': [
         {
-          'title': 'Syndrom patelofemorální bolesti (Běžecké koleno)',
+          'title': 'Patellofemoral Pain Syndrome (Runner\'s Knee)',
           'symptoms':
-              'Tupá, hluboká bolest pod čéškou, horší při běhu z kopce, dřepech nebo dlouhém sezení.',
+              'Dull, deep pain under the kneecap, worse during downhill running, squats, or prolonged sitting.',
           'rehab':
-              'Izometrické posilování VMO (vastus medialis obliquus), myofasciální uvolnění vnější strany stehna a posílení rotátorů kyčle.',
+              'Isometric VMO (vastus medialis obliquus) strengthening, lateral thigh myofascial release, and hip rotator strengthening.',
         },
       ],
     },
     'hamstrings': {
-      'name': 'Dvouhlavý sval stehenní (Hamstringy)',
+      'name': 'Hamstrings (Biceps Femoris Group)',
       'latin': 'M. Biceps Femoris, Semitendinosus, Semimembranosus',
       'function':
-          'Flexe kolene, extenze kyčle. Zpomaluje švih nohy vpřed těsně před došlapem.',
+          'Knee flexion, hip extension. Decelerates forward leg swing just before foot strike.',
       'utility':
-          'Brzdný systém těla. Zabraňuje přetížení kolen při sebězích a stabilizuje kyčle při rychlých změnách tempa.',
+          'The body\'s braking system. Protects the knees on downhills and stabilizes the hips during rapid pace changes.',
       'rehab':
-          'Rumunský mrtvý tah na jedné noze, hamstring curls na gymnastickém míči.',
+          'Single-leg Romanian deadlifts and stability ball hamstring curls.',
       'microstructure': {
         'pennationAngle': '12° (Biceps femoris) / 15° (Semitendinosus)',
         'type1Pct': 45,
@@ -1181,8 +1172,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       'subMuscles': [
         {
           'name': 'M. Biceps Femoris (caput longum)',
-          'origin': 'Tuber ischiadicum (sedací hrbol)',
-          'insertion': 'Caput fibulae (hlavice kosti lýtkové)',
+          'origin': 'Tuber ischiadicum (ischial tuberosity)',
+          'insertion': 'Caput fibulae (head of fibula)',
           'innervation': 'Nervus tibialis (L5-S2)',
         },
         {
@@ -1194,7 +1185,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         {
           'name': 'M. Semitendinosus',
           'origin': 'Tuber ischiadicum',
-          'insertion': 'Pes anserinus (mediální strana tibie)',
+          'insertion': 'Pes anserinus (medial side of tibia)',
           'innervation': 'Nervus tibialis (L5-S2)',
         },
         {
@@ -1206,23 +1197,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       ],
       'syndromes': [
         {
-          'title': 'Tendinopatie hamstringů',
+          'title': 'Hamstring Tendinopathy',
           'symptoms':
-              'Ostrá nebo tahavá bolest hluboko pod hýždí na sedacím hrbolu, zhoršující se při zrychlení nebo předklonu.',
+              'Sharp or pulling pain deep beneath the glute at the ischial tuberosity, worsening with acceleration or forward bending.',
           'rehab':
-              'Excentrické zatěžování hamstringů (nordic hamstring curls, jednonohé mrtvé tahy), vyhnutí se agresivnímu protahování v akutní fázi.',
+              'Eccentric hamstring loading (Nordic curls, single-leg deadlifts); avoid aggressive stretching in the acute phase.',
         },
       ],
     },
     'glutes': {
-      'name': 'Velký sval hýžďový (Gluteus Maximus)',
+      'name': 'Gluteus Maximus',
       'latin': 'M. Gluteus Maximus, Medius, Minimus',
       'function':
-          'Extenze, abdukce a vnější rotace kyčle. Udržuje vzpřímený postoj trupu.',
+          'Hip extension, abduction, and external rotation. Keeps the torso upright.',
       'utility':
-          'Hlavní motor běžecké ekonomiky. Silný zadek odlehčuje bederní páteři a generuje dynamický odraz dozadu.',
+          'Main engine of running economy. Strong glutes offload the lumbar spine and generate powerful rearward push-off.',
       'rehab':
-          'Glute bridges se zátěží, clamshells s gumičkou pro aktivaci gluteus medius.',
+          'Weighted glute bridges and banded clamshells to activate gluteus medius.',
       'microstructure': {
         'pennationAngle': '18° (Gluteus maximus) / 20° (Medius)',
         'type1Pct': 52,
@@ -1235,42 +1226,42 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       'subMuscles': [
         {
           'name': 'M. Gluteus Maximus',
-          'origin': 'Křížová kost, zadní plocha lopaty kosti kyčelní',
-          'insertion': 'Tuberositas glutea femoris a tractus iliotibialis',
+          'origin': 'Sacrum and posterior surface of ilium',
+          'insertion': 'Tuberositas glutea femoris and iliotibial tract',
           'innervation': 'Nervus gluteus inferior (L5-S2)',
         },
         {
           'name': 'M. Gluteus Medius',
-          'origin': 'Vnější plocha lopaty kosti kyčelní',
+          'origin': 'External surface of ilium',
           'insertion': 'Trochanter major femoris',
           'innervation': 'Nervus gluteus superior (L4-S1)',
         },
         {
           'name': 'M. Gluteus Minimus',
-          'origin': 'Dolní část vnější plochy kosti kyčelní',
-          'insertion': 'Přední okraj trochanter major femoris',
+          'origin': 'Lower external surface of ilium',
+          'insertion': 'Anterior border of trochanter major femoris',
           'innervation': 'Nervus gluteus superior (L4-S1)',
         },
       ],
       'syndromes': [
         {
-          'title': 'Hýžďová amnézie (Dead Butt Syndrome)',
+          'title': 'Gluteal Amnesia (Dead Butt Syndrome)',
           'symptoms':
-              'Nedostatečná aktivace hýždí při běhu, způsobující přetížení hamstringů a bederní páteře.',
+              'Insufficient glute activation during running, overloading the hamstrings and lumbar spine.',
           'rehab':
-              'Cílená pre-run aktivace (monster walks s gumičkou, jednonohé zanožování), kontrola podsazení pánve.',
+              'Targeted pre-run activation (banded monster walks, single-leg hip extensions) and pelvic tilt control.',
         },
       ],
     },
     'calves': {
-      'name': 'Trojhlavý sval lýtkový (Lýtka)',
+      'name': 'Triceps Surae (Calves)',
       'latin': 'M. Gastrocnemius, M. Soleus',
       'function':
-          'Plantární flexe nohy (stoj na špičkách), flexe kolene. Soleus absorbuje až 8x tělesné hmotnosti.',
+          'Plantar flexion of the foot (standing on toes) and knee flexion. Soleus absorbs up to 8x body weight.',
       'utility':
-          'Zásadní sval pro elasticitu a došlap přes špičku/střed chodidla. Přeměňuje dopadovou energii na odrazovou.',
+          'Essential for elasticity and forefoot/midfoot strike. Converts landing impact energy into propulsion.',
       'rehab':
-          'Výpony na lýtkách na schodu (pomalé spouštění pod úroveň schodu), masáž Achillesovy šlachy.',
+          'Step calf raises (slow lowering below step level) and Achilles tendon massage.',
       'microstructure': {
         'pennationAngle': '22° (Gastrocnemius) / 28° (Soleus)',
         'type1Pct': 88, // Soleus has highest slow-twitch in body
@@ -1284,7 +1275,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         {
           'name': 'M. Gastrocnemius (caput mediale)',
           'origin': 'Condylus medialis femoris',
-          'insertion': 'Tuber calcanei skrze Achillovu šlachu',
+          'insertion': 'Tuber calcanei via Achilles tendon',
           'innervation': 'Nervus tibialis (S1-S2)',
         },
         {
@@ -1295,30 +1286,30 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         },
         {
           'name': 'M. Soleus',
-          'origin': 'Zadní plocha hlavice fibuly a tibie',
-          'insertion': 'Tuber calcanei (Achillova šlacha)',
+          'origin': 'Posterior surface of fibular head and tibia',
+          'insertion': 'Tuber calcanei (Achilles tendon)',
           'innervation': 'Nervus tibialis (L5-S2)',
         },
       ],
       'syndromes': [
         {
-          'title': 'Tendinopatie Achillovy šlachy',
+          'title': 'Achilles Tendinopathy',
           'symptoms':
-              'Ranní ztuhlost a pálivá bolest v oblasti Achillovy šlachy, která se při běhu zpočátku zmírní, ale poté se vrací silnější.',
+              'Morning stiffness and burning pain along the Achilles tendon that eases early in a run but returns stronger afterward.',
           'rehab':
-              'Těžké excentrické a izometrické výpony na patách, rázová vlna, korekce přetěžující drop výšky obuvi.',
+              'Heavy eccentric and isometric heel drops, shockwave therapy, and checking overly demanding shoe drop.',
         },
       ],
     },
     'core': {
-      'name': 'Hluboký stabilizační systém trupu (Jádro / Core)',
+      'name': 'Deep Trunk Stabilization System (Core)',
       'latin': 'M. Transversus Abdominis, Obliquus, Rectus Abdominis',
       'function':
-          'Stabilizace páteře a pánve, nitrobřišní tlak. Přenáší torzní síly mezi rameny a kyčlemi.',
+          'Stabilizes the spine and pelvis, maintains intra-abdominal pressure. Transfers torsional forces between shoulders and hips.',
       'utility':
-          'Zamezuje bočnímu vlnění boků a plýtvání energií při únavě na dlouhých tratích. Drží optimální náklon těla.',
+          'Prevents lateral hip sway and wasted energy during late-race fatigue. Maintains optimal forward lean.',
       'rehab':
-          'Plank s rotací boků, nošení břemene na jedné straně (Farmer\'s carry), Pallof press.',
+          'Hip-rotation planks, single-arm farmer\'s carries, and Pallof presses.',
       'microstructure': {
         'pennationAngle': '0° (Transversus) / 10° (Obliques)',
         'type1Pct': 60,
@@ -1332,42 +1323,41 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       'subMuscles': [
         {
           'name': 'M. Transversus Abdominis',
-          'origin': 'Chrupavky dolních žeber, thorakolumbální fascia',
-          'insertion': 'Linea alba a crista pubica',
+          'origin': 'Lower costal cartilages and thoracolumbar fascia',
+          'insertion': 'Linea alba and crista pubica',
           'innervation': 'Nn. intercostales, n. iliohypogastricus',
         },
         {
           'name': 'M. Rectus Abdominis',
           'origin': 'Symphysis pubica',
-          'insertion': 'Chrupavky 5.-7. žebra, processus xiphoideus',
+          'insertion': '5th-7th costal cartilages, processus xiphoideus',
           'innervation': 'Nn. intercostales (T7-T12)',
         },
         {
           'name': 'M. Obliquus Externus Abdominis',
-          'origin': 'Vnější plocha 5.-12. žebra',
+          'origin': 'External surface of ribs 5-12',
           'insertion': 'Crista iliaca, linea alba',
           'innervation': 'Nn. intercostales (T7-T12)',
         },
       ],
       'syndromes': [
         {
-          'title': 'Instabilita pánve a beder',
+          'title': 'Pelvic and Lumbar Instability',
           'symptoms':
-              'Rotace pánve při únavě, vedoucí k jednostranné bolesti v kříži a nesymetrickému přetěžování kyčlí.',
+              'Pelvic rotation under fatigue, causing one-sided lower back pain and asymmetric hip overload.',
           'rehab':
-              'Izometrická stabilizace (plank, bird-dog), dechové cvičení pro aktivaci bránice a pánevního dna.',
+              'Isometric stabilization (plank, bird-dog) and breathing drills activating the diaphragm and pelvic floor.',
         },
       ],
     },
     'chest': {
-      'name': 'Velký prsní sval',
+      'name': 'Pectoralis Major',
       'latin': 'M. Pectoralis Major',
       'function':
-          'Addukce, vnitřní rotace a předpažení paže. Pomocný dýchací sval při maximální zátěži.',
+          'Adduction, internal rotation, and flexion of the arm. Accessory breathing muscle under maximal effort.',
       'utility':
-          'Udržuje otevřený hrudník pro optimální ventilaci plic. Správná síla zamezuje hroucení ramen dopředu.',
-      'rehab':
-          'Strečink hrudníku v zárubních dveří, kliky s širokým rozpětím rukou.',
+          'Keeps the chest open for optimal lung ventilation. Balanced strength prevents shoulders rounding forward.',
+      'rehab': 'Doorway chest stretch and wide-grip pushups.',
       'microstructure': {
         'pennationAngle': '8° (Clavicular) / 12° (Sternal)',
         'type1Pct': 42,
@@ -1380,36 +1370,35 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       'subMuscles': [
         {
           'name': 'M. Pectoralis Major (pars clavicularis)',
-          'origin': 'Mediální polovina klíční kosti',
+          'origin': 'Medial half of clavicle',
           'insertion': 'Crista tuberculi majoris humeri',
           'innervation': 'Nn. pectorales medialis et lateralis',
         },
         {
           'name': 'M. Pectoralis Major (pars sternocostalis)',
-          'origin': 'Přední plocha hrudní kosti a 1.-6. žebra',
+          'origin': 'Anterior surface of sternum and ribs 1-6',
           'insertion': 'Crista tuberculi majoris humeri',
           'innervation': 'Nn. pectorales',
         },
       ],
       'syndromes': [
         {
-          'title': 'Syndrom horního zkřížení',
+          'title': 'Upper Crossed Syndrome',
           'symptoms':
-              'Zkrácené prsní svaly stahují ramena dopředu a nahoru, což omezuje kapacitu plic při intenzivním běhu.',
+              'Tight pectoral muscles pull the shoulders forward and up, restricting lung capacity during hard running.',
           'rehab':
-              'Protahování prsních svalů, posilování mezilopatkových svalů (YWT cviky) a hlubokých flexorů krku.',
+              'Chest stretching, scapular retractor work (YWT drills), and deep neck flexor strengthening.',
         },
       ],
     },
     'back': {
-      'name': 'Široký sval zádový a vzpřimovače páteře',
+      'name': 'Latissimus Dorsi & Spinal Erectors',
       'latin': 'M. Latissimus Dorsi, M. Rhomboideus, Erector Spinae',
       'function':
-          'Vzpřímení páteře, přitažení paží k tělu, stabilizace lopatek a ramen.',
+          'Extends the spine, pulls arms to the torso, stabilizes scapulae and shoulders.',
       'utility':
-          'Podporuje dynamický švih paží, který synchronizuje frekvenci kroků. Vzpřimovače drží tělo rovně při únavě.',
-      'rehab':
-          'Shyby na hrazdě s dopomocí gumy, přítahy klatky, protahování v pozici kočky.',
+          'Drives dynamic arm swing that synchronizes stride frequency. Erectors keep posture tall under fatigue.',
+      'rehab': 'Band-assisted pullups, lat pulldowns, and cat-cow stretches.',
       'microstructure': {
         'pennationAngle': '6° (Latissimus) / 15° (Erector Spinae)',
         'type1Pct': 75, // Erector spinae highly postural
@@ -1422,41 +1411,43 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       'subMuscles': [
         {
           'name': 'M. Latissimus Dorsi',
-          'origin': 'Trny dolních hrudních a bederních obratlů, křížová kost',
+          'origin': 'Lower thoracic and lumbar spinous processes, sacrum',
           'insertion': 'Crista tuberculi minoris humeri',
           'innervation': 'Nervus thoracodorsalis (C6-C8)',
         },
         {
           'name': 'M. Rhomboideus Major',
-          'origin': 'Trny obratlů T2-T5',
+          'origin': 'T2-T5 spinous processes',
           'insertion': 'Margo medialis scapulae',
           'innervation': 'Nervus dorsalis scapulae (C4-C5)',
         },
         {
           'name': 'M. Erector Spinae',
-          'origin': 'Křížová kost, crista iliaca, trny bederních obratlů',
-          'insertion': 'Úhly žeber, příčné trny hrudních a krčních obratlů',
-          'innervation': 'Nervy míšní (zadní větve)',
+          'origin': 'Sacrum, crista iliaca, lumbar spinous processes',
+          'insertion':
+              'Rib angles, transverse processes of thoracic and cervical vertebrae',
+          'innervation': 'Spinal nerves (posterior rami)',
         },
       ],
       'syndromes': [
         {
-          'title': 'Akutní spasm vzpřimovačů (Bolest zad při běhu)',
+          'title': 'Acute Erector Spasm (Running Low Back Pain)',
           'symptoms':
-              'Tuhost a ostrá bolest v oblasti beder a spodního hrudníku po delším běhu na tvrdém povrchu.',
+              'Stiffness and sharp pain in the lower back and lower rib cage after long runs on hard surfaces.',
           'rehab':
-              'Zlepšení odpružení došlapu, posílení jádra a gluteů, rotace páteře vleže a šetrný vis na hrazdě.',
+              'Improve landing cushioning, strengthen core and glutes, supine spinal twists, and gentle bar hangs.',
         },
       ],
     },
     'shoulders': {
-      'name': 'Deltový sval (Ramena)',
+      'name': 'Deltoid (Shoulders)',
       'latin': 'M. Deltoideus',
-      'function': 'Abdukce, flexe a extenze ramenního kloubu. Drží váhu paží.',
+      'function':
+          'Abduction, flexion, and extension of the shoulder joint. Supports arm weight.',
       'utility':
-          'Zásadní pro rytmický kyvadlový pohyb paží (arm swing), který diktuje běžeckou kadenci.',
+          'Crucial for rhythmic pendulum arm swing, which drives running cadence.',
       'rehab':
-          'Kroužení rameny s lehkými jednoručkami, rotátory ramen s gumičkou.',
+          'Light dumbbell shoulder circles and banded shoulder external rotations.',
       'microstructure': {
         'pennationAngle': '10° (Anterior) / 28° (Lateral multipennate)',
         'type1Pct': 54,
@@ -1469,40 +1460,40 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       'subMuscles': [
         {
           'name': 'M. Deltoideus (pars clavicularis)',
-          'origin': 'Laterální třetina klíční kosti',
+          'origin': 'Lateral third of clavicle',
           'insertion': 'Tuberositas deltoidea humeri',
           'innervation': 'Nervus axillaris (C5-C6)',
         },
         {
           'name': 'M. Deltoideus (pars acromialis)',
-          'origin': 'Acromion (nadhrobek lopatky)',
+          'origin': 'Acromion of scapula',
           'insertion': 'Tuberositas deltoidea humeri',
           'innervation': 'Nervus axillaris (C5-C6)',
         },
         {
           'name': 'M. Deltoideus (pars spinalis)',
-          'origin': 'Spina scapulae (hřeben lopatky)',
+          'origin': 'Spina scapulae (spine of scapula)',
           'insertion': 'Tuberositas deltoidea humeri',
           'innervation': 'Nervus axillaris (C5-C6)',
         },
       ],
       'syndromes': [
         {
-          'title': 'Tuhost ramenního pletence',
+          'title': 'Shoulder Girdle Tightness',
           'symptoms':
-              'Vytažení ramen nahoru k uším při únavě, což blokuje plynulý dýchací vzorec a zvyšuje tepovou frekvenci.',
+              'Shoulders creeping up toward the ears under fatigue, restricting smooth breathing and elevating heart rate.',
           'rehab':
-              'Pravidelné kroužení rameny za běhu, posílení dolních fixátorů lopatek, masáž spouštěcích bodů (trigger points).',
+              'Periodic shoulder rolls while running, lower-trap strengthening, and trigger point release.',
         },
       ],
     },
     'arms': {
-      'name': 'Dvojhlavý a trojhlavý sval pažní (Biceps & Triceps)',
+      'name': 'Biceps & Triceps Brachii',
       'latin': 'M. Biceps Brachii, M. Triceps Brachii',
-      'function': 'Flexe a extenze v loketním kloubu, stabilizace ramene.',
+      'function': 'Elbow flexion and extension, shoulder stabilization.',
       'utility':
-          'Biceps udržuje loket v 90° úhlu po celou dobu běhu. Triceps napomáhá zpětnému švihu paže dozadu.',
-      'rehab': 'Tricepsové kliky na lavičce, bicepsové zdvihy s lehkou osou.',
+          'Biceps holds the elbow at ~90° throughout the run. Triceps assists the backward arm drive.',
+      'rehab': 'Bench triceps dips and light barbell biceps curls.',
       'microstructure': {
         'pennationAngle': '0° (Biceps fusiform) / 15° (Triceps)',
         'type1Pct': 38,
@@ -1516,84 +1507,86 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         {
           'name': 'M. Biceps Brachii',
           'origin':
-              'Processus coracoideus a tuberculum supraglenoidale scapulae',
+              'Processus coracoideus and tuberculum supraglenoidale scapulae',
           'insertion': 'Tuberositas radii',
           'innervation': 'Nervus musculocutaneus (C5-C6)',
         },
         {
           'name': 'M. Triceps Brachii',
-          'origin': 'Tuberculum infraglenoidale scapulae, zadní plocha humeru',
-          'insertion': 'Olecranon ulnae (loketní výběžek)',
+          'origin':
+              'Tuberculum infraglenoidale scapulae, posterior surface of humerus',
+          'insertion': 'Olecranon ulnae (elbow process)',
           'innervation': 'Nervus radialis (C6-C8)',
         },
       ],
       'syndromes': [
         {
-          'title': 'Únavová křeč flexorů lokte',
+          'title': 'Elbow Flexor Fatigue Cramp',
           'symptoms':
-              'Tupé svírání a křeč v bicepsu a předloktí při maratonských bězích ze stereotypního držení rukou.',
+              'Dull tightness and cramping in the biceps and forearm during marathons from holding a rigid arm position.',
           'rehab':
-              'Občasné vytřepání a plné propnutí paží podél těla během běhu, posilování svalů předloktí.',
+              'Periodically shake out and fully straighten the arms during runs; strengthen forearm flexors.',
         },
       ],
     },
     'neck': {
-      'name': 'Trapézový sval a zdvihač lopatky (Krk)',
+      'name': 'Trapezius & Levator Scapulae (Neck)',
       'latin': 'M. Trapezius',
       'function':
-          'Stabilizace krční páteře, zvedání a rotace lopatek. Drží pozici hlavy.',
+          'Stabilizes cervical spine, elevates and rotates scapulae. Holds head position.',
       'utility':
-          'Zabraňuje napětí a bolestem krční páteře z vibrací při dlouhých bězích. Udržuje uvolněný postoj.',
+          'Prevents neck tension and soreness from impact vibrations on long runs. Keeps posture relaxed.',
       'rehab':
-          'Uvolnění krční páteře úklony stranou, protahování trapézů s pohledem do podpaží.',
+          'Gentle lateral neck tilts and trapezius stretches looking toward the armpit.',
       'microstructure': {
         'pennationAngle': '12°',
         'type1Pct': 65,
         'type2Pct': 35,
         'pcsa': '48 cm²',
         'maxIsometricForce': '1400 N',
-        'innervationRoute': 'Nervus Accessorius (XI. hlavový nerv) & C3-C4',
+        'innervationRoute': 'Nervus Accessorius (CN XI) & C3-C4',
         'conductionVelocity': '4.3 m/s',
       },
       'subMuscles': [
         {
           'name': 'M. Trapezius (pars descendens)',
-          'origin': 'Protuberantia occipitalis externa, trny krčních obratlů',
-          'insertion': 'Laterální třetina klíční kosti',
-          'innervation': 'Nervus accessorius (XI. hlavový nerv)',
+          'origin':
+              'Protuberantia occipitalis externa, cervical spinous processes',
+          'insertion': 'Lateral third of clavicle',
+          'innervation': 'Nervus accessorius (CN XI)',
         },
         {
           'name': 'M. Trapezius (pars transversa)',
-          'origin': 'Trny 1.-4. hrudního obratle',
+          'origin': 'T1-T4 spinous processes',
           'insertion': 'Acromion',
           'innervation': 'Nervus accessorius',
         },
         {
           'name': 'M. Trapezius (pars ascendens)',
-          'origin': 'Trny 5.-12. hrudního obratle',
+          'origin': 'T5-T12 spinous processes',
           'insertion': 'Spina scapulae',
           'innervation': 'Nervus accessorius',
         },
       ],
       'syndromes': [
         {
-          'title': 'Tenzní bolest hlavy a krku',
+          'title': 'Tension Headache and Neck Pain',
           'symptoms':
-              'Bolest vystřelující z krku do spánků, způsobená předsunutým držením hlavy při běhu.',
+              'Pain radiating from the neck into the temples, caused by forward head posture while running.',
           'rehab':
-              'Zatahování brady (chin tucks), posilování mezilopatkových svalů, rolování krční páteře na lakrosovém míčku.',
+              'Chin tucks, scapular retractor strengthening, and lacrosse-ball release along the upper neck.',
         },
       ],
     },
     'adductors': {
-      'name': 'Přitahovače stehna (Adduktory)',
+      'name': 'Thigh Adductors',
       'latin': 'M. Adductor Magnus, Longus, Brevis, Gracilis, Pectineus',
       'function':
-          'Addukce a vnitřní rotace kyčle, stabilizace pánve v čelní rovině při jednonohém došlapu.',
+          'Hip adduction and internal rotation; frontal-plane pelvic stabilization during single-leg stance.',
       'utility':
-          'Klíčový stabilizátor pánve pro eliminaci bočního kymácení a prevenci bolesti třísel při změnách směru a sprintu.',
+          'Key pelvic stabilizer to reduce lateral sway and prevent groin pain during cuts and sprints.',
       'rehab':
-          'Kodaňský plank (Copenhagen plank), pomalé stlačování gymnastického míče mezi koleny a dynamický strečink ve výpadu.',
+          'Copenhagen plank, slow stability-ball squeezes between the knees, and dynamic lunge stretches.',
       'microstructure': {
         'pennationAngle': '15° (Magnus) / 8° (Gracilis)',
         'type1Pct': 50,
@@ -1606,43 +1599,42 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       'subMuscles': [
         {
           'name': 'M. Adductor Magnus',
-          'origin': 'Ramus inferior ossis pubis a tuber ischiadicum',
-          'insertion': 'Linea aspera a tuberculum adductorium femoris',
-          'innervation': 'Nervus obturatorius a nervus tibialis (L2-S1)',
+          'origin': 'Ramus inferior ossis pubis and tuber ischiadicum',
+          'insertion': 'Linea aspera and tuberculum adductorium femoris',
+          'innervation': 'Nervus obturatorius and nervus tibialis (L2-S1)',
         },
         {
           'name': 'M. Adductor Longus',
-          'origin': 'Přední plocha kosti stydké',
-          'insertion': 'Střední třetina linea aspera femoris',
+          'origin': 'Anterior surface of pubic bone',
+          'insertion': 'Middle third of linea aspera femoris',
           'innervation': 'Nervus obturatorius (L2-L4)',
         },
         {
           'name': 'M. Adductor Brevis',
           'origin': 'Ramus inferior ossis pubis',
-          'insertion': 'Horní část linea aspera femoris',
+          'insertion': 'Upper portion of linea aspera femoris',
           'innervation': 'Nervus obturatorius (L2-L4)',
         },
         {
           'name': 'M. Gracilis',
-          'origin': 'Symphysis pubica a ramus inferior ossis pubis',
-          'insertion': 'Pes anserinus (mediální strana tibie)',
+          'origin': 'Symphysis pubica and ramus inferior ossis pubis',
+          'insertion': 'Pes anserinus (medial side of tibia)',
           'innervation': 'Nervus obturatorius (L2-L4)',
         },
         {
           'name': 'M. Pectineus',
           'origin': 'Pecten ossis pubis',
           'insertion': 'Linea pectinea femoris',
-          'innervation': 'Nervus femoralis a nervus obturatorius (L2-L4)',
+          'innervation': 'Nervus femoralis and nervus obturatorius (L2-L4)',
         },
       ],
       'syndromes': [
         {
-          'title':
-              'Adduktorová tendinopatie / Bolest třísel (Athletic Pubalgia)',
+          'title': 'Adductor Tendinopathy / Groin Pain (Athletic Pubalgia)',
           'symptoms':
-              'Tahavá až ostrá bolest v oblasti třísel a vnitřního stehna při prudkém odrazu, kopu nebo přitažení kolen k sobě.',
+              'Pulling to sharp pain in the groin and inner thigh during forceful push-off, kicking, or squeezing the knees together.',
           'rehab':
-              'Progresivní izometrické a excentrické zatěžování adduktorů (Copenhagen exercise), posílení šikmých břišních svalů a gluteus medius.',
+              'Progressive isometric and eccentric adductor loading (Copenhagen plank), oblique strengthening, and gluteus medius work.',
         },
       ],
     },
@@ -1651,8 +1643,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   // Exercise Database
   final List<Map<String, dynamic>> _exercises = [
     {
-      'name': 'Hluboké dřepy (Squats)',
-      'category': 'NOHY',
+      'name': 'Deep Squats',
+      'category': 'LEGS',
       'target': 'quadriceps',
       'influence': {
         'quadriceps': 1.0, // Primary
@@ -1661,23 +1653,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         'core': 0.3,
       },
       'guide':
-          '1. Stůjte s nohama na šíři ramen.\n2. Pomalu klesejte boky dolů, jako byste si sedali na židli, záda držte rovně.\n3. Klesněte tak hluboko, jak vám flexibilita dovolí (ideálně stehna rovnoběžně se zemí).\n4. Vytlačte se přes paty zpět nahoru.',
+          '1. Stand with feet shoulder-width apart.\n2. Slowly lower your hips as if sitting on a chair, keeping your back flat.\n3. Descend as deep as mobility allows (ideally thighs parallel to the floor).\n4. Drive through your heels back to standing.',
       'runningBenefit':
-          'Buduje absolutní výbušnou sílu kvadricepsů pro dynamické odrazy do kopce a zpevňuje úpony kolenních vazů.',
+          'Builds explosive quadriceps power for uphill push-off and strengthens knee tendon attachments.',
     },
     {
-      'name': 'Mrtvý tah (Deadlifts)',
-      'category': 'NOHY',
+      'name': 'Deadlifts',
+      'category': 'LEGS',
       'target': 'hamstrings',
       'influence': {'hamstrings': 1.0, 'glutes': 0.8, 'back': 0.6, 'core': 0.5},
       'guide':
-          '1. Postavte se k čince s chodidly pod osou.\n2. Předkloňte se v kyčlích a uchopte osu nadhmatem.\n3. Narovnejte záda, zpevněte jádro a zvedejte činku nahoru tak, že narovnáváte kyčle a kolena.\n4. Držte osu těsně u těla.',
+          '1. Stand close to the barbell with feet under the bar.\n2. Hinge at the hips and grip the bar overhand.\n3. Keep your back flat, brace your core, and lift by extending hips and knees.\n4. Keep the bar close to your body.',
       'runningBenefit':
-          'Klíčový cvik pro zadní řetězec svalů (hamstringy a hýždě). Chrání kolena před zraněním a zlepšuje celkovou stabilitu trupu.',
+          'Key posterior-chain exercise (hamstrings and glutes). Protects knees from injury and improves trunk stability.',
     },
     {
-      'name': 'Běžecké výpady (Lunges)',
-      'category': 'NOHY',
+      'name': 'Running Lunges',
+      'category': 'LEGS',
       'target': 'glutes',
       'influence': {
         'glutes': 1.0,
@@ -1686,13 +1678,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         'core': 0.4,
       },
       'guide':
-          '1. Udělejte dlouhý krok vpřed jednou nohou.\n2. Klesejte kolenem zadní nohy těsně nad zem.\n3. Přední koleno by mělo svírat úhel 90° a nemělo by jít před špičku.\n4. Odtlačte se přední nohou zpět do stoje.',
+          '1. Step forward into a long lunge with one leg.\n2. Lower the back knee just above the floor.\n3. Keep the front knee at 90° and behind your toes.\n4. Push back through the front leg to standing.',
       'runningBenefit':
-          'Simuluje unilateralní běžecký krok, odstraňuje silové asymetrie mezi pravou a levou nohou a masivně stabilizuje kyčelní klouby.',
+          'Simulates unilateral running stride, removes left-right strength asymmetries, and stabilizes the hips.',
     },
     {
-      'name': 'Bulharské dřepy (Bulgarian Split Squats)',
-      'category': 'NOHY',
+      'name': 'Bulgarian Split Squats',
+      'category': 'LEGS',
       'target': 'quadriceps',
       'influence': {
         'quadriceps': 1.0,
@@ -1701,13 +1693,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         'core': 0.4,
       },
       'guide':
-          '1. Postavte se zády k lavičce a jednu nohu položte nártem na lavičku.\n2. S druhou nohou vpředu klesejte boky dolů, dokud přední stehno není rovnoběžně se zemí.\n3. Záda držte vzpřímená, koleno přední nohy nesmí jít před prsty.\n4. Vytlačte se nahoru.',
+          '1. Stand with your back to a bench and place one foot laces-down on it.\n2. Lower your hips until the front thigh is parallel to the floor.\n3. Keep your torso upright and front knee aligned behind the toes.\n4. Drive upward through the front heel.',
       'runningBenefit':
-          'Extrémní unilaterální rozvoj síly kvadricepsů a hýždí. Odstraňuje dysbalance a posiluje stabilizační svaly kyčle.',
+          'High unilateral quadriceps and glute strength development. Fixes imbalances and reinforces hip stabilizers.',
     },
     {
-      'name': 'Rumunský mrtvý tah na jedné noze',
-      'category': 'NOHY',
+      'name': 'Single-Leg Romanian Deadlift',
+      'category': 'LEGS',
       'target': 'hamstrings',
       'influence': {
         'hamstrings': 1.0,
@@ -1716,149 +1708,149 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         'calves': 0.4,
       },
       'guide':
-          '1. Stůjte na jedné noze s mírně pokrčeným kolenem.\n2. S rovnou páteří se předklánějte v kyčlích a zanožujte druhou nohu.\n3. Klesejte trupem k zemi, dokud neucítíte tah v hamstringu.\n4. Aktivním stažením hýždě se vraťte do stoje.',
+          '1. Stand on one leg with a slight knee bend.\n2. With a flat spine, hinge at the hips while extending the opposite leg back.\n3. Lower until you feel a stretch in the hamstring.\n4. Squeeze the glute to return to standing.',
       'runningBenefit':
-          'Skvělý cvik pro sílu a flexibilitu hamstringů. Masivně zlepšuje rovnováhu a stabilitu kotníku běžce.',
+          'Builds hamstring strength and flexibility while markedly improving runner balance and ankle stability.',
     },
     {
-      'name': 'Výpony na schodu (Calf Raises)',
-      'category': 'NOHY',
+      'name': 'Calf Raises on Step',
+      'category': 'LEGS',
       'target': 'calves',
       'influence': {'calves': 1.0, 'neck': 0.0},
       'guide':
-          '1. Postavte se špičkami nohou na hranu schodu, paty nechte viset ve vzduchu.\n2. Pomalu spouštějte paty dolů pod úroveň schodu (hluboký strečink).\n3. Výbušně se vytlačte nahoru na špičky.\n4. Nahoře na 1 sekundu podržte kontrakci.',
+          '1. Stand with the balls of your feet on a step edge and heels hanging off.\n2. Slowly lower heels below step level for a deep stretch.\n3. Drive explosively onto your toes.\n4. Hold peak contraction for 1 second at the top.',
       'runningBenefit':
-          'Posiluje lýtkový soleus a šlachy chodidla. Klíčové pro prevenci zánětu Achillesovy šlachy a plantární fasciitidy.',
+          'Strengthens the soleus and foot tendons. Crucial for preventing Achilles tendinopathy and plantar fasciitis.',
     },
     {
-      'name': 'Kotníkové poskoky (Tibialis & Calf Hops)',
-      'category': 'NOHY',
+      'name': 'Ankle Hops (Tibialis & Calf)',
+      'category': 'LEGS',
       'target': 'calves',
       'influence': {'calves': 0.9, 'quadriceps': 0.3},
       'guide':
-          '1. Stůjte vzpřímeně s mírně pokrčenými koleny.\n2. Provádějte rychlé a výbušné malé poskoky pouze pomocí odrazu z kotníků.\n3. Minimalizujte čas kontaktu se zemí, kolena se téměř neohýbají.\n4. Došlapujte na bříško chodidla.',
+          '1. Stand tall with knees slightly bent.\n2. Perform quick, crisp hops using primarily ankle rebound.\n3. Minimize ground contact time with minimal knee bend.\n4. Land softly on the forefoot.',
       'runningBenefit':
-          'Rozvíjí reaktivní sílu a elasticitu šlach (stiffness). Snižuje energetické ztráty při každém kroku a zkracuje kontakt chodidla s povrchem.',
+          'Develops reactive strength and tendon stiffness, reducing energy leak and ground contact time.',
     },
     {
-      'name': 'Kliky na zemi (Pushups)',
-      'category': 'TLAKOVÉ',
+      'name': 'Pushups',
+      'category': 'PUSH',
       'target': 'chest',
       'influence': {'chest': 1.0, 'arms': 0.6, 'shoulders': 0.5, 'core': 0.4},
       'guide':
-          '1. Přejděte do pozice vzporu ležmo, ruce o něco širší než ramena.\n2. Zpevněte celé tělo v jedné přímce.\n3. Pomalu klesejte hrudníkem k zemi.\n4. Vytlačte se zpět do plného propnutí paží.',
+          '1. Start in a plank position with hands slightly wider than shoulders.\n2. Brace your entire body in one straight line.\n3. Slowly lower your chest toward the floor.\n4. Press back up to full arm extension.',
       'runningBenefit':
-          'Zpevňuje horní polovinu těla, což umožňuje běžci udržet stabilní polohu hrudníku bez zbytečného houpání v ramenou.',
+          'Reinforces upper-body posture so runners hold a stable chest without excess shoulder sway.',
     },
     {
-      'name': 'Tlaky na ramena (Shoulder Press)',
-      'category': 'TLAKOVÉ',
+      'name': 'Shoulder Press',
+      'category': 'PUSH',
       'target': 'shoulders',
       'influence': {'shoulders': 1.0, 'arms': 0.5, 'core': 0.3},
       'guide':
-          '1. Stůjte rovně s činkami v úrovni uší.\n2. Zpevněte břišní svaly, abyste se neprohýbali v bedrech.\n3. Vytlačte činky přímo nad hlavu do propnutých paží.\n4. Pomalu spouštějte zpět do výchozí polohy.',
+          '1. Stand tall holding dumbbells at ear level.\n2. Brace your core so your lower back does not arch.\n3. Press weights straight overhead to full lockout.\n4. Lower slowly back to start.',
       'runningBenefit':
-          'Posiluje ramenní pletenec. Silná ramena stabilizují švih paží, což přímo přispívá k udržení optimální běžecké kadence.',
+          'Strengthens the shoulder girdle to stabilize arm swing and sustain optimal running cadence.',
     },
     {
-      'name': 'Shyby na hrazdě (Pullups)',
-      'category': 'TAHOVÉ',
+      'name': 'Pullups',
+      'category': 'PULL',
       'target': 'back',
       'influence': {'back': 1.0, 'arms': 0.7, 'core': 0.4, 'shoulders': 0.3},
       'guide':
-          '1. Zavěste se na hrazdu nadhmatem na šířku ramen.\n2. Aktivujte mezilopatkové svaly a táhněte se nahoru, dokud se brada nedostane nad úroveň hrazdy.\n3. Lokty táhněte směrem k bokům.\n4. Kontrolovaně se spouštějte dolů.',
+          '1. Hang from a pull-up bar with an overhand shoulder-width grip.\n2. Engage mid-back muscles and pull until chin clears the bar.\n3. Drive elbows down toward your hips.\n4. Lower down with control.',
       'runningBenefit':
-          'Posiluje široký sval zádový. Silná záda zabraňují hrbení běžce při extrémní únavě a podporují efektivnější dýchání.',
+          'Strengthens the lats to prevent slouching under heavy fatigue and support deeper breathing.',
     },
     {
-      'name': 'Stabilizační Plank',
-      'category': 'JÁDRO',
+      'name': 'Stabilization Plank',
+      'category': 'CORE',
       'target': 'core',
       'influence': {'core': 1.0, 'back': 0.5, 'shoulders': 0.4, 'glutes': 0.3},
       'guide':
-          '1. Opřete se o předloktí a špičky nohou.\n2. Lokty mějte přímo pod rameny.\n3. Tělo držte v naprosto rovné lince, zpevněte břicho a zadek, nepropadejte se v bedrech.\n4. Dýchejte klidně a držte pozici po stanovenou dobu.',
+          '1. Support your body on forearms and toes.\n2. Place elbows directly beneath shoulders.\n3. Hold a rigid straight line, bracing abs and glutes with no lower-back sag.\n4. Breathe calmly throughout the hold.',
       'runningBenefit':
-          'Dokonalý cvik pro vytrvalost jádra. Zamezuje rotacím pánve a zbytečným bočním pohybům trupu, které běžce okrádají o drahocennou energii.',
+          'Gold-standard core endurance exercise preventing pelvic rotation and wasted lateral trunk motion.',
     },
     {
-      'name': 'Boční Plank (Side Plank)',
-      'category': 'JÁDRO',
+      'name': 'Side Plank',
+      'category': 'CORE',
       'target': 'core',
       'influence': {'core': 1.0, 'glutes': 0.6, 'back': 0.4, 'shoulders': 0.4},
       'guide':
-          '1. Lehněte si na bok, opřete se o předloktí dolní ruky.\n2. Zvedněte boky nahoru tak, aby tělo tvořilo přímku od hlavy k patám.\n3. Druhou ruku mějte v bok nebo nataženou vzhůru.\n4. Zpevněte šikmé břišní svaly a držte.',
+          '1. Lie on your side supported on your bottom forearm.\n2. Lift hips so your body forms a straight line from head to heels.\n3. Rest top hand on your hip or extend upward.\n4. Brace obliques and hold.',
       'runningBenefit':
-          'Posiluje šikmé břišní svaly a stabilizátory kyčlí (gluteus medius). Zásadní pro eliminaci bočního propadu boků při došlapu.',
+          'Targets obliques and hip stabilizers (gluteus medius) to eliminate lateral hip drop on foot strike.',
     },
     {
-      'name': 'Ruské torzní rotace (Russian Twists)',
-      'category': 'JÁDRO',
+      'name': 'Russian Twists',
+      'category': 'CORE',
       'target': 'core',
       'influence': {'core': 1.0, 'back': 0.4},
       'guide':
-          '1. Posaďte se s pokrčenými koleny, paty mírně nad zem.\n2. Zakloňte trup o cca 45 stupňů dozadu.\n3. Spojte ruce před hrudníkem a rotujte trupem střídavě doleva a doprava.\n4. Kontrolujte pohyb břišními svaly, rotujte celá ramena, ne pouze ruce.',
+          '1. Sit with knees bent and heels slightly above the floor.\n2. Lean torso back about 45 degrees.\n3. Clasp hands in front of your chest and rotate side to side.\n4. Drive rotation from the abs through your entire shoulder girdle.',
       'runningBenefit':
-          'Buduje rotační sílu a stabilitu trupu. Pomáhá běžci efektivně přenášet protisměrné síly mezi švihem ramen a protipohybem boků.',
+          'Builds rotational core strength and stability to transfer counter-rotation between arms and hips.',
     },
     {
-      'name': 'Supermanské záklony (Supermans)',
-      'category': 'TAHOVÉ',
+      'name': 'Supermans',
+      'category': 'PULL',
       'target': 'back',
       'influence': {'back': 1.0, 'glutes': 0.7, 'hamstrings': 0.5},
       'guide':
-          '1. Lehněte si na břicho s nataženýma rukama před sebe.\n2. Současně zvedejte hrudník, paže a natažené nohy několik centimetrů nad zem.\n3. V horní pozici na 2 sekundy stáhněte záda a hýždě.\n4. Kontrolovaně se spusťte zpět.',
+          '1. Lie face down with arms extended overhead.\n2. Simultaneously lift chest, arms, and straight legs a few centimeters off the floor.\n3. Hold peak contraction of back and glutes for 2 seconds.\n4. Lower back down with control.',
       'runningBenefit':
-          'Posiluje vzpřimovače páteře a svaly spodních zad. Umožňuje udržet perfektní běžecký postoj bez ohýbání v pase i při únavě.',
+          'Strengthens spinal erectors and lower back so running posture stays tall under fatigue.',
     },
     {
-      'name': 'Královský Bird-Dog',
-      'category': 'JÁDRO',
+      'name': 'Bird-Dog',
+      'category': 'CORE',
       'target': 'core',
       'influence': {'core': 1.0, 'back': 0.7, 'glutes': 0.6},
       'guide':
-          '1. Přejděte na všechny čtyři (klek na kolenou, ruce pod rameny).\n2. Pomalým tahem natahujte pravou paži vpřed a levou nohu vzad, dokud nejsou rovnoběžně se zemí.\n3. Nezaklánějte krk ani se neprohýbejte v bedrech.\n4. Vraťte se a vystřídejte strany.',
+          '1. Start on hands and knees with wrists under shoulders.\n2. Slowly extend right arm forward and left leg back until parallel to the floor.\n3. Keep neck neutral and avoid lower-back arching.\n4. Return and switch sides.',
       'runningBenefit':
-          'Zlepšuje zkřížený stabilizační vzorec těla (kontralaterální propojení), který je biomechanickým základem přirozeného lidského běhu.',
+          'Improves contralateral cross-body stabilization — the biomechanical foundation of natural running.',
     },
     {
-      'name': 'Kodaňský adduktorový plank (Copenhagen Plank)',
-      'category': 'NOHY',
+      'name': 'Copenhagen Adductor Plank',
+      'category': 'LEGS',
       'target': 'adductors',
       'influence': {'adductors': 1.0, 'core': 0.7, 'glutes': 0.4},
       'guide':
-          '1. Lehněte si na bok, horní nohu položte kotníkem na lavičku.\n2. Zvedněte boky nahoru a spodní nohu držte těsně pod lavičkou ve vzduchu.\n3. Držte tělo v naprosto rovné linii a aktivujte vnitřní stehna.\n4. Dýchejte plynule po stanovenou dobu (15-30s).',
+          '1. Lie on your side with the top ankle resting on a bench.\n2. Lift hips upward and hold the bottom leg just beneath the bench.\n3. Maintain a straight body line while bracing inner thighs.\n4. Breathe steadily for 15–30 s.',
       'runningBenefit':
-          'Zlatý standard pro prevenci zranění třísel a stabilizaci pánve při prudkém sprintu a změnách směru.',
+          'Gold standard for groin-injury prevention and pelvic control during sprinting and direction changes.',
     },
     {
-      'name': 'Pánevní most se zátěží (Hip Thrust)',
-      'category': 'NOHY',
+      'name': 'Weighted Hip Thrust',
+      'category': 'LEGS',
       'target': 'glutes',
       'influence': {'glutes': 1.0, 'hamstrings': 0.6, 'core': 0.4},
       'guide':
-          '1. Opřete se horní částí zad o lavičku a osu položte přes boky.\n2. Chodidla mějte na šíři ramen, kolena v úhlu 90° v horní pozici.\n3. Výbušně vytlačte boky vzhůru stažením hýždí.\n4. Nahoře na 2 sekundy podržte vrcholnou kontrakci s podsazenou pánví.',
+          '1. Rest upper back against a bench with a barbell across your hips.\n2. Keep feet shoulder-width apart and knees at 90° at the top.\n3. Drive hips upward explosively by squeezing the glutes.\n4. Hold 2 seconds at the top with a tucked pelvis.',
       'runningBenefit':
-          'Maximální horizontální síla hýždí – přímo zvyšuje délku a frekvenci běžeckého kroku při maximální rychlosti.',
+          'Develops peak horizontal glute force — directly boosting stride length and top-end speed.',
     },
     {
-      'name': 'Upažování s jednoručkami (Lateral Raises)',
-      'category': 'TLAKOVÉ',
+      'name': 'Dumbbell Lateral Raises',
+      'category': 'PUSH',
       'target': 'shoulders',
       'influence': {'shoulders': 1.0, 'neck': 0.3, 'core': 0.2},
       'guide':
-          '1. Stůjte s mírně pokrčenými koleny, jednoručky podél těla.\n2. Pomalým obloukem zvedejte paže do stran do výšky ramen.\n3. Lokty mějte mírně pokrčené a výše než zápěstí.\n4. Kontrolovaně spouštějte dolů.',
+          '1. Stand with soft knees and dumbbells at your sides.\n2. Raise arms out to the sides in a smooth arc to shoulder height.\n3. Keep elbows slightly bent and higher than wrists.\n4. Lower back down with control.',
       'runningBenefit':
-          'Izoluje střední hlavu deltového svalu pro stabilní a symetrický švih paží bez únavy ramenních kloubů.',
+          'Isolates the medial deltoid for balanced, fatigue-resistant arm swing.',
     },
     {
-      'name': 'Přítahy na obličej s gumou (Face Pulls)',
-      'category': 'TAHOVÉ',
+      'name': 'Band Face Pulls',
+      'category': 'PULL',
       'target': 'back',
       'influence': {'back': 0.9, 'shoulders': 0.8, 'neck': 0.4},
       'guide':
-          '1. Upevněte expandér ve výšce očí.\n2. Uchopte konce nadhmatem a táhněte směrem k čelu s lokty směřujícími do stran a vzhůru.\n3. Ve finální fázi proveďte vnější rotaci v ramenním kloubu.\n4. Vydržte 1 sekundu a pomalu se vracejte.',
+          '1. Anchor a resistance band at eye height.\n2. Grip overhand and pull toward your forehead with elbows flared high.\n3. Externally rotate the shoulders at peak contraction.\n4. Hold 1 second and return slowly.',
       'runningBenefit':
-          'Posiluje mezilopatkové svaly a rotátorovou manžetu, čímž otevírá hrudník a dramaticky zlepšuje kapacitu plic při běhu.',
+          'Strengthens upper back and rotator cuff, opening the chest and improving breathing capacity while running.',
     },
   ];
 
@@ -1880,13 +1872,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   final List<Map<String, dynamic>> _anatomicalHotspots = [
     {
       'id': 'vmo_patella',
-      'title': 'Úpon VMO & Patella',
+      'title': 'VMO Insertion & Patella',
       'latin': 'Vastus Medialis Obliquus / Ligamentum Patellae',
       'muscleKey': 'quadriceps',
       'yaw': 0.0,
       'pitch': 0.0,
       'role':
-          'Vnitřní dynamický stabilizátor čéšky bránící laterální subluxaci a patelofemorálnímu syndromu.',
+          'Internal dynamic stabilizer of the patella preventing lateral subluxation and patellofemoral pain syndrome.',
       'icon': Icons.radio_button_checked_rounded,
       'color': Color(0xFF5AC8FA),
       'x': 0.16,
@@ -1895,13 +1887,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     },
     {
       'id': 'achilles_complex',
-      'title': 'Achillova šlacha & Bursa',
+      'title': 'Achilles Tendon & Bursa',
       'latin': 'Tendo Calcaneus / Bursa Tendinis',
       'muscleKey': 'calves',
       'yaw': math.pi,
       'pitch': 0.0,
       'role':
-          'Nejsilnější šlacha lidského těla schopná akumulovat a vrátit až 35% elastické odrazové energie.',
+          'Strongest tendon in the human body, storing and returning up to 35% of elastic push-off energy.',
       'icon': Icons.bolt_rounded,
       'color': Color(0xFFFF8C00),
       'x': 0.16,
@@ -1910,13 +1902,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     },
     {
       'id': 'it_band',
-      'title': 'Iliotibiální trakt (IT Band)',
+      'title': 'Iliotibial Band (IT Band)',
       'latin': 'Tractus Iliotibialis',
       'muscleKey': 'quadriceps',
       'yaw': math.pi / 2,
       'pitch': 0.0,
       'role':
-          'Fasciální pás stabilizující vnější koleno a pánev. Při přetížení vzniká ITB třecí syndrom.',
+          'Fascial band stabilizing the outer knee and pelvis. Overload leads to ITB friction syndrome.',
       'icon': Icons.linear_scale_rounded,
       'color': Color(0xFFFF2A85),
       'x': 0.42,
@@ -1925,13 +1917,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     },
     {
       'id': 'serratus_ant',
-      'title': 'Přední pilovitý sval (Serratus)',
+      'title': 'Serratus Anterior',
       'latin': 'M. Serratus Anterior',
       'muscleKey': 'chest',
       'yaw': math.pi / 4,
       'pitch': 0.0,
       'role':
-          'Boxerský sval fixující lopatku k hrudníku. Klíčový pro zvedání paže a expanzi hrudního koše.',
+          'Boxer muscle anchoring the scapula to the rib cage. Key for arm elevation and rib-cage expansion.',
       'icon': Icons.dehaze_rounded,
       'color': Color(0xFF39FF14),
       'x': -0.32,
@@ -1940,13 +1932,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     },
     {
       'id': 'thoracolumbar',
-      'title': 'Thorakolumbální fascie',
+      'title': 'Thoracolumbar Fascia',
       'latin': 'Fascia Thoracolumbalis',
       'muscleKey': 'back',
       'yaw': math.pi,
       'pitch': 0.0,
       'role':
-          'Hluboká vazivová membrána propojující Latissimus Dorsi a Gluteus Maximus do diagonálního řetězce.',
+          'Deep connective membrane linking the latissimus dorsi and gluteus maximus in a diagonal sling.',
       'icon': Icons.shield_rounded,
       'color': Color(0xFFBD00FF),
       'x': 0.0,
@@ -1955,13 +1947,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     },
     {
       'id': 'rotator_cuff',
-      'title': 'Rotátorová manžeta (Supraspinatus)',
+      'title': 'Rotator Cuff (Supraspinatus)',
       'latin': 'M. Supraspinatus & Infraspinatus',
       'muscleKey': 'shoulders',
       'yaw': math.pi * 0.8,
       'pitch': 0.1,
       'role':
-          'Centruje hlavici humeru v jamce lopatky. Zabraňuje subakromiálnímu impingementu při švihu.',
+          'Centers the humeral head in the glenoid fossa, preventing subacromial impingement during arm swing.',
       'icon': Icons.adjust_rounded,
       'color': Color(0xFFFFD700),
       'x': 0.50,
@@ -2115,15 +2107,15 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     color: AppTheme.shellText,
                     size: 20,
                   ),
-                  tooltip: 'Zpět',
+                  tooltip: 'Back'.tr(context),
                   onPressed: () => _handleBack(context),
                 ),
                 title: Semantics(
                   header: true,
                   headingLevel: 1,
-                  child: const Text(
-                    'Svaly & Posilování',
-                    style: TextStyle(
+                  child: Text(
+                    'Muscles & Strength'.tr(context),
+                    style: const TextStyle(
                       color: AppTheme.shellText,
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
@@ -2138,7 +2130,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       color: AppTheme.shellText,
                       size: 22,
                     ),
-                    tooltip: 'Zavřít',
+                    tooltip: 'Close'.tr(context),
                     onPressed: () => _handleBack(context),
                   ),
                 ],
@@ -2153,10 +2145,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 // Editorial Header + OCR Ingestion Icon Action
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Síla',
-                        style: TextStyle(
+                        'Strength'.tr(context),
+                        style: const TextStyle(
                           color: Color(0xFF111111),
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
@@ -2165,7 +2157,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                     ),
                     Tooltip(
-                      message: 'Nahrát rozpis (Foto / Soubor)',
+                      message: 'Upload plan (Photo / File)'.tr(context),
                       child: Material(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
@@ -2299,121 +2291,122 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }
 
   Widget _buildAppleRealisticAnatomyCard() {
-    final muscleName = _muscleDatabase[_selectedMuscleKey]?['name'] ?? 'Sval';
+    final muscleName =
+        _muscleDatabase[_selectedMuscleKey]?['name'] ?? 'Muscle'.tr(context);
 
     // Anatomical Hotspot Landmarks (normalized coordinates [0..1] x [0..1] of the body mesh)
     final List<Map<String, dynamic>> anteriorLandmarks = _isMale
         ? [
             {
               'key': 'chest',
-              'label': 'Hrudník',
+              'label': 'Chest'.tr(context),
               'pos': const Offset(0.40, 0.250),
             },
             {
               'key': 'chest',
-              'label': 'Hrudník',
+              'label': 'Chest'.tr(context),
               'pos': const Offset(0.60, 0.250),
             },
             {
               'key': 'shoulders',
-              'label': 'Rameno',
+              'label': 'Shoulder'.tr(context),
               'pos': const Offset(0.24, 0.230),
             },
             {
               'key': 'shoulders',
-              'label': 'Rameno',
+              'label': 'Shoulder'.tr(context),
               'pos': const Offset(0.76, 0.230),
             },
             {
               'key': 'arms',
-              'label': 'Biceps',
+              'label': 'Biceps'.tr(context),
               'pos': const Offset(0.18, 0.365),
             },
             {
               'key': 'arms',
-              'label': 'Biceps',
+              'label': 'Biceps'.tr(context),
               'pos': const Offset(0.82, 0.365),
             },
             {
               'key': 'core',
-              'label': 'Core (Břicho)',
+              'label': 'Core'.tr(context),
               'pos': const Offset(0.50, 0.370),
             },
             {
               'key': 'quadriceps',
-              'label': 'Kvadriceps',
+              'label': 'Quadriceps'.tr(context),
               'pos': const Offset(0.39, 0.590),
             },
             {
               'key': 'quadriceps',
-              'label': 'Kvadriceps',
+              'label': 'Quadriceps'.tr(context),
               'pos': const Offset(0.61, 0.590),
             },
             {
               'key': 'calves',
-              'label': 'Holenní sval',
+              'label': 'Shin'.tr(context),
               'pos': const Offset(0.40, 0.810),
             },
             {
               'key': 'calves',
-              'label': 'Holenní sval',
+              'label': 'Shin'.tr(context),
               'pos': const Offset(0.60, 0.810),
             },
           ]
         : [
             {
               'key': 'chest',
-              'label': 'Hrudník',
+              'label': 'Chest'.tr(context),
               'pos': const Offset(0.42, 0.280),
             },
             {
               'key': 'chest',
-              'label': 'Hrudník',
+              'label': 'Chest'.tr(context),
               'pos': const Offset(0.58, 0.280),
             },
             {
               'key': 'shoulders',
-              'label': 'Rameno',
+              'label': 'Shoulder'.tr(context),
               'pos': const Offset(0.26, 0.235),
             },
             {
               'key': 'shoulders',
-              'label': 'Rameno',
+              'label': 'Shoulder'.tr(context),
               'pos': const Offset(0.74, 0.235),
             },
             {
               'key': 'arms',
-              'label': 'Biceps',
+              'label': 'Biceps'.tr(context),
               'pos': const Offset(0.20, 0.365),
             },
             {
               'key': 'arms',
-              'label': 'Biceps',
+              'label': 'Biceps'.tr(context),
               'pos': const Offset(0.80, 0.365),
             },
             {
               'key': 'core',
-              'label': 'Core (Břicho)',
+              'label': 'Core'.tr(context),
               'pos': const Offset(0.50, 0.375),
             },
             {
               'key': 'quadriceps',
-              'label': 'Kvadriceps',
+              'label': 'Quadriceps'.tr(context),
               'pos': const Offset(0.39, 0.585),
             },
             {
               'key': 'quadriceps',
-              'label': 'Kvadriceps',
+              'label': 'Quadriceps'.tr(context),
               'pos': const Offset(0.61, 0.585),
             },
             {
               'key': 'calves',
-              'label': 'Holenní sval',
+              'label': 'Shin'.tr(context),
               'pos': const Offset(0.40, 0.810),
             },
             {
               'key': 'calves',
-              'label': 'Holenní sval',
+              'label': 'Shin'.tr(context),
               'pos': const Offset(0.60, 0.810),
             },
           ];
@@ -2422,134 +2415,134 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         ? [
             {
               'key': 'neck',
-              'label': 'Trapézy',
+              'label': 'Traps'.tr(context),
               'pos': const Offset(0.50, 0.170),
             },
             {
               'key': 'shoulders',
-              'label': 'Zadní delt',
+              'label': 'Rear delt'.tr(context),
               'pos': const Offset(0.24, 0.230),
             },
             {
               'key': 'shoulders',
-              'label': 'Zadní delt',
+              'label': 'Rear delt'.tr(context),
               'pos': const Offset(0.76, 0.230),
             },
             {
               'key': 'arms',
-              'label': 'Triceps',
+              'label': 'Triceps'.tr(context),
               'pos': const Offset(0.18, 0.360),
             },
             {
               'key': 'arms',
-              'label': 'Triceps',
+              'label': 'Triceps'.tr(context),
               'pos': const Offset(0.82, 0.360),
             },
             {
               'key': 'back',
-              'label': 'Lats (Záda)',
+              'label': 'Lats'.tr(context),
               'pos': const Offset(0.50, 0.320),
             },
             {
               'key': 'glutes',
-              'label': 'Hýždě',
+              'label': 'Glutes'.tr(context),
               'pos': const Offset(0.41, 0.510),
             },
             {
               'key': 'glutes',
-              'label': 'Hýždě',
+              'label': 'Glutes'.tr(context),
               'pos': const Offset(0.59, 0.510),
             },
             {
               'key': 'hamstrings',
-              'label': 'Hamstringy',
+              'label': 'Hamstrings'.tr(context),
               'pos': const Offset(0.40, 0.640),
             },
             {
               'key': 'hamstrings',
-              'label': 'Hamstringy',
+              'label': 'Hamstrings'.tr(context),
               'pos': const Offset(0.60, 0.640),
             },
             {
               'key': 'calves',
-              'label': 'Lýtka',
+              'label': 'Calves'.tr(context),
               'pos': const Offset(0.40, 0.800),
             },
             {
               'key': 'calves',
-              'label': 'Lýtka',
+              'label': 'Calves'.tr(context),
               'pos': const Offset(0.60, 0.800),
             },
             {
               'key': 'calves',
-              'label': 'Achillova šlacha',
+              'label': 'Achilles tendon'.tr(context),
               'pos': const Offset(0.50, 0.900),
             },
           ]
         : [
             {
               'key': 'neck',
-              'label': 'Trapézy',
+              'label': 'Traps'.tr(context),
               'pos': const Offset(0.50, 0.170),
             },
             {
               'key': 'shoulders',
-              'label': 'Zadní delt',
+              'label': 'Rear delt'.tr(context),
               'pos': const Offset(0.26, 0.235),
             },
             {
               'key': 'shoulders',
-              'label': 'Zadní delt',
+              'label': 'Rear delt'.tr(context),
               'pos': const Offset(0.74, 0.235),
             },
             {
               'key': 'arms',
-              'label': 'Triceps',
+              'label': 'Triceps'.tr(context),
               'pos': const Offset(0.20, 0.360),
             },
             {
               'key': 'arms',
-              'label': 'Triceps',
+              'label': 'Triceps'.tr(context),
               'pos': const Offset(0.80, 0.360),
             },
             {
               'key': 'back',
-              'label': 'Lats (Záda)',
+              'label': 'Lats'.tr(context),
               'pos': const Offset(0.50, 0.320),
             },
             {
               'key': 'glutes',
-              'label': 'Hýždě',
+              'label': 'Glutes'.tr(context),
               'pos': const Offset(0.40, 0.505),
             },
             {
               'key': 'glutes',
-              'label': 'Hýždě',
+              'label': 'Glutes'.tr(context),
               'pos': const Offset(0.60, 0.505),
             },
             {
               'key': 'hamstrings',
-              'label': 'Hamstringy',
+              'label': 'Hamstrings'.tr(context),
               'pos': const Offset(0.40, 0.635),
             },
             {
               'key': 'hamstrings',
-              'label': 'Hamstringy',
+              'label': 'Hamstrings'.tr(context),
               'pos': const Offset(0.60, 0.635),
             },
             {
               'key': 'calves',
-              'label': 'Lýtka',
+              'label': 'Calves'.tr(context),
               'pos': const Offset(0.40, 0.800),
             },
             {
               'key': 'calves',
-              'label': 'Lýtka',
+              'label': 'Calves'.tr(context),
               'pos': const Offset(0.60, 0.800),
             },
             {
               'key': 'calves',
-              'label': 'Achillova šlacha',
+              'label': 'Achilles tendon'.tr(context),
               'pos': const Offset(0.50, 0.900),
             },
           ];
@@ -2598,11 +2591,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     children: [
                       _buildSideSegmentButton(
                         MuscleViewSide.anterior,
-                        'Přední',
+                        'Front'.tr(context),
                       ),
                       _buildSideSegmentButton(
                         MuscleViewSide.posterior,
-                        'Zadní',
+                        'Back'.tr(context),
                       ),
                     ],
                   ),
@@ -2684,18 +2677,18 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     color: const Color(0xFFF2F2F7),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.ios_share_rounded,
                         size: 13,
                         color: Color(0xFF111111),
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
-                        'Sdílet',
-                        style: TextStyle(
+                        'Share'.tr(context),
+                        style: const TextStyle(
                           color: Color(0xFF111111),
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -3392,20 +3385,22 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                         ),
                                                   ),
                                                 ),
-                                                child: const Row(
+                                                child: Row(
                                                   mainAxisSize:
                                                       MainAxisSize.min,
                                                   children: [
-                                                    Icon(
+                                                    const Icon(
                                                       Icons.swap_horiz_rounded,
                                                       size: 12,
                                                       color:
                                                           AppTheme.shellMuted,
                                                     ),
-                                                    SizedBox(width: 4),
+                                                    const SizedBox(width: 4),
                                                     Text(
-                                                      'Potažením otočíte 360°',
-                                                      style: TextStyle(
+                                                      'Drag to rotate 360°'.tr(
+                                                        context,
+                                                      ),
+                                                      style: const TextStyle(
                                                         color:
                                                             AppTheme.shellMuted,
                                                         fontSize: 9.5,
@@ -3631,8 +3626,16 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                       const SizedBox(width: 6),
                                                       Text(
                                                         _isWorkoutPlanned
-                                                            ? '• ${_selectedExerciseNames.length} v plánu'
-                                                            : '• ${_selectedExerciseNames.length} odcvičeno',
+                                                            ? '• {count} planned'
+                                                                  .trWith({
+                                                                    'count':
+                                                                        '${_selectedExerciseNames.length}',
+                                                                  }, context)
+                                                            : '• {count} logged'
+                                                                  .trWith({
+                                                                    'count':
+                                                                        '${_selectedExerciseNames.length}',
+                                                                  }, context),
                                                         style: const TextStyle(
                                                           color: AppTheme
                                                               .shellMuted,
@@ -3705,7 +3708,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                             width: 6,
                                                           ),
                                                           Text(
-                                                            '• ${liveReadiness.toStringAsFixed(0)} % připraveno',
+                                                            '• {pct} % ready'.trWith({
+                                                              'pct': liveReadiness
+                                                                  .toStringAsFixed(
+                                                                    0,
+                                                                  ),
+                                                            }, context),
                                                             style: TextStyle(
                                                               color: liveColor,
                                                               fontSize: 11,
@@ -3828,10 +3836,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         ? const Color(0xFFFF9F0A)
                         : const Color(0xFF34C759));
               final String liveFatigueStatusText = liveFatigue >= 65.0
-                  ? 'Vysoké zatížení / DOMS — nutná regenerace'
+                  ? 'High load / DOMS — recovery required'.tr(context)
                   : (liveFatigue >= 30.0
-                        ? 'Mírná únava — vhodné pro technické série'
-                        : 'Plně zregenerováno — připraveno k výkonu');
+                        ? 'Moderate fatigue — good for technical sets'.tr(
+                            context,
+                          )
+                        : 'Fully recovered — ready to perform'.tr(context));
               return Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -3858,9 +3868,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                               color: liveFatigueColor,
                             ),
                             const SizedBox(width: 6),
-                            const Text(
-                              'SIMULACE ZÁTĚŽE A ÚNAVY (DOMS)',
-                              style: TextStyle(
+                            Text(
+                              'LOAD & FATIGUE SIMULATION (DOMS)'.tr(context),
+                              style: const TextStyle(
                                 color: AppTheme.shellMuted,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
@@ -3925,17 +3935,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
+                      children: [
                         Text(
-                          '0 % (Čerstvý stav)',
-                          style: TextStyle(
+                          '0 % (Fresh)'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF8E8E93),
                             fontSize: 9.5,
                           ),
                         ),
                         Text(
-                          '100 % (Vyčerpání / DOMS)',
-                          style: TextStyle(
+                          '100 % (Exhaustion / DOMS)'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF8E8E93),
                             fontSize: 9.5,
                           ),
@@ -3961,43 +3971,51 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 children: [
                   _buildMuscleChip(
                     'quadriceps',
-                    'Kvadricepsy',
+                    'Quadriceps'.tr(context),
                     MuscleViewSide.anterior,
                   ),
                   const SizedBox(width: 6),
                   _buildMuscleChip(
                     'hamstrings',
-                    'Hamstringy',
+                    'Hamstrings'.tr(context),
                     MuscleViewSide.posterior,
                   ),
                   const SizedBox(width: 6),
-                  _buildMuscleChip('glutes', 'Hýždě', MuscleViewSide.posterior),
+                  _buildMuscleChip(
+                    'glutes',
+                    'Glutes'.tr(context),
+                    MuscleViewSide.posterior,
+                  ),
                   const SizedBox(width: 6),
                   _buildMuscleChip(
                     'calves',
-                    'Lýtka & Šlachy',
+                    'Calves & Tendons'.tr(context),
                     MuscleViewSide.posterior,
                   ),
                   const SizedBox(width: 6),
                   _buildMuscleChip(
                     'core',
-                    'Střed těla (Core)',
+                    'Core'.tr(context),
                     MuscleViewSide.anterior,
                   ),
                   const SizedBox(width: 6),
                   _buildMuscleChip(
                     'back',
-                    'Záda & Lats',
+                    'Back & Lats'.tr(context),
                     MuscleViewSide.posterior,
                   ),
                   const SizedBox(width: 6),
                   _buildMuscleChip(
                     'shoulders',
-                    'Ramena',
+                    'Shoulders'.tr(context),
                     MuscleViewSide.anterior,
                   ),
                   const SizedBox(width: 6),
-                  _buildMuscleChip('chest', 'Hrudník', MuscleViewSide.anterior),
+                  _buildMuscleChip(
+                    'chest',
+                    'Chest'.tr(context),
+                    MuscleViewSide.anterior,
+                  ),
                 ],
               ),
             ),
@@ -4042,8 +4060,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     children: [
                       Text(
                         _isWorkoutPlanned
-                            ? 'TRÉNINKOVÝ PLÁN & CÍLE'
-                            : 'ODCVIČENÁ TONÁŽ & VÝKON',
+                            ? 'TRAINING PLAN & GOALS'.tr(context)
+                            : 'LOGGED VOLUME & PERFORMANCE'.tr(context),
                         style: const TextStyle(
                           color: Color(0xFF8E8E93),
                           fontSize: 9.5,
@@ -4053,7 +4071,14 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${UnitPreferencesService.instance.formatWeight(_currentWorkoutTonnage, decimals: 0)} ($_currentWorkoutSets sérií • $_currentWorkoutReps op.)',
+                        '{vol} ({sets} sets • {reps} reps)'.trWith({
+                          'vol': UnitPreferencesService.instance.formatWeight(
+                            _currentWorkoutTonnage,
+                            decimals: 0,
+                          ),
+                          'sets': '$_currentWorkoutSets',
+                          'reps': '$_currentWorkoutReps',
+                        }, context),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12.5,
@@ -4066,7 +4091,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 ElevatedButton.icon(
                   onPressed: _openStoryShareModal,
                   icon: const Icon(Icons.ios_share_rounded, size: 13),
-                  label: const Text('Sdílet'),
+                  label: Text('Share'.tr(context)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF222836),
                     foregroundColor: Colors.white,
@@ -4120,8 +4145,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               Expanded(
                 child: Text(
                   _isWorkoutPlanned
-                      ? 'ZAPOJENÉ SVALY (CÍLE)'
-                      : 'ZAPOJENÉ SVALY (ZÁTĚŽ)',
+                      ? 'ENGAGED MUSCLES (GOALS)'.tr(context)
+                      : 'ENGAGED MUSCLES (LOAD)'.tr(context),
                   style: const TextStyle(
                     color: AppTheme.shellMuted,
                     fontSize: 10,
@@ -4133,7 +4158,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               ),
               const SizedBox(width: 6),
               Text(
-                '${entries.length} svalů',
+                '{count} muscles'.trWith({
+                  'count': '${entries.length}',
+                }, context),
                 style: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 10,
@@ -4226,7 +4253,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }
 
   Widget _buildTargetExerciseChips() {
-    final filteredExercises = _selectedExerciseCategory == 'VŠECHNY'
+    final filteredExercises = _selectedExerciseCategory == 'ALL'
         ? _exercises
         : _exercises
               .where((e) => e['category'] == _selectedExerciseCategory)
@@ -4286,7 +4313,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'Odcvičeno',
+                            'Completed'.tr(context),
                             style: TextStyle(
                               color: !_isWorkoutPlanned
                                   ? AppTheme.shellText
@@ -4339,7 +4366,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'V plánu',
+                            'Planned'.tr(context),
                             style: TextStyle(
                               color: _isWorkoutPlanned
                                   ? AppTheme.shellText
@@ -4397,7 +4424,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Vyčistit (${_selectedExerciseNames.length})',
+                        'Clear ({count})'.trWith({
+                          'count': '${_selectedExerciseNames.length}',
+                        }, context),
                         style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 10.5,
@@ -4442,7 +4471,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       AccessibilityAnnouncer.announce(
                         context,
                         'Preset {preset} applied: {count} selected'.trWith({
-                          'preset': preset['label'] as String,
+                          'preset': (preset['label'] as String).tr(context),
                           'count': '{n} exercise|{n} exercises|{n} exercises'
                               .trPlural(presetExercises.length, context),
                         }, context),
@@ -4468,7 +4497,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                     ),
                     child: Text(
-                      preset['label'] as String,
+                      (preset['label'] as String).tr(context),
                       style: TextStyle(
                         color: isSel
                             ? AppTheme.blueAccent
@@ -4519,17 +4548,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                       onChanged: (val) {
                         if (val != null) {
-                          final matchCount = val == 'VŠECHNY'
+                          final matchCount = val == 'ALL'
                               ? _exercises.length
                               : _exercises
                                     .where((e) => e['category'] == val)
                                     .length;
                           final categoryLabel = switch (val) {
-                            'NOHY' => 'Nohy & Běh',
-                            'TLAKOVÉ' => 'Tlaky & Prsa',
-                            'TAHOVÉ' => 'Tah & Záda',
-                            'JÁDRO' => 'Core & Břicho',
-                            _ => 'Všechny cviky',
+                            'LEGS' => 'Legs & Running'.tr(context),
+                            'PUSH' => 'Push & Chest'.tr(context),
+                            'PULL' => 'Pull & Back'.tr(context),
+                            'CORE' => 'Core & Abs'.tr(context),
+                            _ => 'All exercises'.tr(context),
                           };
                           setState(() => _selectedExerciseCategory = val);
                           unawaited(
@@ -4545,26 +4574,26 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           );
                         }
                       },
-                      items: const [
+                      items: [
                         DropdownMenuItem(
-                          value: 'VŠECHNY',
-                          child: Text('Všechny cviky'),
+                          value: 'ALL',
+                          child: Text('All exercises'.tr(context)),
                         ),
                         DropdownMenuItem(
-                          value: 'NOHY',
-                          child: Text('Nohy & Běh'),
+                          value: 'LEGS',
+                          child: Text('Legs & Running'.tr(context)),
                         ),
                         DropdownMenuItem(
-                          value: 'TLAKOVÉ',
-                          child: Text('Tlaky & Prsa'),
+                          value: 'PUSH',
+                          child: Text('Push & Chest'.tr(context)),
                         ),
                         DropdownMenuItem(
-                          value: 'TAHOVÉ',
-                          child: Text('Tah & Záda'),
+                          value: 'PULL',
+                          child: Text('Pull & Back'.tr(context)),
                         ),
                         DropdownMenuItem(
-                          value: 'JÁDRO',
-                          child: Text('Core & Břicho'),
+                          value: 'CORE',
+                          child: Text('Core & Abs'.tr(context)),
                         ),
                       ],
                     ),
@@ -4622,7 +4651,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                shortName,
+                                shortName.tr(context),
                                 style: TextStyle(
                                   color: isSelected
                                       ? AppTheme.blueAccent
@@ -4814,7 +4843,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'ZAPSAT ODCVIČENÝ TRÉNINK: ${(muscleName as String).toUpperCase()}',
+                  'LOG WORKOUT: {muscle}'.trWith({
+                    'muscle': (muscleName as String).toUpperCase(),
+                  }, context),
                   style: const TextStyle(
                     color: Color(0xFFFF9F0A),
                     fontSize: 10.5,
@@ -4824,7 +4855,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 ),
               ),
               Text(
-                'Série • Váha • Opakování',
+                'Sets • Weight • Reps'.tr(context),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.6),
                   fontSize: 9.5,
@@ -4834,8 +4865,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Zadejte kolik sérií, opakování a jakou váhu jste pro tento sval odcvičili. Vše se automaticky spočítá do celkové tonáže tréninku a na sdílenou kartu.',
+          Text(
+            'Enter the sets, reps, and weight you completed for this muscle. Everything totals automatically for your workout volume and share card.'
+                .tr(context),
             style: TextStyle(
               color: Color(0xFF8E8E93),
               fontSize: 11,
@@ -4868,7 +4900,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'JIŽ ODCVIČENO PRO TENTO SVAL (${loggedForThis.length} CVIKŮ):',
+                        'ALREADY LOGGED FOR THIS MUSCLE ({count}):'.trWith({
+                          'count': '${loggedForThis.length}',
+                        }, context),
                         style: const TextStyle(
                           color: Color(0xFF34C759),
                           fontSize: 9.5,
@@ -4893,7 +4927,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '✓ $name ($s sérií × $r op.)',
+                            '✓ {name} ({sets} sets × {reps} reps)'.trWith({
+                              'name': name,
+                              'sets': '$s',
+                              'reps': '$r',
+                            }, context),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -4941,7 +4979,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              ex['name'] as String,
+                              (ex['name'] as String).tr(context),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -4950,7 +4988,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Doporučeno: 3–4 série × 8–10 op.',
+                              'Recommended: 3–4 sets × 8–10 reps'.tr(context),
                               style: const TextStyle(
                                 color: Color(0xFF8E8E93),
                                 fontSize: 10,
@@ -4962,7 +5000,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ElevatedButton.icon(
                         onPressed: () => _showLogExerciseSetSheet(ex),
                         icon: const Icon(Icons.add_rounded, size: 14),
-                        label: const Text('Zadat váhu & série'),
+                        label: Text('Enter weight & sets'.tr(context)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFFF9F0A),
                           foregroundColor: Colors.black,
@@ -4995,11 +5033,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     final details =
         _muscleDatabase[_selectedMuscleKey] ??
         {
-          'name': 'Sval',
+          'name': 'Muscle'.tr(context),
           'latin': 'Musculus',
-          'function': 'Základní pohybová funkce',
-          'utility': 'Biomechanická podpora kroku',
-          'rehab': 'Strečink a masáž',
+          'function': 'Basic movement function'.tr(context),
+          'utility': 'Biomechanical stride support'.tr(context),
+          'rehab': 'Stretching & massage'.tr(context),
           'subMuscles': <Map<String, dynamic>>[],
         };
     final subMuscles =
@@ -5032,7 +5070,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      details['name'] as String,
+                      (details['name'] as String).tr(context),
                       style: const TextStyle(
                         color: AppTheme.shellText,
                         fontSize: 17,
@@ -5076,7 +5114,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                     ),
                     child: Text(
-                      '${liveReadiness.toStringAsFixed(0)} % PŘIPRAVENO',
+                      '{pct} % READY'.trWith({
+                        'pct': liveReadiness.toStringAsFixed(0),
+                      }, context),
                       style: TextStyle(
                         color: liveStatusColor,
                         fontSize: 9.5,
@@ -5101,17 +5141,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.directions_run_rounded,
                       size: 15,
                       color: Color(0xFFFF5E3A),
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Text(
-                      'PŘÍNOS PRO BĚH & BIOMECHANIKU',
-                      style: TextStyle(
+                      'RUNNING & BIOMECHANICS BENEFIT'.tr(context),
+                      style: const TextStyle(
                         color: Color(0xFFFF5E3A),
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -5122,8 +5162,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  details['utility'] as String? ??
-                      details['function'] as String,
+                  (details['utility'] as String? ??
+                          details['function'] as String)
+                      .tr(context),
                   style: const TextStyle(
                     color: AppTheme.shellText,
                     fontSize: 12.5,
@@ -5140,9 +5181,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'ANATOMICKÉ SOUČÁSTI SVALU',
-                  style: TextStyle(
+                Text(
+                  'ANATOMICAL SUB-MUSCLES'.tr(context),
+                  style: const TextStyle(
                     color: AppTheme.shellMuted,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -5152,8 +5193,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 if (_selectedSubMuscleIndex != null)
                   CyraFocusableTap(
                     onTap: () => setState(() => _selectedSubMuscleIndex = null),
-                    child: const Text(
-                      'Zavřít detail',
+                    child: Text(
+                      'Close detail'.tr(context),
                       style: TextStyle(
                         color: AppTheme.blueAccent,
                         fontSize: 10.5,
@@ -5252,7 +5293,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     if (subMuscles[_selectedSubMuscleIndex!]['origin'] !=
                         null) ...[
                       Text(
-                        'Začátek (origo): ${subMuscles[_selectedSubMuscleIndex!]['origin']}',
+                        'Origin (origo): {val}'.trWith({
+                          'val':
+                              (subMuscles[_selectedSubMuscleIndex!]['origin']
+                                      as String)
+                                  .tr(context),
+                        }, context),
                         style: const TextStyle(
                           color: AppTheme.shellText,
                           fontSize: 11.5,
@@ -5264,7 +5310,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     if (subMuscles[_selectedSubMuscleIndex!]['insertion'] !=
                         null) ...[
                       Text(
-                        'Úpon (insertio): ${subMuscles[_selectedSubMuscleIndex!]['insertion']}',
+                        'Insertion (insertio): {val}'.trWith({
+                          'val':
+                              (subMuscles[_selectedSubMuscleIndex!]['insertion']
+                                      as String)
+                                  .tr(context),
+                        }, context),
                         style: const TextStyle(
                           color: AppTheme.shellText,
                           fontSize: 11.5,
@@ -5276,7 +5327,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     if (subMuscles[_selectedSubMuscleIndex!]['innervation'] !=
                         null) ...[
                       Text(
-                        'Inervace: ${subMuscles[_selectedSubMuscleIndex!]['innervation']}',
+                        'Innervation: {val}'.trWith({
+                          'val':
+                              subMuscles[_selectedSubMuscleIndex!]['innervation'],
+                        }, context),
                         style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 11,
@@ -5330,9 +5384,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                               color: statusColor,
                             ),
                             const SizedBox(width: 6),
-                            const Text(
-                              'PŘEDTRÉNINKOVÝ STAV SVALU',
-                              style: TextStyle(
+                            Text(
+                              'PRE-WORKOUT MUSCLE STATE'.tr(context),
+                              style: const TextStyle(
                                 color: AppTheme.shellText,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
@@ -5352,7 +5406,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             border: Border.all(color: statusColor, width: 0.7),
                           ),
                           child: Text(
-                            '${readinessPct.toStringAsFixed(0)} % STAV',
+                            '{pct} % STATE'.trWith({
+                              'pct': readinessPct.toStringAsFixed(0),
+                            }, context),
                             style: TextStyle(
                               color: statusColor,
                               fontSize: 9.5,
@@ -5363,9 +5419,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Cítíte před tréninkem únavu, ztuhlost nebo nedokonalou regeneraci? Nastavte aktuální míru regenerace pro přesné doporučení zátěže.',
-                      style: TextStyle(
+                    Text(
+                      'Feeling fatigue, stiffness, or incomplete recovery before training? Adjust recovery level for accurate load guidance.'
+                          .tr(context),
+                      style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 11.5,
                         height: 1.35,
@@ -5383,28 +5440,28 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         runSpacing: 6,
                         children: [
                           _buildPreWorkoutStateChip(
-                            label: '100% • Plně fit',
+                            label: '100% • Fully fit'.tr(context),
                             targetReadiness: 100.0,
                             currentReadiness: readinessPct,
                             activeColor: const Color(0xFF34C759),
                             icon: Icons.check_circle_outline_rounded,
                           ),
                           _buildPreWorkoutStateChip(
-                            label: '80% • Mírná ztuhlost',
+                            label: '80% • Mild stiffness'.tr(context),
                             targetReadiness: 80.0,
                             currentReadiness: readinessPct,
                             activeColor: const Color(0xFFD97706),
                             icon: Icons.schedule_rounded,
                           ),
                           _buildPreWorkoutStateChip(
-                            label: '50% • Znatelná únava',
+                            label: '50% • Noticeable fatigue'.tr(context),
                             targetReadiness: 50.0,
                             currentReadiness: readinessPct,
                             activeColor: const Color(0xFFFF9500),
                             icon: Icons.battery_3_bar_rounded,
                           ),
                           _buildPreWorkoutStateChip(
-                            label: '25% • Bolest / DOMS',
+                            label: '25% • Soreness / DOMS'.tr(context),
                             targetReadiness: 25.0,
                             currentReadiness: readinessPct,
                             activeColor: const Color(0xFFFF3B30),
@@ -5480,12 +5537,16 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           Expanded(
                             child: Text(
                               readinessPct >= 85
-                                  ? 'Sval je 100% zregenerovaný a připravený na plnou intenzitu i těžké série.'
+                                  ? 'Muscle is 100% recovered and ready for full intensity and heavy sets.'
+                                        .tr(context)
                                   : (readinessPct >= 65
-                                        ? 'Sval vykazuje mírnou ztuhlost. Zařaďte 3–5 min dynamického rozcvičení.'
+                                        ? 'Muscle shows mild stiffness. Include 3–5 min of dynamic warm-up.'
+                                              .tr(context)
                                         : (readinessPct >= 40
-                                              ? 'Sval není plně zregenerovaný. Doporučujeme snížit váhy o 20–30 %.'
-                                              : 'Sval je výrazně přetížený / bolavý! Dnes vynechejte těžké série a zvolte regeneraci.')),
+                                              ? 'Muscle is not fully recovered. Consider reducing weights by 20–30 %.'
+                                                    .tr(context)
+                                              : 'Muscle is significantly overloaded / sore! Skip heavy sets today and focus on recovery.'
+                                                    .tr(context))),
                               style: TextStyle(
                                 color: AppTheme.shellText,
                                 fontSize: 11,
@@ -5505,17 +5566,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
           // Injury Prevention / Rehab
           if (details['rehab'] != null) ...[
-            const Row(
+            Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.health_and_safety_rounded,
                   size: 14,
                   color: AppTheme.greenAccent,
                 ),
-                SizedBox(width: 6),
+                const SizedBox(width: 6),
                 Text(
-                  'PREVENCE ZRANĚNÍ & REGENERACE',
-                  style: TextStyle(
+                  'INJURY PREVENTION & RECOVERY'.tr(context),
+                  style: const TextStyle(
                     color: AppTheme.greenAccent,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -5526,7 +5587,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             ),
             const SizedBox(height: 4),
             Text(
-              details['rehab'] as String,
+              (details['rehab'] as String).tr(context),
               style: const TextStyle(
                 color: AppTheme.shellMuted,
                 fontSize: 12,
@@ -5545,23 +5606,25 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   _activeTopTab = 1;
                   if (_selectedMuscleKey == 'quadriceps' ||
                       _selectedMuscleKey == 'calves') {
-                    _selectedCategoryFilter = 'NOHY';
+                    _selectedCategoryFilter = 'LEGS';
                   } else if (_selectedMuscleKey == 'hamstrings') {
-                    _selectedCategoryFilter = 'ZADNÍ ŘETĚZEC';
+                    _selectedCategoryFilter = 'POSTERIOR CHAIN';
                   } else if (_selectedMuscleKey == 'glutes') {
-                    _selectedCategoryFilter = 'HÝŽDĚ';
+                    _selectedCategoryFilter = 'GLUTES';
                   } else if (_selectedMuscleKey == 'core') {
                     _selectedCategoryFilter = 'CORE';
                   } else if (_selectedMuscleKey == 'back') {
-                    _selectedCategoryFilter = 'ZÁDA';
+                    _selectedCategoryFilter = 'BACK';
                   } else {
-                    _selectedCategoryFilter = 'VŠECHNY';
+                    _selectedCategoryFilter = 'ALL';
                   }
                 });
                 HapticFeedback.selectionClick();
               },
               icon: const Icon(Icons.fitness_center_rounded, size: 16),
-              label: const Text('Zobrazit posilovací cviky pro tento sval'),
+              label: Text(
+                'Show strength exercises for this muscle'.tr(context),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.blueAccent,
                 foregroundColor: AppTheme.onSurfaceForBackground(
@@ -5757,7 +5820,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   Map<String, List<WorkoutSet>> _previousSetsByExerciseName = const {};
   Map<String, ExercisePersonalRecord> _prByExerciseName = const {};
   String _exerciseSearchQuery = '';
-  String _selectedEquipmentFilter = 'VŠE';
+  String _selectedEquipmentFilter = 'ALL';
   bool _sortExercisesByReadiness = false;
   final TextEditingController _exerciseSearchController =
       TextEditingController();
@@ -5827,13 +5890,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     final IconData icon;
     switch (_atlasVisualStyle) {
       case AtlasVisualStyle.photorealisticFibers:
-        label = 'Vlákna';
+        label = 'Fibers'.tr(context);
         icon = Icons.texture_rounded;
       case AtlasVisualStyle.fatigueHeatmap:
-        label = 'Únava';
+        label = 'Fatigue'.tr(context);
         icon = Icons.local_fire_department_rounded;
       case AtlasVisualStyle.workoutTarget:
-        label = 'Cílení';
+        label = 'Target'.tr(context);
         icon = Icons.radar_rounded;
     }
 
@@ -5987,28 +6050,28 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         ),
         entries: [
           AccessibleLegendEntry(
-            label: 'Čerstvý',
+            label: 'Fresh'.tr(context),
             style: AccessibleChartSeriesStyle.forIndex(
               0,
               color: const Color(0xFF8E8E93),
             ),
           ),
           AccessibleLegendEntry(
-            label: 'Aktivní',
+            label: 'Active'.tr(context),
             style: AccessibleChartSeriesStyle.forIndex(
               1,
               color: const Color(0xFFFB923C),
             ),
           ),
           AccessibleLegendEntry(
-            label: 'Zatížený',
+            label: 'Loaded'.tr(context),
             style: AccessibleChartSeriesStyle.forIndex(
               2,
               color: const Color(0xFFEF4444),
             ),
           ),
           AccessibleLegendEntry(
-            label: 'Těžký DOMS',
+            label: 'Heavy DOMS'.tr(context),
             style: AccessibleChartSeriesStyle.forIndex(
               3,
               color: const Color(0xFFDC2626),

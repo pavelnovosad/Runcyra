@@ -1811,7 +1811,9 @@ class _AnatomicalBodyPainter extends CustomPainter {
 
       // Floating CT level indicator badge
       final ctBadge = _cachedAnatomyTextPainter(
-        '🔬 CT ŘEZ: ${(slicePlaneHeight * 100).toStringAsFixed(0)} cm',
+        'CT SLICE: {cm} cm'.trWith({
+          'cm': (slicePlaneHeight * 100).toStringAsFixed(0),
+        }),
         const TextStyle(
           color: Color(0xFF5AC8FA),
           fontSize: 7.5,
@@ -2188,7 +2190,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
           26.0,
           -math.pi * 0.3,
           math.pi * 0.65,
-          'KYČEL ROM: -15°/125°',
+          'HIP ROM: -15°/125°'.tr(),
           const Color(0xFFFFD700),
         );
       }
@@ -2670,7 +2672,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final lacBadge = _cachedAnatomyTextPainter(
-        '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidóza)',
+        '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidosis)'.tr(),
         const TextStyle(
           color: Color(0xFFFFD700),
           fontSize: 6.0,
@@ -2802,7 +2804,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final muBadge = _cachedAnatomyTextPainter(
-        'MOTORICKÉ JEDNOTKY (42 pps)\nType S (100%) • Type FF (65%)',
+        'MOTOR UNITS (42 pps)\nType S (100%) • Type FF (65%)'.tr(),
         const TextStyle(
           color: Color(0xFFBD00FF),
           fontSize: 6.0,
@@ -2870,7 +2872,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
 
         final aclBadge = _cachedAnatomyTextPainter(
-          'ACL: 420 N (Stabilní)',
+          'ACL: 420 N (Stable)'.tr(),
           const TextStyle(
             color: Color(0xFF00E676),
             fontSize: 6.0,
@@ -2905,7 +2907,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final hydBadge = _cachedAnatomyTextPainter(
-        'HYDRATACE: 285 mOsm/kg\nNa⁺/K⁺: OK • Křeče: 8%',
+        'HYDRATION: 285 mOsm/kg\nNa⁺/K⁺: OK • Cramps: 8%'.tr(),
         const TextStyle(
           color: Color(0xFF00B0FF),
           fontSize: 6.0,
@@ -2996,7 +2998,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final propBadge = _cachedAnatomyTextPainter(
-        'VŘETÉNKO Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptický)',
+        'SPINDLE Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptic)'.tr(),
         const TextStyle(
           color: Color(0xFF7C4DFF),
           fontSize: 6.0,
@@ -3041,7 +3043,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final glyBadge = _cachedAnatomyTextPainter(
-        'GLYKOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stabilní)',
+        'GLYCOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stable)'.tr(),
         const TextStyle(
           color: Color(0xFFFFAB00),
           fontSize: 6.0,
@@ -3490,7 +3492,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final ifBadge = _cachedAnatomyTextPainter(
-        'P_if: -1.2 mmHg • π_if: 14.5\nDrenáž: 2.8 μL/min/g',
+        'P_if: -1.2 mmHg • π_if: 14.5\nDrainage: 2.8 μL/min/g'.tr(),
         const TextStyle(
           color: Color(0xFF00B0FF),
           fontSize: 6.0,
@@ -3709,7 +3711,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawLine(nPt, sPt, csfPaint);
 
       final csfBadge = _cachedAnatomyTextPainter(
-        'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nKraniosakrální: 10 cyklů/min',
+        'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nCraniosacral: 10 cycles/min'.tr(),
         const TextStyle(
           color: Color(0xFF5AC8FA),
           fontSize: 6.0,
@@ -3769,7 +3771,8 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final hyalBadge = _cachedAnatomyTextPainter(
-        'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nKluzný posun: 4.2 mm (Epimysium)',
+        'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nGlide shift: 4.2 mm (Epimysium)'
+            .tr(),
         const TextStyle(
           color: Color(0xFFFF4081),
           fontSize: 6.0,
@@ -3918,7 +3921,8 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final dermBadge = _cachedAnatomyTextPainter(
-        'MYOTOM L5: EHL / Tibialis ant.\nDERMATOM: Lat. lýtko • 31 ms reflex',
+        'MYOTOME L5: EHL / Tibialis ant.\nDERMATOME: Lat. calf • 31 ms reflex'
+            .tr(),
         const TextStyle(
           color: Color(0xFFFF9100),
           fontSize: 6.0,
@@ -4026,7 +4030,8 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawLine(pPt, Offset(pPt.dx, pPt.dy + 80), plumbPaint);
 
       final comBadge = _cachedAnatomyTextPainter(
-        'CoM (S2): 56% Výšky • L: 14.2 kg·m²/s\nMarže stability: 4.8 cm uvnitř BoS',
+        'CoM (S2): 56% Height • L: 14.2 kg·m²/s\nStability margin: 4.8 cm inside BoS'
+            .tr(),
         const TextStyle(
           color: Color(0xFFFFD600),
           fontSize: 6.0,
@@ -4078,7 +4083,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(midArm, 12.0, amgPaint);
 
       final amgBadge = _cachedAnatomyTextPainter(
-        'AMG: 24 Hz • 1.42 mV RMS\nKmity můstků: 18% posun',
+        'AMG: 24 Hz • 1.42 mV RMS\nCross-bridge oscillations: 18% shift'.tr(),
         const TextStyle(
           color: Color(0xFF00E676),
           fontSize: 6.0,
@@ -4134,7 +4139,8 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final tapeBadge = _cachedAnatomyTextPainter(
-        'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgezie: -45% Tlak nociceptorů',
+        'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgesia: -45% Nociceptor pressure'
+            .tr(),
         const TextStyle(
           color: Color(0xFF00B0FF),
           fontSize: 6.0,
@@ -4186,7 +4192,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(Offset(midHam.dx + 4, midHam.dy + 3), 2.2, autoPaint);
 
       final autoBadge = _cachedAnatomyTextPainter(
-        'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitofágie',
+        'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitophagy'.tr(),
         const TextStyle(
           color: Color(0xFF76FF03),
           fontSize: 6.0,
@@ -4240,7 +4246,8 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       final ecmBadge = _cachedAnatomyTextPainter(
-        'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Kotvení',
+        'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Anchoring'
+            .tr(),
         const TextStyle(
           color: Color(0xFFFF4081),
           fontSize: 6.0,
@@ -4294,7 +4301,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       }
 
       final mdfBadge = _cachedAnatomyTextPainter(
-        'MDF: 84 → 58 Hz (-31% Posun)\nMFCV: 3.1 m/s • +38% K+/H+ Únava',
+        'MDF: 84 → 58 Hz (-31% Shift)\nMFCV: 3.1 m/s • +38% K+/H+ Fatigue'.tr(),
         const TextStyle(
           color: Color(0xFFFF5252),
           fontSize: 6.0,
@@ -4342,7 +4349,8 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(Offset(aPt.dx - 4, aPt.dy + 18), 3.0, loxPaint);
 
       final loxBadge = _cachedAnatomyTextPainter(
-        'LOX: +82% • Pyridinolin: 0.85 mol/mol\nPevnost šlachy: 95 MPa UTS',
+        'LOX: +82% • Pyridinoline: 0.85 mol/mol\nTendon strength: 95 MPa UTS'
+            .tr(),
         const TextStyle(
           color: Color(0xFFFFAB00),
           fontSize: 6.0,
@@ -4441,7 +4449,8 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(Offset(cPt.dx - 4, cPt.dy + 12), 2.2, iriPaint);
 
       final iriBadge = _cachedAnatomyTextPainter(
-        'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Inzulínová senzitivita',
+        'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Insulin sensitivity'
+            .tr(),
         const TextStyle(
           color: Color(0xFFFF6D00),
           fontSize: 6.0,
@@ -4581,45 +4590,70 @@ class _AnatomicalBodyPainter extends CustomPainter {
       final bool isFront = deg < 90 || deg > 270;
 
       if (isFront) {
-        drawSkeletonLabel('head', 'LEBKA', 'CRANIUM', const Offset(45, -18));
+        drawSkeletonLabel(
+          'head',
+          'SKULL'.tr(),
+          'CRANIUM',
+          const Offset(45, -18),
+        );
         drawSkeletonLabel(
           'sternum',
-          'HRUDNÍ KOST',
+          'STERNUM'.tr(),
           'STERNUM',
           const Offset(-75, -5),
         );
         drawSkeletonLabel(
           'clav_R',
-          'KLÍČNÍ KOST',
+          'CLAVICLE'.tr(),
           'CLAVICULA',
           const Offset(45, -15),
         );
-        drawSkeletonLabel('pelvis', 'PÁNEV', 'PELVIS', const Offset(-65, 10));
-        drawSkeletonLabel('knee_R', 'ČÉŠKA', 'PATELLA', const Offset(35, 15));
-        drawSkeletonLabel('ankle_L', 'HLEZNO', 'TALUS', const Offset(-45, -12));
+        drawSkeletonLabel(
+          'pelvis',
+          'PELVIS'.tr(),
+          'PELVIS',
+          const Offset(-65, 10),
+        );
+        drawSkeletonLabel(
+          'knee_R',
+          'PATELLA'.tr(),
+          'PATELLA',
+          const Offset(35, 15),
+        );
+        drawSkeletonLabel(
+          'ankle_L',
+          'ANKLE'.tr(),
+          'TALUS',
+          const Offset(-45, -12),
+        );
       } else {
-        drawSkeletonLabel('head', 'LEBKA', 'CRANIUM', const Offset(-45, -18));
+        drawSkeletonLabel(
+          'head',
+          'SKULL'.tr(),
+          'CRANIUM',
+          const Offset(-45, -18),
+        );
         drawSkeletonLabel(
           'spine_2',
-          'HRUDNÍ PÁTEŘ',
+          'THORACIC SPINE'.tr(),
           'VERTEBRAE T.',
           const Offset(65, -8),
         );
         drawSkeletonLabel(
           'spine_5',
-          'BEDERNÍ PÁTEŘ',
+          'LUMBAR SPINE'.tr(),
           'VERTEBRAE L.',
           const Offset(-65, 8),
         );
         drawSkeletonLabel(
           'pelvis',
-          'KŘÍŽOVÁ KOST',
+          'SACRUM'.tr(),
           'OS SACRUM',
           const Offset(65, 12),
         );
         drawSkeletonLabel(
           'ankle_R',
-          'PATNÍ KOST',
+          'CALCANEUS'.tr(),
           'CALCANEUS',
           const Offset(45, 12),
         );

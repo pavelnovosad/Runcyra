@@ -44,6 +44,9 @@ LOCKED_NO_CZECH_SCREENS = (
     "lib/screens/training/training_plan_screen.dart",
     "lib/screens/map/map_screen.dart",
     "lib/screens/setup/welcome_onboarding_screen.dart",
+    "lib/screens/wellness/gym_anatomy/anatomical_body_painters.dart",
+    "lib/screens/wellness/gym_anatomy/gym_strength_section_part.dart",
+    "lib/screens/wellness/gym_anatomy_atlas_screen.dart",
 )
 CZECH_DIACRITIC_RE = re.compile(r"[ěščřžýáíéůúďťňĚŠČŘŽÝÁÍÉŮÚĎŤŇ]")
 NON_DIACRITIC_CZ_BLOCKLIST = (

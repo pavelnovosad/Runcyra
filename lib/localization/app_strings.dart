@@ -4575,6 +4575,534 @@ class AppStrings {
       'Alert': 'Upozornění',
       'System': 'Systém',
       'Added to gear': 'Přidáno do výbavy',
+      'CT SLICE: {cm} cm': 'CT ŘEZ: {cm} cm',
+      'HIP ROM: -15°/125°': 'KYČEL ROM: -15°/125°',
+      '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidosis)':
+          '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidóza)',
+      'MOTOR UNITS (42 pps)\nType S (100%) • Type FF (65%)':
+          'MOTORICKÉ JEDNOTKY (42 pps)\nType S (100%) • Type FF (65%)',
+      'ACL: 420 N (Stable)': 'ACL: 420 N (Stabilní)',
+      'HYDRATION: 285 mOsm/kg\nNa⁺/K⁺: OK • Cramps: 8%':
+          'HYDRATACE: 285 mOsm/kg\nNa⁺/K⁺: OK • Křeče: 8%',
+      'SPINDLE Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptic)':
+          'VŘETÉNKO Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptický)',
+      'GLYCOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stable)':
+          'GLYKOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stabilní)',
+      'P_if: -1.2 mmHg • π_if: 14.5\nDrainage: 2.8 μL/min/g':
+          'P_if: -1.2 mmHg • π_if: 14.5\nDrenáž: 2.8 μL/min/g',
+      'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nCraniosacral: 10 cycles/min':
+          'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nKraniosakrální: 10 cyklů/min',
+      'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nGlide shift: 4.2 mm (Epimysium)':
+          'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nKluzný posun: 4.2 mm (Epimysium)',
+      'MYOTOME L5: EHL / Tibialis ant.\nDERMATOME: Lat. calf • 31 ms reflex':
+          'MYOTOM L5: EHL / Tibialis ant.\nDERMATOM: Lat. lýtko • 31 ms reflex',
+      'CoM (S2): 56% Height • L: 14.2 kg·m²/s\nStability margin: 4.8 cm inside BoS':
+          'CoM (S2): 56% Výšky • L: 14.2 kg·m²/s\nMarže stability: 4.8 cm uvnitř BoS',
+      'AMG: 24 Hz • 1.42 mV RMS\nCross-bridge oscillations: 18% shift':
+          'AMG: 24 Hz • 1.42 mV RMS\nKmity můstků: 18% posun',
+      'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgesia: -45% Nociceptor pressure':
+          'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgezie: -45% Tlak nociceptorů',
+      'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitophagy':
+          'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitofágie',
+      'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Anchoring':
+          'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Kotvení',
+      'MDF: 84 → 58 Hz (-31% Shift)\nMFCV: 3.1 m/s • +38% K+/H+ Fatigue':
+          'MDF: 84 → 58 Hz (-31% Posun)\nMFCV: 3.1 m/s • +38% K+/H+ Únava',
+      'LOX: +82% • Pyridinoline: 0.85 mol/mol\nTendon strength: 95 MPa UTS':
+          'LOX: +82% • Pyridinolin: 0.85 mol/mol\nPevnost šlachy: 95 MPa UTS',
+      'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Insulin sensitivity':
+          'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Inzulínová senzitivita',
+      'SKULL': 'LEBKA',
+      'STERNUM': 'HRUDNÍ KOST',
+      'CLAVICLE': 'KLÍČNÍ KOST',
+      'PELVIS': 'PÁNEV',
+      'PATELLA': 'ČÉŠKA',
+      'ANKLE': 'HLEZNO',
+      'THORACIC SPINE': 'HRUDNÍ PÁTEŘ',
+      'LUMBAR SPINE': 'BEDERNÍ PÁTEŘ',
+      'SACRUM': 'KŘÍŽOVÁ KOST',
+      'CALCANEUS': 'PATNÍ KOST',
+      'Day 1 • After hard run': 'Den 1 • Po těžkém běhu',
+      'Leg strength & propulsion': 'Síla nohou & propulze',
+      'Maximum strength impulse for push-off and knee protection after a tempo run.':
+          'Maximální silový impuls pro odraz a ochranu kolen po tempovém běhu.',
+      'Day 2 • Recovery day': 'Den 2 • Regenerační den',
+      'Mobility & hip stability': 'Mobilita & stabilita kyčlí',
+      'Low load without muscle damage — groin and deep core activation.':
+          'Nízká zátěž bez svalového poškození — aktivace třísel a hlubokého jádra.',
+      'Day 3 • After intervals': 'Den 3 • Po intervalech',
+      'Posterior chain & unilateral strength':
+          'Zadní řetězec & unilaterální síla',
+      'Eccentric hamstring resilience and balancing left-right asymmetries.':
+          'Excentrická odolnost hamstringů a vyrovnání stranových asymetrií.',
+      'Day 4 • Upper body & Core': 'Den 4 • Horní polovina & Core',
+      'Posture & running core': 'Postura & běžecký střed',
+      'Maintain an upright chest and efficient breathing late in a race.':
+          'Udržení vzpřímeného hrudníku a efektivního dýchání v závěru závodu.',
+      '3 sets × 40–60 s hold • 45 s rest':
+          '3 série × 40–60 s výdrž • pauza 45 s',
+      '3 sets × 10–12 contacts • max reactivity':
+          '3 série × 10–12 kontaktů • max. reaktivita',
+      '4 sets × 5–6 reps • RPE 8 (strength)':
+          '4 série × 5–6 opak. • RPE 8 (síla)',
+      '4 sets × 12–15 reps • 1 s pause at top':
+          '4 série × 12–15 opak. • 1 s pauza nahoře',
+      '3 sets × 10–14 reps • bodyweight':
+          '3 série × 10–14 opak. • vlastní váha',
+      '3 sets × 8–10 reps • controlled eccentric':
+          '3 série × 8–10 opak. • kontrolovaná excentrika',
+      '3–4 sets × 8–10 reps • RPE 7–8': '3–4 série × 8–10 opak. • RPE 7–8',
+      'Fatigued muscle ({pct} %) · Deload: 2×30 s easy':
+          'Unavená partie ({pct} %) · Deload: 2×30 s lehce',
+      'Fatigued muscle ({pct} %) · Deload: 2 sets × -25 % weight':
+          'Unavená partie ({pct} %) · Deload: 2 série × -25 % váhy',
+      '{rx} · Moderate fatigue ({pct} %)': '{rx} · Střední únava ({pct} %)',
+      '{days} days ago': 'Před {days} dny',
+      'Leg fatigue {pct} % · Sets & weights':
+          'Únava nohou {pct} % · Série a váhy',
+      'Sets & weights log': 'Záznam sérií a vah',
+      'VOLUME (7 D)': 'TONÁŽ (7 D)',
+      'WORKOUTS (7 D)': 'TRÉNINKY (7 D)',
+      'Tap to repeat workout in the live logger':
+          'Klepnutím zopakuješ trénink v živém loggeru',
+      'No saved strength workouts yet.':
+          'Zatím nemáš uložený žádný silový trénink.',
+      '{date} · {sets} sets · {vol} {unit}':
+          '{date} · {sets} sérií · {vol} {unit}',
+      'ALL': 'VŠECHNY',
+      'LEGS': 'NOHY',
+      'POSTERIOR CHAIN': 'ZADNÍ ŘETĚZEC',
+      'GLUTES': 'HÝŽDĚ',
+      'CALVES': 'LÝTKA',
+      'CORE': 'CORE',
+      'UPPER BODY': 'HORNÍ TĚLO',
+      'BODYWEIGHT': 'VLASTNÍ VÁHA',
+      'DUMBBELLS': 'JEDNORUČKY',
+      'BARBELL / GYM': 'ČINKA / GYM',
+      'Search exercise, muscle or running benefit':
+          'Hledat cvik, sval nebo přínos pro běh',
+      'Search exercise, muscle or running benefit...':
+          'Hledat cvik, sval nebo přínos pro běh…',
+      'Recommended today': 'Doporučeno dnes',
+      'No exercises match the filter.': 'Žádný cvik neodpovídá filtru.',
+      'Show all exercises': 'Zobrazit všechny cviky',
+      'Synergist': 'Synergista',
+      'Stabilizer': 'Stabilizátor',
+      'Proper technique': 'Správná technika provedení',
+      'Running strength': 'Běžecká síla',
+      'Quick start from muscle atlas': 'Rychlý start z atlasu svalů',
+      'Live': 'Živě',
+      'PREFILLED FROM HISTORY': 'PŘEDVYPLNĚNO Z HISTORIE',
+      'ADAPTIVE PROTOCOL': 'ADAPTIVNÍ PROTOKOL',
+      'Current PR: max {max} · e1RM {e1rm}':
+          'Dosavadní rekord: max {max} · e1RM {e1rm}',
+      'SETS': 'SÉRIE',
+      'sets': 'sérií',
+      'HOLD (S)': 'VÝDRŽ (S)',
+      'REPS': 'OPAKOVÁNÍ',
+      'sec.': 'sek.',
+      'reps': 'opak.',
+      'WEIGHT ({unit})': 'VÁHA ({unit})',
+      'bodyweight': 'vlastní',
+      'WORKOUT VOLUME ({sets} × {reps} × {w})':
+          'TONÁŽ DO TRÉNINKU ({sets} × {reps} × {w})',
+      'BODYWEIGHT VOLUME ({sets} × {reps} {unit})':
+          'OBJEM S VLASTNÍ VÁHOU ({sets} × {reps} {unit})',
+      '{total} seconds total': '{total} sekund celkem',
+      '{total} reps total': '{total} opakování celkem',
+      'Saved: {name} ({sets}×{reps}{weight}){pr}':
+          'Uloženo: {name} ({sets}×{reps}{weight}){pr}',
+      'Save to workout ({vol} {unit})': 'Uložit do tréninku ({vol} {unit})',
+      'Save to workout': 'Uložit do tréninku',
+      'Start in live logger (with rests)':
+          'Spustit v živém loggeru (s pauzami)',
+      'MUSCLE READINESS': 'PŘIPRAVENOST SVALŮ',
+      'Muscles are optimally ready for hard training.':
+          'Svalová soustava je optimálně připravena na těžký trénink.',
+      'Elevated muscle fatigue — prioritize recovery or a deload day.':
+          'Zvýšená svalová únava — upřednostni regenerační nebo deload den.',
+      'Show recommended exercises': 'Zobrazit doporučené cviky',
+      'MUSCLE GROUP RECOVERY': 'REGENERACE JEDNOTLIVÝCH PARTIÍ',
+      'Tap to view on Atlas': 'Klepnutím na Atlas',
+      'WEEKLY STRENGTH PLAN FOR RUNNERS': 'TÝDENNÍ SILOVÝ PLÁN PRO BĚŽCE',
+      'Interactive schedule — preview any day on the atlas or start it directly in the live logger:':
+          'Interaktivní rozpis — každý den můžeš zobrazit na atlasu nebo rovnou spustit v živém tréninku:',
+      'Preview on Atlas': 'Náhled na Atlasu',
+      'Running plan': 'Běžecký plán',
+      'Show strength exercises for this muscle':
+          'Zobrazit posilovací cviky pro tento sval',
+      'Upload plan (Photo / File)': 'Nahrát rozpis (Foto / Soubor)',
+      'Front': 'Přední',
+      'High load / DOMS — recovery required':
+          'Vysoké zatížení / DOMS — nutná regenerace',
+      'Moderate fatigue — good for technical sets':
+          'Mírná únava — vhodné pro technické série',
+      'Fully recovered — ready to perform':
+          'Plně zregenerováno — připraveno k výkonu',
+      'LOAD & FATIGUE SIMULATION (DOMS)': 'SIMULACE ZÁTĚŽE A ÚNAVY (DOMS)',
+      '0 % (Fresh)': '0 % (Čerstvý stav)',
+      '100 % (Exhaustion / DOMS)': '100 % (Vyčerpání / DOMS)',
+      'Glutes': 'Hýždě',
+      'Calves & Tendons': 'Lýtka & Šlachy',
+      'Core': 'Střed těla (Core)',
+      'Back & Lats': 'Záda & Lats',
+      'Shoulders': 'Ramena',
+      'Chest': 'Hrudník',
+      'PRE-WORKOUT MUSCLE STATE': 'PŘEDTRÉNINKOVÝ STAV SVALU',
+      '{pct} % STATE': '{pct} % STAV',
+      'Feeling fatigue, stiffness, or incomplete recovery before training? Adjust recovery level for accurate load guidance.':
+          'Cítíte před tréninkem únavu, ztuhlost nebo nedokonalou regeneraci? Nastavte aktuální míru regenerace pro přesné doporučení zátěže.',
+      '100% • Fully fit': '100% • Plně fit',
+      '80% • Mild stiffness': '80% • Mírná ztuhlost',
+      '50% • Noticeable fatigue': '50% • Znatelná únava',
+      '25% • Soreness / DOMS': '25% • Bolest / DOMS',
+      'Muscle is 100% recovered and ready for full intensity and heavy sets.':
+          'Sval je 100% zregenerovaný a připravený na plnou intenzitu i těžké série.',
+      'Muscle shows mild stiffness. Include 3–5 min of dynamic warm-up.':
+          'Sval vykazuje mírnou ztuhlost. Zařaďte 3–5 min dynamického rozcvičení.',
+      'Muscle is not fully recovered. Consider reducing weights by 20–30 %.':
+          'Sval není plně zregenerovaný. Doporučujeme snížit váhy o 20–30 %.',
+      'Muscle is significantly overloaded / sore! Skip heavy sets today and focus on recovery.':
+          'Sval je výrazně přetížený / bolavý! Dnes vynechejte těžké série a zvolte regeneraci.',
+      'INJURY PREVENTION & RECOVERY': 'PREVENCE ZRANĚNÍ & REGENERACE',
+      'Fibers': 'Vlákna',
+      'Fatigue': 'Únava',
+      'Fresh': 'Čerstvý',
+      'Loaded': 'Zatížený',
+      'Heavy DOMS': 'Těžký DOMS',
+      '• {count} planned': '• {count} v plánu',
+      '• {count} logged': '• {count} odcvičeno',
+      '• {pct} % ready': '• {pct} % připraveno',
+      'TRAINING PLAN & GOALS': 'TRÉNINKOVÝ PLÁN & CÍLE',
+      'LOGGED VOLUME & PERFORMANCE': 'ODCVIČENÁ TONÁŽ & VÝKON',
+      '{vol} ({sets} sets • {reps} reps)': '{vol} ({sets} sérií • {reps} op.)',
+      'ENGAGED MUSCLES (GOALS)': 'ZAPOJENÉ SVALY (CÍLE)',
+      'ENGAGED MUSCLES (LOAD)': 'ZAPOJENÉ SVALY (ZÁTĚŽ)',
+      '{count} muscles': '{count} svalů',
+      'Clear ({count})': 'Vyčistit ({count})',
+      'LOG WORKOUT: {muscle}': 'ZAPSAT ODCVIČENÝ TRÉNINK: {muscle}',
+      'Sets • Weight • Reps': 'Série • Váha • Opakování',
+      'Enter the sets, reps, and weight you completed for this muscle. Everything totals automatically for your workout volume and share card.':
+          'Zadejte kolik sérií, opakování a jakou váhu jste pro tento sval odcvičili. Vše se automaticky spočítá do celkové tonáže tréninku a na sdílenou kartu.',
+      'ALREADY LOGGED FOR THIS MUSCLE ({count}):':
+          'JIŽ ODCVIČENO PRO TENTO SVAL ({count} CVIKŮ):',
+      '✓ {name} ({sets} sets × {reps} reps)':
+          '✓ {name} ({sets} sérií × {reps} op.)',
+      'Recommended: 3–4 sets × 8–10 reps': 'Doporučeno: 3–4 série × 8–10 op.',
+      'Enter weight & sets': 'Zadat váhu & série',
+      '{pct} % READY': '{pct} % PŘIPRAVENO',
+      'RUNNING & BIOMECHANICS BENEFIT': 'PŘÍNOS PRO BĚH & BIOMECHANIKU',
+      'ANATOMICAL SUB-MUSCLES': 'ANATOMICKÉ SOUČÁSTI SVALU',
+      'Close detail': 'Zavřít detail',
+      'Origin (origo): {val}': 'Začátek (origo): {val}',
+      'Insertion (insertio): {val}': 'Úpon (insertio): {val}',
+      'Calves': 'Lýtka',
+      'Arms': 'Paže',
+      'Abs & Core': 'Břicho & Core',
+      'Neck': 'Krk',
+      'Drag to rotate 360°': 'Potažením otočíte 360°',
+      'Muscle': 'Sval',
+      'Shoulder': 'Rameno',
+      'Biceps': 'Biceps',
+      'Shin': 'Holenní sval',
+      'Traps': 'Trapézy',
+      'Rear delt': 'Zadní delt',
+      'Triceps': 'Triceps',
+      'Lats': 'Lats (Záda)',
+      'Achilles tendon': 'Achillova šlacha',
+      'All exercises': 'Všechny cviky',
+      'Legs & Running': 'Nohy & Běh',
+      'Push & Chest': 'Tlaky & Prsa',
+      'Pull & Back': 'Tah & Záda',
+      'Core & Abs': 'Core & Břicho',
+      'Basic movement function': 'Základní pohybová funkce',
+      'Biomechanical stride support': 'Biomechanická podpora kroku',
+      'Stretching & massage': 'Strečink a masáž',
+      // Batch 781D: Strength tab & muscle atlas data localization
+      '1. Anchor a resistance band at eye height.\n2. Grip overhand and pull toward your forehead with elbows flared high.\n3. Externally rotate the shoulders at peak contraction.\n4. Hold 1 second and return slowly.':
+          '1. Upevněte odporovou gumu ve výšce očí.\n2. Uchopte ji nadhmatem a táhněte k čelu s lokty vysoko do stran.\n3. V maximální kontrakci proveďte zevní rotaci ramen.\n4. Podržte 1 sekundu a pomalu vraťte zpět.',
+      '1. Hang from a pull-up bar with an overhand shoulder-width grip.\n2. Engage mid-back muscles and pull until chin clears the bar.\n3. Drive elbows down toward your hips.\n4. Lower down with control.':
+          '1. Zavěste se na hrazdu nadhmatem na šířku ramen.\n2. Aktivujte střed zad a přitáhněte se bradou nad hrazdu.\n3. Tlačte lokty směrem dolů k bokům.\n4. Kontrolovaně se spusťte dolů.',
+      '1. Lie face down with arms extended overhead.\n2. Simultaneously lift chest, arms, and straight legs a few centimeters off the floor.\n3. Hold peak contraction of back and glutes for 2 seconds.\n4. Lower back down with control.':
+          '1. Lehněte si na břicho s pažemi nataženými nad hlavou.\n2. Současně zvedněte hrudník, paže a natažené nohy několik centimetrů nad zem.\n3. Podržte maximální kontrakci zad a hýždí po dobu 2 sekund.\n4. Kontrolovaně se položte zpět.',
+      '1. Lie on your side supported on your bottom forearm.\n2. Lift hips so your body forms a straight line from head to heels.\n3. Rest top hand on your hip or extend upward.\n4. Brace obliques and hold.':
+          '1. Lehněte si na bok s oporou o spodní předloktí.\n2. Zvedněte boky tak, aby tělo tvořilo přímku od hlavy k patám.\n3. Horní ruku položte na bok nebo ji vzpažte.\n4. Zpevněte šikmé břišní svaly a držte.',
+      '1. Lie on your side with the top ankle resting on a bench.\n2. Lift hips upward and hold the bottom leg just beneath the bench.\n3. Maintain a straight body line while bracing inner thighs.\n4. Breathe steadily for 15–30 s.':
+          '1. Lehněte si na bok a horní kotník opřete o lavičku.\n2. Zvedněte boky nahoru a spodní nohu držte těsně pod lavičkou.\n3. Udržujte tělo v přímce a zpevněte vnitřní stranu stehen.\n4. Klidně dýchejte po dobu 15–30 s.',
+      '1. Rest upper back against a bench with a barbell across your hips.\n2. Keep feet shoulder-width apart and knees at 90° at the top.\n3. Drive hips upward explosively by squeezing the glutes.\n4. Hold 2 seconds at the top with a tucked pelvis.':
+          '1. Opřete horní část zad o lavičku s činkou přes boky.\n2. Chodidla mějte na šířku ramen a v horní poloze kolena v úhlu 90°.\n3. Výbušně vytlačte boky nahoru stažením hýždí.\n4. Nahoře podržte 2 sekundy s podsazenou pánví.',
+      '1. Sit with knees bent and heels slightly above the floor.\n2. Lean torso back about 45 degrees.\n3. Clasp hands in front of your chest and rotate side to side.\n4. Drive rotation from the abs through your entire shoulder girdle.':
+          '1. Posaďte se s pokrčenými koleny a patami mírně nad podlahou.\n2. Zakloňte trup přibližně o 45 stupňů.\n3. Sepněte ruce před hrudníkem a rotujte ze strany na stranu.\n4. Rotaci veďte z břišních svalů přes celý ramenní pletenec.',
+      '1. Stand close to the barbell with feet under the bar.\n2. Hinge at the hips and grip the bar overhand.\n3. Keep your back flat, brace your core, and lift by extending hips and knees.\n4. Keep the bar close to your body.':
+          '1. Postavte se blízko činky s chodidly pod osou.\n2. Vykloňte se v bocích a uchopte osu nadhmatem.\n3. Držte rovná záda, zpevněte střed těla a zvedejte natažením kyčlí a kolen.\n4. Osu držte blízko u těla.',
+      '1. Stand on one leg with a slight knee bend.\n2. With a flat spine, hinge at the hips while extending the opposite leg back.\n3. Lower until you feel a stretch in the hamstring.\n4. Squeeze the glute to return to standing.':
+          '1. Postavte se na jednu nohu s mírně pokrčeným kolenem.\n2. S rovnými zády se předkloňte v kyčlích a druhou nohu zanožujte.\n3. Klesejte, dokud neucítíte protažení hamstringu.\n4. Stažením hýždě se vraťte do stoje.',
+      '1. Stand tall holding dumbbells at ear level.\n2. Brace your core so your lower back does not arch.\n3. Press weights straight overhead to full lockout.\n4. Lower slowly back to start.':
+          '1. Postavte se zpříma s jednoručkami ve výšce uší.\n2. Zpevněte střed těla, aby se neprohýbala bedra.\n3. Vytlačte činky přímo nad hlavu do plného propnutí.\n4. Pomalu je spusťte zpět do výchozí polohy.',
+      '1. Stand tall with knees slightly bent.\n2. Perform quick, crisp hops using primarily ankle rebound.\n3. Minimize ground contact time with minimal knee bend.\n4. Land softly on the forefoot.':
+          '1. Postavte se zpříma s mírně pokrčenými koleny.\n2. Provádějte rychlé, svižné poskoky hlavně z odrazu kotníků.\n3. Minimalizujte dobu kontaktu se zemí a krčení kolen.\n4. Dopadejte měkce na přední část chodidla.',
+      '1. Stand with feet shoulder-width apart.\n2. Slowly lower your hips as if sitting on a chair, keeping your back flat.\n3. Descend as deep as mobility allows (ideally thighs parallel to the floor).\n4. Drive through your heels back to standing.':
+          '1. Postavte se s chodidly na šířku ramen.\n2. Pomalu spouštějte boky jako při sedání na židli s rovnými zády.\n3. Klesejte tak hluboko, jak mobilita dovolí (ideálně stehna rovnoběžně se zemí).\n4. Odrazem přes paty se vraťte do stoje.',
+      '1. Stand with soft knees and dumbbells at your sides.\n2. Raise arms out to the sides in a smooth arc to shoulder height.\n3. Keep elbows slightly bent and higher than wrists.\n4. Lower back down with control.':
+          '1. Postavte se s lehce pokrčenými koleny a jednoručkami podél těla.\n2. Zvedejte paže obloukem do stran až do výšky ramen.\n3. Lokty držte mírně pokrčené a výš než zápěstí.\n4. Kontrolovaně je vraťte dolů.',
+      '1. Stand with the balls of your feet on a step edge and heels hanging off.\n2. Slowly lower heels below step level for a deep stretch.\n3. Drive explosively onto your toes.\n4. Hold peak contraction for 1 second at the top.':
+          '1. Postavte se přední částí chodidel na hranu schodu, paty visí dolů.\n2. Pomalu spusťte paty pod úroveň schodu pro hluboké protažení.\n3. Výbušně se vytlačte na špičky.\n4. V horní poloze podržte kontrakci 1 sekundu.',
+      '1. Stand with your back to a bench and place one foot laces-down on it.\n2. Lower your hips until the front thigh is parallel to the floor.\n3. Keep your torso upright and front knee aligned behind the toes.\n4. Drive upward through the front heel.':
+          '1. Postavte se zády k lavičce a jednu nohu na ni opřete nártem.\n2. Klesejte boky, dokud není přední stehno rovnoběžně se zemí.\n3. Trup držte vzpřímený a přední koleno za špičkou chodidla.\n4. Zatlačte přes přední patu zpět nahoru.',
+      '1. Start in a plank position with hands slightly wider than shoulders.\n2. Brace your entire body in one straight line.\n3. Slowly lower your chest toward the floor.\n4. Press back up to full arm extension.':
+          '1. Začněte ve vzporu s dlaněmi o něco šíře než ramena.\n2. Zpevněte celé tělo do jedné přímky.\n3. Pomalu spouštějte hrudník směrem k podlaze.\n4. Vytlačte se zpět do plného propnutí paží.',
+      '1. Start on hands and knees with wrists under shoulders.\n2. Slowly extend right arm forward and left leg back until parallel to the floor.\n3. Keep neck neutral and avoid lower-back arching.\n4. Return and switch sides.':
+          '1. Začněte na všech čtyřech se zápěstími pod rameny.\n2. Pomalu předpažte pravou ruku a zanožte levou nohu rovnoběžně se zemí.\n3. Krk držte v neutrální poloze a neprohýbejte bedra.\n4. Vraťte se a vystřídejte strany.',
+      '1. Step forward into a long lunge with one leg.\n2. Lower the back knee just above the floor.\n3. Keep the front knee at 90° and behind your toes.\n4. Push back through the front leg to standing.':
+          '1. Vykročte jednou nohou do dlouhého výpadu vpřed.\n2. Zadní koleno spusťte těsně nad zem.\n3. Přední koleno držte v úhlu 90° a za špičkou chodidla.\n4. Odrazem přes přední nohu se vraťte do stoje.',
+      '1. Support your body on forearms and toes.\n2. Place elbows directly beneath shoulders.\n3. Hold a rigid straight line, bracing abs and glutes with no lower-back sag.\n4. Breathe calmly throughout the hold.':
+          '1. Opřete tělo o předloktí a špičky nohou.\n2. Lokty položte přímo pod ramena.\n3. Držte pevnou přímku se zpevněným břichem a hýžděmi bez prohnutí v bedrech.\n4. Po celou dobu výdrže klidně dýchejte.',
+      '3 sets': '3 série',
+      '3–4 sets': '3–4 série',
+      '5th-7th costal cartilages, processus xiphoideus':
+          'Chrupavky 5.–7. žebra, processus xiphoideus',
+      'Acromion': 'Acromion',
+      'Acromion of scapula': 'Acromion (nadpažek lopatky)',
+      'Ankle Hops (Tibialis & Calf)':
+          'Kotníkové poskoky (Holenní a lýtkový sval)',
+      'Anterior and lateral surface of the femoral shaft':
+          'Přední a boční plocha těla stehenní kosti',
+      'Anterior border of trochanter major femoris':
+          'Přední okraj trochanter major femoris',
+      'Anterior surface of pubic bone': 'Přední plocha kosti stydké',
+      'Anterior surface of sternum and ribs 1-6':
+          'Přední plocha hrudní kosti a 1.–6. žebra',
+      'Band Face Pulls': 'Face pulls s gumou',
+      'Band-assisted pullups, lat pulldowns, and cat-cow stretches.':
+          'Shyby s dopomocí gumy, stahování kladky a protažení v pozici kočka-kráva.',
+      'Base and lateral border of patella': 'Báze a boční okraj čéšky',
+      'Base and medial border of patella': 'Báze a vnitřní okraj čéšky',
+      'Base of patella': 'Báze čéšky',
+      'Bench triceps dips and light barbell biceps curls.':
+          'Tricepsové kliky na lavičce a lehké bicepsové zdvihy s osou.',
+      'Biceps & Triceps Brachii':
+          'Dvojhlavý a trojhlavý sval pažní (Biceps & Triceps)',
+      'Biceps holds the elbow at ~90° throughout the run. Triceps assists the backward arm drive.':
+          'Biceps udržuje loket v úhlu ~90° po celou dobu běhu. Triceps podporuje zpětný švih paže dozadu.',
+      'Bird-Dog': 'Bird-Dog',
+      'Builds explosive quadriceps power for uphill push-off and strengthens knee tendon attachments.':
+          'Buduje výbušnou sílu kvadricepsů pro odraz do kopce a posiluje úpony šlach kolem kolene.',
+      'Builds hamstring strength and flexibility while markedly improving runner balance and ankle stability.':
+          'Posiluje a protahuje hamstringy a výrazně zlepšuje běžeckou rovnováhu i stabilitu kotníku.',
+      'Builds rotational core strength and stability to transfer counter-rotation between arms and hips.':
+          'Buduje rotační sílu a stabilitu středu těla pro přenos protirotace mezi pažemi a kyčlemi.',
+      'Bulgarian Lunges (3×12 • 20 kg)': 'Bulharské výpady (3×12 • 20 kg)',
+      'Bulgarian Split Squats': 'Bulharské dřepy',
+      'Calf Raises (4×15 • 35 kg)': 'Výpony na lýtka (4×15 • 35 kg)',
+      'Calf Raises on Step': 'Výpony na lýtka na schodu',
+      'Caput fibulae': 'Caput fibulae',
+      'Caput fibulae (head of fibula)': 'Caput fibulae (hlavice lýtkové kosti)',
+      'Chest stretching, scapular retractor work (YWT drills), and deep neck flexor strengthening.':
+          'Protahování prsních svalů, posilování mezilopatkových svalů (YWT cviky) a hlubokých flexorů krku.',
+      'Chin tucks, scapular retractor strengthening, and lacrosse-ball release along the upper neck.':
+          'Zatahování brady (chin tucks), posilování mezilopatkových svalů a uvolnění horní šíje míčkem.',
+      'Condylus lateralis femoris': 'Condylus lateralis femoris',
+      'Condylus medialis femoris': 'Condylus medialis femoris',
+      'Condylus medialis tibiae': 'Condylus medialis tibiae',
+      'Copenhagen Adductor Plank': 'Kodaňský adduktorový plank',
+      'Copenhagen plank, slow stability-ball squeezes between the knees, and dynamic lunge stretches.':
+          'Kodaňský plank, pomalé stlačování míče mezi koleny a dynamický strečink ve výpadu.',
+      'Crista iliaca, linea alba': 'Crista iliaca, linea alba',
+      'Crista tuberculi majoris humeri': 'Crista tuberculi majoris humeri',
+      'Crista tuberculi minoris humeri': 'Crista tuberculi minoris humeri',
+      'Crucial for rhythmic pendulum arm swing, which drives running cadence.':
+          'Zásadní pro rytmický kyvadlový švih paží, který řídí běžeckou kadenci.',
+      'Custom routine ({count} exercises)': 'Vlastní rutina ({count} cviků)',
+      'Deadlifts': 'Mrtvý tah',
+      'Decline eccentric squats, foam rolling, and kneeling quad stretches.':
+          'Excentrické dřepy na šikmé ploše, pěnový válec a strečink kvadricepsů v kleče.',
+      'Deep Squats': 'Hluboké dřepy',
+      'Deep Squats (4×10 • 50 kg)': 'Hluboké dřepy (4×10 • 50 kg)',
+      'Deep Trunk Stabilization System (Core)':
+          'Hluboký stabilizační systém trupu (Jádro / Core)',
+      'Deltoid (Shoulders)': 'Deltový sval (Ramena)',
+      'Develops peak horizontal glute force — directly boosting stride length and top-end speed.':
+          'Rozvíjí maximální horizontální sílu hýždí — přímo prodlužuje krok a zvyšuje maximální rychlost.',
+      'Develops reactive strength and tendon stiffness, reducing energy leak and ground contact time.':
+          'Rozvíjí reaktivní sílu a tuhost šlach, čímž snižuje ztráty energie a zkracuje dobu kontaktu se zemí.',
+      'Doorway chest stretch and wide-grip pushups.':
+          'Strečink hrudníku v zárubních dveří a široké kliky.',
+      'Drives dynamic arm swing that synchronizes stride frequency. Erectors keep posture tall under fatigue.':
+          'Podporuje dynamický švih paží synchronizující frekvenci kroků. Vzpřimovače drží vzpřímený postoj při únavě.',
+      'Dumbbell Lateral Raises': 'Upažování s jednoručkami',
+      'Eccentric hamstring loading (Nordic curls, single-leg deadlifts); avoid aggressive stretching in the acute phase.':
+          'Excentrické zatížení hamstringů (nordic curls, jednonohé mrtvé tahy); v akutní fázi se vyhněte agresivnímu protahování.',
+      'Essential for elasticity and forefoot/midfoot strike. Converts landing impact energy into propulsion.':
+          'Zásadní pro elasticitu a došlap na přední/střední část chodidla. Převádí energii dopadu na odraz.',
+      'External surface of ilium': 'Vnější plocha lopaty kosti kyčelní',
+      'External surface of ribs 5-12': 'Vnější plocha 5.–12. žebra',
+      'Full Body': 'Celé tělo',
+      'Full workout ({count} exercises)': 'Celý trénink ({count} cviků)',
+      'Generates absolute driving force during uphill running and sprinting. Stabilizes the patella and helps prevent runner\'s knee.':
+          'Generuje maximální hnací sílu do kopce a při sprintu. Stabilizuje čéšku a pomáhá předcházet běžeckému koleni.',
+      'Gentle lateral neck tilts and trapezius stretches looking toward the armpit.':
+          'Jemné úklony hlavy stranou a protažení trapézů pohledem do podpaží.',
+      'Gluteus Maximus': 'Velký sval hýžďový (Gluteus Maximus)',
+      'Gold standard for groin-injury prevention and pelvic control during sprinting and direction changes.':
+          'Zlatý standard pro prevenci poranění třísel a kontrolu pánve při sprintu a změnách směru.',
+      'Gold-standard core endurance exercise preventing pelvic rotation and wasted lateral trunk motion.':
+          'Zlatý standard pro vytrvalost středu těla proti rotaci pánve a zbytečnému bočnímu pohybu trupu.',
+      'Hamstrings (Biceps Femoris Group)':
+          'Dvouhlavý sval stehenní (Hamstringy)',
+      'Heavy eccentric and isometric heel drops, shockwave therapy, and checking overly demanding shoe drop.':
+          'Těžké excentrické a izometrické výpony na patách, rázová vlna a kontrola příliš náročného dropu obuvi.',
+      'High unilateral quadriceps and glute strength development. Fixes imbalances and reinforces hip stabilizers.':
+          'Výrazný rozvoj jednonohé síly kvadricepsů a hýždí. Odstraňuje dysbalance a posiluje stabilizátory kyčle.',
+      'Hip-rotation planks, single-arm farmer\'s carries, and Pallof presses.':
+          'Plank s rotací boků, jednoruční farmářská chůze a Pallof press.',
+      'Improve landing cushioning, strengthen core and glutes, supine spinal twists, and gentle bar hangs.':
+          'Zlepšete tlumení došlapu, posilujte core a hýždě, rotace páteře vleže a šetrný vis na hrazdě.',
+      'Improves contralateral cross-body stabilization — the biomechanical foundation of natural running.':
+          'Zlepšuje křížovou stabilizaci těla — biomechanický základ přirozeného běhu.',
+      'Innervation: {val}': 'Inervace: {val}',
+      'Isolates the medial deltoid for balanced, fatigue-resistant arm swing.':
+          'Izoluje střední deltový sval pro vyvážený švih paží odolný vůči únavě.',
+      'Isometric VMO (vastus medialis obliquus) strengthening, lateral thigh myofascial release, and hip rotator strengthening.':
+          'Izometrické posilování VMO, myofasciální uvolnění vnější strany stehna a posílení rotátorů kyčle.',
+      'Isometric stabilization (plank, bird-dog) and breathing drills activating the diaphragm and pelvic floor.':
+          'Izometrická stabilizace (plank, bird-dog) a dechová cvičení zapojující bránici a pánevní dno.',
+      'Keeps the chest open for optimal lung ventilation. Balanced strength prevents shoulders rounding forward.':
+          'Udržuje otevřený hrudník pro optimální ventilaci plic. Vyvážená síla brání hroucení ramen dopředu.',
+      'Key pelvic stabilizer to reduce lateral sway and prevent groin pain during cuts and sprints.':
+          'Klíčový stabilizátor pánve proti bočnímu kymácení a bolesti třísel při změnách směru a sprintu.',
+      'Key posterior-chain exercise (hamstrings and glutes). Protects knees from injury and improves trunk stability.':
+          'Klíčový cvik zadního řetězce (hamstringy a hýždě). Chrání kolena před zraněním a zlepšuje stabilitu trupu.',
+      'Lateral third of clavicle': 'Boční třetina klíční kosti',
+      'Latissimus Dorsi & Spinal Erectors':
+          'Široký sval zádový a vzpřimovače páteře',
+      'Legs & Power': 'Nohy a síla',
+      'Light dumbbell shoulder circles and banded shoulder external rotations.':
+          'Kroužení rameny s lehkými jednoručkami a zevní rotace ramen s gumičkou.',
+      'Linea alba and crista pubica': 'Linea alba a crista pubica',
+      'Linea aspera and linea intertrochanterica femoris':
+          'Linea aspera a linea intertrochanterica femoris',
+      'Linea aspera and tuberculum adductorium femoris':
+          'Linea aspera a tuberculum adductorium femoris',
+      'Linea aspera femoris': 'Linea aspera femoris',
+      'Linea pectinea femoris': 'Linea pectinea femoris',
+      'Lower costal cartilages and thoracolumbar fascia':
+          'Chrupavky dolních žeber a thorakolumbální fascie',
+      'Lower external surface of ilium':
+          'Dolní část vnější plochy kosti kyčelní',
+      'Lower thoracic and lumbar spinous processes, sacrum':
+          'Trny dolních hrudních a bederních obratlů, křížová kost',
+      'Main engine of running economy. Strong glutes offload the lumbar spine and generate powerful rearward push-off.':
+          'Hlavní motor běžecké ekonomiky. Silné hýždě odlehčují bedrům a generují silný odraz dozadu.',
+      'Margo medialis scapulae': 'Margo medialis scapulae',
+      'Medial half of clavicle': 'Vnitřní polovina klíční kosti',
+      'Middle third of linea aspera femoris':
+          'Střední třetina linea aspera femoris',
+      'Olecranon ulnae (elbow process)': 'Olecranon ulnae (loketní výběžek)',
+      'Patella and tuberositas tibiae via ligamentum patellae':
+          'Čéška a tuberositas tibiae přes patelární vaz',
+      'Pecten ossis pubis': 'Pecten ossis pubis',
+      'Pectoralis Major': 'Velký prsní sval',
+      'Periodic shoulder rolls while running, lower-trap strengthening, and trigger point release.':
+          'Pravidelné kroužení rameny při běhu, posilování dolních fixátorů lopatek a uvolnění spoušťových bodů.',
+      'Periodically shake out and fully straighten the arms during runs; strengthen forearm flexors.':
+          'Občas za běhu vytřepejte a zcela natáhněte paže; posilujte flexory předloktí.',
+      'Pes anserinus (medial side of tibia)':
+          'Pes anserinus (vnitřní strana holenní kosti)',
+      'Posterior Chain': 'Zadní řetězec',
+      'Posterior surface of fibular head and tibia':
+          'Zadní plocha hlavice lýtkové a holenní kosti',
+      'Prevents lateral hip sway and wasted energy during late-race fatigue. Maintains optimal forward lean.':
+          'Zamezuje bočnímu vlnění boků a plýtvání energií při únavě. Udržuje optimální náklon těla vpřed.',
+      'Prevents neck tension and soreness from impact vibrations on long runs. Keeps posture relaxed.':
+          'Zabraňuje napětí a bolesti krku z vibrací při dlouhých bězích. Udržuje uvolněný postoj.',
+      'Processus coracoideus and tuberculum supraglenoidale scapulae':
+          'Processus coracoideus a tuberculum supraglenoidale scapulae',
+      'Progressive isometric and eccentric adductor loading (Copenhagen plank), oblique strengthening, and gluteus medius work.':
+          'Progresivní izometrické a excentrické zatížení adduktorů (kodaňský plank), posílení šikmých břišních svalů a gluteus medius.',
+      'Protuberantia occipitalis externa, cervical spinous processes':
+          'Protuberantia occipitalis externa, trny krčních obratlů',
+      'Pullups': 'Shyby na hrazdě',
+      'Pushups': 'Kliky',
+      'Quadriceps Femoris': 'Čtyřhlavý sval stehenní (Kvadriceps)',
+      'Ramus inferior ossis pubis': 'Ramus inferior ossis pubis',
+      'Ramus inferior ossis pubis and tuber ischiadicum':
+          'Ramus inferior ossis pubis a tuber ischiadicum',
+      'Reinforces upper-body posture so runners hold a stable chest without excess shoulder sway.':
+          'Upevňuje držení horní části těla, aby běžec udržel stabilní hrudník bez nadměrného houpání ramen.',
+      'Rib angles, transverse processes of thoracic and cervical vertebrae':
+          'Úhly žeber, příčné výběžky hrudních a krčních obratlů',
+      'Running Lunges': 'Běžecké výpady',
+      'Running Stability & Core': 'Běžecká stabilita a core',
+      'Russian Twists': 'Ruské rotace',
+      'Sacrum and posterior surface of ilium':
+          'Křížová kost a zadní plocha lopaty kyčelní',
+      'Sacrum, crista iliaca, lumbar spinous processes':
+          'Křížová kost, crista iliaca, trny bederních obratlů',
+      'Shoulder Press': 'Tlaky na ramena',
+      'Side Plank': 'Boční plank',
+      'Simulates unilateral running stride, removes left-right strength asymmetries, and stabilizes the hips.':
+          'Simuluje jednonohý běžecký krok, odstraňuje stranové dysbalance a stabilizuje kyčle.',
+      'Single-Leg Romanian Deadlift': 'Jednonohý rumunský mrtvý tah',
+      'Single-leg Romanian deadlifts and stability ball hamstring curls.':
+          'Jednonohý rumunský mrtvý tah a zakopávání na gymnastickém míči.',
+      'Spina iliaca anterior inferior': 'Spina iliaca anterior inferior',
+      'Spina scapulae': 'Spina scapulae',
+      'Spina scapulae (spine of scapula)': 'Spina scapulae (hřeben lopatky)',
+      'Stabilization Plank': 'Stabilizační plank',
+      'Stabilization Plank (3×45s)': 'Stabilizační plank (3×45s)',
+      'Step calf raises (slow lowering below step level) and Achilles tendon massage.':
+          'Výpony na schodu (pomalé spouštění pod hranu) a masáž Achillovy šlachy.',
+      'Strength training & recovery': 'Silový trénink a regenerace',
+      'Strengthens spinal erectors and lower back so running posture stays tall under fatigue.':
+          'Posiluje vzpřimovače páteře a bedra, aby běžecký postoj zůstal vzpřímený i při únavě.',
+      'Strengthens the lats to prevent slouching under heavy fatigue and support deeper breathing.':
+          'Posiluje široký sval zádový proti hrbení při velké únavě a podporuje hlubší dýchání.',
+      'Strengthens the shoulder girdle to stabilize arm swing and sustain optimal running cadence.':
+          'Posiluje ramenní pletenec pro stabilizaci švihu paží a udržení optimální běžecké kadence.',
+      'Strengthens the soleus and foot tendons. Crucial for preventing Achilles tendinopathy and plantar fasciitis.':
+          'Posiluje soleus a šlachy chodidla. Zásadní pro prevenci zánětu Achillovy šlachy a plantární fasciitidy.',
+      'Strengthens upper back and rotator cuff, opening the chest and improving breathing capacity while running.':
+          'Posiluje horní záda a rotátorovou manžetu, otevírá hrudník a zlepšuje dýchání při běhu.',
+      'Supermans': 'Superman',
+      'Symphysis pubica': 'Symphysis pubica',
+      'Symphysis pubica and ramus inferior ossis pubis':
+          'Symphysis pubica a ramus inferior ossis pubis',
+      'T1-T4 spinous processes': 'Trny obratlů T1–T4',
+      'T2-T5 spinous processes': 'Trny obratlů T2–T5',
+      'T5-T12 spinous processes': 'Trny obratlů T5–T12',
+      'Targeted pre-run activation (banded monster walks, single-leg hip extensions) and pelvic tilt control.':
+          'Cílená aktivace před během (monster walks s gumičkou, jednonohé zanožování) a kontrola náklonu pánve.',
+      'Targets obliques and hip stabilizers (gluteus medius) to eliminate lateral hip drop on foot strike.':
+          'Cílí na šikmé břišní svaly a stabilizátory kyčle (gluteus medius) proti poklesu pánve při došlapu.',
+      'The body\'s braking system. Protects the knees on downhills and stabilizes the hips during rapid pace changes.':
+          'Brzdný systém těla. Chrání kolena při sebězích a stabilizuje kyčle při rychlých změnách tempa.',
+      'Thigh Adductors': 'Přitahovače stehna (Adduktory)',
+      'Trapezius & Levator Scapulae (Neck)':
+          'Trapézový sval a zdvihač lopatky (Krk)',
+      'Triceps Surae (Calves)': 'Trojhlavý sval lýtkový (Lýtka)',
+      'Trochanter major and linea aspera femoris':
+          'Trochanter major a linea aspera femoris',
+      'Trochanter major femoris': 'Trochanter major femoris',
+      'Tuber calcanei': 'Tuber calcanei',
+      'Tuber calcanei (Achilles tendon)': 'Tuber calcanei (Achillova šlacha)',
+      'Tuber calcanei via Achilles tendon':
+          'Tuber calcanei přes Achillovu šlachu',
+      'Tuber ischiadicum': 'Tuber ischiadicum',
+      'Tuber ischiadicum (ischial tuberosity)':
+          'Tuber ischiadicum (sedací hrbol)',
+      'Tuberculum infraglenoidale scapulae, posterior surface of humerus':
+          'Tuberculum infraglenoidale scapulae, zadní plocha pažní kosti',
+      'Tuberositas deltoidea humeri': 'Tuberositas deltoidea humeri',
+      'Tuberositas glutea femoris and iliotibial tract':
+          'Tuberositas glutea femoris a iliotibiální trakt',
+      'Tuberositas radii': 'Tuberositas radii',
+      'Upper Body & Strength': 'Horní polovina těla a síla',
+      'Upper portion of linea aspera femoris':
+          'Horní část linea aspera femoris',
+      'Weighted Hip Thrust': 'Hip thrust se zátěží',
+      'Weighted glute bridges and banded clamshells to activate gluteus medius.':
+          'Glute bridges se zátěží a clamshells s gumičkou pro aktivaci gluteus medius.',
+      '{sets} sets': '{sets} sérií',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -9115,6 +9643,534 @@ class AppStrings {
       'Alert': 'Warnung',
       'System': 'System',
       'Added to gear': 'Zur Ausrüstung hinzugefügt',
+      'CT SLICE: {cm} cm': 'CT-SCHNITT: {cm} cm',
+      'HIP ROM: -15°/125°': 'HÜFT-ROM: -15°/125°',
+      '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidosis)':
+          '[La⁻]: 6.8 mmol/L\npH: 6.82 (Azidose)',
+      'MOTOR UNITS (42 pps)\nType S (100%) • Type FF (65%)':
+          'MOTORISCHE EINHEITEN (42 pps)\nTyp S (100%) • Typ FF (65%)',
+      'ACL: 420 N (Stable)': 'ACL: 420 N (Stabil)',
+      'HYDRATION: 285 mOsm/kg\nNa⁺/K⁺: OK • Cramps: 8%':
+          'HYDRATION: 285 mOsm/kg\nNa⁺/K⁺: OK • Krämpfe: 8%',
+      'SPINDLE Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptic)':
+          'SPINDEL Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptisch)',
+      'GLYCOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stable)':
+          'GLYKOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stabil)',
+      'P_if: -1.2 mmHg • π_if: 14.5\nDrainage: 2.8 μL/min/g':
+          'P_if: -1.2 mmHg • π_if: 14.5\nDrainage: 2.8 μL/min/g',
+      'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nCraniosacral: 10 cycles/min':
+          'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nKraniosakral: 10 Zyklen/min',
+      'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nGlide shift: 4.2 mm (Epimysium)':
+          'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nGleitverschiebung: 4.2 mm (Epimysium)',
+      'MYOTOME L5: EHL / Tibialis ant.\nDERMATOME: Lat. calf • 31 ms reflex':
+          'MYOTOM L5: EHL / Tibialis ant.\nDERMATOM: Lat. Wade • 31 ms Reflex',
+      'CoM (S2): 56% Height • L: 14.2 kg·m²/s\nStability margin: 4.8 cm inside BoS':
+          'CoM (S2): 56% Höhe • L: 14.2 kg·m²/s\nStabilitätsmarge: 4.8 cm innerhalb BoS',
+      'AMG: 24 Hz • 1.42 mV RMS\nCross-bridge oscillations: 18% shift':
+          'AMG: 24 Hz • 1.42 mV RMS\nQuerbrücken-Oszillation: 18% Verschiebung',
+      'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgesia: -45% Nociceptor pressure':
+          'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgesie: -45% Nozizeptordruck',
+      'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitophagy':
+          'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitophagie',
+      'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Anchoring':
+          'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Verankerung',
+      'MDF: 84 → 58 Hz (-31% Shift)\nMFCV: 3.1 m/s • +38% K+/H+ Fatigue':
+          'MDF: 84 → 58 Hz (-31% Verschiebung)\nMFCV: 3.1 m/s • +38% K+/H+ Ermüdung',
+      'LOX: +82% • Pyridinoline: 0.85 mol/mol\nTendon strength: 95 MPa UTS':
+          'LOX: +82% • Pyridinolin: 0.85 mol/mol\nSehnenfestigkeit: 95 MPa UTS',
+      'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Insulin sensitivity':
+          'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Insulinsensitivität',
+      'SKULL': 'SCHÄDEL',
+      'STERNUM': 'BRUSTBEIN',
+      'CLAVICLE': 'SCHLÜSSELBEIN',
+      'PELVIS': 'BECKEN',
+      'PATELLA': 'KNIESCHEIBE',
+      'ANKLE': 'SPRUNGGELENK',
+      'THORACIC SPINE': 'BRUSTWIRBELSÄULE',
+      'LUMBAR SPINE': 'LENDENWIRBELSÄULE',
+      'SACRUM': 'KREUZBEIN',
+      'CALCANEUS': 'FERSENBEIN',
+      'Day 1 • After hard run': 'Tag 1 • Nach hartem Lauf',
+      'Leg strength & propulsion': 'Beinkraft & Vortrieb',
+      'Maximum strength impulse for push-off and knee protection after a tempo run.':
+          'Maximaler Kraftimpuls für Abdruck und Knieschutz nach einem Tempolauf.',
+      'Day 2 • Recovery day': 'Tag 2 • Regenerationstag',
+      'Mobility & hip stability': 'Mobilität & Hüftstabilität',
+      'Low load without muscle damage — groin and deep core activation.':
+          'Geringe Last ohne Muskelschaden — Aktivierung von Leiste und tiefem Core.',
+      'Day 3 • After intervals': 'Tag 3 • Nach Intervallen',
+      'Posterior chain & unilateral strength':
+          'Hintere Kette & unilaterale Kraft',
+      'Eccentric hamstring resilience and balancing left-right asymmetries.':
+          'Exzentrische Hamstring-Belastbarkeit und Ausgleich von Asymmetrien.',
+      'Day 4 • Upper body & Core': 'Tag 4 • Oberkörper & Core',
+      'Posture & running core': 'Haltung & Lauf-Core',
+      'Maintain an upright chest and efficient breathing late in a race.':
+          'Aufrechte Brust und effiziente Atmung in der späten Rennphase.',
+      '3 sets × 40–60 s hold • 45 s rest':
+          '3 Sätze × 40–60 s Halten • 45 s Pause',
+      '3 sets × 10–12 contacts • max reactivity':
+          '3 Sätze × 10–12 Kontakte • max. Reaktivität',
+      '4 sets × 5–6 reps • RPE 8 (strength)':
+          '4 Sätze × 5–6 Wdh. • RPE 8 (Kraft)',
+      '4 sets × 12–15 reps • 1 s pause at top':
+          '4 Sätze × 12–15 Wdh. • 1 s Pause oben',
+      '3 sets × 10–14 reps • bodyweight':
+          '3 Sätze × 10–14 Wdh. • Körpergewicht',
+      '3 sets × 8–10 reps • controlled eccentric':
+          '3 Sätze × 8–10 Wdh. • kontrollierte Exzentrik',
+      '3–4 sets × 8–10 reps • RPE 7–8': '3–4 Sätze × 8–10 Wdh. • RPE 7–8',
+      'Fatigued muscle ({pct} %) · Deload: 2×30 s easy':
+          'Ermüdete Partie ({pct} %) · Deload: 2×30 s locker',
+      'Fatigued muscle ({pct} %) · Deload: 2 sets × -25 % weight':
+          'Ermüdete Partie ({pct} %) · Deload: 2 Sätze × -25 % Gewicht',
+      '{rx} · Moderate fatigue ({pct} %)': '{rx} · Mittlere Ermüdung ({pct} %)',
+      '{days} days ago': 'Vor {days} Tagen',
+      'Leg fatigue {pct} % · Sets & weights':
+          'Beinermüdung {pct} % · Sätze & Gewichte',
+      'Sets & weights log': 'Sätze & Gewichte',
+      'VOLUME (7 D)': 'VOLUMEN (7 T)',
+      'WORKOUTS (7 D)': 'TRAININGS (7 T)',
+      'Tap to repeat workout in the live logger':
+          'Tippen, um das Training im Live-Logger zu wiederholen',
+      'No saved strength workouts yet.':
+          'Noch keine gespeicherten Krafttrainings.',
+      '{date} · {sets} sets · {vol} {unit}':
+          '{date} · {sets} Sätze · {vol} {unit}',
+      'ALL': 'ALLE',
+      'LEGS': 'BEINE',
+      'POSTERIOR CHAIN': 'HINTERE KETTE',
+      'GLUTES': 'GESÄSS',
+      'CALVES': 'WADEN',
+      'CORE': 'CORE',
+      'UPPER BODY': 'OBERKÖRPER',
+      'BODYWEIGHT': 'KÖRPERGEWICHT',
+      'DUMBBELLS': 'KURZHANTELN',
+      'BARBELL / GYM': 'LANGHANTEL / GYM',
+      'Search exercise, muscle or running benefit':
+          'Übung, Muskel oder Laufnutzen suchen',
+      'Search exercise, muscle or running benefit...':
+          'Übung, Muskel oder Laufnutzen suchen…',
+      'Recommended today': 'Heute empfohlen',
+      'No exercises match the filter.': 'Keine Übung passt zum Filter.',
+      'Show all exercises': 'Alle Übungen anzeigen',
+      'Synergist': 'Synergist',
+      'Stabilizer': 'Stabilisator',
+      'Proper technique': 'Korrekte Technik',
+      'Running strength': 'Laufkraft',
+      'Quick start from muscle atlas': 'Schnellstart aus dem Muskelatlas',
+      'Live': 'Live',
+      'PREFILLED FROM HISTORY': 'AUS VERLAUF VORAUSGEFÜLLT',
+      'ADAPTIVE PROTOCOL': 'ADAPTIVES PROTOKOLL',
+      'Current PR: max {max} · e1RM {e1rm}':
+          'Aktueller PR: max {max} · e1RM {e1rm}',
+      'SETS': 'SÄTZE',
+      'sets': 'Sätze',
+      'HOLD (S)': 'HALTEN (S)',
+      'REPS': 'WDH.',
+      'sec.': 'Sek.',
+      'reps': 'Wdh.',
+      'WEIGHT ({unit})': 'GEWICHT ({unit})',
+      'bodyweight': 'eigenes',
+      'WORKOUT VOLUME ({sets} × {reps} × {w})':
+          'TRAININGSVOLUMEN ({sets} × {reps} × {w})',
+      'BODYWEIGHT VOLUME ({sets} × {reps} {unit})':
+          'KÖRPERGEWICHTSVOLUMEN ({sets} × {reps} {unit})',
+      '{total} seconds total': '{total} Sekunden gesamt',
+      '{total} reps total': '{total} Wiederholungen gesamt',
+      'Saved: {name} ({sets}×{reps}{weight}){pr}':
+          'Gespeichert: {name} ({sets}×{reps}{weight}){pr}',
+      'Save to workout ({vol} {unit})': 'Ins Training speichern ({vol} {unit})',
+      'Save to workout': 'Ins Training speichern',
+      'Start in live logger (with rests)':
+          'Im Live-Logger starten (mit Pausen)',
+      'MUSCLE READINESS': 'MUSKELBEREITSCHAFT',
+      'Muscles are optimally ready for hard training.':
+          'Die Muskulatur ist optimal für hartes Training bereit.',
+      'Elevated muscle fatigue — prioritize recovery or a deload day.':
+          'Erhöhte Muskelermüdung — Regeneration oder Deload bevorzugen.',
+      'Show recommended exercises': 'Empfohlene Übungen anzeigen',
+      'MUSCLE GROUP RECOVERY': 'ERHOLUNG NACH MUSKELGRUPPEN',
+      'Tap to view on Atlas': 'Tippen für Atlas',
+      'WEEKLY STRENGTH PLAN FOR RUNNERS': 'WÖCHENTLICHER KRAFTPLAN FÜR LÄUFER',
+      'Interactive schedule — preview any day on the atlas or start it directly in the live logger:':
+          'Interaktiver Plan — jeden Tag im Atlas ansehen oder direkt live starten:',
+      'Preview on Atlas': 'Vorschau im Atlas',
+      'Running plan': 'Laufplan',
+      'Show strength exercises for this muscle':
+          'Kraftübungen für diesen Muskel anzeigen',
+      'Upload plan (Photo / File)': 'Plan hochladen (Foto / Datei)',
+      'Front': 'Vorne',
+      'High load / DOMS — recovery required':
+          'Hohe Belastung / Muskelkater — Erholung nötig',
+      'Moderate fatigue — good for technical sets':
+          'Mittlere Ermüdung — gut für Techniksätze',
+      'Fully recovered — ready to perform':
+          'Vollständig erholt — bereit für Leistung',
+      'LOAD & FATIGUE SIMULATION (DOMS)': 'BELASTUNGS- & ERMÜDUNGSSIMULATION',
+      '0 % (Fresh)': '0 % (Frisch)',
+      '100 % (Exhaustion / DOMS)': '100 % (Erschöpfung / DOMS)',
+      'Glutes': 'Gesäß',
+      'Calves & Tendons': 'Waden & Sehnen',
+      'Core': 'Rumpf (Core)',
+      'Back & Lats': 'Rücken & Lat',
+      'Shoulders': 'Schultern',
+      'Chest': 'Brust',
+      'PRE-WORKOUT MUSCLE STATE': 'MUSKELSTATUS VOR DEM TRAINING',
+      '{pct} % STATE': '{pct} % STATUS',
+      'Feeling fatigue, stiffness, or incomplete recovery before training? Adjust recovery level for accurate load guidance.':
+          'Müdigkeit, Steifheit oder unvollständige Erholung vor dem Training? Passe den Wert für genaue Lastempfehlungen an.',
+      '100% • Fully fit': '100% • Voll fit',
+      '80% • Mild stiffness': '80% • Leichte Steifheit',
+      '50% • Noticeable fatigue': '50% • Deutliche Ermüdung',
+      '25% • Soreness / DOMS': '25% • Schmerz / DOMS',
+      'Muscle is 100% recovered and ready for full intensity and heavy sets.':
+          'Der Muskel ist zu 100% erholt und bereit für volle Intensität.',
+      'Muscle shows mild stiffness. Include 3–5 min of dynamic warm-up.':
+          'Der Muskel ist leicht steif. 3–5 Min. dynamisches Aufwärmen einplanen.',
+      'Muscle is not fully recovered. Consider reducing weights by 20–30 %.':
+          'Der Muskel ist nicht voll erholt. Gewichte um 20–30 % reduzieren.',
+      'Muscle is significantly overloaded / sore! Skip heavy sets today and focus on recovery.':
+          'Der Muskel ist stark überlastet! Heute schwere Sätze auslassen und regenerieren.',
+      'INJURY PREVENTION & RECOVERY': 'VERLETZUNGSPRÄVENTION & ERHOLUNG',
+      'Fibers': 'Fasern',
+      'Fatigue': 'Ermüdung',
+      'Fresh': 'Frisch',
+      'Loaded': 'Belastet',
+      'Heavy DOMS': 'Starker DOMS',
+      '• {count} planned': '• {count} geplant',
+      '• {count} logged': '• {count} protokolliert',
+      '• {pct} % ready': '• {pct} % bereit',
+      'TRAINING PLAN & GOALS': 'TRAININGSPLAN & ZIELE',
+      'LOGGED VOLUME & PERFORMANCE': 'PROTOKOLLIERTES VOLUMEN & LEISTUNG',
+      '{vol} ({sets} sets • {reps} reps)': '{vol} ({sets} Sätze • {reps} Wdh.)',
+      'ENGAGED MUSCLES (GOALS)': 'BETEILIGTE MUSKELN (ZIELE)',
+      'ENGAGED MUSCLES (LOAD)': 'BETEILIGTE MUSKELN (LAST)',
+      '{count} muscles': '{count} Muskeln',
+      'Clear ({count})': 'Löschen ({count})',
+      'LOG WORKOUT: {muscle}': 'TRAINING EINTRAGEN: {muscle}',
+      'Sets • Weight • Reps': 'Sätze • Gewicht • Wdh.',
+      'Enter the sets, reps, and weight you completed for this muscle. Everything totals automatically for your workout volume and share card.':
+          'Gib Sätze, Wiederholungen und Gewicht für diesen Muskel ein. Alles wird automatisch summiert.',
+      'ALREADY LOGGED FOR THIS MUSCLE ({count}):':
+          'BEREITS FÜR DIESEN MUSKEL EINTRAGEN ({count}):',
+      '✓ {name} ({sets} sets × {reps} reps)':
+          '✓ {name} ({sets} Sätze × {reps} Wdh.)',
+      'Recommended: 3–4 sets × 8–10 reps': 'Empfohlen: 3–4 Sätze × 8–10 Wdh.',
+      'Enter weight & sets': 'Gewicht & Sätze',
+      '{pct} % READY': '{pct} % BEREIT',
+      'RUNNING & BIOMECHANICS BENEFIT': 'LAUF- & BIOMECHANIK-NUTZEN',
+      'ANATOMICAL SUB-MUSCLES': 'ANATOMISCHE TEILMUSKELN',
+      'Close detail': 'Detail schließen',
+      'Origin (origo): {val}': 'Ursprung (origo): {val}',
+      'Insertion (insertio): {val}': 'Ansatz (insertio): {val}',
+      'Calves': 'Waden',
+      'Arms': 'Arme',
+      'Abs & Core': 'Bauch & Core',
+      'Neck': 'Nacken',
+      'Drag to rotate 360°': 'Ziehen zum 360°-Drehen',
+      'Muscle': 'Muskel',
+      'Shoulder': 'Schulter',
+      'Biceps': 'Bizeps',
+      'Shin': 'Schienbein',
+      'Traps': 'Trapez',
+      'Rear delt': 'Hintere Schulter',
+      'Triceps': 'Trizeps',
+      'Lats': 'Latissimus',
+      'Achilles tendon': 'Achillessehne',
+      'All exercises': 'Alle Übungen',
+      'Legs & Running': 'Beine & Laufen',
+      'Push & Chest': 'Druck & Brust',
+      'Pull & Back': 'Zug & Rücken',
+      'Core & Abs': 'Core & Bauch',
+      'Basic movement function': 'Grundlegende Bewegungsfunktion',
+      'Biomechanical stride support': 'Biomechanische Schrittunterstützung',
+      'Stretching & massage': 'Dehnung & Massage',
+      // Batch 781D: Strength tab & muscle atlas data localization
+      '1. Anchor a resistance band at eye height.\n2. Grip overhand and pull toward your forehead with elbows flared high.\n3. Externally rotate the shoulders at peak contraction.\n4. Hold 1 second and return slowly.':
+          '1. Befestige ein Widerstandsband auf Augenhöhe.\n2. Greife es im Obergriff und ziehe es mit hohen Ellbogen zur Stirn.\n3. Rotiere die Schultern am höchsten Punkt nach außen.\n4. 1 Sekunde halten und langsam zurückführen.',
+      '1. Hang from a pull-up bar with an overhand shoulder-width grip.\n2. Engage mid-back muscles and pull until chin clears the bar.\n3. Drive elbows down toward your hips.\n4. Lower down with control.':
+          '1. Hänge dich im schulterbreiten Obergriff an die Klimmzugstange.\n2. Aktiviere den mittleren Rücken und ziehe das Kinn über die Stange.\n3. Ziehe die Ellbogen Richtung Hüfte.\n4. Kontrolliert absenken.',
+      '1. Lie face down with arms extended overhead.\n2. Simultaneously lift chest, arms, and straight legs a few centimeters off the floor.\n3. Hold peak contraction of back and glutes for 2 seconds.\n4. Lower back down with control.':
+          '1. Lege dich mit über dem Kopf gestreckten Armen auf den Bauch.\n2. Hebe Brust, Arme und gestreckte Beine gleichzeitig einige Zentimeter vom Boden ab.\n3. Halte die maximale Spannung in Rücken und Gesäß 2 Sekunden.\n4. Kontrolliert ablegen.',
+      '1. Lie on your side supported on your bottom forearm.\n2. Lift hips so your body forms a straight line from head to heels.\n3. Rest top hand on your hip or extend upward.\n4. Brace obliques and hold.':
+          '1. Lege dich auf die Seite und stütze dich auf dem unteren Unterarm ab.\n2. Hebe die Hüfte, sodass dein Körper eine gerade Linie von Kopf bis Fersen bildet.\n3. Lege die obere Hand auf die Hüfte oder strecke sie nach oben.\n4. Seitliche Bauchmuskeln anspannen und halten.',
+      '1. Lie on your side with the top ankle resting on a bench.\n2. Lift hips upward and hold the bottom leg just beneath the bench.\n3. Maintain a straight body line while bracing inner thighs.\n4. Breathe steadily for 15–30 s.':
+          '1. Lege dich auf die Seite und stütze den oberen Knöchel auf eine Bank.\n2. Hebe die Hüfte an und halte das untere Bein knapp unter der Bank.\n3. Halte eine gerade Körperlinie und spanne die Innenschenkel an.\n4. Atme ruhig für 15–30 s.',
+      '1. Rest upper back against a bench with a barbell across your hips.\n2. Keep feet shoulder-width apart and knees at 90° at the top.\n3. Drive hips upward explosively by squeezing the glutes.\n4. Hold 2 seconds at the top with a tucked pelvis.':
+          '1. Lehne den oberen Rücken an eine Bank, die Langhantel liegt über der Hüfte.\n2. Füße schulterbreit, Knie oben im 90°-Winkel.\n3. Drücke die Hüfte explosiv durch Gesäßspannung nach oben.\n4. Oben 2 Sekunden mit gekipptem Becken halten.',
+      '1. Sit with knees bent and heels slightly above the floor.\n2. Lean torso back about 45 degrees.\n3. Clasp hands in front of your chest and rotate side to side.\n4. Drive rotation from the abs through your entire shoulder girdle.':
+          '1. Setze dich mit gebeugten Knien und leicht angehobenen Fersen hin.\n2. Lehne den Oberkörper etwa 45 Grad zurück.\n3. Falte die Hände vor der Brust und rotiere von Seite zu Seite.\n4. Führe die Rotation aus den Bauchmuskeln über den Schultergürtel.',
+      '1. Stand close to the barbell with feet under the bar.\n2. Hinge at the hips and grip the bar overhand.\n3. Keep your back flat, brace your core, and lift by extending hips and knees.\n4. Keep the bar close to your body.':
+          '1. Stelle dich dicht an die Stange, die Füße stehen darunter.\n2. Beuge dich in der Hüfte vor und greife die Stange im Obergriff.\n3. Halte den Rücken gerade, spanne den Core an und hebe durch Hüft- und Kniestreckung.\n4. Führe die Stange eng am Körper.',
+      '1. Stand on one leg with a slight knee bend.\n2. With a flat spine, hinge at the hips while extending the opposite leg back.\n3. Lower until you feel a stretch in the hamstring.\n4. Squeeze the glute to return to standing.':
+          '1. Stelle dich auf ein Bein mit leicht gebeugtem Knie.\n2. Beuge dich mit gerader Wirbelsäule aus der Hüfte vor und strecke das andere Bein nach hinten.\n3. Senke dich ab, bis du eine Dehnung im Hamstring spürst.\n4. Spanne das Gesäß an, um aufzurichten.',
+      '1. Stand tall holding dumbbells at ear level.\n2. Brace your core so your lower back does not arch.\n3. Press weights straight overhead to full lockout.\n4. Lower slowly back to start.':
+          '1. Stehe aufrecht mit Kurzhanteln auf Ohrhöhe.\n2. Spanne den Core an, damit der untere Rücken nicht ins Hohlkreuz fällt.\n3. Drücke die Gewichte gerade über den Kopf bis zur Streckung.\n4. Langsam in die Ausgangsposition absenken.',
+      '1. Stand tall with knees slightly bent.\n2. Perform quick, crisp hops using primarily ankle rebound.\n3. Minimize ground contact time with minimal knee bend.\n4. Land softly on the forefoot.':
+          '1. Stehe aufrecht mit leicht gebeugten Knien.\n2. Führe schnelle, knackige Sprünge vor allem aus dem Sprunggelenk aus.\n3. Minimiere die Bodenkontaktzeit bei geringer Kniebeugung.\n4. Lande weich auf dem Vorfuß.',
+      '1. Stand with feet shoulder-width apart.\n2. Slowly lower your hips as if sitting on a chair, keeping your back flat.\n3. Descend as deep as mobility allows (ideally thighs parallel to the floor).\n4. Drive through your heels back to standing.':
+          '1. Stelle dich schulterbreit hin.\n2. Senke die Hüfte langsam ab, als würdest du dich auf einen Stuhl setzen; Rücken bleibt gerade.\n3. Geh so tief hinunter, wie deine Mobilität zulässt (ideal Oberschenkel parallel zum Boden).\n4. Drücke dich über die Fersen zurück in den Stand.',
+      '1. Stand with soft knees and dumbbells at your sides.\n2. Raise arms out to the sides in a smooth arc to shoulder height.\n3. Keep elbows slightly bent and higher than wrists.\n4. Lower back down with control.':
+          '1. Stehe mit leicht gebeugten Knien und Kurzhanteln seitlich am Körper.\n2. Hebe die Arme in einem ruhigen Bogen seitlich bis auf Schulterhöhe.\n3. Ellbogen leicht gebeugt und höher als die Handgelenke halten.\n4. Kontrolliert absenken.',
+      '1. Stand with the balls of your feet on a step edge and heels hanging off.\n2. Slowly lower heels below step level for a deep stretch.\n3. Drive explosively onto your toes.\n4. Hold peak contraction for 1 second at the top.':
+          '1. Stelle dich mit den Fußballen auf eine Stufenkante, die Fersen hängen frei.\n2. Senke die Fersen langsam unter Stufenniveau ab für eine tiefe Dehnung.\n3. Drücke dich explosiv auf die Zehenspitzen hoch.\n4. Halte die Spannung oben 1 Sekunde.',
+      '1. Stand with your back to a bench and place one foot laces-down on it.\n2. Lower your hips until the front thigh is parallel to the floor.\n3. Keep your torso upright and front knee aligned behind the toes.\n4. Drive upward through the front heel.':
+          '1. Stelle dich mit dem Rücken zur Bank und lege einen Fuß mit dem Spann darauf ab.\n2. Senke die Hüfte ab, bis der vordere Oberschenkel parallel zum Boden ist.\n3. Oberkörper aufrecht halten, vorderes Knie bleibt hinter den Zehen.\n4. Über die vordere Ferse hochdrücken.',
+      '1. Start in a plank position with hands slightly wider than shoulders.\n2. Brace your entire body in one straight line.\n3. Slowly lower your chest toward the floor.\n4. Press back up to full arm extension.':
+          '1. Starte in der Plank-Position, Hände etwas breiter als schulterbreit.\n2. Spanne den ganzen Körper in einer geraden Linie an.\n3. Senke die Brust langsam Richtung Boden.\n4. Drücke dich bis zur vollen Armstreckung hoch.',
+      '1. Start on hands and knees with wrists under shoulders.\n2. Slowly extend right arm forward and left leg back until parallel to the floor.\n3. Keep neck neutral and avoid lower-back arching.\n4. Return and switch sides.':
+          '1. Starte im Vierfüßlerstand mit den Handgelenken unter den Schultern.\n2. Strecke langsam den rechten Arm nach vorn und das linke Bein nach hinten parallel zum Boden.\n3. Nacken neutral halten, kein Hohlkreuz.\n4. Zurückkehren und Seite wechseln.',
+      '1. Step forward into a long lunge with one leg.\n2. Lower the back knee just above the floor.\n3. Keep the front knee at 90° and behind your toes.\n4. Push back through the front leg to standing.':
+          '1. Mache mit einem Bein einen langen Ausfallschritt nach vorn.\n2. Senke das hintere Knie knapp über den Boden.\n3. Halte das vordere Knie im 90°-Winkel hinter den Zehen.\n4. Drücke dich über das vordere Bein in den Stand zurück.',
+      '1. Support your body on forearms and toes.\n2. Place elbows directly beneath shoulders.\n3. Hold a rigid straight line, bracing abs and glutes with no lower-back sag.\n4. Breathe calmly throughout the hold.':
+          '1. Stütze deinen Körper auf Unterarme und Zehenspitzen.\n2. Platziere die Ellbogen direkt unter den Schultern.\n3. Halte eine feste gerade Linie mit angespanntem Bauch und Gesäß ohne Durchhängen.\n4. Während des Haltens ruhig weiteratmen.',
+      '3 sets': '3 Sätze',
+      '3–4 sets': '3–4 Sätze',
+      '5th-7th costal cartilages, processus xiphoideus':
+          '5.–7. Rippenknorpel, Processus xiphoideus',
+      'Acromion': 'Acromion',
+      'Acromion of scapula': 'Acromion des Schulterblatts',
+      'Ankle Hops (Tibialis & Calf)': 'Fußgelenksprünge (Schienbein & Wade)',
+      'Anterior and lateral surface of the femoral shaft':
+          'Vordere und seitliche Fläche des Oberschenkelschafts',
+      'Anterior border of trochanter major femoris':
+          'Vorderrand des Trochanter major femoris',
+      'Anterior surface of pubic bone': 'Vorderfläche des Schambeins',
+      'Anterior surface of sternum and ribs 1-6':
+          'Vorderfläche des Brustbeins und Rippen 1–6',
+      'Band Face Pulls': 'Band Face Pulls',
+      'Band-assisted pullups, lat pulldowns, and cat-cow stretches.':
+          'Bandunterstützte Klimmzüge, Latzug und Katze-Kuh-Dehnung.',
+      'Base and lateral border of patella':
+          'Basis und seitlicher Rand der Kniescheibe',
+      'Base and medial border of patella':
+          'Basis und innerer Rand der Kniescheibe',
+      'Base of patella': 'Basis der Kniescheibe',
+      'Bench triceps dips and light barbell biceps curls.':
+          'Trizeps-Dips auf der Bank und leichte Langhantel-Bizepscurls.',
+      'Biceps & Triceps Brachii': 'Bizeps & Trizeps Brachii',
+      'Biceps holds the elbow at ~90° throughout the run. Triceps assists the backward arm drive.':
+          'Der Bizeps hält den Ellbogen während des Laufs bei ~90°. Der Trizeps unterstützt den Rückschwung.',
+      'Bird-Dog': 'Bird-Dog',
+      'Builds explosive quadriceps power for uphill push-off and strengthens knee tendon attachments.':
+          'Baut explosive Quadrizepskraft für den Bergauf-Abdruck auf und stärkt die Sehnenansätze am Knie.',
+      'Builds hamstring strength and flexibility while markedly improving runner balance and ankle stability.':
+          'Stärkt und dehnt die Hamstrings und verbessert Balance sowie Sprunggelenksstabilität deutlich.',
+      'Builds rotational core strength and stability to transfer counter-rotation between arms and hips.':
+          'Stärkt die rotatorische Rumpfspannung zur Kraftübertragung zwischen Armen und Hüfte.',
+      'Bulgarian Lunges (3×12 • 20 kg)':
+          'Bulgarische Ausfallschritte (3×12 • 20 kg)',
+      'Bulgarian Split Squats': 'Bulgarische Kniebeugen',
+      'Calf Raises (4×15 • 35 kg)': 'Wadenheben (4×15 • 35 kg)',
+      'Calf Raises on Step': 'Wadenheben auf der Stufe',
+      'Caput fibulae': 'Caput fibulae',
+      'Caput fibulae (head of fibula)': 'Caput fibulae (Wadenbeinkopf)',
+      'Chest stretching, scapular retractor work (YWT drills), and deep neck flexor strengthening.':
+          'Brustdehnung, Kräftigung der Schulterblattretraktoren (YWT) und tiefer Nackenbeuger.',
+      'Chin tucks, scapular retractor strengthening, and lacrosse-ball release along the upper neck.':
+          'Chin Tucks, Kräftigung der Schulterblattretraktoren und Massage mit einem Lacrosse-Ball am oberen Nacken.',
+      'Condylus lateralis femoris': 'Condylus lateralis femoris',
+      'Condylus medialis femoris': 'Condylus medialis femoris',
+      'Condylus medialis tibiae': 'Condylus medialis tibiae',
+      'Copenhagen Adductor Plank': 'Kopenhagener Adduktoren-Plank',
+      'Copenhagen plank, slow stability-ball squeezes between the knees, and dynamic lunge stretches.':
+          'Kopenhagener Plank, langsames Zusammendrücken eines Gymnastikballs und dynamische Ausfallschritt-Dehnung.',
+      'Crista iliaca, linea alba': 'Crista iliaca, Linea alba',
+      'Crista tuberculi majoris humeri': 'Crista tuberculi majoris humeri',
+      'Crista tuberculi minoris humeri': 'Crista tuberculi minoris humeri',
+      'Crucial for rhythmic pendulum arm swing, which drives running cadence.':
+          'Entscheidend für den rhythmischen Armschwung, der die Schrittfrequenz steuert.',
+      'Custom routine ({count} exercises)': 'Eigene Routine ({count} Übungen)',
+      'Deadlifts': 'Kreuzheben',
+      'Decline eccentric squats, foam rolling, and kneeling quad stretches.':
+          'Exzentrische Kniebeugen auf schiefer Ebene, Faszienrolle und kniende Quadrizepsdehnung.',
+      'Deep Squats': 'Tiefe Kniebeugen',
+      'Deep Squats (4×10 • 50 kg)': 'Tiefe Kniebeugen (4×10 • 50 kg)',
+      'Deep Trunk Stabilization System (Core)':
+          'Tiefes Rumpfstabilisationssystem (Core)',
+      'Deltoid (Shoulders)': 'Deltamuskel (Schultern)',
+      'Develops peak horizontal glute force — directly boosting stride length and top-end speed.':
+          'Entwickelt maximale horizontale Gesäßkraft — verlängert den Schritt und steigert die Endgeschwindigkeit.',
+      'Develops reactive strength and tendon stiffness, reducing energy leak and ground contact time.':
+          'Fördert Reaktivkraft und Sehnensteifigkeit, reduziert Energieverlust und Bodenkontaktzeit.',
+      'Doorway chest stretch and wide-grip pushups.':
+          'Brustdehnung im Türrahmen und breite Liegestütze.',
+      'Drives dynamic arm swing that synchronizes stride frequency. Erectors keep posture tall under fatigue.':
+          'Treibt den dynamischen Armschwung zur Synchronisierung der Schrittfrequenz an. Rückenstrecker halten die Haltung aufrecht.',
+      'Dumbbell Lateral Raises': 'Seitheben mit Kurzhanteln',
+      'Eccentric hamstring loading (Nordic curls, single-leg deadlifts); avoid aggressive stretching in the acute phase.':
+          'Exzentrische Hamstring-Belastung (Nordic Curls, einbeiniges Kreuzheben); aggressives Dehnen akut meiden.',
+      'Essential for elasticity and forefoot/midfoot strike. Converts landing impact energy into propulsion.':
+          'Essentiell für Elastizität und Vor-/Mittelfußlandung. Wandelt Aufprallenergie in Vortrieb um.',
+      'External surface of ilium': 'Außenfläche des Darmbeins',
+      'External surface of ribs 5-12': 'Außenfläche der Rippen 5–12',
+      'Full Body': 'Ganzkörper',
+      'Full workout ({count} exercises)':
+          'Komplettes Training ({count} Übungen)',
+      'Generates absolute driving force during uphill running and sprinting. Stabilizes the patella and helps prevent runner\'s knee.':
+          'Erzeugt maximale Vortriebskraft bergauf und im Sprint. Stabilisiert die Kniescheibe und beugt dem Läuferknie vor.',
+      'Gentle lateral neck tilts and trapezius stretches looking toward the armpit.':
+          'Sanfte seitliche Nackenneigungen und Trapezdehnung mit Blick zur Achsel.',
+      'Gluteus Maximus': 'Großer Gesäßmuskel (Gluteus Maximus)',
+      'Gold standard for groin-injury prevention and pelvic control during sprinting and direction changes.':
+          'Goldstandard zur Prävention von Leistenverletzungen und Beckenkontrolle bei Sprint und Richtungswechseln.',
+      'Gold-standard core endurance exercise preventing pelvic rotation and wasted lateral trunk motion.':
+          'Goldstandard für Rumpfausdauer gegen Beckenrotation und seitliches Ausweichen.',
+      'Hamstrings (Biceps Femoris Group)': 'Hamstrings (Oberschenkelrückseite)',
+      'Heavy eccentric and isometric heel drops, shockwave therapy, and checking overly demanding shoe drop.':
+          'Schwere exzentrische und isometrische Fersensenkungen, Stoßwellentherapie und Prüfung der Schuhsprengung.',
+      'High unilateral quadriceps and glute strength development. Fixes imbalances and reinforces hip stabilizers.':
+          'Starke einbeinige Entwicklung von Quadrizeps und Gesäß. Gleicht Dysbalancen aus und stärkt Hüftstabilisatoren.',
+      'Hip-rotation planks, single-arm farmer\'s carries, and Pallof presses.':
+          'Planks mit Hüftrotation, einarmiges Farmer\'s Carry und Pallof Press.',
+      'Improve landing cushioning, strengthen core and glutes, supine spinal twists, and gentle bar hangs.':
+          'Landungsdämpfung verbessern, Core und Gesäß stärken, liegende Wirbelsäulenrotation und sanftes Aushängen.',
+      'Improves contralateral cross-body stabilization — the biomechanical foundation of natural running.':
+          'Verbessert die gekreuzte Rumpfstabilisierung — die biomechanische Basis natürlichen Laufens.',
+      'Innervation: {val}': 'Innervation: {val}',
+      'Isolates the medial deltoid for balanced, fatigue-resistant arm swing.':
+          'Isoliert den mittleren Deltamuskel für einen stabilen, ermüdungsresistenten Armschwung.',
+      'Isometric VMO (vastus medialis obliquus) strengthening, lateral thigh myofascial release, and hip rotator strengthening.':
+          'Isometrische VMO-Kräftigung, Faszienlockerung am äußeren Oberschenkel und Stärkung der Hüftrotatoren.',
+      'Isometric stabilization (plank, bird-dog) and breathing drills activating the diaphragm and pelvic floor.':
+          'Isometrische Stabilisation (Plank, Bird-Dog) und Atemübungen für Zwerchfell und Beckenboden.',
+      'Keeps the chest open for optimal lung ventilation. Balanced strength prevents shoulders rounding forward.':
+          'Hält den Brustkorb für optimale Lungenbelüftung offen und verhindert nach vorn fallende Schultern.',
+      'Key pelvic stabilizer to reduce lateral sway and prevent groin pain during cuts and sprints.':
+          'Wichtiger Beckenstabilisator gegen seitliches Wackeln und Leistenschmerzen bei Richtungswechseln und Sprints.',
+      'Key posterior-chain exercise (hamstrings and glutes). Protects knees from injury and improves trunk stability.':
+          'Schlüsselübung für die hintere Kette (Hamstrings und Gesäß). Schützt die Knie und stabilisiert den Rumpf.',
+      'Lateral third of clavicle': 'Äußeres Drittel des Schlüsselbeins',
+      'Latissimus Dorsi & Spinal Erectors': 'Latissimus Dorsi & Rückenstrecker',
+      'Legs & Power': 'Beine & Kraft',
+      'Light dumbbell shoulder circles and banded shoulder external rotations.':
+          'Schulterkreisen mit leichten Kurzhanteln und Außenrotation mit Band.',
+      'Linea alba and crista pubica': 'Linea alba und Crista pubica',
+      'Linea aspera and linea intertrochanterica femoris':
+          'Linea aspera und Linea intertrochanterica femoris',
+      'Linea aspera and tuberculum adductorium femoris':
+          'Linea aspera und Tuberculum adductorium femoris',
+      'Linea aspera femoris': 'Linea aspera femoris',
+      'Linea pectinea femoris': 'Linea pectinea femoris',
+      'Lower costal cartilages and thoracolumbar fascia':
+          'Untere Rippenknorpel und Fascia thoracolumbalis',
+      'Lower external surface of ilium': 'Untere Außenfläche des Darmbeins',
+      'Lower thoracic and lumbar spinous processes, sacrum':
+          'Untere Brust- und Lendenwirbeldornfortsätze, Kreuzbein',
+      'Main engine of running economy. Strong glutes offload the lumbar spine and generate powerful rearward push-off.':
+          'Hauptmotor der Laufökonomie. Starke Gesäßmuskeln entlasten die Lendenwirbelsäule und sorgen für kräftigen Abdruck.',
+      'Margo medialis scapulae': 'Margo medialis scapulae',
+      'Medial half of clavicle': 'Innere Hälfte des Schlüsselbeins',
+      'Middle third of linea aspera femoris':
+          'Mittleres Drittel der Linea aspera femoris',
+      'Olecranon ulnae (elbow process)': 'Olecranon ulnae (Ellbogenfortsatz)',
+      'Patella and tuberositas tibiae via ligamentum patellae':
+          'Patella und Tuberositas tibiae über das Patellarband',
+      'Pecten ossis pubis': 'Pecten ossis pubis',
+      'Pectoralis Major': 'Großer Brustmuskel',
+      'Periodic shoulder rolls while running, lower-trap strengthening, and trigger point release.':
+          'Regelmäßiges Schulterkreisen beim Laufen, Stärkung des unteren Trapez und Triggerpunkt-Behandlung.',
+      'Periodically shake out and fully straighten the arms during runs; strengthen forearm flexors.':
+          'Arme beim Laufen gelegentlich ausschütteln und strecken; Unterarmbeuger kräftigen.',
+      'Pes anserinus (medial side of tibia)':
+          'Pes anserinus (Innenseite des Schienbeins)',
+      'Posterior Chain': 'Hintere Kette',
+      'Posterior surface of fibular head and tibia':
+          'Rückfläche von Wadenbeinkopf und Schienbein',
+      'Prevents lateral hip sway and wasted energy during late-race fatigue. Maintains optimal forward lean.':
+          'Verhindert seitliches Hüftschaukeln und Energieverlust bei Ermüdung. Hält die optimale Vorlage.',
+      'Prevents neck tension and soreness from impact vibrations on long runs. Keeps posture relaxed.':
+          'Beugt Nackenverspannungen durch Aufprallvibrationen bei langen Läufen vor und hält die Haltung locker.',
+      'Processus coracoideus and tuberculum supraglenoidale scapulae':
+          'Processus coracoideus und Tuberculum supraglenoidale scapulae',
+      'Progressive isometric and eccentric adductor loading (Copenhagen plank), oblique strengthening, and gluteus medius work.':
+          'Progressive isometrische und exzentrische Adduktorenbelastung (Kopenhagener Plank), schräge Bauchmuskeln und Gluteus medius.',
+      'Protuberantia occipitalis externa, cervical spinous processes':
+          'Protuberantia occipitalis externa, Halswirbeldornfortsätze',
+      'Pullups': 'Klimmzüge',
+      'Pushups': 'Liegestütze',
+      'Quadriceps Femoris': 'Quadrizeps Femoris',
+      'Ramus inferior ossis pubis': 'Ramus inferior ossis pubis',
+      'Ramus inferior ossis pubis and tuber ischiadicum':
+          'Ramus inferior ossis pubis und Tuber ischiadicum',
+      'Reinforces upper-body posture so runners hold a stable chest without excess shoulder sway.':
+          'Stärkt die Oberkörperhaltung für einen stabilen Brustkorb ohne unnötiges Schulterschaukeln.',
+      'Rib angles, transverse processes of thoracic and cervical vertebrae':
+          'Rippenwinkel, Querfortsätze der Brust- und Halswirbel',
+      'Running Lunges': 'Lauf-Ausfallschritte',
+      'Running Stability & Core': 'Laufstabilität & Core',
+      'Russian Twists': 'Russian Twists',
+      'Sacrum and posterior surface of ilium':
+          'Kreuzbein und Rückfläche des Darmbeins',
+      'Sacrum, crista iliaca, lumbar spinous processes':
+          'Kreuzbein, Crista iliaca, Lendenwirbeldornfortsätze',
+      'Shoulder Press': 'Schulterdrücken',
+      'Side Plank': 'Seitlicher Plank',
+      'Simulates unilateral running stride, removes left-right strength asymmetries, and stabilizes the hips.':
+          'Simuliert den einbeinigen Laufschritt, gleicht Seitenunterschiede aus und stabilisiert die Hüfte.',
+      'Single-Leg Romanian Deadlift': 'Einbeiniges rumänisches Kreuzheben',
+      'Single-leg Romanian deadlifts and stability ball hamstring curls.':
+          'Einbeiniges rumänisches Kreuzheben und Hamstring-Curls auf dem Gymnastikball.',
+      'Spina iliaca anterior inferior': 'Spina iliaca anterior inferior',
+      'Spina scapulae': 'Spina scapulae',
+      'Spina scapulae (spine of scapula)':
+          'Spina scapulae (Schulterblattgräte)',
+      'Stabilization Plank': 'Stabilisierungs-Plank',
+      'Stabilization Plank (3×45s)': 'Stabilisierungs-Plank (3×45s)',
+      'Step calf raises (slow lowering below step level) and Achilles tendon massage.':
+          'Wadenheben an der Stufe (langsames Absenken darunter) und Massage der Achillessehne.',
+      'Strength training & recovery': 'Krafttraining & Erholung',
+      'Strengthens spinal erectors and lower back so running posture stays tall under fatigue.':
+          'Stärkt Rückenstrecker und Lendenbereich für eine aufrechte Laufhaltung unter Ermüdung.',
+      'Strengthens the lats to prevent slouching under heavy fatigue and support deeper breathing.':
+          'Stärkt den Latissimus gegen Einsinken bei Ermüdung und unterstützt tieferes Atmen.',
+      'Strengthens the shoulder girdle to stabilize arm swing and sustain optimal running cadence.':
+          'Stärkt den Schultergürtel für einen stabilen Armschwung und eine optimale Schrittfrequenz.',
+      'Strengthens the soleus and foot tendons. Crucial for preventing Achilles tendinopathy and plantar fasciitis.':
+          'Stärkt Soleus und Fußsehnen. Entscheidend zur Vorbeugung von Achillessehnen- und Plantarfaszienbeschwerden.',
+      'Strengthens upper back and rotator cuff, opening the chest and improving breathing capacity while running.':
+          'Stärkt oberen Rücken und Rotatorenmanschette, öffnet den Brustkorb und verbessert die Atmung beim Laufen.',
+      'Supermans': 'Superman',
+      'Symphysis pubica': 'Symphysis pubica',
+      'Symphysis pubica and ramus inferior ossis pubis':
+          'Symphysis pubica und Ramus inferior ossis pubis',
+      'T1-T4 spinous processes': 'Dornfortsätze T1–T4',
+      'T2-T5 spinous processes': 'Dornfortsätze T2–T5',
+      'T5-T12 spinous processes': 'Dornfortsätze T5–T12',
+      'Targeted pre-run activation (banded monster walks, single-leg hip extensions) and pelvic tilt control.':
+          'Gezielte Pre-Run-Aktivierung (Monster Walks mit Band, einbeinige Hüftstreckung) und Beckenkontrolle.',
+      'Targets obliques and hip stabilizers (gluteus medius) to eliminate lateral hip drop on foot strike.':
+          'Trainiert schräge Bauchmuskeln und Hüftstabilisatoren (Gluteus medius) gegen seitliches Beckenabsinken.',
+      'The body\'s braking system. Protects the knees on downhills and stabilizes the hips during rapid pace changes.':
+          'Das Bremssystem des Körpers. Schützt die Knie bergab und stabilisiert die Hüfte bei Tempowechseln.',
+      'Thigh Adductors': 'Oberschenkel-Adduktoren',
+      'Trapezius & Levator Scapulae (Neck)':
+          'Trapezmuskel & Schulterblattheber (Nacken)',
+      'Triceps Surae (Calves)': 'Wadenmuskulatur (Triceps Surae)',
+      'Trochanter major and linea aspera femoris':
+          'Trochanter major und Linea aspera femoris',
+      'Trochanter major femoris': 'Trochanter major femoris',
+      'Tuber calcanei': 'Tuber calcanei',
+      'Tuber calcanei (Achilles tendon)': 'Tuber calcanei (Achillessehne)',
+      'Tuber calcanei via Achilles tendon':
+          'Tuber calcanei über die Achillessehne',
+      'Tuber ischiadicum': 'Tuber ischiadicum',
+      'Tuber ischiadicum (ischial tuberosity)':
+          'Tuber ischiadicum (Sitzbeinhöcker)',
+      'Tuberculum infraglenoidale scapulae, posterior surface of humerus':
+          'Tuberculum infraglenoidale scapulae, Rückfläche des Oberarmknochens',
+      'Tuberositas deltoidea humeri': 'Tuberositas deltoidea humeri',
+      'Tuberositas glutea femoris and iliotibial tract':
+          'Tuberositas glutea femoris und Tractus iliotibialis',
+      'Tuberositas radii': 'Tuberositas radii',
+      'Upper Body & Strength': 'Oberkörper & Kraft',
+      'Upper portion of linea aspera femoris':
+          'Oberer Abschnitt der Linea aspera femoris',
+      'Weighted Hip Thrust': 'Hip Thrust mit Gewicht',
+      'Weighted glute bridges and banded clamshells to activate gluteus medius.':
+          'Glute Bridges mit Gewicht und Clamshells mit Band zur Aktivierung des Gluteus medius.',
+      '{sets} sets': '{sets} Sätze',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -13673,6 +14729,537 @@ class AppStrings {
       'Alert': 'Alerta',
       'System': 'Sistema',
       'Added to gear': 'Añadido al equipo',
+      'CT SLICE: {cm} cm': 'CORTE TC: {cm} cm',
+      'HIP ROM: -15°/125°': 'ROM CADERA: -15°/125°',
+      '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidosis)':
+          '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidosis)',
+      'MOTOR UNITS (42 pps)\nType S (100%) • Type FF (65%)':
+          'UNIDADES MOTORAS (42 pps)\nTipo S (100%) • Tipo FF (65%)',
+      'ACL: 420 N (Stable)': 'ACL: 420 N (Estable)',
+      'HYDRATION: 285 mOsm/kg\nNa⁺/K⁺: OK • Cramps: 8%':
+          'HIDRATACIÓN: 285 mOsm/kg\nNa⁺/K⁺: OK • Calambres: 8%',
+      'SPINDLE Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptic)':
+          'HUSO Ia (dL/dt: 12 cm/s)\nREFLEJO: 28 ms (Monosináptico)',
+      'GLYCOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stable)':
+          'GLUCÓGENO: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Estable)',
+      'P_if: -1.2 mmHg • π_if: 14.5\nDrainage: 2.8 μL/min/g':
+          'P_if: -1.2 mmHg • π_if: 14.5\nDrenaje: 2.8 μL/min/g',
+      'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nCraniosacral: 10 cycles/min':
+          'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nCraneosacral: 10 ciclos/min',
+      'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nGlide shift: 4.2 mm (Epimysium)':
+          'HIALURONANO: 42 μg/g • η: 0.12 Pa·s\nDeslizamiento: 4.2 mm (Epimisio)',
+      'MYOTOME L5: EHL / Tibialis ant.\nDERMATOME: Lat. calf • 31 ms reflex':
+          'MIOTOMA L5: EHL / Tibialis ant.\nDERMATOMA: Gemelo lat. • 31 ms reflejo',
+      'CoM (S2): 56% Height • L: 14.2 kg·m²/s\nStability margin: 4.8 cm inside BoS':
+          'CoM (S2): 56% Altura • L: 14.2 kg·m²/s\nMargen estabilidad: 4.8 cm en BoS',
+      'AMG: 24 Hz • 1.42 mV RMS\nCross-bridge oscillations: 18% shift':
+          'AMG: 24 Hz • 1.42 mV RMS\nOscilaciones puente: 18% cambio',
+      'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgesia: -45% Nociceptor pressure':
+          'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgesia: -45% Presión nociceptores',
+      'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitophagy':
+          'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitofagia',
+      'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Anchoring':
+          'FAK Tyr397: +85% • Tenascina-C: +78%\nIntegrina α7β1: 92% Anclaje',
+      'MDF: 84 → 58 Hz (-31% Shift)\nMFCV: 3.1 m/s • +38% K+/H+ Fatigue':
+          'MDF: 84 → 58 Hz (-31% Cambio)\nMFCV: 3.1 m/s • +38% K+/H+ Fatiga',
+      'LOX: +82% • Pyridinoline: 0.85 mol/mol\nTendon strength: 95 MPa UTS':
+          'LOX: +82% • Piridinolina: 0.85 mol/mol\nFuerza del tendón: 95 MPa UTS',
+      'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Insulin sensitivity':
+          'IRISINA: +74% • UCP-1: +110% Browning\nGLUT4: +45% Sensibilidad insulina',
+      'SKULL': 'CRÁNEO',
+      'STERNUM': 'ESTERNÓN',
+      'CLAVICLE': 'CLAVÍCULA',
+      'PELVIS': 'PELVIS',
+      'PATELLA': 'RÓTULA',
+      'ANKLE': 'TOBILLO',
+      'THORACIC SPINE': 'COLUMNA TORÁCICA',
+      'LUMBAR SPINE': 'COLUMNA LUMBAR',
+      'SACRUM': 'SACRO',
+      'CALCANEUS': 'CALCÁNEO',
+      'Day 1 • After hard run': 'Día 1 • Tras carrera exigente',
+      'Leg strength & propulsion': 'Fuerza de piernas y propulsión',
+      'Maximum strength impulse for push-off and knee protection after a tempo run.':
+          'Impulso máximo de fuerza para el despegue y protección de rodillas tras un rodaje rápido.',
+      'Day 2 • Recovery day': 'Día 2 • Día de recuperación',
+      'Mobility & hip stability': 'Movilidad y estabilidad de cadera',
+      'Low load without muscle damage — groin and deep core activation.':
+          'Carga baja sin daño muscular — activación de aductores y core profundo.',
+      'Day 3 • After intervals': 'Día 3 • Tras intervalos',
+      'Posterior chain & unilateral strength':
+          'Cadena posterior y fuerza unilateral',
+      'Eccentric hamstring resilience and balancing left-right asymmetries.':
+          'Resistencia excéntrica de isquiotibiales y corrección de asimetrías.',
+      'Day 4 • Upper body & Core': 'Día 4 • Tren superior y core',
+      'Posture & running core': 'Postura y core de carrera',
+      'Maintain an upright chest and efficient breathing late in a race.':
+          'Mantener el pecho erguido y una respiración eficiente al final de la carrera.',
+      '3 sets × 40–60 s hold • 45 s rest':
+          '3 series × 40–60 s isométrico • 45 s descanso',
+      '3 sets × 10–12 contacts • max reactivity':
+          '3 series × 10–12 contactos • máx. reactividad',
+      '4 sets × 5–6 reps • RPE 8 (strength)':
+          '4 series × 5–6 rep. • RPE 8 (fuerza)',
+      '4 sets × 12–15 reps • 1 s pause at top':
+          '4 series × 12–15 rep. • 1 s pausa arriba',
+      '3 sets × 10–14 reps • bodyweight':
+          '3 series × 10–14 rep. • peso corporal',
+      '3 sets × 8–10 reps • controlled eccentric':
+          '3 series × 8–10 rep. • excéntrica controlada',
+      '3–4 sets × 8–10 reps • RPE 7–8': '3–4 series × 8–10 rep. • RPE 7–8',
+      'Fatigued muscle ({pct} %) · Deload: 2×30 s easy':
+          'Músculo fatigado ({pct} %) · Descarga: 2×30 s suave',
+      'Fatigued muscle ({pct} %) · Deload: 2 sets × -25 % weight':
+          'Músculo fatigado ({pct} %) · Descarga: 2 series × -25 % peso',
+      '{rx} · Moderate fatigue ({pct} %)': '{rx} · Fatiga moderada ({pct} %)',
+      '{days} days ago': 'Hace {days} días',
+      'Leg fatigue {pct} % · Sets & weights':
+          'Fatiga de piernas {pct} % · Series y pesos',
+      'Sets & weights log': 'Registro de series y pesos',
+      'VOLUME (7 D)': 'VOLUMEN (7 D)',
+      'WORKOUTS (7 D)': 'SESIONES (7 D)',
+      'Tap to repeat workout in the live logger':
+          'Toca para repetir el entrenamiento en el registro en vivo',
+      'No saved strength workouts yet.':
+          'Todavía no hay entrenamientos de fuerza guardados.',
+      '{date} · {sets} sets · {vol} {unit}':
+          '{date} · {sets} series · {vol} {unit}',
+      'ALL': 'TODOS',
+      'LEGS': 'PIERNAS',
+      'POSTERIOR CHAIN': 'CADENA POSTERIOR',
+      'GLUTES': 'GLÚTEOS',
+      'CALVES': 'GEMELOS',
+      'CORE': 'CORE',
+      'UPPER BODY': 'TREN SUPERIOR',
+      'BODYWEIGHT': 'PESO CORPORAL',
+      'DUMBBELLS': 'MANCUERNAS',
+      'BARBELL / GYM': 'BARRA / GIMNASIO',
+      'Search exercise, muscle or running benefit':
+          'Buscar ejercicio, músculo o beneficio para correr',
+      'Search exercise, muscle or running benefit...':
+          'Buscar ejercicio, músculo o beneficio para correr…',
+      'Recommended today': 'Recomendado hoy',
+      'No exercises match the filter.':
+          'Ningún ejercicio coincide con el filtro.',
+      'Show all exercises': 'Mostrar todos los ejercicios',
+      'Synergist': 'Sinergista',
+      'Stabilizer': 'Estabilizador',
+      'Proper technique': 'Técnica correcta',
+      'Running strength': 'Fuerza para correr',
+      'Quick start from muscle atlas': 'Inicio rápido desde el atlas muscular',
+      'Live': 'En vivo',
+      'PREFILLED FROM HISTORY': 'PRECARGADO DEL HISTORIAL',
+      'ADAPTIVE PROTOCOL': 'PROTOCOLO ADAPTATIVO',
+      'Current PR: max {max} · e1RM {e1rm}':
+          'Récord actual: máx {max} · e1RM {e1rm}',
+      'SETS': 'SERIES',
+      'sets': 'series',
+      'HOLD (S)': 'ISOM. (S)',
+      'REPS': 'REP.',
+      'sec.': 'seg.',
+      'reps': 'rep.',
+      'WEIGHT ({unit})': 'PESO ({unit})',
+      'bodyweight': 'propio',
+      'WORKOUT VOLUME ({sets} × {reps} × {w})':
+          'VOLUMEN DE ENTRENO ({sets} × {reps} × {w})',
+      'BODYWEIGHT VOLUME ({sets} × {reps} {unit})':
+          'VOLUMEN PESO CORPORAL ({sets} × {reps} {unit})',
+      '{total} seconds total': '{total} segundos en total',
+      '{total} reps total': '{total} repeticiones en total',
+      'Saved: {name} ({sets}×{reps}{weight}){pr}':
+          'Guardado: {name} ({sets}×{reps}{weight}){pr}',
+      'Save to workout ({vol} {unit})': 'Guardar en sesión ({vol} {unit})',
+      'Save to workout': 'Guardar en sesión',
+      'Start in live logger (with rests)':
+          'Iniciar en registro en vivo (con descansos)',
+      'MUSCLE READINESS': 'DISPONIBILIDAD MUSCULAR',
+      'Muscles are optimally ready for hard training.':
+          'Los músculos están óptimamente listos para un entrenamiento intenso.',
+      'Elevated muscle fatigue — prioritize recovery or a deload day.':
+          'Fatiga muscular elevada — prioriza recuperación o descarga.',
+      'Show recommended exercises': 'Mostrar ejercicios recomendados',
+      'MUSCLE GROUP RECOVERY': 'RECUPERACIÓN POR GRUPO MUSCULAR',
+      'Tap to view on Atlas': 'Toca para ver en Atlas',
+      'WEEKLY STRENGTH PLAN FOR RUNNERS':
+          'PLAN SEMANAL DE FUERZA PARA CORREDORES',
+      'Interactive schedule — preview any day on the atlas or start it directly in the live logger:':
+          'Calendario interactivo — previsualiza cualquier día en el atlas o inícialo en vivo:',
+      'Preview on Atlas': 'Vista previa en Atlas',
+      'Running plan': 'Plan de carrera',
+      'Show strength exercises for this muscle':
+          'Mostrar ejercicios de fuerza para este músculo',
+      'Upload plan (Photo / File)': 'Subir plan (Foto / Archivo)',
+      'Front': 'Frontal',
+      'High load / DOMS — recovery required':
+          'Carga alta / agujetas — requiere recuperación',
+      'Moderate fatigue — good for technical sets':
+          'Fatiga moderada — ideal para series técnicas',
+      'Fully recovered — ready to perform':
+          'Totalmente recuperado — listo para rendir',
+      'LOAD & FATIGUE SIMULATION (DOMS)': 'SIMULACIÓN DE CARGA Y FATIGA (DOMS)',
+      '0 % (Fresh)': '0 % (Fresco)',
+      '100 % (Exhaustion / DOMS)': '100 % (Agotamiento / DOMS)',
+      'Glutes': 'Glúteos',
+      'Calves & Tendons': 'Gemelos y tendones',
+      'Core': 'Core',
+      'Back & Lats': 'Espalda y dorsales',
+      'Shoulders': 'Hombros',
+      'Chest': 'Pecho',
+      'PRE-WORKOUT MUSCLE STATE': 'ESTADO MUSCULAR PREVIO',
+      '{pct} % STATE': '{pct} % ESTADO',
+      'Feeling fatigue, stiffness, or incomplete recovery before training? Adjust recovery level for accurate load guidance.':
+          '¿Notas fatiga, rigidez o recuperación incompleta antes de entrenar? Ajusta el nivel para recomendaciones precisas.',
+      '100% • Fully fit': '100% • Al máximo',
+      '80% • Mild stiffness': '80% • Rigidez leve',
+      '50% • Noticeable fatigue': '50% • Fatiga notable',
+      '25% • Soreness / DOMS': '25% • Dolor / DOMS',
+      'Muscle is 100% recovered and ready for full intensity and heavy sets.':
+          'El músculo está 100% recuperado y listo para alta intensidad.',
+      'Muscle shows mild stiffness. Include 3–5 min of dynamic warm-up.':
+          'El músculo muestra rigidez leve. Añade 3–5 min de calentamiento dinámico.',
+      'Muscle is not fully recovered. Consider reducing weights by 20–30 %.':
+          'El músculo no está totalmente recuperado. Reduce pesos un 20–30 %.',
+      'Muscle is significantly overloaded / sore! Skip heavy sets today and focus on recovery.':
+          '¡Músculo muy sobrecargado! Evita series pesadas hoy y prioriza recuperar.',
+      'INJURY PREVENTION & RECOVERY': 'PREVENCIÓN Y RECUPERACIÓN',
+      'Fibers': 'Fibras',
+      'Fatigue': 'Fatiga',
+      'Fresh': 'Fresco',
+      'Loaded': 'Cargado',
+      'Heavy DOMS': 'DOMS fuerte',
+      '• {count} planned': '• {count} en el plan',
+      '• {count} logged': '• {count} registrado',
+      '• {pct} % ready': '• {pct} % listo',
+      'TRAINING PLAN & GOALS': 'PLAN DE ENTRENO Y OBJETIVOS',
+      'LOGGED VOLUME & PERFORMANCE': 'VOLUMEN Y RENDIMIENTO REGISTRADO',
+      '{vol} ({sets} sets • {reps} reps)':
+          '{vol} ({sets} series • {reps} rep.)',
+      'ENGAGED MUSCLES (GOALS)': 'MÚSCULOS IMPLICADOS (OBJETIVOS)',
+      'ENGAGED MUSCLES (LOAD)': 'MÚSCULOS IMPLICADOS (CARGA)',
+      '{count} muscles': '{count} músculos',
+      'Clear ({count})': 'Limpiar ({count})',
+      'LOG WORKOUT: {muscle}': 'REGISTRAR SESIÓN: {muscle}',
+      'Sets • Weight • Reps': 'Series • Peso • Rep.',
+      'Enter the sets, reps, and weight you completed for this muscle. Everything totals automatically for your workout volume and share card.':
+          'Introduce series, repeticiones y peso para este músculo. Todo se suma automáticamente.',
+      'ALREADY LOGGED FOR THIS MUSCLE ({count}):':
+          'YA REGISTRADO PARA ESTE MÚSCULO ({count}):',
+      '✓ {name} ({sets} sets × {reps} reps)':
+          '✓ {name} ({sets} series × {reps} rep.)',
+      'Recommended: 3–4 sets × 8–10 reps':
+          'Recomendado: 3–4 series × 8–10 rep.',
+      'Enter weight & sets': 'Introducir peso y series',
+      '{pct} % READY': '{pct} % LISTO',
+      'RUNNING & BIOMECHANICS BENEFIT': 'BENEFICIO PARA CARRERA Y BIOMECÁNICA',
+      'ANATOMICAL SUB-MUSCLES': 'SUBMÚSCULOS ANATÓMICOS',
+      'Close detail': 'Cerrar detalle',
+      'Origin (origo): {val}': 'Origen (origo): {val}',
+      'Insertion (insertio): {val}': 'Inserción (insertio): {val}',
+      'Calves': 'Gemelos',
+      'Arms': 'Brazos',
+      'Abs & Core': 'Abdomen y core',
+      'Neck': 'Cuello',
+      'Drag to rotate 360°': 'Arrastra para girar 360°',
+      'Muscle': 'Músculo',
+      'Shoulder': 'Hombro',
+      'Biceps': 'Bíceps',
+      'Shin': 'Tibial',
+      'Traps': 'Trapecio',
+      'Rear delt': 'Deltoides post.',
+      'Triceps': 'Tríceps',
+      'Lats': 'Dorsales',
+      'Achilles tendon': 'Tendón de Aquiles',
+      'All exercises': 'Todos los ejercicios',
+      'Legs & Running': 'Piernas y carrera',
+      'Push & Chest': 'Empuje y pecho',
+      'Pull & Back': 'Tirón y espalda',
+      'Core & Abs': 'Core y abdomen',
+      'Basic movement function': 'Función básica de movimiento',
+      'Biomechanical stride support': 'Soporte biomecánico de zancada',
+      'Stretching & massage': 'Estiramiento y masaje',
+      // Batch 781D: Strength tab & muscle atlas data localization
+      '1. Anchor a resistance band at eye height.\n2. Grip overhand and pull toward your forehead with elbows flared high.\n3. Externally rotate the shoulders at peak contraction.\n4. Hold 1 second and return slowly.':
+          '1. Ancla una banda de resistencia a la altura de los ojos.\n2. Agárrala en pronación y tira hacia la frente con los codos altos.\n3. Rota externamente los hombros en la contracción máxima.\n4. Mantén 1 segundo y vuelve despacio.',
+      '1. Hang from a pull-up bar with an overhand shoulder-width grip.\n2. Engage mid-back muscles and pull until chin clears the bar.\n3. Drive elbows down toward your hips.\n4. Lower down with control.':
+          '1. Cuélgate de la barra con agarre prono a la anchura de los hombros.\n2. Activa la parte media de la espalda y sube hasta superar la barra con la barbilla.\n3. Lleva los codos hacia las caderas.\n4. Baja de forma controlada.',
+      '1. Lie face down with arms extended overhead.\n2. Simultaneously lift chest, arms, and straight legs a few centimeters off the floor.\n3. Hold peak contraction of back and glutes for 2 seconds.\n4. Lower back down with control.':
+          '1. Túmbate boca abajo con los brazos extendidos por encima de la cabeza.\n2. Eleva simultáneamente el pecho, los brazos y las piernas rectas unos centímetros del suelo.\n3. Mantén la contracción de espalda y glúteos 2 segundos.\n4. Baja con control.',
+      '1. Lie on your side supported on your bottom forearm.\n2. Lift hips so your body forms a straight line from head to heels.\n3. Rest top hand on your hip or extend upward.\n4. Brace obliques and hold.':
+          '1. Túmbate de lado apoyándote en el antebrazo inferior.\n2. Eleva la cadera formando una línea recta de la cabeza a los talones.\n3. Apoya la mano superior en la cadera o extiéndela hacia arriba.\n4. Activa los oblicuos y mantén.',
+      '1. Lie on your side with the top ankle resting on a bench.\n2. Lift hips upward and hold the bottom leg just beneath the bench.\n3. Maintain a straight body line while bracing inner thighs.\n4. Breathe steadily for 15–30 s.':
+          '1. Túmbate de lado con el tobillo superior apoyado en un banco.\n2. Eleva la cadera y mantén la pierna inferior justo debajo del banco.\n3. Mantén el cuerpo recto activando la cara interna del muslo.\n4. Respira de forma constante durante 15–30 s.',
+      '1. Rest upper back against a bench with a barbell across your hips.\n2. Keep feet shoulder-width apart and knees at 90° at the top.\n3. Drive hips upward explosively by squeezing the glutes.\n4. Hold 2 seconds at the top with a tucked pelvis.':
+          '1. Apoya la parte alta de la espalda en un banco con la barra sobre la cadera.\n2. Coloca los pies a la anchura de los hombros y rodillas a 90° arriba.\n3. Empuja la cadera hacia arriba de forma explosiva apretando los glúteos.\n4. Mantén 2 segundos arriba con la pelvis neutra.',
+      '1. Sit with knees bent and heels slightly above the floor.\n2. Lean torso back about 45 degrees.\n3. Clasp hands in front of your chest and rotate side to side.\n4. Drive rotation from the abs through your entire shoulder girdle.':
+          '1. Siéntate con las rodillas flexionadas y los talones ligeramente elevados.\n2. Inclina el torso hacia atrás unos 45 grados.\n3. Junta las manos frente al pecho y gira de lado a lado.\n4. Dirige la rotación desde el abdomen a través de toda la cintura escapular.',
+      '1. Stand close to the barbell with feet under the bar.\n2. Hinge at the hips and grip the bar overhand.\n3. Keep your back flat, brace your core, and lift by extending hips and knees.\n4. Keep the bar close to your body.':
+          '1. Colócate cerca de la barra con los pies debajo de ella.\n2. Flexiona la cadera y agarra la barra en pronación.\n3. Mantén la espalda recta, activa el core y levanta extendiendo cadera y rodillas.\n4. Mantén la barra pegada al cuerpo.',
+      '1. Stand on one leg with a slight knee bend.\n2. With a flat spine, hinge at the hips while extending the opposite leg back.\n3. Lower until you feel a stretch in the hamstring.\n4. Squeeze the glute to return to standing.':
+          '1. Ponte de pie sobre una pierna con la rodilla ligeramente flexionada.\n2. Con la espalda recta, inclínate desde la cadera extendiendo la otra pierna atrás.\n3. Baja hasta sentir estiramiento en el isquiotibial.\n4. Contrae el glúteo para volver arriba.',
+      '1. Stand tall holding dumbbells at ear level.\n2. Brace your core so your lower back does not arch.\n3. Press weights straight overhead to full lockout.\n4. Lower slowly back to start.':
+          '1. Ponte erguido con las mancuernas a la altura de las orejas.\n2. Activa el core para no arquear la zona lumbar.\n3. Empuja el peso en vertical por encima de la cabeza hasta extender los brazos.\n4. Baja lentamente a la posición inicial.',
+      '1. Stand tall with knees slightly bent.\n2. Perform quick, crisp hops using primarily ankle rebound.\n3. Minimize ground contact time with minimal knee bend.\n4. Land softly on the forefoot.':
+          '1. Ponte erguido con las rodillas ligeramente flexionadas.\n2. Realiza saltos rápidos y secos usando principalmente el rebote del tobillo.\n3. Minimiza el tiempo de contacto con el suelo doblando poco las rodillas.\n4. Aterriza suavemente sobre el antepié.',
+      '1. Stand with feet shoulder-width apart.\n2. Slowly lower your hips as if sitting on a chair, keeping your back flat.\n3. Descend as deep as mobility allows (ideally thighs parallel to the floor).\n4. Drive through your heels back to standing.':
+          '1. Coloca los pies a la anchura de los hombros.\n2. Baja lentamente la cadera como al sentarte en una silla, con la espalda recta.\n3. Desciende tanto como permita tu movilidad (idealmente muslos paralelos al suelo).\n4. Empuja desde los talones para volver arriba.',
+      '1. Stand with soft knees and dumbbells at your sides.\n2. Raise arms out to the sides in a smooth arc to shoulder height.\n3. Keep elbows slightly bent and higher than wrists.\n4. Lower back down with control.':
+          '1. Ponte de pie con las rodillas relajadas y las mancuernas a los lados.\n2. Eleva los brazos hacia los lados en un arco suave hasta la altura de los hombros.\n3. Mantén los codos algo flexionados y más altos que las muñecas.\n4. Baja con control.',
+      '1. Stand with the balls of your feet on a step edge and heels hanging off.\n2. Slowly lower heels below step level for a deep stretch.\n3. Drive explosively onto your toes.\n4. Hold peak contraction for 1 second at the top.':
+          '1. Coloca la parte delantera de los pies en el borde de un escalón con los talones al aire.\n2. Baja lentamente los talones por debajo del escalón para estirar.\n3. Sube de forma explosiva sobre las puntas.\n4. Mantén la contracción 1 segundo arriba.',
+      '1. Stand with your back to a bench and place one foot laces-down on it.\n2. Lower your hips until the front thigh is parallel to the floor.\n3. Keep your torso upright and front knee aligned behind the toes.\n4. Drive upward through the front heel.':
+          '1. Colócate de espaldas a un banco y apoya el empeine de un pie sobre él.\n2. Baja la cadera hasta que el muslo delantero quede paralelo al suelo.\n3. Mantén el torso erguido y la rodilla delantera alineada detrás de la punta.\n4. Empuja hacia arriba con el talón delantero.',
+      '1. Start in a plank position with hands slightly wider than shoulders.\n2. Brace your entire body in one straight line.\n3. Slowly lower your chest toward the floor.\n4. Press back up to full arm extension.':
+          '1. Comienza en posición de plancha con las manos algo más anchas que los hombros.\n2. Activa todo el cuerpo en una línea recta.\n3. Baja lentamente el pecho hacia el suelo.\n4. Empuja hasta extender los brazos por completo.',
+      '1. Start on hands and knees with wrists under shoulders.\n2. Slowly extend right arm forward and left leg back until parallel to the floor.\n3. Keep neck neutral and avoid lower-back arching.\n4. Return and switch sides.':
+          '1. Empieza a cuatro apoyos con las muñecas bajo los hombros.\n2. Extiende lentamente el brazo derecho al frente y la pierna izquierda atrás paralelos al suelo.\n3. Mantén el cuello neutro y evita arquear la lumbar.\n4. Vuelve y cambia de lado.',
+      '1. Step forward into a long lunge with one leg.\n2. Lower the back knee just above the floor.\n3. Keep the front knee at 90° and behind your toes.\n4. Push back through the front leg to standing.':
+          '1. Da un paso largo al frente en zancada con una pierna.\n2. Baja la rodilla trasera justo por encima del suelo.\n3. Mantén la rodilla delantera a 90° detrás de la punta del pie.\n4. Empuja con la pierna delantera para volver de pie.',
+      '1. Support your body on forearms and toes.\n2. Place elbows directly beneath shoulders.\n3. Hold a rigid straight line, bracing abs and glutes with no lower-back sag.\n4. Breathe calmly throughout the hold.':
+          '1. Apoya el cuerpo sobre los antebrazos y las puntas de los pies.\n2. Coloca los codos justo debajo de los hombros.\n3. Mantén una línea recta rígida activando abdomen y glúteos sin hundir la lumbar.\n4. Respira con calma durante todo el ejercicio.',
+      '3 sets': '3 series',
+      '3–4 sets': '3–4 series',
+      '5th-7th costal cartilages, processus xiphoideus':
+          'Cartílagos costales 5.º–7.º, apófisis xifoides',
+      'Acromion': 'Acromion',
+      'Acromion of scapula': 'Acromion de la escápula',
+      'Ankle Hops (Tibialis & Calf)': 'Saltos de tobillo (Tibial y gemelo)',
+      'Anterior and lateral surface of the femoral shaft':
+          'Superficie anterior y lateral del fémur',
+      'Anterior border of trochanter major femoris':
+          'Borde anterior del trocánter mayor',
+      'Anterior surface of pubic bone': 'Superficie anterior del pubis',
+      'Anterior surface of sternum and ribs 1-6':
+          'Superficie anterior del esternón y costillas 1–6',
+      'Band Face Pulls': 'Face pulls con banda',
+      'Band-assisted pullups, lat pulldowns, and cat-cow stretches.':
+          'Dominadas asistidas con banda, jalones al pecho y estiramiento gato-vaca.',
+      'Base and lateral border of patella': 'Base y borde lateral de la rótula',
+      'Base and medial border of patella': 'Base y borde medial de la rótula',
+      'Base of patella': 'Base de la rótula',
+      'Bench triceps dips and light barbell biceps curls.':
+          'Fondos de tríceps en banco y curl de bíceps ligero con barra.',
+      'Biceps & Triceps Brachii': 'Bíceps y tríceps braquial',
+      'Biceps holds the elbow at ~90° throughout the run. Triceps assists the backward arm drive.':
+          'El bíceps mantiene el codo a ~90° durante la carrera. El tríceps impulsa el retroceso del brazo.',
+      'Bird-Dog': 'Bird-Dog',
+      'Builds explosive quadriceps power for uphill push-off and strengthens knee tendon attachments.':
+          'Desarrolla potencia explosiva en cuádriceps para subir cuestas y fortalece los tendones de la rodilla.',
+      'Builds hamstring strength and flexibility while markedly improving runner balance and ankle stability.':
+          'Fortalece y flexibiliza los isquiotibiales mejorando el equilibrio y la estabilidad del tobillo.',
+      'Builds rotational core strength and stability to transfer counter-rotation between arms and hips.':
+          'Desarrolla fuerza y estabilidad rotacional del core para transferir la contrarrotación entre brazos y cadera.',
+      'Bulgarian Lunges (3×12 • 20 kg)': 'Zancadas búlgaras (3×12 • 20 kg)',
+      'Bulgarian Split Squats': 'Sentadillas búlgaras',
+      'Calf Raises (4×15 • 35 kg)': 'Elevaciones de gemelos (4×15 • 35 kg)',
+      'Calf Raises on Step': 'Elevaciones de gemelos en escalón',
+      'Caput fibulae': 'Cabeza del peroné',
+      'Caput fibulae (head of fibula)': 'Caput fibulae (cabeza del peroné)',
+      'Chest stretching, scapular retractor work (YWT drills), and deep neck flexor strengthening.':
+          'Estiramiento pectoral, retracción escapular (ejercicios YWT) y flexores profundos del cuello.',
+      'Chin tucks, scapular retractor strengthening, and lacrosse-ball release along the upper neck.':
+          'Retracción cervical (chin tucks), refuerzo escapular y liberación con pelota en la nuca.',
+      'Condylus lateralis femoris': 'Cóndilo lateral femoral',
+      'Condylus medialis femoris': 'Cóndilo medial femoral',
+      'Condylus medialis tibiae': 'Cóndilo medial tibial',
+      'Copenhagen Adductor Plank': 'Plancha de aductores de Copenhague',
+      'Copenhagen plank, slow stability-ball squeezes between the knees, and dynamic lunge stretches.':
+          'Plancha de Copenhague, presiones lentas de balón entre las rodillas y estiramiento dinámico en zancada.',
+      'Crista iliaca, linea alba': 'Cresta ilíaca, línea alba',
+      'Crista tuberculi majoris humeri': 'Cresta del tubérculo mayor humeral',
+      'Crista tuberculi minoris humeri': 'Cresta del tubérculo menor humeral',
+      'Crucial for rhythmic pendulum arm swing, which drives running cadence.':
+          'Clave para el braceo rítmico que marca la cadencia de carrera.',
+      'Custom routine ({count} exercises)':
+          'Rutina personalizada ({count} ejercicios)',
+      'Deadlifts': 'Peso muerto',
+      'Decline eccentric squats, foam rolling, and kneeling quad stretches.':
+          'Sentadillas excéntricas en plano inclinado, rodillo de espuma y estiramiento de cuádriceps de rodillas.',
+      'Deep Squats': 'Sentadillas profundas',
+      'Deep Squats (4×10 • 50 kg)': 'Sentadillas profundas (4×10 • 50 kg)',
+      'Deep Trunk Stabilization System (Core)':
+          'Sistema profundo de estabilización del tronco (Core)',
+      'Deltoid (Shoulders)': 'Deltoides (Hombros)',
+      'Develops peak horizontal glute force — directly boosting stride length and top-end speed.':
+          'Desarrolla la fuerza horizontal máxima de glúteos, aumentando la zancada y la velocidad punta.',
+      'Develops reactive strength and tendon stiffness, reducing energy leak and ground contact time.':
+          'Desarrolla fuerza reactiva y rigidez tendinosa, reduciendo pérdidas de energía y tiempo de contacto.',
+      'Doorway chest stretch and wide-grip pushups.':
+          'Estiramiento de pecho en el marco de una puerta y flexiones abiertas.',
+      'Drives dynamic arm swing that synchronizes stride frequency. Erectors keep posture tall under fatigue.':
+          'Impulsa el braceo dinámico que sincroniza la cadencia. Los erectores mantienen la postura erguida.',
+      'Dumbbell Lateral Raises': 'Elevaciones laterales con mancuernas',
+      'Eccentric hamstring loading (Nordic curls, single-leg deadlifts); avoid aggressive stretching in the acute phase.':
+          'Carga excéntrica de isquiotibiales (Nordic curls, peso muerto unilateral); evitar estiramiento agresivo en fase aguda.',
+      'Essential for elasticity and forefoot/midfoot strike. Converts landing impact energy into propulsion.':
+          'Esencial para la elasticidad y el apoyo de antepié/mediopié. Convierte el impacto en propulsión.',
+      'External surface of ilium': 'Superficie externa del ilion',
+      'External surface of ribs 5-12':
+          'Superficie externa de las costillas 5–12',
+      'Full Body': 'Cuerpo completo',
+      'Full workout ({count} exercises)':
+          'Entrenamiento completo ({count} ejercicios)',
+      'Generates absolute driving force during uphill running and sprinting. Stabilizes the patella and helps prevent runner\'s knee.':
+          'Genera fuerza propulsora en subidas y esprints. Estabiliza la rótula y previene la rodilla del corredor.',
+      'Gentle lateral neck tilts and trapezius stretches looking toward the armpit.':
+          'Inclinaciones suaves del cuello y estiramiento del trapecio mirando hacia la axila.',
+      'Gluteus Maximus': 'Glúteo mayor',
+      'Gold standard for groin-injury prevention and pelvic control during sprinting and direction changes.':
+          'Estándar de oro para prevenir lesiones de ingle y controlar la pelvis al esprintar o cambiar de dirección.',
+      'Gold-standard core endurance exercise preventing pelvic rotation and wasted lateral trunk motion.':
+          'Referencia de resistencia del core para evitar la rotación pélvica y el balanceo lateral.',
+      'Hamstrings (Biceps Femoris Group)': 'Isquiotibiales',
+      'Heavy eccentric and isometric heel drops, shockwave therapy, and checking overly demanding shoe drop.':
+          'Descensos de talón excéntricos e isométricos pesados, ondas de choque y revisión del drop del calzado.',
+      'High unilateral quadriceps and glute strength development. Fixes imbalances and reinforces hip stabilizers.':
+          'Gran desarrollo unilateral de cuádriceps y glúteos. Corrige desequilibrios y refuerza la cadera.',
+      'Hip-rotation planks, single-arm farmer\'s carries, and Pallof presses.':
+          'Planchas con rotación de cadera, paseo del granjero a un brazo y press Pallof.',
+      'Improve landing cushioning, strengthen core and glutes, supine spinal twists, and gentle bar hangs.':
+          'Mejorar la amortiguación, fortalecer core y glúteos, giros espinales tumbado y cuelgues suaves en barra.',
+      'Improves contralateral cross-body stabilization — the biomechanical foundation of natural running.':
+          'Mejora la estabilización cruzada contralateral, base biomecánica de la carrera natural.',
+      'Innervation: {val}': 'Inervación: {val}',
+      'Isolates the medial deltoid for balanced, fatigue-resistant arm swing.':
+          'Aísla el deltoides medio para un braceo equilibrado y resistente a la fatiga.',
+      'Isometric VMO (vastus medialis obliquus) strengthening, lateral thigh myofascial release, and hip rotator strengthening.':
+          'Fortalecimiento isométrico del VMO, liberación miofascial lateral del muslo y rotadores de cadera.',
+      'Isometric stabilization (plank, bird-dog) and breathing drills activating the diaphragm and pelvic floor.':
+          'Estabilización isométrica (plancha, bird-dog) y ejercicios de respiración para diafragma y suelo pélvico.',
+      'Keeps the chest open for optimal lung ventilation. Balanced strength prevents shoulders rounding forward.':
+          'Mantiene el pecho abierto para ventilar mejor los pulmones y evita que los hombros se adelanten.',
+      'Key pelvic stabilizer to reduce lateral sway and prevent groin pain during cuts and sprints.':
+          'Estabilizador pélvico clave para reducir el balanceo lateral y prevenir dolor inguinal en giros y esprints.',
+      'Key posterior-chain exercise (hamstrings and glutes). Protects knees from injury and improves trunk stability.':
+          'Ejercicio clave de la cadena posterior (isquiotibiales y glúteos). Protege rodillas y estabiliza el tronco.',
+      'Lateral third of clavicle': 'Tercio lateral de la clavícula',
+      'Latissimus Dorsi & Spinal Erectors':
+          'Dorsal ancho y erectores espinales',
+      'Legs & Power': 'Piernas y potencia',
+      'Light dumbbell shoulder circles and banded shoulder external rotations.':
+          'Círculos de hombros con mancuernas ligeras y rotaciones externas con banda.',
+      'Linea alba and crista pubica': 'Línea alba y cresta púbica',
+      'Linea aspera and linea intertrochanterica femoris':
+          'Línea áspera y línea intertrocantérica',
+      'Linea aspera and tuberculum adductorium femoris':
+          'Línea áspera y tubérculo aductor',
+      'Linea aspera femoris': 'Línea áspera femoral',
+      'Linea pectinea femoris': 'Línea pectínea femoral',
+      'Lower costal cartilages and thoracolumbar fascia':
+          'Cartílagos costales inferiores y fascia toracolumbar',
+      'Lower external surface of ilium':
+          'Superficie externa inferior del ilion',
+      'Lower thoracic and lumbar spinous processes, sacrum':
+          'Apófisis espinosas torácicas inferiores, lumbares y sacro',
+      'Main engine of running economy. Strong glutes offload the lumbar spine and generate powerful rearward push-off.':
+          'Motor principal de la economía de carrera. Glúteos fuertes descargan la lumbar y dan un empuje potente.',
+      'Margo medialis scapulae': 'Borde medial de la escápula',
+      'Medial half of clavicle': 'Mitad medial de la clavícula',
+      'Middle third of linea aspera femoris': 'Tercio medio de la línea áspera',
+      'Olecranon ulnae (elbow process)': 'Olécranon del cúbito',
+      'Patella and tuberositas tibiae via ligamentum patellae':
+          'Rótula y tuberosidad tibial vía ligamento rotuliano',
+      'Pecten ossis pubis': 'Pecten del pubis',
+      'Pectoralis Major': 'Pectoral mayor',
+      'Periodic shoulder rolls while running, lower-trap strengthening, and trigger point release.':
+          'Giros periódicos de hombros al correr, refuerzo del trapecio inferior y liberación de puntos gatillo.',
+      'Periodically shake out and fully straighten the arms during runs; strengthen forearm flexors.':
+          'Sacude y estira los brazos periódicamente al correr; fortalece los flexores del antebrazo.',
+      'Pes anserinus (medial side of tibia)':
+          'Pata de ganso (cara medial de la tibia)',
+      'Posterior Chain': 'Cadena posterior',
+      'Posterior surface of fibular head and tibia':
+          'Superficie posterior de cabeza del peroné y tibia',
+      'Prevents lateral hip sway and wasted energy during late-race fatigue. Maintains optimal forward lean.':
+          'Evita el balanceo lateral de cadera y el gasto inútil de energía con fatiga. Mantiene la inclinación óptima.',
+      'Prevents neck tension and soreness from impact vibrations on long runs. Keeps posture relaxed.':
+          'Previene tensión y dolor cervical por vibraciones en tiradas largas. Mantiene una postura relajada.',
+      'Processus coracoideus and tuberculum supraglenoidale scapulae':
+          'Apófisis coracoides y tubérculo supraglenoideo',
+      'Progressive isometric and eccentric adductor loading (Copenhagen plank), oblique strengthening, and gluteus medius work.':
+          'Carga isométrica y excéntrica progresiva de aductores (plancha de Copenhague), oblicuos y glúteo medio.',
+      'Protuberantia occipitalis externa, cervical spinous processes':
+          'Protuberancia occipital externa y apófisis cervicales',
+      'Pullups': 'Dominadas',
+      'Pushups': 'Flexiones',
+      'Quadriceps Femoris': 'Cuádriceps femoral',
+      'Ramus inferior ossis pubis': 'Rama inferior del pubis',
+      'Ramus inferior ossis pubis and tuber ischiadicum':
+          'Rama inferior del pubis y tuberosidad isquiática',
+      'Reinforces upper-body posture so runners hold a stable chest without excess shoulder sway.':
+          'Refuerza la postura superior para mantener el pecho estable sin exceso de balanceo de hombros.',
+      'Rib angles, transverse processes of thoracic and cervical vertebrae':
+          'Ángulos costales y apófisis transversas torácicas y cervicales',
+      'Running Lunges': 'Zancadas de corredor',
+      'Running Stability & Core': 'Estabilidad de carrera y core',
+      'Russian Twists': 'Giros rusos',
+      'Sacrum and posterior surface of ilium':
+          'Sacro y superficie posterior del ilion',
+      'Sacrum, crista iliaca, lumbar spinous processes':
+          'Sacro, cresta ilíaca y apófisis espinosas lumbares',
+      'Shoulder Press': 'Press de hombros',
+      'Side Plank': 'Plancha lateral',
+      'Simulates unilateral running stride, removes left-right strength asymmetries, and stabilizes the hips.':
+          'Simula la zancada unilateral, elimina asimetrías entre piernas y estabiliza la cadera.',
+      'Single-Leg Romanian Deadlift': 'Peso muerto rumano a una pierna',
+      'Single-leg Romanian deadlifts and stability ball hamstring curls.':
+          'Peso muerto rumano unilateral y curl femoral en fitball.',
+      'Spina iliaca anterior inferior': 'Espina ilíaca anteroinferior',
+      'Spina scapulae': 'Espina de la escápula',
+      'Spina scapulae (spine of scapula)': 'Espina de la escápula',
+      'Stabilization Plank': 'Plancha de estabilización',
+      'Stabilization Plank (3×45s)': 'Plancha de estabilización (3×45s)',
+      'Step calf raises (slow lowering below step level) and Achilles tendon massage.':
+          'Elevaciones de gemelos en escalón (bajada lenta) y masaje del tendón de Aquiles.',
+      'Strength training & recovery': 'Fuerza y recuperación',
+      'Strengthens spinal erectors and lower back so running posture stays tall under fatigue.':
+          'Fortalece los erectores espinales y la zona lumbar para mantener la postura erguida con fatiga.',
+      'Strengthens the lats to prevent slouching under heavy fatigue and support deeper breathing.':
+          'Fortalece el dorsal para evitar encorvarse con fatiga y favorecer una respiración más profunda.',
+      'Strengthens the shoulder girdle to stabilize arm swing and sustain optimal running cadence.':
+          'Fortalece la cintura escapular para estabilizar el braceo y sostener la cadencia óptima.',
+      'Strengthens the soleus and foot tendons. Crucial for preventing Achilles tendinopathy and plantar fasciitis.':
+          'Fortalece el sóleo y los tendones del pie. Clave para prevenir tendinopatía aquílea y fascitis plantar.',
+      'Strengthens upper back and rotator cuff, opening the chest and improving breathing capacity while running.':
+          'Fortalece la espalda alta y el manguito rotador, abriendo el pecho y mejorando la respiración al correr.',
+      'Supermans': 'Supermans',
+      'Symphysis pubica': 'Sínfisis púbica',
+      'Symphysis pubica and ramus inferior ossis pubis':
+          'Sínfisis púbica y rama inferior del pubis',
+      'T1-T4 spinous processes': 'Apófisis espinosas T1–T4',
+      'T2-T5 spinous processes': 'Apófisis espinosas T2–T5',
+      'T5-T12 spinous processes': 'Apófisis espinosas T5–T12',
+      'Targeted pre-run activation (banded monster walks, single-leg hip extensions) and pelvic tilt control.':
+          'Activación previa a la carrera (monster walks con banda, extensiones unilaterales) y control pélvico.',
+      'Targets obliques and hip stabilizers (gluteus medius) to eliminate lateral hip drop on foot strike.':
+          'Trabaja oblicuos y estabilizadores de cadera (glúteo medio) para evitar la caída pélvica al apoyar.',
+      'The body\'s braking system. Protects the knees on downhills and stabilizes the hips during rapid pace changes.':
+          'El sistema de frenado del cuerpo. Protege las rodillas en bajadas y estabiliza la cadera en cambios de ritmo.',
+      'Thigh Adductors': 'Aductores del muslo',
+      'Trapezius & Levator Scapulae (Neck)':
+          'Trapecio y elevador de la escápula (Cuello)',
+      'Triceps Surae (Calves)': 'Tríceps sural (Gemelos)',
+      'Trochanter major and linea aspera femoris':
+          'Trocánter mayor y línea áspera',
+      'Trochanter major femoris': 'Trocánter mayor femoral',
+      'Tuber calcanei': 'Tuberosidad del calcáneo',
+      'Tuber calcanei (Achilles tendon)':
+          'Tuberosidad del calcáneo (tendón de Aquiles)',
+      'Tuber calcanei via Achilles tendon':
+          'Tuberosidad del calcáneo vía tendón de Aquiles',
+      'Tuber ischiadicum': 'Tuberosidad isquiática',
+      'Tuber ischiadicum (ischial tuberosity)': 'Tuberosidad isquiática',
+      'Tuberculum infraglenoidale scapulae, posterior surface of humerus':
+          'Tubérculo infraglenoideo y cara posterior del húmero',
+      'Tuberositas deltoidea humeri': 'Tuberosidad deltoidea del húmero',
+      'Tuberositas glutea femoris and iliotibial tract':
+          'Tuberosidad glútea y tracto iliotibial',
+      'Tuberositas radii': 'Tuberosidad radial',
+      'Upper Body & Strength': 'Tren superior y fuerza',
+      'Upper portion of linea aspera femoris':
+          'Parte superior de la línea áspera',
+      'Weighted Hip Thrust': 'Hip thrust con peso',
+      'Weighted glute bridges and banded clamshells to activate gluteus medius.':
+          'Puentes de glúteo con peso y clamshells con banda para activar el glúteo medio.',
+      '{sets} sets': '{sets} series',
     },
   };
 
