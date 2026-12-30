@@ -1729,7 +1729,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 .tr(context)
           : (kDebugMode
                     ? 'App connects to local development server on PC.'
-                    : 'Synchronizes your workouts, recovery, and backups securely with cloud services.')
+                    : 'Syncs account settings and allowlisted cloud backups. Workouts, GPS routes, and health logs stay encrypted on-device.')
                 .tr(context),
       children: [
         CyraGroupedTile(

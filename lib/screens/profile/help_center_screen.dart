@@ -40,8 +40,8 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     (
       question: 'Cloud backup and data restore',
       answer:
-          'Your workouts and settings are encrypted and backed up to AWS when signed in with Google or Apple. '
-          'When offline, changes wait in a queue and upload once connection returns.',
+          'Account settings and allowlisted cloud backups are encrypted and synced to AWS when signed in with Google or Apple. '
+          'Workouts, GPS routes, gym sessions, and health or nutrition logs stay encrypted on-device; export them from Settings → Privacy & Data.',
     ),
     (
       question: 'Live Beacon and location sharing',

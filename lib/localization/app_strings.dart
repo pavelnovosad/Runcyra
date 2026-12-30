@@ -2756,8 +2756,6 @@ class AppStrings {
       'Apple sign-in failed: {error}':
           'Přihlášení přes Apple se nezdařilo: {error}',
       'Sign out of account?': 'Odhlásit se z účtu?',
-      'Signing out clears local data from this device after syncing your profile, plans, and settings. Device-only encrypted records (raw GPS routes, health/clinical logs, workouts, and nutrition logs) are not uploaded to cloud backup and will be removed.':
-          'Odhlášení vymaže lokální data ze zařízení po synchronizaci profilu, plánů a nastavení. Šifrované záznamy uložené pouze v zařízení (surové GPS trasy, zdravotní záznamy, tréninky a jídelníček) se do cloudové zálohy nenahrávají a budou odstraněny.',
       'Cloud backup incomplete': 'Cloudová záloha nebyla dokončena',
       'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
           'Cloudovou zálohu se nepodařilo dokončit (Offline režim nebo chybí připojení). Odhlášením nyní trvale smažete nesynchronizovaná lokální data na tomto zařízení.',
@@ -2996,8 +2994,6 @@ class AppStrings {
       'Open Connected Services in Settings and select Strava or Garmin. If your token expired, tap Disconnect and re-authorize access. New workouts are downloaded automatically when you return to the app.':
           'V Nastavení otevřete sekci Připojené služby a vyberte Strava nebo Garmin. Pokud token vypršel, klepněte na Odpojit a znovu povolte přístup. Nové tréninky se stahují automaticky po návratu do aplikace.',
       'Cloud backup and data restore': 'Cloudová záloha a obnova dat',
-      'Your workouts and settings are encrypted and backed up to AWS when signed in with Google or Apple. When offline, changes wait in a queue and upload once connection returns.':
-          'Vaše tréninky a nastavení se šifrovaně zálohují do AWS při přihlášení účtem Google nebo Apple. Pokud jste v offline režimu, změny čekají ve frontě a nahrají se po obnovení připojení.',
       'Live Beacon and location sharing': 'Live Beacon a sdílení polohy',
       'A Live Beacon link can only be shared after the session upload is confirmed by the server. Privacy home zones automatically mask start and finish coordinates before sending.':
           'Odkaz na Live Beacon lze sdílet až po potvrzeném nahrání relace na server. Domovské zóny soukromí automaticky maskují startovní a cílové souřadnice před odesláním.',
@@ -5479,6 +5475,12 @@ class AppStrings {
           'Nepodařilo se uložit časový limit relace.',
       'Map is not ready yet. Please try again.':
           'Mapa ještě není připravena. Zkuste to znovu.',
+      'Syncs account settings and allowlisted cloud backups. Workouts, GPS routes, and health logs stay encrypted on-device.':
+          'Synchronizuje nastavení účtu a povolené cloudové zálohy. Tréninky, GPS trasy a zdravotní záznamy zůstávají šifrované v zařízení.',
+      'Signing out clears local data from this device after syncing account settings and allowlisted cloud backup state. Device-only encrypted records (workouts, GPS routes, gym sessions, plan life mode, and health/nutrition logs) are not uploaded to cloud backup and will be removed.':
+          'Odhlášení vymaže lokální data z tohoto zařízení po synchronizaci nastavení účtu a povolených cloudových záloh. Šifrované záznamy pouze v zařízení (tréninky, GPS trasy, posilovna, režim plánu a zdravotní/výživové záznamy) se do cloudu nenahrávají a budou smazány.',
+      'Account settings and allowlisted cloud backups are encrypted and synced to AWS when signed in with Google or Apple. Workouts, GPS routes, gym sessions, and health or nutrition logs stay encrypted on-device; export them from Settings → Privacy & Data.':
+          'Nastavení účtu a povolené cloudové zálohy se šifrovaně synchronizují do AWS po přihlášení přes Google nebo Apple. Tréninky, GPS trasy, posilovna a zdravotní či výživové záznamy zůstávají šifrované v zařízení; exportujete je v Nastavení → Soukromí a data.',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -7892,8 +7894,6 @@ class AppStrings {
       'Apple sign-in failed: {error}':
           'Apple-Anmeldung fehlgeschlagen: {error}',
       'Sign out of account?': 'Vom Konto abmelden?',
-      'Signing out clears local data from this device after syncing your profile, plans, and settings. Device-only encrypted records (raw GPS routes, health/clinical logs, workouts, and nutrition logs) are not uploaded to cloud backup and will be removed.':
-          'Beim Abmelden werden lokale Daten nach der Synchronisierung von Profil, Plänen und Einstellungen gelöscht. Nur lokal verschlüsselte Daten (GPS-Rohrouten, Gesundheitsdaten, Trainings und Ernährung) werden nicht in die Cloud gesichert und entfernt.',
       'Cloud backup incomplete': 'Cloud-Backup unvollständig',
       'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
           'Die Cloud-Synchronisierung konnte nicht abgeschlossen werden (Offline-Modus oder keine Verbindung). Wenn du dich jetzt abmeldest, gehen nicht gesicherte lokale Daten dauerhaft verloren.',
@@ -8136,8 +8136,6 @@ class AppStrings {
       'Open Connected Services in Settings and select Strava or Garmin. If your token expired, tap Disconnect and re-authorize access. New workouts are downloaded automatically when you return to the app.':
           'Öffne in den Einstellungen Verbundene Dienste und wähle Strava oder Garmin. Wenn das Token abgelaufen ist, tippe auf Trennen und autorisiere den Zugriff erneut. Neue Trainings werden bei Rückkehr zur App automatisch geladen.',
       'Cloud backup and data restore': 'Cloud-Backup & Datenwiederherstellung',
-      'Your workouts and settings are encrypted and backed up to AWS when signed in with Google or Apple. When offline, changes wait in a queue and upload once connection returns.':
-          'Deine Trainings und Einstellungen werden bei Anmeldung mit Google oder Apple verschlüsselt in AWS gesichert. Offline warten Änderungen in der Warteschlange und werden bei Verbindung hochgeladen.',
       'Live Beacon and location sharing': 'Live Beacon & Standortfreigabe',
       'A Live Beacon link can only be shared after the session upload is confirmed by the server. Privacy home zones automatically mask start and finish coordinates before sending.':
           'Ein Live-Beacon-Link kann erst geteilt werden, wenn der Upload vom Server bestätigt wurde. Private Heimzonen maskieren Start- und Zielkoordinaten automatisch vor dem Senden.',
@@ -10931,6 +10929,12 @@ class AppStrings {
           'Sitzungs-Timeout konnte nicht gespeichert werden.',
       'Map is not ready yet. Please try again.':
           'Die Karte ist noch nicht bereit. Bitte versuche es erneut.',
+      'Syncs account settings and allowlisted cloud backups. Workouts, GPS routes, and health logs stay encrypted on-device.':
+          'Synchronisiert Kontoeinstellungen und freigegebene Cloud-Backups. Workouts, GPS-Routen und Gesundheitsdaten bleiben verschlüsselt auf dem Gerät.',
+      'Signing out clears local data from this device after syncing account settings and allowlisted cloud backup state. Device-only encrypted records (workouts, GPS routes, gym sessions, plan life mode, and health/nutrition logs) are not uploaded to cloud backup and will be removed.':
+          'Beim Abmelden werden lokale Daten auf diesem Gerät nach der Synchronisierung von Kontoeinstellungen und freigegebenen Cloud-Backups gelöscht. Nur lokal verschlüsselte Daten (Workouts, GPS-Routen, Krafttraining, Planmodus sowie Gesundheits-/Ernährungsdaten) werden nicht hochgeladen und entfernt.',
+      'Account settings and allowlisted cloud backups are encrypted and synced to AWS when signed in with Google or Apple. Workouts, GPS routes, gym sessions, and health or nutrition logs stay encrypted on-device; export them from Settings → Privacy & Data.':
+          'Kontoeinstellungen und freigegebene Cloud-Backups werden bei Anmeldung mit Google oder Apple verschlüsselt mit AWS synchronisiert. Workouts, GPS-Routen, Krafttraining sowie Gesundheits- und Ernährungsdaten bleiben verschlüsselt auf dem Gerät; Export unter Einstellungen → Datenschutz & Daten.',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -13273,8 +13277,6 @@ class AppStrings {
       'Apple sign-in failed: {error}':
           'Error al iniciar sesión con Apple: {error}',
       'Sign out of account?': '¿Cerrar sesión?',
-      'Signing out clears local data from this device after syncing your profile, plans, and settings. Device-only encrypted records (raw GPS routes, health/clinical logs, workouts, and nutrition logs) are not uploaded to cloud backup and will be removed.':
-          'Al cerrar sesión se borran los datos locales tras sincronizar tu perfil, planes y ajustes. Los registros cifrados solo en el dispositivo (rutas GPS sin procesar, datos de salud, entrenamientos y nutrición) no se suben a la nube y se eliminarán.',
       'Cloud backup incomplete': 'Copia en la nube incompleta',
       'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
           'No se pudo completar la sincronización (Modo sin conexión o sin red). Si cierras sesión ahora se borrarán permanentemente los datos locales sin sincronizar.',
@@ -13517,8 +13519,6 @@ class AppStrings {
           'Abre Servicios conectados en Ajustes y selecciona Strava o Garmin. Si tu token caducó, pulsa Desconectar y vuelve a autorizar el acceso. Los nuevos entrenamientos se descargan automáticamente al volver a la app.',
       'Cloud backup and data restore':
           'Copia de seguridad en la nube y restauración',
-      'Your workouts and settings are encrypted and backed up to AWS when signed in with Google or Apple. When offline, changes wait in a queue and upload once connection returns.':
-          'Tus entrenamientos y ajustes se guardan cifrados en AWS al iniciar sesión con Google o Apple. Sin conexión, los cambios esperan en cola y se suben al volver la conexión.',
       'Live Beacon and location sharing': 'Live Beacon y ubicación compartida',
       'A Live Beacon link can only be shared after the session upload is confirmed by the server. Privacy home zones automatically mask start and finish coordinates before sending.':
           'El enlace de Live Beacon solo se puede compartir cuando el servidor confirma la subida. Las zonas de privacidad ocultan automáticamente las coordenadas de inicio y fin.',
@@ -16405,6 +16405,12 @@ class AppStrings {
           'No se pudo guardar el tiempo de espera de la sesión.',
       'Map is not ready yet. Please try again.':
           'El mapa aún no está listo. Inténtalo de nuevo.',
+      'Syncs account settings and allowlisted cloud backups. Workouts, GPS routes, and health logs stay encrypted on-device.':
+          'Sincroniza los ajustes de la cuenta y las copias en la nube permitidas. Los entrenamientos, rutas GPS y registros de salud permanecen cifrados en el dispositivo.',
+      'Signing out clears local data from this device after syncing account settings and allowlisted cloud backup state. Device-only encrypted records (workouts, GPS routes, gym sessions, plan life mode, and health/nutrition logs) are not uploaded to cloud backup and will be removed.':
+          'Al cerrar sesión se borran los datos locales tras sincronizar los ajustes de cuenta y el estado de copia en la nube permitido. Los registros cifrados solo en el dispositivo (entrenamientos, rutas GPS, gimnasio, modo de plan y registros de salud/nutrición) no se suben a la nube y se eliminarán.',
+      'Account settings and allowlisted cloud backups are encrypted and synced to AWS when signed in with Google or Apple. Workouts, GPS routes, gym sessions, and health or nutrition logs stay encrypted on-device; export them from Settings → Privacy & Data.':
+          'Los ajustes de la cuenta y las copias en la nube permitidas se cifran y sincronizan con AWS al iniciar sesión con Google o Apple. Los entrenamientos, rutas GPS, gimnasio y registros de salud o nutrición permanecen cifrados en el dispositivo; expórtalos en Ajustes → Privacidad y datos.',
     },
   };
 

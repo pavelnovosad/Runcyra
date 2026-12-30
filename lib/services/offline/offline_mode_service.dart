@@ -102,5 +102,6 @@ class OfflineModeService {
   String get statusDescription => _isOfflineMode
       ? 'The app works 100% offline. Disciplines, local biometrics, and workouts are saved directly on your device.'
             .tr()
-      : 'The app syncs your workouts and backups with cloud services.'.tr();
+      : 'Syncs account settings and allowlisted cloud backups. Workouts, GPS routes, and health logs stay encrypted on-device.'
+            .tr();
 }
