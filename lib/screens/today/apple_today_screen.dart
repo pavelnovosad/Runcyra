@@ -1979,18 +1979,15 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                     child: Semantics(
                                       header: true,
                                       headingLevel: 1,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Text(
-                                          'Today'.tr(context),
-                                          maxLines: 1,
-                                          style: const TextStyle(
-                                            color: AppTheme.shellText,
-                                            fontSize: 32,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: -0.6,
-                                          ),
+                                      child: Text(
+                                        'Today'.tr(context),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: AppTheme.shellText,
+                                          fontSize: 32,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.6,
                                         ),
                                       ),
                                     ),
@@ -3300,16 +3297,14 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                               color: const Color(0xFFF2F2F7),
                               borderRadius: BorderRadius.circular(5),
                             ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                '0 RUNS'.tr(context),
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  color: Color(0xFF6C6C70),
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            child: Text(
+                              '0 RUNS'.tr(context),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF6C6C70),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),

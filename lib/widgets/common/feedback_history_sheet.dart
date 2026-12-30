@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/feedback/feedback_history_service.dart';
 import '../../theme/app_theme.dart';
+import '../cyra/modal_semantics_scope.dart';
 
 /// Compact icon button with an unread count badge that opens
 /// [FeedbackHistorySheet]. Guaranteed >= 48x48 dp tap target.
@@ -96,8 +97,13 @@ class FeedbackHistorySheet extends StatelessWidget {
     Set<FeedbackSource>? filterSources,
   }) {
     FeedbackHistoryService.instance.markAllRead();
-    return showModalBottomSheet<void>(
+    final label =
+        filterSources != null && filterSources.contains(FeedbackSource.coachCue)
+        ? 'Cues & Splits'.tr(context)
+        : 'Recent messages'.tr(context);
+    return showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: label,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,

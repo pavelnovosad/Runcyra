@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/screens/training/ai_coach_chat_screen.dart';
+import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 
 void main() {
@@ -13,6 +14,9 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     SecureStorageService.instance.setMockInitialized();
+    PrivacyConsentService.instance.testConsentOverrides = {
+      DataCategory.aiPersonalisation: true,
+    };
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
           if (methodCall.method == 'initialize') {
@@ -23,6 +27,7 @@ void main() {
   });
 
   tearDown(() {
+    PrivacyConsentService.instance.clearTestConsentOverrides();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
   });

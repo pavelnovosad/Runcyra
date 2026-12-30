@@ -22,6 +22,7 @@ import 'package:athletics_app/services/health/cycle_command_service.dart';
 import 'package:athletics_app/services/map/saved_routes_service.dart';
 import 'package:athletics_app/services/map/territory_capture_service.dart';
 import 'package:athletics_app/services/map_service.dart';
+import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/training/route_fingerprint_matcher.dart';
@@ -504,6 +505,10 @@ void main() {
     test(
       'AiChatService migrates and persists local id, sessions, messages, and story in SecureStorageService',
       () async {
+        PrivacyConsentService.instance.testConsentOverrides = {
+          DataCategory.aiPersonalisation: true,
+        };
+        addTearDown(PrivacyConsentService.instance.clearTestConsentOverrides);
         final prefs = await SharedPreferences.getInstance();
         final now = DateTime(2026, 12, 16, 9, 0);
         await prefs.setString('ai_chat_local_user_id', 'legacy-local-id');

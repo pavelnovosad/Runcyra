@@ -568,7 +568,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       onAction: () {
         Navigator.of(context)
             .push(
-              MaterialPageRoute<void>(
+              cyraPageRoute<void>(
+                routeName: '/data_privacy_screen',
+                title: 'Data Privacy',
                 builder: (_) => const DataPrivacyScreen(),
               ),
             )
