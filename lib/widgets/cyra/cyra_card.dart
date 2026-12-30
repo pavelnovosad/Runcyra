@@ -104,6 +104,7 @@ class _CyraCardState extends State<CyraCard> {
 
     final interactive = Semantics(
       button: true,
+      container: true,
       enabled: true,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
@@ -146,6 +147,7 @@ class _CyraCardState extends State<CyraCard> {
           }
         },
         child: GestureDetector(
+          excludeFromSemantics: true,
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) {
             HapticService.light();

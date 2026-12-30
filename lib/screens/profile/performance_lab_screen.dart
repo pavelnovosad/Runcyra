@@ -165,6 +165,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
+              excludeFromSemantics: true,
               onTap: () {
                 HapticService.selection();
                 Navigator.of(context).pop();

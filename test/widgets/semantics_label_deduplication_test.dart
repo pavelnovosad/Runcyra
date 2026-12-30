@@ -2,8 +2,10 @@ import 'dart:ui' show Tristate;
 
 import 'package:athletics_app/widgets/command_center/command_screen_chrome.dart';
 import 'package:athletics_app/widgets/cyra/cyra_badge.dart';
+import 'package:athletics_app/widgets/cyra/cyra_card.dart';
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
 import 'package:athletics_app/widgets/cyra/cyra_list_tile.dart';
+import 'package:athletics_app/widgets/effects/tactile_spring_card.dart';
 import 'package:athletics_app/widgets/training/live_split_hud_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -201,6 +203,153 @@ void main() {
       final node = tester.getSemantics(find.byType(CyraFocusableTap));
       expect(node.getSemanticsData().label, 'Search workouts');
       expect(node.childrenCount, 0);
+
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'Batch 802 (f0cb2eb6): default CyraFocusableTap (GestureDetector and useMaterialInk) emits single merged button node',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      var gestureTaps = 0;
+      var inkTaps = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                CyraFocusableTap(
+                  key: const Key('default_gesture'),
+                  onTap: () => gestureTaps++,
+                  child: const Text('Gesture Action'),
+                ),
+                CyraFocusableTap(
+                  key: const Key('default_ink'),
+                  useMaterialInk: true,
+                  onTap: () => inkTaps++,
+                  child: const Text('Ink Action'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final gNode = tester.getSemantics(
+        find.byKey(const Key('default_gesture')),
+      );
+      expect(gNode.getSemanticsData().label, 'Gesture Action');
+      expect(gNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(gNode.childrenCount, 0);
+      gNode.owner!.performAction(gNode.id, SemanticsAction.tap);
+
+      final iNode = tester.getSemantics(find.byKey(const Key('default_ink')));
+      expect(iNode.getSemanticsData().label, 'Ink Action');
+      expect(iNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(iNode.childrenCount, 0);
+      iNode.owner!.performAction(iNode.id, SemanticsAction.tap);
+
+      await tester.pump();
+      expect(gestureTaps, 1);
+      expect(inkTaps, 1);
+
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'Batch 802 (f0cb2eb6): interactive CyraCard and TactileSpringCard collapse inner gesture semantics',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      var cardTaps = 0;
+      var springTaps = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                CyraCard(
+                  onTap: () => cardTaps++,
+                  child: const Text('Weekly Load'),
+                ),
+                TactileSpringCard(
+                  onTap: () => springTaps++,
+                  child: const Text('Give Kudos'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final cardNode = tester.getSemantics(find.byType(CyraCard));
+      expect(cardNode.getSemanticsData().label, 'Weekly Load');
+      expect(
+        cardNode.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(cardNode.childrenCount, 0);
+      cardNode.owner!.performAction(cardNode.id, SemanticsAction.tap);
+
+      final springNode = tester.getSemantics(find.byType(TactileSpringCard));
+      expect(springNode.getSemanticsData().label, 'Give Kudos');
+      expect(
+        springNode.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(springNode.childrenCount, 0);
+      springNode.owner!.performAction(springNode.id, SemanticsAction.tap);
+
+      await tester.pump();
+      expect(cardTaps, 1);
+      expect(springTaps, 1);
+
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'Batch 802 (f0cb2eb6): Performance Lab Back button pattern emits a single Back button node',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      var pops = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Semantics(
+              button: true,
+              container: true,
+              label: 'Back',
+              onTap: () => pops++,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  excludeFromSemantics: true,
+                  onTap: () => pops++,
+                  child: const ExcludeSemantics(
+                    child: Icon(Icons.arrow_back_ios_new_rounded),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final node = tester.getSemantics(find.bySemanticsLabel('Back'));
+      expect(node.getSemanticsData().label, 'Back');
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(node.childrenCount, 0);
+      node.owner!.performAction(node.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(pops, 1);
 
       handle.dispose();
     },

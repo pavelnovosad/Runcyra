@@ -133,6 +133,7 @@ class _TactileSpringCardState extends State<TactileSpringCard>
 
     return Semantics(
       button: isInteractive,
+      container: true,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       child: FocusableActionDetector(
@@ -179,6 +180,7 @@ class _TactileSpringCardState extends State<TactileSpringCard>
           ),
         },
         child: GestureDetector(
+          excludeFromSemantics: true,
           onTapDown: _handleTapDown,
           onTapUp: _handleTapUp,
           onTapCancel: _handleTapCancel,

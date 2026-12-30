@@ -200,6 +200,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
             type: MaterialType.transparency,
             child: InkWell(
               canRequestFocus: false,
+              excludeFromSemantics: enabled,
               borderRadius: widget.customBorder == null
                   ? widget.borderRadius
                   : null,
@@ -217,6 +218,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
             ),
           )
         : GestureDetector(
+            excludeFromSemantics: enabled,
             behavior: widget.behavior,
             onTap: widget.onTap,
             onDoubleTap: widget.onDoubleTap,
