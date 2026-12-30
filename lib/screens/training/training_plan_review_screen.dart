@@ -1176,7 +1176,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _buildMetricTile(
-            label: 'POSILOVNA',
+            label: 'GYM'.tr(),
             value: '${_plan.strengthSessionsCount}x',
             color: AppTheme.orangeAccent,
           ),
@@ -1184,7 +1184,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _buildMetricTile(
-            label: 'VOLNO',
+            label: 'REST'.tr(),
             value: '${_plan.restDaysCount}x',
             color: AppTheme.greenAccent,
           ),
@@ -1485,7 +1485,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
           if (workout.warmup != null)
             _buildStepRow(
               icon: Icons.flag_outlined,
-              label: 'Rozklus',
+              label: 'Warm-up'.tr(),
               value: workout.warmup!.displayGoal,
               target: workout.warmup!.target.formattedDescription,
               color: AppTheme.accessibleCyan,

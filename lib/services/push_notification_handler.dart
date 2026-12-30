@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../app_routes.dart';
+import '../localization/app_strings.dart';
 import 'crash_reporting_service.dart';
 import 'notifications/local_notification_service.dart';
 import 'notifications/notification_preferences_service.dart';
@@ -69,15 +70,15 @@ class PushNotificationHandler {
   static const Map<String, String> _routeByNotificationId = {
     'runcyra_daily_challenge': AppRoutes.dailyChallenges,
     'runcyra_weekly_challenge': AppRoutes.dailyChallenges,
-    'runcyra_meet_reminder': AppRoutes.meetLobby,
+    'runcyra_meet_reminder': AppRoutes.eventsHub,
     'runcyra_energy': AppRoutes.career,
     'runcyra_fan_milestone': AppRoutes.career,
     'runcyra_offline': AppRoutes.career,
     'runcyra_injury_healed': AppRoutes.training,
     'runcyra_sponsor': AppRoutes.sponsor,
-    'runcyra_training_reminder': AppRoutes.training,
-    'runcyra_plan_adapt': AppRoutes.training,
-    'runcyra_weekly_summary': AppRoutes.stats,
+    'runcyra_training_reminder': AppRoutes.trainingPlan,
+    'runcyra_plan_adapt': AppRoutes.trainingPlan,
+    'runcyra_weekly_summary': AppRoutes.trainingLoad,
     'runcyra_cycle_reminder': AppRoutes.calendar,
   };
 
@@ -93,6 +94,9 @@ class PushNotificationHandler {
     AppRoutes.achievements,
     AppRoutes.meetLobby,
     AppRoutes.gymAnatomy,
+    AppRoutes.trainingPlan,
+    AppRoutes.trainingLoad,
+    AppRoutes.eventsHub,
   };
 
   /// Maps a notification tap [payload] JSON string to an allowlisted [AppRoutes] path.
@@ -108,7 +112,7 @@ class PushNotificationHandler {
       final notificationId = decoded['notificationId'];
       if (notificationId is String) {
         if (notificationId.startsWith('runcyra_meet_reminder_')) {
-          return AppRoutes.meetLobby;
+          return AppRoutes.eventsHub;
         }
         return _routeByNotificationId[notificationId];
       }
@@ -210,6 +214,11 @@ class PushNotificationHandler {
       );
     }
   }
+
+  /// Cancel helpers for real-world athlete reminders toggled in Settings.
+  Future<void> cancelTrainingReminder() => _cancel('runcyra_training_reminder');
+  Future<void> cancelPlanAdapted() => _cancel('runcyra_plan_adapt');
+  Future<void> cancelWeeklySummary() => _cancel('runcyra_weekly_summary');
 
   // ── Cancel all ─────────────────────────────────────────────────────────────────
   Future<void> cancelAll() async {
@@ -467,11 +476,15 @@ class PushNotificationHandler {
     final delay = target.difference(now).inSeconds;
 
     final title = isSerzant
-        ? '🏃 NÁSTUP NA TRÉNINK!'
-        : 'Tréninkové Připomenutí';
+        ? '🏃 REPORT FOR TRAINING!'.tr()
+        : 'Training Reminder'.tr();
     final body = isSerzant
-        ? 'Dneska máš $workoutName! Žádné výmluvy, obuv se a vypadni na trať, vojáku!'
-        : 'Dnes tě čeká $workoutName. Připrav se a užij si kvalitní trénink.';
+        ? "You've got {workout} today! Lace up and hit the track!".trWith({
+            'workout': workoutName,
+          })
+        : 'Scheduled today: {workout}. Enjoy a strong session.'.trWith({
+            'workout': workoutName,
+          });
 
     return _schedule({
       'id': 'runcyra_training_reminder',
@@ -490,10 +503,12 @@ class PushNotificationHandler {
       return false;
     }
     final bool isSerzant = notificationPersonality == 'serzant';
-    final title = isSerzant ? '⚡ PLÁN PŘEBUDOVÁN!' : 'Plán Upraven';
+    final title = isSerzant ? '⚡ PLAN REBUILT!'.tr() : 'Plan Updated'.tr();
     final body = isSerzant
-        ? 'Trenér přepsal bitevní plán: $reason. Otevři RunCyra a přijmi nové rozkazy!'
-        : 'Tvůj tréninkový plán byl přizpůsoben: $reason. Podívej se na aktualizovaný rozpis.';
+        ? 'Coach updated your battle plan: {reason}. Open RunCyra to review!'
+              .trWith({'reason': reason})
+        : 'Your training plan was adapted: {reason}. Check the updated schedule.'
+              .trWith({'reason': reason});
 
     return _schedule({
       'id': 'runcyra_plan_adapt',
@@ -526,10 +541,12 @@ class PushNotificationHandler {
     if (target.isBefore(now)) target = target.add(const Duration(days: 7));
     final delay = target.difference(now).inSeconds;
 
-    final title = isSerzant ? '📊 TÝDENNÍ HLÁŠENÍ!' : 'Týdenní Shrnutí';
+    final title = isSerzant ? '📊 WEEKLY DEBRIEF!'.tr() : 'Weekly Summary'.tr();
     final body = isSerzant
-        ? 'Týden je za námi! Otevři RunCyra a zkontroluj svůj bojový report, než naplánuješ další ofenzívu!'
-        : 'Tvůj týden je u konce. Podívej se na shrnutí výkonu a připrav se na další týden.';
+        ? 'Week complete! Open RunCyra to review your report before the next push!'
+              .tr()
+        : 'Your week is complete. Review your performance summary and plan ahead.'
+              .tr();
 
     return _schedule({
       'id': 'runcyra_weekly_summary',

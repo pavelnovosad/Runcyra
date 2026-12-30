@@ -23,7 +23,6 @@ import '../../widgets/cyra/cyra.dart';
 import 'barcode_scanner_screen.dart';
 import 'custom_food_screen.dart';
 import 'recipe_builder_screen.dart';
-import 'recipe_hub_screen.dart';
 
 class AddFoodScreen extends StatefulWidget {
   final Food? initialFood;
@@ -649,7 +648,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     required String supplementTiming,
   }) async {
     if (widget.category == NutritionCategory.drink) {
-      await _nutritionService.addHydration(amount);
+      await _nutritionService.addHydration(
+        amount,
+        timestamp: widget.selectedDate,
+      );
       await _nutritionService.registerRecentFood(food);
       if (food.calories > 0) {
         await _nutritionService.saveMealEntry(
@@ -709,11 +711,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     await Navigator.push(
       context,
       cyraPageRoute(
-        routeName: '/barcode_scanner_screen',
-        title: 'Barcode Scanner',
-        builder: (_) => widget.category == NutritionCategory.meal
-            ? RecipeHubScreen(selectedDate: widget.selectedDate)
-            : RecipeBuilderScreen(category: widget.category),
+        routeName: '/recipe_builder_screen',
+        title: 'Recipe Builder',
+        builder: (_) => RecipeBuilderScreen(category: widget.category),
       ),
     );
     await _reloadData();

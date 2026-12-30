@@ -3937,7 +3937,6 @@ class AppStrings {
       'Quantity': 'Množství',
       'Recalculated calories:': 'Přepočtené kalorie:',
       'SPORTS FUEL • {type}': 'SPORTOVNÍ PALIVO • {type}',
-      'Apply targets for today': 'Aplikovat cíle pro dnešek',
       "Sports targets for today's training have been applied.":
           'Sportovní cíle pro dnešní trénink byly aplikovány.',
       'Check your connection or try reloading your profile.':
@@ -4295,11 +4294,6 @@ class AppStrings {
           'Upozornění, když trenér upraví rozpis',
       'Weekly Summary': 'Týdenní shrnutí',
       'Sunday evening performance recap': 'Nedělní večerní přehled výkonu',
-      'Cycle Reminders': 'Připomínky cyklu',
-      'Phase-aware load and recovery guidance':
-          'Doporučení zátěže a regenerace podle fáze',
-      'Reminder when new daily challenges reset':
-          'Upozornění na obnovení denních výzev',
       'Reminder Time': 'Čas připomínky',
       'Default time for daily workout reminders':
           'Výchozí čas denních tréninkových připomínek',
@@ -5503,6 +5497,40 @@ class AppStrings {
           'Propojit „{gear}“ s touto botou pro všechny odpovídající běhy?',
       'This run only': 'Jen tento běh',
       'Link all': 'Propojit vše',
+      'Route map': 'Mapa trasy',
+      '1x activity': '1x aktivita',
+      '1x route': '1x trasa',
+      'GYM': 'POSILOVNA',
+      'Warm-up': 'Rozklus',
+      'Rest {s}s': 'Pauza {s} s',
+      'Remove exercise': 'Odebrat cvik',
+      'Copy yesterday': 'Zkopírovat včerejšek',
+      'Copied {n} items from yesterday.':
+          'Zkopírováno {n} položek ze včerejška.',
+      'Entry duplicated.': 'Položka zduplikována.',
+      'Update default targets': 'Aktualizovat výchozí cíle',
+      'Update default targets?': 'Aktualizovat výchozí cíle?',
+      'This updates your default daily nutrition targets across all days.':
+          'Tímto se aktualizují vaše výchozí denní nutriční cíle pro všechny dny.',
+      'Update': 'Aktualizovat',
+      'Planned Workout': 'Plánovaný trénink',
+      'Training Reminder': 'Tréninkové připomenutí',
+      '🏃 REPORT FOR TRAINING!': '🏃 NÁSTUP NA TRÉNINK!',
+      "You've got {workout} today! Lace up and hit the track!":
+          'Dneska máš {workout}! Obuj se a vyraz na trať!',
+      'Scheduled today: {workout}. Enjoy a strong session.':
+          'Dnes tě čeká {workout}. Užij si kvalitní trénink.',
+      'Plan Updated': 'Plán upraven',
+      '⚡ PLAN REBUILT!': '⚡ PLÁN PŘEBUDOVÁN!',
+      'Coach updated your battle plan: {reason}. Open RunCyra to review!':
+          'Trenér přepsal plán: {reason}. Otevři RunCyra pro přehled!',
+      'Your training plan was adapted: {reason}. Check the updated schedule.':
+          'Tvůj tréninkový plán byl přizpůsoben: {reason}. Podívej se na aktualizovaný rozpis.',
+      '📊 WEEKLY DEBRIEF!': '📊 TÝDENNÍ HLÁŠENÍ!',
+      'Week complete! Open RunCyra to review your report before the next push!':
+          'Týden je za námi! Otevři RunCyra a zkontroluj svůj přehled!',
+      'Your week is complete. Review your performance summary and plan ahead.':
+          'Tvůj týden je u konce. Podívej se na shrnutí výkonu a naplánuj další týden.',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -9397,7 +9425,6 @@ class AppStrings {
       'Quantity': 'Menge',
       'Recalculated calories:': 'Berechnete Kalorien:',
       'SPORTS FUEL • {type}': 'SPORT-ENERGIE • {type}',
-      'Apply targets for today': 'Ziele für heute übernehmen',
       "Sports targets for today's training have been applied.":
           'Sportziele für das heutige Training wurden übernommen.',
       'Check your connection or try reloading your profile.':
@@ -9760,11 +9787,6 @@ class AppStrings {
       'Weekly Summary': 'Wochenzusammenfassung',
       'Sunday evening performance recap':
           'Sonntagabend-Rückblick auf deine Leistung',
-      'Cycle Reminders': 'Zykluserinnerungen',
-      'Phase-aware load and recovery guidance':
-          'Phasengerechte Belastungs- und Erholungshinweise',
-      'Reminder when new daily challenges reset':
-          'Erinnerung, wenn neue tägliche Herausforderungen starten',
       'Reminder Time': 'Erinnerungszeit',
       'Default time for daily workout reminders':
           'Standardzeit für tägliche Trainingserinnerungen',
@@ -10979,6 +11001,39 @@ class AppStrings {
           '„{gear}“ für alle passenden Läufe mit diesem Schuh verknüpfen?',
       'This run only': 'Nur dieser Lauf',
       'Link all': 'Alle verknüpfen',
+      'Route map': 'Streckenkarte',
+      '1x activity': '1x Aktivität',
+      '1x route': '1x Route',
+      'GYM': 'KRAFT',
+      'Warm-up': 'Aufwärmen',
+      'Rest {s}s': 'Pause {s} s',
+      'Remove exercise': 'Übung entfernen',
+      'Copy yesterday': 'Gestern kopieren',
+      'Copied {n} items from yesterday.': '{n} Einträge von gestern kopiert.',
+      'Entry duplicated.': 'Eintrag dupliziert.',
+      'Update default targets': 'Standardziele aktualisieren',
+      'Update default targets?': 'Standardziele aktualisieren?',
+      'This updates your default daily nutrition targets across all days.':
+          'Dadurch werden deine täglichen Standard-Ernährungsziele für alle Tage aktualisiert.',
+      'Update': 'Aktualisieren',
+      'Planned Workout': 'Geplantes Training',
+      'Training Reminder': 'Trainingserinnerung',
+      '🏃 REPORT FOR TRAINING!': '🏃 AUF ZUM TRAINING!',
+      "You've got {workout} today! Lace up and hit the track!":
+          'Heute steht {workout} an! Schnür die Schuhe und los!',
+      'Scheduled today: {workout}. Enjoy a strong session.':
+          'Heute geplant: {workout}. Viel Spaß beim Training.',
+      'Plan Updated': 'Plan aktualisiert',
+      '⚡ PLAN REBUILT!': '⚡ PLAN NEU AUFGEBAUT!',
+      'Coach updated your battle plan: {reason}. Open RunCyra to review!':
+          'Coach hat deinen Plan angepasst: {reason}. Öffne RunCyra!',
+      'Your training plan was adapted: {reason}. Check the updated schedule.':
+          'Dein Trainingsplan wurde angepasst: {reason}. Prüfe den neuen Zeitplan.',
+      '📊 WEEKLY DEBRIEF!': '📊 WOCHENBERICHT!',
+      'Week complete! Open RunCyra to review your report before the next push!':
+          'Woche abgeschlossen! Öffne RunCyra für deinen Wochenbericht!',
+      'Your week is complete. Review your performance summary and plan ahead.':
+          'Deine Woche ist vorbei. Schau dir die Zusammenfassung an und plane voraus.',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -14897,7 +14952,6 @@ class AppStrings {
       'Quantity': 'Cantidad',
       'Recalculated calories:': 'Calorías recalculadas:',
       'SPORTS FUEL • {type}': 'COMBUSTIBLE DEPORTIVO • {type}',
-      'Apply targets for today': 'Aplicar objetivos para hoy',
       "Sports targets for today's training have been applied.":
           'Se aplicaron los objetivos deportivos para el entrenamiento de hoy.',
       'Check your connection or try reloading your profile.':
@@ -15256,11 +15310,6 @@ class AppStrings {
       'Weekly Summary': 'Resumen semanal',
       'Sunday evening performance recap':
           'Resumen de rendimiento del domingo por la noche',
-      'Cycle Reminders': 'Recordatorios del ciclo',
-      'Phase-aware load and recovery guidance':
-          'Guía de carga y recuperación según la fase',
-      'Reminder when new daily challenges reset':
-          'Recordatorio cuando se reinician los retos diarios',
       'Reminder Time': 'Hora del recordatorio',
       'Default time for daily workout reminders':
           'Hora predeterminada para los recordatorios diarios',
@@ -16477,6 +16526,39 @@ class AppStrings {
           '¿Vincular "{gear}" a esta zapatilla para todas las carreras coincidentes?',
       'This run only': 'Solo esta carrera',
       'Link all': 'Vincular todas',
+      'Route map': 'Mapa de ruta',
+      '1x activity': '1x actividad',
+      '1x route': '1x ruta',
+      'GYM': 'GIMNASIO',
+      'Warm-up': 'Calentamiento',
+      'Rest {s}s': 'Descanso {s} s',
+      'Remove exercise': 'Quitar ejercicio',
+      'Copy yesterday': 'Copiar ayer',
+      'Copied {n} items from yesterday.': 'Se copiaron {n} elementos de ayer.',
+      'Entry duplicated.': 'Entrada duplicada.',
+      'Update default targets': 'Actualizar objetivos predeterminados',
+      'Update default targets?': '¿Actualizar objetivos predeterminados?',
+      'This updates your default daily nutrition targets across all days.':
+          'Esto actualiza tus objetivos diarios de nutrición predeterminados para todos los días.',
+      'Update': 'Actualizar',
+      'Planned Workout': 'Entrenamiento planificado',
+      'Training Reminder': 'Recordatorio de entrenamiento',
+      '🏃 REPORT FOR TRAINING!': '🏃 ¡A ENTRENAR!',
+      "You've got {workout} today! Lace up and hit the track!":
+          '¡Hoy te toca {workout}! Átate las zapatillas y sal a correr.',
+      'Scheduled today: {workout}. Enjoy a strong session.':
+          'Hoy toca: {workout}. Disfruta de una gran sesión.',
+      'Plan Updated': 'Plan actualizado',
+      '⚡ PLAN REBUILT!': '⚡ ¡PLAN RECONSTRUIDO!',
+      'Coach updated your battle plan: {reason}. Open RunCyra to review!':
+          'El entrenador actualizó tu plan: {reason}. ¡Abre RunCyra!',
+      'Your training plan was adapted: {reason}. Check the updated schedule.':
+          'Tu plan de entrenamiento se adaptó: {reason}. Revisa el horario.',
+      '📊 WEEKLY DEBRIEF!': '📊 ¡RESUMEN SEMANAL!',
+      'Week complete! Open RunCyra to review your report before the next push!':
+          '¡Semana completada! Abre RunCyra para revisar tu informe.',
+      'Your week is complete. Review your performance summary and plan ahead.':
+          'Tu semana terminó. Revisa el resumen y planifica la siguiente.',
     },
   };
 

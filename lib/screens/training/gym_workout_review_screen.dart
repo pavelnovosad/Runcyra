@@ -678,7 +678,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                     color: AppTheme.danger,
                     size: 20,
                   ),
-                  tooltip: 'Odstranit cvik',
+                  tooltip: 'Remove exercise'.tr(context),
                   onPressed: () => _removeExercise(exIndex),
                 ),
               ],

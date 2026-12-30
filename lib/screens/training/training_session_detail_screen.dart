@@ -1176,7 +1176,7 @@ class _TrainingSessionDetailScreenState
                             if (widget.session.route != null &&
                                 widget.session.route!.isNotEmpty)
                               _buildOverlayExportCard(
-                                title: 'Mapa trasy',
+                                title: 'Route map'.tr(context),
                                 subtitle: 'Clean route overlay for sharing'
                                     .tr(),
                                 overlayId: 'route',
@@ -3049,8 +3049,9 @@ class _TrainingSessionDetailScreenState
             spacing: 8,
             runSpacing: 8,
             children: [
-              _buildOverlayStudioChip('1x aktivita'),
-              if (routeCount == 1) _buildOverlayStudioChip('1x trasa'),
+              _buildOverlayStudioChip('1x activity'.tr(context)),
+              if (routeCount == 1)
+                _buildOverlayStudioChip('1x route'.tr(context)),
               if (splitCount > 0)
                 _buildOverlayStudioChip(
                   '{count} splits'.trWith({'count': splitCount}),

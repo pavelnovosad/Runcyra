@@ -582,7 +582,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
                               currentMl: _getMetricCurrent(MacroMetric.water),
                               targetMl: _getMetricTarget(MacroMetric.water),
                               onAddWater: (amount) async {
-                                await _nutritionService.addHydration(amount);
+                                await _nutritionService.addHydration(
+                                  amount,
+                                  timestamp: _selectedDate,
+                                );
                                 await _syncChallenges();
                                 _loadData();
                               },
@@ -853,7 +856,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                     builder: (_) =>
                         RecipeHubScreen(selectedDate: _selectedDate),
                   ),
-                );
+                ).then((_) {
+                  if (mounted) _loadData();
+                });
               },
             ),
           ),
@@ -1543,38 +1548,91 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final accent = _isPerformanceMode
         ? AppTheme.blueAccent
         : AppTheme.greenAccent;
-    return CyraFocusableTap(
-      useMaterialInk: true,
-      expand: true,
-      onTap: () => _navigateToCategorySelector(preSelectedMeal: type),
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          color: AppTheme.shellBackground,
+    final yesterday = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day,
+    ).subtract(const Duration(days: 1));
+    final hasYesterdayEntries = _cachedAllMealEntries.any(
+      (e) => e.mealType == type && isSameCalendarDay(e.timestamp, yesterday),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CyraFocusableTap(
+          useMaterialInk: true,
+          expand: true,
+          onTap: () => _navigateToCategorySelector(preSelectedMeal: type),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: accent.withValues(alpha: 0.22), width: 0.7),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.add_circle_outline_rounded, color: accent, size: 16),
-            const SizedBox(width: 8),
-            Text(
-              'Add to {meal}'.trWith(<String, Object?>{
-                'meal': type.displayName.tr(context),
-              }, context),
-              style: TextStyle(
-                color: accent,
-                fontWeight: FontWeight.w700,
-                fontSize: 12.5,
-                letterSpacing: 0.2,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: BoxDecoration(
+              color: AppTheme.shellBackground,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: accent.withValues(alpha: 0.22),
+                width: 0.7,
               ),
             ),
-          ],
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.add_circle_outline_rounded, color: accent, size: 16),
+                const SizedBox(width: 8),
+                Text(
+                  'Add to {meal}'.trWith(<String, Object?>{
+                    'meal': type.displayName.tr(context),
+                  }, context),
+                  style: TextStyle(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+        if (hasYesterdayEntries)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.shellMuted,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () async {
+                final copied = await _nutritionService
+                    .copyMealSlotFromPreviousDay(_selectedDate, type);
+                if (!mounted) return;
+                if (copied > 0) {
+                  await _loadData();
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Copied {n} items from yesterday.'.trWith({
+                          'n': copied,
+                        }, context),
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.copy_rounded, size: 14),
+              label: Text(
+                'Copy yesterday'.tr(context),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -1770,6 +1828,30 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  final messenger = ScaffoldMessenger.of(context);
+                  final dupMsg = 'Entry duplicated.'.tr(context);
+                  await _nutritionService.duplicateMealEntry(
+                    entry,
+                    _selectedDate,
+                  );
+                  if (!mounted) return;
+                  navigator.pop();
+                  await _loadData();
+                  messenger.showSnackBar(SnackBar(content: Text(dupMsg)));
+                },
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text('Duplicate'.tr(context)),
+              ),
+              const SizedBox(height: 8),
               ElevatedButton(
                 style: AppTheme.elevatedButtonStyleFor(
                   accent,
@@ -1931,10 +2013,34 @@ class _NutritionScreenState extends State<NutritionScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
-                onPressed: () => _applyDynamicSportTargets(directive),
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogCtx) => AlertDialog(
+                      title: Text('Update default targets?'.tr(dialogCtx)),
+                      content: Text(
+                        'This updates your default daily nutrition targets across all days.'
+                            .tr(dialogCtx),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(false),
+                          child: Text('Cancel'.tr(dialogCtx)),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(true),
+                          child: Text('Update'.tr(dialogCtx)),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed == true) {
+                    await _applyDynamicSportTargets(directive);
+                  }
+                },
                 icon: const Icon(Icons.check_circle_outline_rounded, size: 15),
                 label: Text(
-                  'Apply targets for today'.tr(context),
+                  'Update default targets'.tr(context),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 12,

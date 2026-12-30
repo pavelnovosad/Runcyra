@@ -147,7 +147,12 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     final durationSec = seconds ?? _defaultRestSeconds;
     final resolvedExerciseName = exerciseName ?? 'Gym'.tr(context);
     _restSecondsNotifier.value = durationSec;
-    unawaited(AccessibilityAnnouncer.announce(context, 'Pauza $durationSec s'));
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        'Rest {s}s'.trWith({'s': durationSec}, context),
+      ),
+    );
     unawaited(
       WatchConnectivityService.instance.syncGymRestTimer(
         exerciseName: resolvedExerciseName,
@@ -1316,7 +1321,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 ),
               ),
               IconButton(
-                tooltip: 'Odebrat cvik',
+                tooltip: 'Remove exercise'.tr(context),
                 icon: const Icon(
                   Icons.delete_outline_rounded,
                   color: Color(0xFFFF453A),

@@ -34,6 +34,7 @@ Map<String, String> _groupNutritionLegacyByMonthIsolate(
 
 class NutritionService {
   static const String _mealsKey = 'nutrition_meals';
+  static int _idSequence = 0;
   static const String _goalsKey = 'nutrition_goals';
   static const String _myFoodsKey = 'nutrition_my_foods';
   static const String _favoritesKey = 'nutrition_favorites';
@@ -894,12 +895,12 @@ class NutritionService {
     return _filterByCategory(await _readFoods(_favoritesKey), category);
   }
 
-  Future<void> addHydration(double amountMl) async {
+  Future<void> addHydration(double amountMl, {DateTime? timestamp}) async {
     final epoch = _cacheEpoch;
     final storageEpoch = SecureStorageService.instance.clearEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-    final now = DateTime.now();
-    final shardKey = _monthShardKey(_hydrationShardPrefix, now);
+    final effectiveTimestamp = timestamp ?? DateTime.now();
+    final shardKey = _monthShardKey(_hydrationShardPrefix, effectiveTimestamp);
     final entries = await _readHydrationShard(shardKey);
     if (_cacheEpoch != epoch ||
         storageEpoch != SecureStorageService.instance.clearEpoch) {
@@ -907,9 +908,9 @@ class NutritionService {
     }
     entries.add(
       HydrationEntry(
-        id: now.toIso8601String(),
+        id: '${effectiveTimestamp.microsecondsSinceEpoch}_${_idSequence++}',
         amountMl: amountMl,
-        timestamp: now,
+        timestamp: effectiveTimestamp,
       ),
     );
     final committed = List<HydrationEntry>.unmodifiable(entries);
@@ -929,6 +930,68 @@ class NutritionService {
     )) {
       _scheduleCoachRefresh('Hydration updated');
     }
+  }
+
+  DateTime _placeOnDatePreservingTime(DateTime targetDate, DateTime source) {
+    return DateTime(
+      targetDate.year,
+      targetDate.month,
+      targetDate.day,
+      source.hour,
+      source.minute,
+      source.second,
+    );
+  }
+
+  /// Copies all entries from the previous calendar day for [mealType] onto
+  /// [targetDate] using [saveMealEntriesBatch].
+  Future<int> copyMealSlotFromPreviousDay(
+    DateTime targetDate,
+    MealType mealType,
+  ) async {
+    final prevDay = DateTime(
+      targetDate.year,
+      targetDate.month,
+      targetDate.day,
+    ).subtract(const Duration(days: 1));
+    final prevEntries = await getMealEntries(date: prevDay);
+    final matching = prevEntries
+        .where((e) => e.mealType == mealType)
+        .toList(growable: false);
+    if (matching.isEmpty) return 0;
+
+    final copies = matching
+        .map((entry) {
+          final ts = _placeOnDatePreservingTime(targetDate, entry.timestamp);
+          return FoodEntry(
+            id: '${ts.microsecondsSinceEpoch}_${_idSequence++}',
+            food: entry.food,
+            amount: entry.amount,
+            timestamp: ts,
+            mealType: entry.mealType,
+          );
+        })
+        .toList(growable: false);
+    await saveMealEntriesBatch(copies);
+    return copies.length;
+  }
+
+  /// Duplicates [entry] onto [targetDate] with a collision-safe ID using
+  /// [saveMealEntriesBatch].
+  Future<FoodEntry> duplicateMealEntry(
+    FoodEntry entry,
+    DateTime targetDate,
+  ) async {
+    final ts = _placeOnDatePreservingTime(targetDate, entry.timestamp);
+    final copy = FoodEntry(
+      id: '${ts.microsecondsSinceEpoch}_${_idSequence++}',
+      food: entry.food,
+      amount: entry.amount,
+      timestamp: ts,
+      mealType: entry.mealType,
+    );
+    await saveMealEntriesBatch([copy]);
+    return copy;
   }
 
   Future<List<HydrationEntry>> getHydrationEntries({

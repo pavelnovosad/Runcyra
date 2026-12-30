@@ -10,6 +10,7 @@ import '../../localization/app_strings.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/notifications/local_notification_service.dart';
 import '../../services/notifications/notification_preferences_service.dart';
+import '../../services/push_notification_handler.dart';
 import '../../services/strava/strava_auth_service.dart';
 import '../../services/garmin/garmin_auth_service.dart';
 import '../../services/app_refresh_service.dart';
@@ -99,10 +100,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       NotificationPreferencesService.instance.planAdaptationsEnabled;
   bool _notifWeeklySummaryEnabled =
       NotificationPreferencesService.instance.weeklySummaryEnabled;
-  bool _notifCycleEnabled =
-      NotificationPreferencesService.instance.cycleRemindersEnabled;
-  bool _notifDailyChallengesEnabled =
-      NotificationPreferencesService.instance.dailyChallengesEnabled;
   int _notifReminderHour = NotificationPreferencesService.instance.reminderHour;
   int _notifReminderMinute =
       NotificationPreferencesService.instance.reminderMinute;
@@ -211,8 +208,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _notifTrainingEnabled = notifPrefs.trainingRemindersEnabled;
           _notifPlanAdaptEnabled = notifPrefs.planAdaptationsEnabled;
           _notifWeeklySummaryEnabled = notifPrefs.weeklySummaryEnabled;
-          _notifCycleEnabled = notifPrefs.cycleRemindersEnabled;
-          _notifDailyChallengesEnabled = notifPrefs.dailyChallengesEnabled;
           _notifReminderHour = notifPrefs.reminderHour;
           _notifReminderMinute = notifPrefs.reminderMinute;
           _notifQuietHoursEnabled = notifPrefs.quietHoursEnabled;
@@ -2416,8 +2411,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             semanticLabel: 'Training Reminders'.tr(context),
             activeColor: AppTheme.accessibleGreen,
             onChanged: (bool value) async {
+              final workoutLabel = 'Planned Workout'.tr(context);
               await NotificationPreferencesService.instance
                   .setTrainingRemindersEnabled(value);
+              if (!value) {
+                await PushNotificationHandler.instance.cancelTrainingReminder();
+              } else {
+                await PushNotificationHandler.instance.scheduleTrainingReminder(
+                  workoutLabel,
+                  _notifReminderHour,
+                  _notifReminderMinute,
+                );
+              }
               if (!mounted) return;
               setState(() => _notifTrainingEnabled = value);
             },
@@ -2432,6 +2437,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: 'Default time for daily workout reminders'.tr(context),
           valueText: reminderTimeLabel,
           onTap: () async {
+            final workoutLabel = 'Planned Workout'.tr(context);
             final picked = await showTimePicker(
               context: context,
               initialTime: TimeOfDay(
@@ -2444,6 +2450,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               picked.hour,
               picked.minute,
             );
+            if (_notifTrainingEnabled) {
+              await PushNotificationHandler.instance.scheduleTrainingReminder(
+                workoutLabel,
+                picked.hour,
+                picked.minute,
+              );
+            }
             if (!mounted) return;
             setState(() {
               _notifReminderHour = picked.hour;
@@ -2465,6 +2478,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (bool value) async {
               await NotificationPreferencesService.instance
                   .setPlanAdaptationsEnabled(value);
+              if (!value) {
+                await PushNotificationHandler.instance.cancelPlanAdapted();
+              }
               if (!mounted) return;
               setState(() => _notifPlanAdaptEnabled = value);
             },
@@ -2484,46 +2500,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (bool value) async {
               await NotificationPreferencesService.instance
                   .setWeeklySummaryEnabled(value);
+              if (!value) {
+                await PushNotificationHandler.instance.cancelWeeklySummary();
+              } else {
+                await PushNotificationHandler.instance.scheduleWeeklySummary();
+              }
               if (!mounted) return;
               setState(() => _notifWeeklySummaryEnabled = value);
-            },
-          ),
-        ),
-        CyraGroupedTile(
-          leading: const CyraGroupedIcon(
-            icon: Icons.water_drop_rounded,
-            backgroundColor: Color(0xFFFF2D55),
-          ),
-          title: 'Cycle Reminders'.tr(context),
-          subtitle: 'Phase-aware load and recovery guidance'.tr(context),
-          trailing: CyraSwitch(
-            value: _notifCycleEnabled,
-            semanticLabel: 'Cycle Reminders'.tr(context),
-            activeColor: AppTheme.accessibleGreen,
-            onChanged: (bool value) async {
-              await NotificationPreferencesService.instance
-                  .setCycleRemindersEnabled(value);
-              if (!mounted) return;
-              setState(() => _notifCycleEnabled = value);
-            },
-          ),
-        ),
-        CyraGroupedTile(
-          leading: const CyraGroupedIcon(
-            icon: Icons.emoji_events_rounded,
-            backgroundColor: Color(0xFFAF52DE),
-          ),
-          title: 'Daily Challenges'.tr(context),
-          subtitle: 'Reminder when new daily challenges reset'.tr(context),
-          trailing: CyraSwitch(
-            value: _notifDailyChallengesEnabled,
-            semanticLabel: 'Daily Challenges'.tr(context),
-            activeColor: AppTheme.accessibleGreen,
-            onChanged: (bool value) async {
-              await NotificationPreferencesService.instance
-                  .setDailyChallengesEnabled(value);
-              if (!mounted) return;
-              setState(() => _notifDailyChallengesEnabled = value);
             },
           ),
         ),
@@ -2539,9 +2522,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             semanticLabel: 'Quiet Hours'.tr(context),
             activeColor: AppTheme.accessibleGreen,
             onChanged: (bool value) async {
+              final workoutLabel = 'Planned Workout'.tr(context);
               await NotificationPreferencesService.instance.setQuietHours(
                 enabled: value,
               );
+              if (_notifTrainingEnabled) {
+                await PushNotificationHandler.instance.scheduleTrainingReminder(
+                  workoutLabel,
+                  _notifReminderHour,
+                  _notifReminderMinute,
+                );
+              }
+              if (_notifWeeklySummaryEnabled) {
+                await PushNotificationHandler.instance.scheduleWeeklySummary();
+              }
               if (!mounted) return;
               setState(() => _notifQuietHoursEnabled = value);
             },
@@ -2557,6 +2551,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'Tap to change start and end hours'.tr(context),
             valueText: quietWindowLabel,
             onTap: () async {
+              final workoutLabel = 'Planned Workout'.tr(context);
               final startHelp = 'Quiet Hours Start'.tr(context);
               final endHelp = 'Quiet Hours End'.tr(context);
               final start = await showTimePicker(
@@ -2575,6 +2570,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 startHour: start.hour,
                 endHour: end.hour,
               );
+              if (_notifTrainingEnabled) {
+                await PushNotificationHandler.instance.scheduleTrainingReminder(
+                  workoutLabel,
+                  _notifReminderHour,
+                  _notifReminderMinute,
+                );
+              }
+              if (_notifWeeklySummaryEnabled) {
+                await PushNotificationHandler.instance.scheduleWeeklySummary();
+              }
               if (!mounted) return;
               setState(() {
                 _notifQuietStartHour = start.hour;

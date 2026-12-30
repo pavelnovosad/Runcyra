@@ -38,17 +38,41 @@ void main() {
       PushNotificationHandler.resolveRouteForPayload(
         '{"notificationId":"runcyra_meet_reminder"}',
       ),
-      '/game/meet',
+      '/events/hub',
+    );
+    expect(
+      PushNotificationHandler.resolveRouteForPayload(
+        '{"notificationId":"runcyra_meet_reminder_42"}',
+      ),
+      '/events/hub',
     );
     expect(
       PushNotificationHandler.resolveRouteForPayload(
         '{"notificationId":"runcyra_training_reminder"}',
       ),
-      '/game/training',
+      '/training/plan',
+    );
+    expect(
+      PushNotificationHandler.resolveRouteForPayload(
+        '{"notificationId":"runcyra_plan_adapt"}',
+      ),
+      '/training/plan',
+    );
+    expect(
+      PushNotificationHandler.resolveRouteForPayload(
+        '{"notificationId":"runcyra_weekly_summary"}',
+      ),
+      '/training/load',
     );
     expect(
       PushNotificationHandler.resolveRouteForPayload('{"route":"/game/stats"}'),
       '/game/stats',
+    );
+    expect(
+      PushNotificationHandler.resolveRouteForPayload(
+        '{"route":"/training/plan"}',
+      ),
+      '/training/plan',
     );
     expect(
       PushNotificationHandler.resolveRouteForPayload(

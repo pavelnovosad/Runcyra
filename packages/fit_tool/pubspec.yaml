@@ -4,7 +4,7 @@ version: 0.9.7
 repository: https://bitbucket.org/stagescycling/fit_tool
 
 environment:
-  sdk: '>=2.12.0 <3.0.0'
+  sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
   collection: ^1.15.0

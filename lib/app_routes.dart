@@ -12,6 +12,9 @@ import 'screens/game_mode/achievements_screen.dart';
 import 'screens/game_mode/meet_lobby_screen.dart';
 import 'screens/wellness/gym_anatomy_atlas_screen.dart';
 import 'screens/onboarding/apple_runner_onboarding_screen.dart';
+import 'screens/training/training_plan_screen.dart';
+import 'screens/training/chronic_load_screen.dart';
+import 'screens/event_hub_screen.dart';
 
 /// Named route table for all RunCyra game mode screens.
 ///
@@ -38,6 +41,9 @@ abstract class AppRoutes {
   static const String achievements = '/game/achievements';
   static const String meetLobby = '/game/meet';
   static const String gymAnatomy = '/training/anatomy';
+  static const String trainingPlan = '/training/plan';
+  static const String trainingLoad = '/training/load';
+  static const String eventsHub = '/events/hub';
   static const String onboarding = '/onboarding';
 
   // ── Route generator ────────────────────────────────────────────────────────
@@ -160,6 +166,16 @@ abstract class AppRoutes {
       case gymAnatomy:
         return _slide(const GymAnatomyAtlasScreen(), settings: settings);
 
+      // ── Real-world Athlete Screens ─────────────────────────────────────────
+      case trainingPlan:
+        return _slide(const TrainingPlanScreen(), settings: settings);
+
+      case trainingLoad:
+        return _slide(const ChronicLoadScreen(), settings: settings);
+
+      case eventsHub:
+        return _slide(const EventHubScreen(), settings: settings);
+
       // ── Apple Onboarding ───────────────────────────────────────────────────
       case onboarding:
         return MaterialPageRoute<void>(
@@ -215,6 +231,12 @@ abstract class AppRoutes {
         return 'Runcyra — Meet Lobby';
       case gymAnatomy:
         return 'Runcyra — Gym & Anatomy';
+      case trainingPlan:
+        return 'Runcyra — Training Plan';
+      case trainingLoad:
+        return 'Runcyra — Training Load';
+      case eventsHub:
+        return 'Runcyra — Event Hub';
       case onboarding:
         return 'Runcyra — Onboarding';
       default:
