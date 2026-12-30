@@ -11,6 +11,7 @@ import '../aws/aws_auth_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../aws/aws_config.dart';
 import '../aws/aws_request_signer.dart';
+import '../security/secure_storage_service.dart';
 import '../security/spki_pinning_service.dart';
 import '../network/connectivity_service.dart';
 import '../offline/offline_mode_service.dart';
@@ -46,6 +47,15 @@ class AwsSyncService {
   @visibleForTesting
   Future<bool> Function()? analyticsConsentCheckerOverride;
 
+  @visibleForTesting
+  String? Function()? currentUserIdOverride;
+
+  String? _activeAuthenticatedUserId() {
+    final override = currentUserIdOverride;
+    if (override != null) return override();
+    return AwsAuthService.instance.currentUser?.id;
+  }
+
   Future<bool> _hasAnalyticsConsent() {
     final override = analyticsConsentCheckerOverride;
     if (override != null) return override();
@@ -61,6 +71,17 @@ class AwsSyncService {
 
   bool _onlineDrainListenerAttached = false;
   Future<QueueProcessingSummary>? _activeDrainFuture;
+  int _drainEpoch = 0;
+  int? _activeDrainEpoch;
+
+  /// Invalidates any in-flight drain future and cached HMAC key on sign-out so
+  /// a newly signed-in user never joins a pre-wipe drain.
+  void resetForSignOut() {
+    _drainEpoch++;
+    _activeDrainFuture = null;
+    _activeDrainEpoch = null;
+    invalidateDynamicKeyCache();
+  }
 
   void _onOfflineModeChanged() {
     if (!OfflineModeService.instance.isOfflineMode &&
@@ -92,7 +113,7 @@ class AwsSyncService {
   Future<QueueProcessingSummary> drainOfflineQueue({
     BatteryNetworkPolicy policy = const BatteryNetworkPolicy.unconstrained(),
   }) {
-    if (_activeDrainFuture != null) {
+    if (_activeDrainFuture != null && _activeDrainEpoch == _drainEpoch) {
       return _activeDrainFuture!;
     }
     if (OfflineModeService.instance.isOfflineMode ||
@@ -107,15 +128,34 @@ class AwsSyncService {
         ),
       );
     }
+    final drainEpoch = _drainEpoch;
     final future = OfflineMutationQueue.instance.processQueue(
       executor: _executeQueuedMutation,
       policy: policy,
     );
-    _activeDrainFuture = future.whenComplete(() => _activeDrainFuture = null);
+    _activeDrainEpoch = drainEpoch;
+    _activeDrainFuture = future.whenComplete(() {
+      if (_activeDrainEpoch == drainEpoch) {
+        _activeDrainFuture = null;
+        _activeDrainEpoch = null;
+      }
+    });
     return _activeDrainFuture!;
   }
 
   Future<bool> _executeQueuedMutation(OfflineMutation mutation) async {
+    final activeUserId = _activeAuthenticatedUserId();
+    if (activeUserId != null && activeUserId.isNotEmpty) {
+      final ownerUserId = mutation.ownerUserId;
+      if (ownerUserId != null &&
+          ownerUserId.isNotEmpty &&
+          ownerUserId != activeUserId) {
+        debugPrint(
+          '[AwsSyncService] Dropped queued mutation with mismatched owner.',
+        );
+        return true;
+      }
+    }
     switch (mutation.action) {
       case 'sync_athlete_state':
         return syncAthleteState();
@@ -133,6 +173,18 @@ class AwsSyncService {
         }
         final payload = Map<String, dynamic>.from(mutation.payload);
         final userId = payload['user_id']?.toString() ?? '';
+        if (activeUserId != null && activeUserId.isNotEmpty) {
+          final ownerUserId = mutation.ownerUserId;
+          final payloadMismatch = userId.isNotEmpty && userId != activeUserId;
+          final missingOwnerAndPayloadUser =
+              (ownerUserId == null || ownerUserId.isEmpty) && userId.isEmpty;
+          if (payloadMismatch || missingOwnerAndPayloadUser) {
+            debugPrint(
+              '[AwsSyncService] Dropped queued telemetry mutation failing owner verification.',
+            );
+            return true;
+          }
+        }
         final deviceSignatureId =
             payload['device_signature_id']?.toString() ?? '';
         final requestBody = json.encode(payload);
@@ -277,6 +329,10 @@ class AwsSyncService {
     String action,
     Map<String, dynamic> payload, {
     MutationPriority priority = MutationPriority.normal,
+    String? ownerUserId,
+    int? expectedWipeEpoch,
+    int? expectedCacheEpoch,
+    int? expectedStorageEpoch,
   }) async {
     try {
       await OfflineMutationQueue.instance.enqueue(
@@ -286,7 +342,11 @@ class AwsSyncService {
           payload: payload,
           timestamp: DateTime.now(),
           priority: priority,
+          ownerUserId: ownerUserId,
         ),
+        expectedWipeEpoch: expectedWipeEpoch,
+        expectedCacheEpoch: expectedCacheEpoch,
+        expectedStorageEpoch: expectedStorageEpoch,
       );
     } catch (e) {
       debugPrint('[AwsSyncService] Failed to enqueue offline mutation: $e');
@@ -295,6 +355,10 @@ class AwsSyncService {
 
   /// Securely syncs the user's profile and game progress directly to AWS DynamoDB.
   Future<bool> syncAthleteState() async {
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final queueCacheEpoch = OfflineMutationQueue.instance.cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    String? ownerUserId = _activeAuthenticatedUserId();
     if (!_isEndpointAvailable) {
       return false;
     }
@@ -303,6 +367,10 @@ class AwsSyncService {
         'sync_athlete_state',
         'sync_athlete_state',
         const {'deferred': true},
+        ownerUserId: ownerUserId,
+        expectedWipeEpoch: wipeEpoch,
+        expectedCacheEpoch: queueCacheEpoch,
+        expectedStorageEpoch: storageEpoch,
       );
       return false;
     }
@@ -322,6 +390,7 @@ class AwsSyncService {
       final thisWeekSessions = await sessionsFuture;
       final athlete = await athleteFuture;
       final userId = await userIdFuture;
+      ownerUserId ??= _activeAuthenticatedUserId() ?? userId;
 
       double weeklyKmTotal = 0.0;
       for (final session in thisWeekSessions) {
@@ -376,6 +445,10 @@ class AwsSyncService {
           'sync_athlete_state',
           'sync_athlete_state',
           const {'retry': true},
+          ownerUserId: ownerUserId,
+          expectedWipeEpoch: wipeEpoch,
+          expectedCacheEpoch: queueCacheEpoch,
+          expectedStorageEpoch: storageEpoch,
         );
         return false;
       }
@@ -390,6 +463,10 @@ class AwsSyncService {
         'sync_athlete_state',
         'sync_athlete_state',
         const {'retry': true},
+        ownerUserId: ownerUserId,
+        expectedWipeEpoch: wipeEpoch,
+        expectedCacheEpoch: queueCacheEpoch,
+        expectedStorageEpoch: storageEpoch,
       );
       return false;
     }
@@ -418,6 +495,10 @@ class AwsSyncService {
     bool enqueueOnFailure = true,
     String? payloadHash,
   }) async {
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final queueCacheEpoch = OfflineMutationQueue.instance.cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    String? ownerUserId = _activeAuthenticatedUserId();
     if (!_isEndpointAvailable) {
       return (success: false, hashVerified: false, updatedAt: null);
     }
@@ -428,6 +509,10 @@ class AwsSyncService {
           'backup_cloud_data',
           {'keyCount': payload.length},
           priority: MutationPriority.critical,
+          ownerUserId: ownerUserId,
+          expectedWipeEpoch: wipeEpoch,
+          expectedCacheEpoch: queueCacheEpoch,
+          expectedStorageEpoch: storageEpoch,
         );
       }
       return (success: false, hashVerified: false, updatedAt: null);
@@ -438,6 +523,7 @@ class AwsSyncService {
     try {
       final profile = await UserProfileService().getProfile();
       final userId = await getUserId(profile);
+      ownerUserId ??= _activeAuthenticatedUserId() ?? userId;
 
       final bodyPayload = <String, dynamic>{
         "user_id": userId,
@@ -513,6 +599,10 @@ class AwsSyncService {
             'backup_cloud_data',
             {'keyCount': payload.length, 'retry': true},
             priority: MutationPriority.critical,
+            ownerUserId: ownerUserId,
+            expectedWipeEpoch: wipeEpoch,
+            expectedCacheEpoch: queueCacheEpoch,
+            expectedStorageEpoch: storageEpoch,
           );
         }
         return (success: false, hashVerified: false, updatedAt: null);
@@ -530,6 +620,10 @@ class AwsSyncService {
           'backup_cloud_data',
           {'keyCount': payload.length, 'retry': true},
           priority: MutationPriority.critical,
+          ownerUserId: ownerUserId,
+          expectedWipeEpoch: wipeEpoch,
+          expectedCacheEpoch: queueCacheEpoch,
+          expectedStorageEpoch: storageEpoch,
         );
       }
       return (success: false, hashVerified: false, updatedAt: null);
@@ -757,6 +851,10 @@ class AwsSyncService {
     required int durationSeconds,
     required String activityType,
   }) async {
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final queueCacheEpoch = OfflineMutationQueue.instance.cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    String? ownerUserId = _activeAuthenticatedUserId();
     if (!(await _hasAnalyticsConsent())) {
       return {
         "success": false,
@@ -770,6 +868,7 @@ class AwsSyncService {
     try {
       final profile = await UserProfileService().getProfile();
       final userId = await getUserId(profile);
+      ownerUserId ??= _activeAuthenticatedUserId() ?? userId;
 
       // --- 3-PHASE LOCAL GPX ANTI-CHEAT VALIDATOR ---
 
@@ -859,6 +958,10 @@ class AwsSyncService {
           'send_telemetry',
           payload,
           priority: MutationPriority.critical,
+          ownerUserId: ownerUserId,
+          expectedWipeEpoch: wipeEpoch,
+          expectedCacheEpoch: queueCacheEpoch,
+          expectedStorageEpoch: storageEpoch,
         );
         return {
           "success": false,
@@ -906,6 +1009,10 @@ class AwsSyncService {
           'send_telemetry',
           payload,
           priority: MutationPriority.critical,
+          ownerUserId: ownerUserId,
+          expectedWipeEpoch: wipeEpoch,
+          expectedCacheEpoch: queueCacheEpoch,
+          expectedStorageEpoch: storageEpoch,
         );
         return {
           "success": false,
@@ -922,6 +1029,8 @@ class AwsSyncService {
         'send_telemetry',
         builtPayload ??
             {
+              if (ownerUserId != null && ownerUserId.isNotEmpty)
+                'user_id': ownerUserId,
               'session_id': sessionId,
               'max_speed': maxSpeed,
               'avg_hr': avgHr,
@@ -930,6 +1039,10 @@ class AwsSyncService {
               'activity_type': activityType,
             },
         priority: MutationPriority.critical,
+        ownerUserId: ownerUserId,
+        expectedWipeEpoch: wipeEpoch,
+        expectedCacheEpoch: queueCacheEpoch,
+        expectedStorageEpoch: storageEpoch,
       );
       return {
         "success": false,

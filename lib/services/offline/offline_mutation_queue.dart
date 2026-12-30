@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import '../aws/aws_backup_service.dart';
 import '../crash_reporting_service.dart';
 import '../security/secure_storage_service.dart';
 
@@ -54,6 +55,7 @@ class OfflineMutation {
     this.lastError,
     this.lastAttemptAt,
     this.maxRetries = 8,
+    this.ownerUserId,
   });
 
   /// Deterministic unique identifier (e.g., 'workout_20261007_12345').
@@ -87,6 +89,10 @@ class OfflineMutation {
   /// Maximum allowed retries before escalation (default: 8).
   final int maxRetries;
 
+  /// Authenticated user ID owning this mutation when enqueued (optional for
+  /// backward compatibility with legacy persisted queue entries).
+  final String? ownerUserId;
+
   bool get isCritical => priority == MutationPriority.critical;
 
   bool get isEscalated =>
@@ -103,6 +109,7 @@ class OfflineMutation {
     String? lastError,
     DateTime? lastAttemptAt,
     int? maxRetries,
+    String? ownerUserId,
   }) {
     return OfflineMutation(
       id: id ?? this.id,
@@ -115,6 +122,7 @@ class OfflineMutation {
       lastError: lastError ?? this.lastError,
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
       maxRetries: maxRetries ?? this.maxRetries,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
     );
   }
 
@@ -130,6 +138,7 @@ class OfflineMutation {
       'lastError': lastError,
       'lastAttemptAt': lastAttemptAt?.toIso8601String(),
       'maxRetries': maxRetries,
+      if (ownerUserId != null) 'ownerUserId': ownerUserId,
     };
   }
 
@@ -153,6 +162,7 @@ class OfflineMutation {
           ? DateTime.parse(json['lastAttemptAt'] as String)
           : null,
       maxRetries: (json['maxRetries'] as num?)?.toInt() ?? 8,
+      ownerUserId: json['ownerUserId'] as String?,
     );
   }
 
@@ -413,7 +423,28 @@ class OfflineMutationQueue {
   static String _encodeConflictsIsolate(List<ConflictRecord> items) =>
       json.encode(items.map((c) => c.toJson()).toList(growable: false));
 
+  bool _epochsMatch({
+    int? expectedWipeEpoch,
+    int? expectedCacheEpoch,
+    int? expectedStorageEpoch,
+  }) {
+    if (expectedWipeEpoch != null &&
+        expectedWipeEpoch != AwsBackupService.instance.wipeEpoch) {
+      return false;
+    }
+    if (expectedCacheEpoch != null && expectedCacheEpoch != _cacheEpoch) {
+      return false;
+    }
+    if (expectedStorageEpoch != null &&
+        expectedStorageEpoch != SecureStorageService.instance.clearEpoch) {
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _doInit() async {
+    final initCacheEpoch = _cacheEpoch;
+    final initWipeEpoch = AwsBackupService.instance.wipeEpoch;
     try {
       final storage = SecureStorageService.instance;
       // Read queue and conflict log concurrently instead of sequentially.
@@ -422,10 +453,23 @@ class OfflineMutationQueue {
       final rawQueue = await queueFuture;
       final rawConflicts = await conflictsFuture;
 
+      if (!_epochsMatch(
+        expectedWipeEpoch: initWipeEpoch,
+        expectedCacheEpoch: initCacheEpoch,
+      )) {
+        return;
+      }
+
       if (rawQueue != null && rawQueue.isNotEmpty) {
         final List<dynamic> decoded = rawQueue.length >= _isolateThresholdChars
             ? await compute(_decodeJsonListIsolate, rawQueue)
             : _decodeJsonListIsolate(rawQueue);
+        if (!_epochsMatch(
+          expectedWipeEpoch: initWipeEpoch,
+          expectedCacheEpoch: initCacheEpoch,
+        )) {
+          return;
+        }
         _queue.clear();
         final Set<String> seenIds = <String>{};
         for (final item in decoded) {
@@ -451,6 +495,12 @@ class OfflineMutationQueue {
             rawConflicts.length >= _isolateThresholdChars
             ? await compute(_decodeJsonListIsolate, rawConflicts)
             : _decodeJsonListIsolate(rawConflicts);
+        if (!_epochsMatch(
+          expectedWipeEpoch: initWipeEpoch,
+          expectedCacheEpoch: initCacheEpoch,
+        )) {
+          return;
+        }
         _conflictLog.clear();
         for (final item in decodedConflicts) {
           try {
@@ -465,6 +515,12 @@ class OfflineMutationQueue {
     } catch (e) {
       debugPrint('[OfflineMutationQueue] Encrypted storage load error: $e');
     }
+    if (!_epochsMatch(
+      expectedWipeEpoch: initWipeEpoch,
+      expectedCacheEpoch: initCacheEpoch,
+    )) {
+      return;
+    }
     _isInitialized = true;
     _updateStatus();
     debugPrint(
@@ -473,9 +529,37 @@ class OfflineMutationQueue {
   }
 
   /// Enqueues a new mutation with strict deduplication and FIFO order.
-  /// Returns `true` if enqueued, or `false` if rejected as a duplicate.
-  Future<bool> enqueue(OfflineMutation mutation) async {
+  /// Returns `true` if enqueued, or `false` if rejected as a duplicate or stale
+  /// across a sign-out / local-wipe epoch boundary.
+  Future<bool> enqueue(
+    OfflineMutation mutation, {
+    int? expectedWipeEpoch,
+    int? expectedCacheEpoch,
+    int? expectedStorageEpoch,
+  }) async {
+    final targetWipeEpoch =
+        expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    final targetCacheEpoch = expectedCacheEpoch ?? _cacheEpoch;
+    final targetStorageEpoch =
+        expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
+
+    if (!_epochsMatch(
+      expectedWipeEpoch: targetWipeEpoch,
+      expectedCacheEpoch: targetCacheEpoch,
+      expectedStorageEpoch: targetStorageEpoch,
+    )) {
+      return false;
+    }
+
     await init();
+
+    if (!_epochsMatch(
+      expectedWipeEpoch: targetWipeEpoch,
+      expectedCacheEpoch: targetCacheEpoch,
+      expectedStorageEpoch: targetStorageEpoch,
+    )) {
+      return false;
+    }
 
     // Deduplication check: reject if an operation with the same ID already exists
     final exists = _queue.any((m) => m.id == mutation.id);
@@ -488,7 +572,18 @@ class OfflineMutationQueue {
 
     // Append to end of queue to maintain strict FIFO order
     _queue.add(mutation);
-    await _persistQueue();
+    await _persistQueue(
+      expectedWipeEpoch: targetWipeEpoch,
+      expectedCacheEpoch: targetCacheEpoch,
+      expectedStorageEpoch: targetStorageEpoch,
+    );
+    if (!_epochsMatch(
+      expectedWipeEpoch: targetWipeEpoch,
+      expectedCacheEpoch: targetCacheEpoch,
+      expectedStorageEpoch: targetStorageEpoch,
+    )) {
+      return false;
+    }
     _updateStatus();
     return true;
   }
@@ -626,7 +721,25 @@ class OfflineMutationQueue {
     BatteryNetworkPolicy policy = const BatteryNetworkPolicy.unconstrained(),
     DateTime? now,
   }) async {
+    final startWipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final startCacheEpoch = _cacheEpoch;
+    final startStorageEpoch = SecureStorageService.instance.clearEpoch;
+
     await init();
+
+    if (!_epochsMatch(
+      expectedWipeEpoch: startWipeEpoch,
+      expectedCacheEpoch: startCacheEpoch,
+      expectedStorageEpoch: startStorageEpoch,
+    )) {
+      return const QueueProcessingSummary(
+        processedCount: 0,
+        succeededCount: 0,
+        failedCount: 0,
+        deferredCount: 0,
+        escalatedCount: 0,
+      );
+    }
 
     final currentTime = now ?? DateTime.now();
     if (_queue.isEmpty) {
@@ -650,6 +763,20 @@ class OfflineMutationQueue {
     final itemsToProcess = List<OfflineMutation>.from(_queue);
 
     for (final mutation in itemsToProcess) {
+      if (!_epochsMatch(
+        expectedWipeEpoch: startWipeEpoch,
+        expectedCacheEpoch: startCacheEpoch,
+        expectedStorageEpoch: startStorageEpoch,
+      )) {
+        return QueueProcessingSummary(
+          processedCount: processed,
+          succeededCount: succeeded,
+          failedCount: failed,
+          deferredCount: deferred,
+          escalatedCount: escalated,
+        );
+      }
+
       // 1. Check Battery & Network constraints
       if (!policy.canSync(mutation)) {
         deferred++;
@@ -689,6 +816,20 @@ class OfflineMutationQueue {
           reason:
               'OfflineMutationQueue executor exception for ${mutation.action}',
           customContext: {'mutationId': mutation.id, 'action': mutation.action},
+        );
+      }
+
+      if (!_epochsMatch(
+        expectedWipeEpoch: startWipeEpoch,
+        expectedCacheEpoch: startCacheEpoch,
+        expectedStorageEpoch: startStorageEpoch,
+      )) {
+        return QueueProcessingSummary(
+          processedCount: processed,
+          succeededCount: succeeded,
+          failedCount: failed,
+          deferredCount: deferred,
+          escalatedCount: escalated,
         );
       }
 
@@ -736,9 +877,24 @@ class OfflineMutationQueue {
       }
     }
 
-    if (dirty) {
-      await _persistQueue();
-      _updateStatus(lastSyncTime: currentTime);
+    if (dirty &&
+        _epochsMatch(
+          expectedWipeEpoch: startWipeEpoch,
+          expectedCacheEpoch: startCacheEpoch,
+          expectedStorageEpoch: startStorageEpoch,
+        )) {
+      await _persistQueue(
+        expectedWipeEpoch: startWipeEpoch,
+        expectedCacheEpoch: startCacheEpoch,
+        expectedStorageEpoch: startStorageEpoch,
+      );
+      if (_epochsMatch(
+        expectedWipeEpoch: startWipeEpoch,
+        expectedCacheEpoch: startCacheEpoch,
+        expectedStorageEpoch: startStorageEpoch,
+      )) {
+        _updateStatus(lastSyncTime: currentTime);
+      }
     }
 
     return QueueProcessingSummary(
@@ -774,15 +930,35 @@ class OfflineMutationQueue {
     );
   }
 
-  Future<void> _persistQueue() async {
+  Future<void> _persistQueue({
+    int? expectedWipeEpoch,
+    int? expectedCacheEpoch,
+    int? expectedStorageEpoch,
+  }) async {
     try {
-      final epoch = _cacheEpoch;
-      final storageEpoch = SecureStorageService.instance.clearEpoch;
+      final wipeEpoch =
+          expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+      final epoch = expectedCacheEpoch ?? _cacheEpoch;
+      final storageEpoch =
+          expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
+      if (!_epochsMatch(
+        expectedWipeEpoch: wipeEpoch,
+        expectedCacheEpoch: epoch,
+        expectedStorageEpoch: storageEpoch,
+      )) {
+        return;
+      }
       final snapshot = List<OfflineMutation>.from(_queue, growable: false);
       final encoded = snapshot.length >= 20
           ? await compute(_encodeMutationsIsolate, snapshot)
           : _encodeMutationsIsolate(snapshot);
-      if (epoch != _cacheEpoch) return;
+      if (!_epochsMatch(
+        expectedWipeEpoch: wipeEpoch,
+        expectedCacheEpoch: epoch,
+        expectedStorageEpoch: storageEpoch,
+      )) {
+        return;
+      }
       await SecureStorageService.instance.putAndPurgeLegacy(
         kQueuePrefKey,
         encoded,
@@ -793,15 +969,35 @@ class OfflineMutationQueue {
     }
   }
 
-  Future<void> _persistConflicts() async {
+  Future<void> _persistConflicts({
+    int? expectedWipeEpoch,
+    int? expectedCacheEpoch,
+    int? expectedStorageEpoch,
+  }) async {
     try {
-      final epoch = _cacheEpoch;
-      final storageEpoch = SecureStorageService.instance.clearEpoch;
+      final wipeEpoch =
+          expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+      final epoch = expectedCacheEpoch ?? _cacheEpoch;
+      final storageEpoch =
+          expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
+      if (!_epochsMatch(
+        expectedWipeEpoch: wipeEpoch,
+        expectedCacheEpoch: epoch,
+        expectedStorageEpoch: storageEpoch,
+      )) {
+        return;
+      }
       final snapshot = List<ConflictRecord>.from(_conflictLog, growable: false);
       final encoded = snapshot.length >= 20
           ? await compute(_encodeConflictsIsolate, snapshot)
           : _encodeConflictsIsolate(snapshot);
-      if (epoch != _cacheEpoch) return;
+      if (!_epochsMatch(
+        expectedWipeEpoch: wipeEpoch,
+        expectedCacheEpoch: epoch,
+        expectedStorageEpoch: storageEpoch,
+      )) {
+        return;
+      }
       await SecureStorageService.instance.putAndPurgeLegacy(
         kConflictsPrefKey,
         encoded,

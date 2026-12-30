@@ -1260,6 +1260,7 @@ class AwsBackupService {
     AthleteWealthService.instance.resetInMemoryState();
     MonetizationService.instance.resetInMemoryState();
     WidgetKitSyncService.instance.clearCache();
+    AwsSyncService.instance.resetForSignOut();
     OfflineMutationQueue.instance.resetInMemoryState();
     PrivacyGeofenceService.instance.resetInMemoryState();
     UserProfileService.clearCache();

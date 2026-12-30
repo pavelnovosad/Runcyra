@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,7 @@ import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
 import 'package:athletics_app/services/review/review_inbox_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/setup/athlete_identity_service.dart';
+import 'package:athletics_app/services/sync/aws_sync_service.dart';
 import 'package:athletics_app/services/training/adaptive_plan_companion_service.dart';
 import 'package:athletics_app/services/training/elevation_dem_service.dart';
 import 'package:athletics_app/services/training/gym_workout_service.dart';
@@ -52,6 +54,10 @@ void main() {
 
   tearDown(() async {
     AwsBackupService.instance.cancelTimers();
+    AwsSyncService.instance.currentUserIdOverride = null;
+    AwsSyncService.instance.allowUnconfiguredForTesting = false;
+    AwsSyncService.instance.analyticsConsentCheckerOverride = null;
+    AwsSyncService.instance.resetForSignOut();
     OfflineMutationQueue.instance.resetInMemoryState();
     PrivacyGeofenceService.instance.resetInMemoryState();
     UserProfileService.clearCache();
@@ -661,4 +667,273 @@ void main() {
       },
     );
   });
+
+  group(
+    'Batch 797 (4f2c661a): offline queue sign-out epoch & owner-bound replay guards',
+    () {
+      test(
+        'sendTelemetry, syncAthleteState, and backupCloudDataWithConfirmation do not resurrect queue items after sign-out wipe',
+        () async {
+          final requestGate = Completer<http.Response>();
+          final started = Completer<void>();
+          int requests = 0;
+
+          AwsSyncService.instance.allowUnconfiguredForTesting = true;
+          AwsSyncService.instance.currentUserIdOverride = () => 'user-a';
+          AwsSyncService.instance.analyticsConsentCheckerOverride = () async =>
+              true;
+          AwsSyncService.instance.setClientForTesting(
+            MockClient((_) async {
+              requests++;
+              if (!started.isCompleted) started.complete();
+              return requestGate.future;
+            }),
+          );
+
+          final telemetryFuture = AwsSyncService.instance.sendTelemetry(
+            sessionId: 'sess-797-a',
+            maxSpeed: 14.0,
+            avgHr: 152.0,
+            distance: 5.0,
+            durationSeconds: 1500,
+            activityType: 'run',
+          );
+          final syncFuture = AwsSyncService.instance.syncAthleteState();
+          final backupFuture = AwsSyncService.instance
+              .backupCloudDataWithConfirmation({'k': 'v'});
+
+          await started.future;
+          expect(requests, greaterThanOrEqualTo(1));
+
+          await AwsBackupService.instance.clearLocalData();
+          requestGate.complete(http.Response('server error', 500));
+
+          await Future.wait([telemetryFuture, syncFuture, backupFuture]);
+
+          expect(OfflineMutationQueue.instance.isEmpty, isTrue);
+          expect(
+            SecureStorageService.instance.getString(
+              OfflineMutationQueue.kQueuePrefKey,
+            ),
+            isNull,
+          );
+        },
+      );
+
+      test(
+        'processQueue aborts remaining mutations and skips persistence when clearLocalData runs mid-drain',
+        () async {
+          final queue = OfflineMutationQueue.instance;
+          await queue.init();
+          await queue.enqueue(
+            OfflineMutation(
+              id: 'm1-797',
+              action: 'sync_athlete_state',
+              payload: const {'step': 1},
+              timestamp: DateTime.utc(2026, 12, 30, 12, 0),
+              ownerUserId: 'user-a',
+            ),
+          );
+          await queue.enqueue(
+            OfflineMutation(
+              id: 'm2-797',
+              action: 'sync_athlete_state',
+              payload: const {'step': 2},
+              timestamp: DateTime.utc(2026, 12, 30, 12, 1),
+              ownerUserId: 'user-a',
+            ),
+          );
+
+          final executed = <String>[];
+          await queue.processQueue(
+            executor: (mutation) async {
+              executed.add(mutation.id);
+              await AwsBackupService.instance.clearLocalData();
+              return false;
+            },
+          );
+
+          expect(executed, equals(<String>['m1-797']));
+          expect(queue.isEmpty, isTrue);
+          expect(
+            SecureStorageService.instance.getString(
+              OfflineMutationQueue.kQueuePrefKey,
+            ),
+            isNull,
+          );
+        },
+      );
+
+      test(
+        '_doInit ignores persisted mutations when resetInMemoryState runs while init is in flight',
+        () async {
+          final seeded = json.encode([
+            OfflineMutation(
+              id: 'seeded-797',
+              action: 'send_telemetry',
+              payload: const {'user_id': 'user-a', 'session_id': 's1'},
+              timestamp: DateTime.utc(2026, 12, 30, 12, 0),
+              ownerUserId: 'user-a',
+            ).toJson(),
+          ]);
+          await SecureStorageService.instance.putAndPurgeLegacy(
+            OfflineMutationQueue.kQueuePrefKey,
+            seeded,
+          );
+          OfflineMutationQueue.instance.resetInMemoryState();
+
+          final initFuture = OfflineMutationQueue.instance.init();
+          OfflineMutationQueue.instance.resetInMemoryState();
+          await initFuture;
+
+          expect(OfflineMutationQueue.instance.isEmpty, isTrue);
+          expect(OfflineMutationQueue.instance.isInitialized, isFalse);
+        },
+      );
+
+      test(
+        'drainOfflineQueue drops cross-account send_telemetry without signing or HTTP POST',
+        () async {
+          int httpCalls = 0;
+          AwsSyncService.instance.allowUnconfiguredForTesting = true;
+          AwsSyncService.instance.currentUserIdOverride = () => 'user-b';
+          AwsSyncService.instance.setClientForTesting(
+            MockClient((_) async {
+              httpCalls++;
+              return http.Response('{"isValid":true}', 200);
+            }),
+          );
+
+          final queue = OfflineMutationQueue.instance;
+          await queue.init();
+          await queue.enqueue(
+            OfflineMutation(
+              id: 'telemetry_cross_797',
+              action: 'send_telemetry',
+              payload: const {
+                'user_id': 'user-a',
+                'session_id': 'cross-797',
+                'device_signature_id': 'dev-a',
+              },
+              timestamp: DateTime.utc(2026, 12, 30, 12, 0),
+              priority: MutationPriority.critical,
+              ownerUserId: 'user-a',
+            ),
+          );
+          // Legacy entry missing both ownerUserId and payload user_id
+          await queue.enqueue(
+            OfflineMutation(
+              id: 'telemetry_unowned_797',
+              action: 'send_telemetry',
+              payload: const {'session_id': 'unowned-797'},
+              timestamp: DateTime.utc(2026, 12, 30, 12, 1),
+              priority: MutationPriority.critical,
+            ),
+          );
+
+          final summary = await AwsSyncService.instance.drainOfflineQueue();
+          expect(httpCalls, 0);
+          expect(summary.succeededCount, 2);
+          expect(queue.isEmpty, isTrue);
+        },
+      );
+
+      test(
+        'OfflineMutation preserves backward compatibility when ownerUserId is omitted',
+        () {
+          final legacy = OfflineMutation.fromJson(<String, dynamic>{
+            'id': 'legacy-797',
+            'action': 'sync_athlete_state',
+            'payload': const <String, dynamic>{'retry': true},
+            'timestamp': DateTime.utc(2026, 12, 30).toIso8601String(),
+          });
+          expect(legacy.ownerUserId, isNull);
+          expect(legacy.toJson().containsKey('ownerUserId'), isFalse);
+
+          final owned = legacy.copyWith(ownerUserId: 'user-a');
+          expect(owned.ownerUserId, 'user-a');
+          expect(owned.toJson()['ownerUserId'], 'user-a');
+          expect(
+            OfflineMutation.fromJson(owned.toJson()).ownerUserId,
+            'user-a',
+          );
+        },
+      );
+
+      test(
+        'resetForSignOut detaches an active drain future so a new drain executes fresh',
+        () async {
+          final firstGate = Completer<http.Response>();
+          final firstStarted = Completer<void>();
+          int calls = 0;
+
+          AwsSyncService.instance.allowUnconfiguredForTesting = true;
+          AwsSyncService.instance.currentUserIdOverride = () => 'user-a';
+          AwsSyncService.instance.setClientForTesting(
+            MockClient((_) async {
+              calls++;
+              if (calls == 1) {
+                if (!firstStarted.isCompleted) firstStarted.complete();
+                return firstGate.future;
+              }
+              return http.Response('{"isValid":true}', 200);
+            }),
+          );
+
+          final queue = OfflineMutationQueue.instance;
+          await queue.init();
+          await queue.enqueue(
+            OfflineMutation(
+              id: 'drain-a-797',
+              action: 'send_telemetry',
+              payload: const {
+                'user_id': 'user-a',
+                'session_id': 'drain-a',
+                'device_signature_id': 'dev-a',
+              },
+              timestamp: DateTime.utc(2026, 12, 30, 12, 0),
+              priority: MutationPriority.critical,
+              ownerUserId: 'user-a',
+            ),
+          );
+
+          final firstDrain = AwsSyncService.instance.drainOfflineQueue();
+          await firstStarted.future;
+
+          AwsSyncService.instance.resetForSignOut();
+          OfflineMutationQueue.instance.resetInMemoryState();
+          await SecureStorageService.instance.remove(
+            OfflineMutationQueue.kQueuePrefKey,
+          );
+          AwsSyncService.instance.currentUserIdOverride = () => 'user-b';
+
+          await queue.init();
+          await queue.enqueue(
+            OfflineMutation(
+              id: 'drain-b-797',
+              action: 'send_telemetry',
+              payload: const {
+                'user_id': 'user-b',
+                'session_id': 'drain-b',
+                'device_signature_id': 'dev-b',
+              },
+              timestamp: DateTime.utc(2026, 12, 30, 12, 1),
+              priority: MutationPriority.critical,
+              ownerUserId: 'user-b',
+            ),
+          );
+
+          final secondDrain = AwsSyncService.instance.drainOfflineQueue();
+          expect(identical(firstDrain, secondDrain), isFalse);
+
+          final secondSummary = await secondDrain;
+          expect(secondSummary.succeededCount, 1);
+          expect(calls, 2);
+
+          firstGate.complete(http.Response('{"isValid":true}', 200));
+          await firstDrain;
+        },
+      );
+    },
+  );
 }

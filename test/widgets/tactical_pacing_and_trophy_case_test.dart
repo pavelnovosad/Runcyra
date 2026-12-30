@@ -170,7 +170,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify header title and badge
-        expect(find.text('Taktický Závodní Plán'), findsOneWidget);
+        expect(find.text('Tactical Race Plan'), findsOneWidget);
         expect(find.text('PACING STRATEGIZER'), findsOneWidget);
 
         // Verify preset chips are present
@@ -178,7 +178,7 @@ void main() {
         expect(find.textContaining('Běchovice'), findsWidgets);
 
         // Verify target time indicator
-        expect(find.textContaining('CÍLOVÝ ČAS'), findsOneWidget);
+        expect(find.textContaining('TARGET RACE TIME'), findsOneWidget);
 
         // Tap Běchovice 10k chip
         final bechoviceChip = find.textContaining('Běchovice');
@@ -189,23 +189,20 @@ void main() {
         expect(find.textContaining('10.0 km'), findsWidgets);
 
         // Strategy selector chips
-        expect(find.text('Negativní Split'), findsOneWidget);
-        expect(find.text('Rovnoměrné'), findsOneWidget);
-        expect(find.text('Dle profilu'), findsOneWidget);
+        expect(find.text('Negative Split'), findsOneWidget);
+        expect(find.text('Even Pace'), findsOneWidget);
+        expect(find.text('By Profile'), findsOneWidget);
 
-        // Tap 'Rovnoměrné' strategy
-        await tester.tap(find.text('Rovnoměrné'));
+        // Tap 'Even Pace' strategy
+        await tester.tap(find.text('Even Pace'));
         await tester.pumpAndSettle();
 
         // Verify energy matrix section
-        expect(find.text('ENERGETICKÁ MATRICE & GLYKOGEN'), findsOneWidget);
-        expect(
-          find.text('ČASOVÝ HARMONOGRAM ENERGETICKÝCH GELŮ'),
-          findsOneWidget,
-        );
+        expect(find.text('ENERGY MATRIX & GLYCOGEN'), findsOneWidget);
+        expect(find.text('ENERGY GEL SCHEDULE'), findsOneWidget);
 
         // Verify bottom CTA button
-        expect(find.text('SPUSTIT ZÁVOD S TÍMTO PACEREM'), findsOneWidget);
+        expect(find.text('START RACE WITH THIS PACER'), findsOneWidget);
       },
     );
   });
