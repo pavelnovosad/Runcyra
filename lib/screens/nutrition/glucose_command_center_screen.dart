@@ -640,6 +640,7 @@ class _GlucoseCommandCenterScreenState
       semanticLabel: 'Connect CGM layer'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      enableVerticalScroll: true,
       builder: (context) {
         return ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),

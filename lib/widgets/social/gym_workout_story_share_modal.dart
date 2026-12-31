@@ -505,64 +505,68 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                   // Presets Chips
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: _presets.map((p) {
-                        final isSel = _currentTitle == p['title'];
-                        return Padding(
-                          padding: const EdgeInsets.only(
-                            right: 8.0,
-                            bottom: 12,
-                          ),
-                          child: CyraFocusableTap(
-                            onTap: () {
-                              setState(() {
-                                _currentTitle = p['title'] as String;
-                                _tonnage = p['tonnage'] as double;
-                                _activeTargets = Map<String, double>.from(
-                                  p['targets'] as Map,
-                                );
-                                if (p['exercises'] != null) {
-                                  _currentExercises = List<String>.from(
-                                    p['exercises'] as List,
+                    child: CyraSelectorGroup.radio(
+                      semanticLabel: 'Workout presets'.tr(context),
+                      child: Row(
+                        children: _presets.map((p) {
+                          final isSel = _currentTitle == p['title'];
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              right: 8.0,
+                              bottom: 12,
+                            ),
+                            child: CyraFocusableTap(
+                              selected: isSel,
+                              onTap: () {
+                                setState(() {
+                                  _currentTitle = p['title'] as String;
+                                  _tonnage = p['tonnage'] as double;
+                                  _activeTargets = Map<String, double>.from(
+                                    p['targets'] as Map,
                                   );
-                                }
-                              });
-                              HapticFeedback.selectionClick();
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 150),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 7,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSel
-                                    ? const Color(0xFF222836)
-                                    : Colors.white.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isSel
-                                      ? Colors.white.withValues(alpha: 0.16)
-                                      : Colors.white.withValues(alpha: 0.08),
-                                  width: 0.8,
+                                  if (p['exercises'] != null) {
+                                    _currentExercises = List<String>.from(
+                                      p['exercises'] as List,
+                                    );
+                                  }
+                                });
+                                HapticFeedback.selectionClick();
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 150),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 7,
                                 ),
-                              ),
-                              child: Text(
-                                p['title'] as String,
-                                style: TextStyle(
+                                decoration: BoxDecoration(
                                   color: isSel
-                                      ? Colors.white
-                                      : Colors.white.withValues(alpha: 0.7),
-                                  fontSize: 11,
-                                  fontWeight: isSel
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
+                                      ? const Color(0xFF222836)
+                                      : Colors.white.withValues(alpha: 0.05),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSel
+                                        ? Colors.white.withValues(alpha: 0.16)
+                                        : Colors.white.withValues(alpha: 0.08),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  p['title'] as String,
+                                  style: TextStyle(
+                                    color: isSel
+                                        ? Colors.white
+                                        : Colors.white.withValues(alpha: 0.7),
+                                    fontSize: 11,
+                                    fontWeight: isSel
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
                   ),
 

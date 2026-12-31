@@ -1,25 +1,22 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/social/feed_models.dart';
 import '../api/api_client.dart';
 import '../api/api_config.dart';
 import '../effects/celebration_service.dart';
 import '../aws/aws_backup_service.dart';
+import '../json_local_store.dart';
 
-String _encodeFeedIsolate(List<FeedActivityEntry> entries) {
-  return jsonEncode(entries.map((e) => e.toJson()).toList(growable: false));
-}
-
-List<FeedActivityEntry> _decodeFeedIsolate(String raw) {
-  final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
+List<FeedActivityEntry> _parseFeedJson(Object? decoded) {
+  if (decoded is! List) return <FeedActivityEntry>[];
   final parsed =
       decoded
+          .whereType<Map>()
           .map(
-            (item) => FeedActivityEntry.fromJson(item as Map<String, dynamic>),
+            (item) =>
+                FeedActivityEntry.fromJson(Map<String, dynamic>.from(item)),
           )
           .toList()
         ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
@@ -39,9 +36,15 @@ class FeedService {
 
   ApiClient get _client => _apiClient ?? ApiClient.shared;
 
-  Future<SharedPreferences> _prefs() {
-    return SharedPreferences.getInstance();
-  }
+  final JsonLocalStore<List<FeedActivityEntry>> _feedStore =
+      JsonLocalStore<List<FeedActivityEntry>>(
+        key: _cacheKey,
+        fromJson: _parseFeedJson,
+        toJson: (entries) =>
+            entries.map((e) => e.toJson()).toList(growable: false),
+        empty: () => <FeedActivityEntry>[],
+        isolateThresholdChars: 4096,
+      );
 
   final _feedController = StreamController<List<FeedActivityEntry>>.broadcast();
   Stream<List<FeedActivityEntry>> get feedStream => _feedController.stream;
@@ -56,6 +59,7 @@ class FeedService {
     _cacheEpoch++;
     _inMemoryCache = [];
     _hasLoadedFromStorage = false;
+    _feedStore.clearCache();
   }
 
   /// Loads activity feed from local cache without re-emitting on [feedStream]
@@ -66,39 +70,13 @@ class FeedService {
     }
 
     final epoch = _cacheEpoch;
-    final prefs = await _prefs();
+    final parsed = await _feedStore.load();
     if (_cacheEpoch != epoch) {
       return const <FeedActivityEntry>[];
     }
-    final raw = prefs.getString(_cacheKey);
-    if (raw == null || raw.isEmpty) {
-      if (_cacheEpoch != epoch) {
-        return const <FeedActivityEntry>[];
-      }
-      _inMemoryCache = [];
-      _hasLoadedFromStorage = true;
-      return _inMemoryCache;
-    }
-
-    try {
-      final parsed = raw.length >= 4096
-          ? await compute(_decodeFeedIsolate, raw)
-          : _decodeFeedIsolate(raw);
-      if (_cacheEpoch != epoch) {
-        return const <FeedActivityEntry>[];
-      }
-      _inMemoryCache = parsed;
-      _hasLoadedFromStorage = true;
-      return _inMemoryCache;
-    } catch (e) {
-      debugPrint("[FeedService] Cache parse error: $e");
-      if (_cacheEpoch != epoch) {
-        return const <FeedActivityEntry>[];
-      }
-      _inMemoryCache = [];
-      _hasLoadedFromStorage = true;
-      return _inMemoryCache;
-    }
+    _inMemoryCache = List<FeedActivityEntry>.from(parsed);
+    _hasLoadedFromStorage = true;
+    return _inMemoryCache;
   }
 
   /// Refreshes feed from multi-user backend when configured, merging unsynced local posts.
@@ -308,7 +286,7 @@ class FeedService {
     }
   }
 
-  /// Save activities list to local shared prefs (capped and isolate-encoded for larger feeds).
+  /// Save activities list to local shared prefs via [JsonLocalStore].
   Future<void> cacheFeed(
     List<FeedActivityEntry> feed, {
     int? expectedEpoch,
@@ -319,13 +297,7 @@ class FeedService {
       feed.length > maxCachedEntries ? feed.sublist(0, maxCachedEntries) : feed,
       growable: false,
     );
-    final raw = capped.length >= 10
-        ? await compute(_encodeFeedIsolate, capped)
-        : _encodeFeedIsolate(capped);
-    if (epoch != _cacheEpoch) return;
-    final prefs = await _prefs();
-    if (epoch != _cacheEpoch) return;
-    await prefs.setString(_cacheKey, raw);
+    await _feedStore.save(capped);
     if (epoch != _cacheEpoch) return;
     _inMemoryCache = capped;
     _hasLoadedFromStorage = true;

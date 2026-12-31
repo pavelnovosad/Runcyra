@@ -14,6 +14,7 @@ import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 import '../cyra/accessible_in_tree_overlay_scope.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../cyra/cyra_selector_group.dart';
 
 class ProPaywallSheet extends StatefulWidget {
   const ProPaywallSheet({
@@ -1052,114 +1053,117 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                       color: AppTheme.shellBorder,
                                     ),
                                   ),
-                                  child: Wrap(
-                                    alignment: WrapAlignment.center,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    spacing: 8,
-                                    runSpacing: 6,
-                                    children: <Widget>[
-                                      CyraFocusableTap(
-                                        onTap: () {
-                                          HapticService.selection();
-                                          setState(() => _isYearly = false);
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: !_isYearly
-                                                ? _activeColor
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(
-                                              20,
+                                  child: CyraSelectorGroup.radio(
+                                    semanticLabel: 'Billing period'.tr(context),
+                                    child: Wrap(
+                                      alignment: WrapAlignment.center,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: <Widget>[
+                                        CyraFocusableTap(
+                                          selected: !_isYearly,
+                                          onTap: () {
+                                            HapticService.selection();
+                                            setState(() => _isYearly = false);
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 6,
                                             ),
-                                          ),
-                                          child: Text(
-                                            'Monthly'.tr(context),
-                                            style: TextStyle(
+                                            decoration: BoxDecoration(
                                               color: !_isYearly
-                                                  ? _activeOnColor
-                                                  : AppTheme.shellMuted,
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 12,
+                                                  ? _activeColor
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Text(
+                                              'Monthly'.tr(context),
+                                              style: TextStyle(
+                                                color: !_isYearly
+                                                    ? _activeOnColor
+                                                    : AppTheme.shellMuted,
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 12,
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                      CyraFocusableTap(
-                                        onTap: () {
-                                          HapticService.selection();
-                                          setState(() => _isYearly = true);
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: _isYearly
-                                                ? _activeColor
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(
-                                              20,
+                                        CyraFocusableTap(
+                                          selected: _isYearly,
+                                          onTap: () {
+                                            HapticService.selection();
+                                            setState(() => _isYearly = true);
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 6,
                                             ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: <Widget>[
-                                              Text(
-                                                'Yearly'.tr(context),
-                                                style: TextStyle(
-                                                  color: _isYearly
-                                                      ? _activeOnColor
-                                                      : AppTheme.shellMuted,
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                              if (_yearlySavingsPercent
-                                                  case final savingsPct?) ...[
-                                                const SizedBox(width: 4),
-                                                Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 2,
-                                                      ),
-                                                  decoration: BoxDecoration(
+                                            decoration: BoxDecoration(
+                                              color: _isYearly
+                                                  ? _activeColor
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: <Widget>[
+                                                Text(
+                                                  'Yearly'.tr(context),
+                                                  style: TextStyle(
                                                     color: _isYearly
                                                         ? _activeOnColor
-                                                              .withValues(
-                                                                alpha: 0.18,
-                                                              )
-                                                        : AppTheme
-                                                              .accessibleGreen,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          6,
-                                                        ),
-                                                  ),
-                                                  child: Text(
-                                                    '-$savingsPct%',
-                                                    style: TextStyle(
-                                                      color: _isYearly
-                                                          ? _activeOnColor
-                                                          : Colors.white,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      fontSize: 9,
-                                                    ),
+                                                        : AppTheme.shellMuted,
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 12,
                                                   ),
                                                 ),
+                                                if (_yearlySavingsPercent
+                                                    case final savingsPct?) ...[
+                                                  const SizedBox(width: 4),
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 2,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: _isYearly
+                                                          ? _activeOnColor
+                                                                .withValues(
+                                                                  alpha: 0.18,
+                                                                )
+                                                          : AppTheme
+                                                                .accessibleGreen,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            6,
+                                                          ),
+                                                    ),
+                                                    child: Text(
+                                                      '-$savingsPct%',
+                                                      style: TextStyle(
+                                                        color: _isYearly
+                                                            ? _activeOnColor
+                                                            : Colors.white,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                        fontSize: 9,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
                                               ],
-                                            ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

@@ -91,6 +91,7 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
       context: context,
       semanticLabel: 'Athlete Card'.tr(context),
       isScrollControlled: true,
+      enableVerticalScroll: true,
       backgroundColor: const Color(0xFF06101D),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),

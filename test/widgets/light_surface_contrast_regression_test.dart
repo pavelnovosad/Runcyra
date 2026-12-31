@@ -3619,4 +3619,111 @@ void main() {
       });
     },
   );
+
+  group('Batch 943 light section scaffold contrast (186b6506)', () {
+    test(
+      'AppTheme.accessibleRed and all 9 light-scaffold screens meet WCAG 2.2 AA',
+      () {
+        const bg = AppTheme.shellBackground;
+        const white = AppTheme.shellSurface;
+
+        for (final (name, fg, surface) in const <(String, Color, Color)>[
+          ('accessibleRed on bg', AppTheme.accessibleRed, bg),
+          ('accessibleRed on white', AppTheme.accessibleRed, white),
+          ('accessibleBlue on bg', AppTheme.accessibleBlue, bg),
+          ('accessibleCyan on bg', AppTheme.accessibleCyan, bg),
+          ('accessibleAmber on bg', AppTheme.accessibleAmber, bg),
+          ('shellMuted on bg', AppTheme.shellMuted, bg),
+          ('shellText on bg', AppTheme.shellText, bg),
+          ('white on accessibleRed', Colors.white, AppTheme.accessibleRed),
+          ('white on accessibleCyan', Colors.white, AppTheme.accessibleCyan),
+          ('white on accessibleAmber', Colors.white, AppTheme.accessibleAmber),
+          ('white on accessibleBlue', Colors.white, AppTheme.accessibleBlue),
+        ]) {
+          expect(
+            AppTheme.contrastRatio(fg, surface),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name failed WCAG 2.2 SC 1.4.3 (>= 4.5:1)',
+          );
+        }
+
+        expect(
+          AppTheme.contrastRatio(AppTheme.controlBorder, bg),
+          greaterThanOrEqualTo(3.0),
+        );
+
+        final hrvSrc = File(
+          'lib/screens/wellness/hrv_breathing_screen.dart',
+        ).readAsStringSync();
+        expect(hrvSrc, contains('color: AppTheme.accessibleCyan'));
+        expect(hrvSrc, contains('color: AppTheme.shellMuted'));
+        expect(hrvSrc, contains('foregroundColor: AppTheme.accessibleCyan'));
+        expect(
+          hrvSrc,
+          isNot(contains('side: const BorderSide(color: _neonCyan')),
+        );
+
+        final wagerSrc = File(
+          'lib/screens/game_mode/p2p_wager_duels_screen.dart',
+        ).readAsStringSync();
+        expect(wagerSrc, contains('color: AppTheme.accessibleBlue'));
+        expect(wagerSrc, contains('color: AppTheme.accessibleRed'));
+        expect(wagerSrc, contains('color: AppTheme.shellText'));
+        expect(
+          wagerSrc,
+          isNot(
+            contains(
+              "ANTI-CHEAT TELEMETRY AUDIT'.tr(),\n          style: const TextStyle(\n            color: _neonRed",
+            ),
+          ),
+        );
+
+        final zoneSrc = File(
+          'lib/screens/training/zone_calibration_screen.dart',
+        ).readAsStringSync();
+        expect(zoneSrc, contains('indicatorColor: AppTheme.accessibleBlue'));
+        expect(zoneSrc, contains('selectedColor: AppTheme.accessibleBlue'));
+        expect(zoneSrc, contains('AppTheme.controlBorder'));
+        expect(zoneSrc, contains('AppTheme.resolveLightForeground('));
+        expect(zoneSrc, isNot(contains('indicatorColor: _neonCyan')));
+        expect(zoneSrc, isNot(contains('_getMetricColor')));
+
+        expect(
+          File(
+            'lib/screens/training/cardio_drift_screen.dart',
+          ).readAsStringSync(),
+          contains('color: AppTheme.accessibleCyan'),
+        );
+        expect(
+          File(
+            'lib/screens/training/supercompensation_taper_screen.dart',
+          ).readAsStringSync(),
+          contains('color: AppTheme.accessibleAmber'),
+        );
+        expect(
+          File(
+            'lib/screens/social/weekly_aura_share_screen.dart',
+          ).readAsStringSync(),
+          contains('color: AppTheme.accessibleBlue'),
+        );
+        final analyticsSrc = File(
+          'lib/screens/profile/analytics_dashboard_screen.dart',
+        ).readAsStringSync();
+        expect(analyticsSrc, contains('AppTheme.accessibleAmber'));
+        expect(analyticsSrc, contains('AppTheme.accessibleBlue'));
+        expect(
+          File(
+            'lib/screens/training/sports_intelligence_reports_screen.dart',
+          ).readAsStringSync(),
+          contains('color: AppTheme.accessibleBlue'),
+        );
+        expect(
+          File(
+            'lib/screens/training/chronic_load_screen.dart',
+          ).readAsStringSync(),
+          contains('color: AppTheme.accessibleBlue'),
+        );
+      },
+    );
+  });
 }

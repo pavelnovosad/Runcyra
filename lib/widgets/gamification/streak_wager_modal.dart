@@ -32,6 +32,7 @@ class StreakWagerModal extends StatefulWidget {
       semanticLabel: 'Streak wager'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      enableVerticalScroll: true,
       builder: (_) =>
           StreakWagerModal(profile: profile, onWagerPlaced: onWagerPlaced),
     );

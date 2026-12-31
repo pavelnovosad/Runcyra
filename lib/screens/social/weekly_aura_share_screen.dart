@@ -293,8 +293,8 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                     // Header
                     Text(
                       'WEEKLY BIOMETRICAL AURA CREATOR (WRAPPED)'.tr(),
-                      style: TextStyle(
-                        color: _neonCyan,
+                      style: const TextStyle(
+                        color: AppTheme.accessibleBlue,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.5,
@@ -305,7 +305,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                       'Generate a visual summary of your weekly physiological identity. Your glowing plasma bio-aura is built to stand out on social feeds.'
                           .tr(),
                       style: const TextStyle(
-                        color: _textMuted,
+                        color: AppTheme.shellMuted,
                         fontSize: 12,
                         height: 1.45,
                       ),

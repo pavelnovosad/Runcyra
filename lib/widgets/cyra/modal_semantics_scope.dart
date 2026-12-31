@@ -43,8 +43,11 @@ Future<T?> showCyraModalBottomSheet<T>({
   Clip? clipBehavior,
   BoxConstraints? constraints,
   Color? barrierColor,
-  bool isScrollControlled = false,
+  bool isScrollControlled = true,
   double scrollControlDisabledMaxHeightRatio = 9.0 / 16.0,
+  bool enableVerticalScroll = false,
+  double maxHeightFactor = 0.85,
+  bool includeKeyboardInsets = false,
   bool useRootNavigator = false,
   bool isDismissible = true,
   bool enableDrag = true,
@@ -97,14 +100,32 @@ Future<T?> showCyraModalBottomSheet<T>({
     sheetAnimationStyle: sheetAnimationStyle,
     requestFocus: requestFocus,
     builder: (sheetContext) {
+      Widget content = Builder(builder: builder);
+      if (enableVerticalScroll) {
+        final maxSheetHeight =
+            MediaQuery.sizeOf(sheetContext).height * maxHeightFactor;
+        content = ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxSheetHeight),
+          child: SingleChildScrollView(child: content),
+        );
+        if (includeKeyboardInsets) {
+          content = Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+            ),
+            child: content,
+          );
+        }
+        content = SafeArea(top: false, child: content);
+      }
       return ModalSemanticsScope(
         label: effectiveSemanticLabel,
         child: effectiveDarkCommandTheme
             ? Theme(
                 data: AppTheme.darkCommandTheme(sheetContext),
-                child: Builder(builder: builder),
+                child: content,
               )
-            : builder(sheetContext),
+            : content,
       );
     },
   );

@@ -258,8 +258,8 @@ class _SupercompensationTaperScreenState
               // Header description
               Text(
                 'BANISTER TAPER & SUPERCOMPENSATION MODEL'.tr(),
-                style: TextStyle(
-                  color: _neonGold,
+                style: const TextStyle(
+                  color: AppTheme.accessibleAmber,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.5,
@@ -270,7 +270,7 @@ class _SupercompensationTaperScreenState
                 'Mathematical projection of race-day peaking. The Banister model relates fitness (CTL), fatigue (ATL), and form (TSB) to find your ideal supercompensation window.'
                     .tr(context),
                 style: const TextStyle(
-                  color: _textMuted,
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                   height: 1.45,
                 ),

@@ -330,6 +330,7 @@ class GarminRacePredictorCard extends StatelessWidget {
       semanticLabel: 'Race predictor algorithm'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      enableVerticalScroll: true,
       builder: (ctx) {
         return Container(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 34),

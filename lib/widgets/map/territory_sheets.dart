@@ -1040,6 +1040,7 @@ class TerritoryDetailSheet extends StatelessWidget {
     return showCyraModalBottomSheet<void>(
       context: context,
       semanticLabel: 'Territory details'.tr(context),
+      enableVerticalScroll: true,
       backgroundColor: AppTheme.shellSurface,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       shape: const RoundedRectangleBorder(

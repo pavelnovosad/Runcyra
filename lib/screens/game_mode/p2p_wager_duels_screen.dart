@@ -191,7 +191,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
           Text(
             'SOCIALFI 3.0 & P2P WAGER DUELS'.tr(),
             style: const TextStyle(
-              color: _neonCyan,
+              color: AppTheme.accessibleBlue,
               fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.5,
@@ -202,7 +202,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
             'Challenge community rivals to GET token wager duels. To eliminate cheating, every completed race undergoes military-grade cryptographic anti-cheat telemetry verification.'
                 .tr(),
             style: const TextStyle(
-              color: _textMuted,
+              color: AppTheme.shellMuted,
               fontSize: 12,
               height: 1.45,
             ),
@@ -242,7 +242,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
             child: Text(
               'ACTIVE DUELS & WAGERS'.tr(),
               style: const TextStyle(
-                color: _textWhite,
+                color: AppTheme.shellText,
                 fontSize: 13,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 0.5,
@@ -313,7 +313,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
         Text(
           'ANTI-CHEAT TELEMETRY AUDIT'.tr(),
           style: const TextStyle(
-            color: _neonRed,
+            color: AppTheme.accessibleRed,
             fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.5,
@@ -323,7 +323,11 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
         Text(
           'Verifying route, cadence, and GPS satellite consistency for the duel with {opponent}.'
               .trWith({'opponent': _selectedDuel?['opponent'] ?? ''}),
-          style: const TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+          style: const TextStyle(
+            color: AppTheme.shellMuted,
+            fontSize: 12,
+            height: 1.45,
+          ),
         ),
         const SizedBox(height: 24),
 
@@ -430,7 +434,11 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.verified_user_rounded, color: _neonCyan, size: 72),
+        const Icon(
+          Icons.verified_user_rounded,
+          color: AppTheme.accessibleBlue,
+          size: 72,
+        ),
         const SizedBox(height: 20),
         Semantics(
           liveRegion: true,
@@ -439,7 +447,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
             'DUEL VERIFIED SUCCESSFULLY'.tr(),
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: _textWhite,
+              color: AppTheme.shellText,
               fontSize: 20,
               fontWeight: FontWeight.w900,
               letterSpacing: 1.0,
@@ -451,7 +459,11 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
           'Cryptographic telemetry for {opponent} and your performance has been 100% verified with zero anomalies.'
               .trWith({'opponent': _selectedDuel?['opponent'] ?? ''}),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: _textMuted, fontSize: 13, height: 1.45),
+          style: const TextStyle(
+            color: AppTheme.shellMuted,
+            fontSize: 13,
+            height: 1.45,
+          ),
         ),
         const SizedBox(height: 32),
 

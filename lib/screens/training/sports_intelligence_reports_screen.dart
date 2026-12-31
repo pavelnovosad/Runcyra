@@ -104,7 +104,7 @@ class _SportsIntelligenceReportsScreenState
                 child: Semantics(
                   liveRegion: true,
                   child: CircularProgressIndicator(
-                    color: _neonCyan,
+                    color: AppTheme.accessibleBlue,
                     semanticsLabel: 'Loading'.tr(),
                   ),
                 ),

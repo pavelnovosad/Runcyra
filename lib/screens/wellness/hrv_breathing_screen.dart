@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/accessibility_announcer.dart';
+import '../../services/audio/guided_audio_service.dart';
+import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -98,6 +100,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
 
   @override
   void dispose() {
+    unawaited(GuidedAudioService.instance.stopAll());
     AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     AppMotion.reduceMotionOverride.removeListener(_syncContinuousMotion);
     _timer?.cancel();
@@ -111,6 +114,13 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
 
   void _startBreathingCycle() {
     _bubbleController.forward(); // start first inhale
+    unawaited(GuidedAudioService.instance.startRecoveryMusic());
+    unawaited(
+      GuidedAudioService.instance.playBreathCue(
+        BreathCueType.inhale,
+        languageCode: AppLocaleController.instance.currentCode,
+      ),
+    );
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -176,6 +186,17 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
           _phaseLabel(context, _breathPhase),
         ),
       );
+      final cue = switch (_breathPhase) {
+        _BreathPhase.inhale => BreathCueType.inhale,
+        _BreathPhase.holdIn || _BreathPhase.holdOut => BreathCueType.hold,
+        _BreathPhase.exhale => BreathCueType.exhale,
+      };
+      unawaited(
+        GuidedAudioService.instance.playBreathCue(
+          cue,
+          languageCode: AppLocaleController.instance.currentCode,
+        ),
+      );
     }
   }
 
@@ -208,7 +229,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                 child: Text(
                   'RESPIRATORY HRV BIOFEEDBACK'.tr(context),
                   style: const TextStyle(
-                    color: _neonCyan,
+                    color: AppTheme.accessibleCyan,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.5,
@@ -220,7 +241,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                 'Synchronized 5s-5s breathing stimulates the vagus nerve, boosts your HRV index, and optimizes recovery.'
                     .tr(context),
                 style: const TextStyle(
-                  color: _textMuted,
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                   height: 1.4,
                 ),
@@ -291,7 +312,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                                     Text(
                                       _phaseLabel(context, _breathPhase),
                                       style: TextStyle(
-                                        color: _textWhite,
+                                        color: AppTheme.shellText,
                                         fontSize: scale < 0.65 ? 12 : 16,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: 0.5,
@@ -301,7 +322,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                                     Text(
                                       '${_phaseDuration - _secondsInPhase}s',
                                       style: AppType.metricMedium(
-                                        color: _neonCyan,
+                                        color: AppTheme.shellText,
                                       ),
                                     ),
                                   ],
@@ -330,7 +351,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                               context,
                             ),
                             style: const TextStyle(
-                              color: _textWhite,
+                              color: AppTheme.shellText,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -339,7 +360,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                           Text(
                             'ACTIVE VAGAL STIMULATION'.tr(context),
                             style: const TextStyle(
-                              color: _neonCyan,
+                              color: AppTheme.accessibleCyan,
                               fontSize: 8,
                               fontWeight: FontWeight.w900,
                             ),
@@ -411,15 +432,16 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
               // End biofeedback cycle button
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: _neonCyan,
-                  backgroundColor: Colors.white.withValues(alpha: 0.03),
+                  foregroundColor: AppTheme.accessibleCyan,
+                  backgroundColor: AppTheme.shellSurface,
                   minimumSize: const Size.fromHeight(56),
-                  side: const BorderSide(color: _neonCyan, width: 1.5),
+                  side: const BorderSide(
+                    color: AppTheme.accessibleCyan,
+                    width: 1.5,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  shadowColor: _neonCyan.withValues(alpha: 0.25),
-                  elevation: 6,
                 ).withFocusRingSide(),
                 onPressed: () {
                   widget.onSessionCompleted?.call(

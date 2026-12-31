@@ -375,9 +375,9 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
               icon: const Icon(Icons.history_toggle_off_rounded),
             ),
           ],
-          indicatorColor: _neonCyan,
-          labelColor: _neonCyan,
-          unselectedLabelColor: _textMuted,
+          indicatorColor: AppTheme.accessibleBlue,
+          labelColor: AppTheme.accessibleBlue,
+          unselectedLabelColor: AppTheme.shellMuted,
           labelStyle: const TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.bold,
@@ -544,23 +544,30 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
                 _activeMetric,
                 index,
               );
+              final Color safeZoneFill = AppTheme.resolveLightForeground(
+                zoneColor,
+                AppTheme.shellBackground,
+                minRatio: 4.5,
+              );
+              final Color safeZoneFg = AppTheme.onSurfaceForBackground(
+                safeZoneFill,
+                minRatio: 4.5,
+              );
               return ChoiceChip(
                 label: Text('Z${index + 1}'),
                 selected: isSelected,
-                selectedColor: zoneColor.withValues(alpha: 0.15),
-                backgroundColor: Colors.white.withValues(alpha: 0.02),
+                selectedColor: safeZoneFill,
+                backgroundColor: AppTheme.shellSurface,
                 labelStyle: TextStyle(
-                  color: isSelected ? zoneColor : _textMuted,
+                  color: isSelected ? safeZoneFg : AppTheme.shellText,
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
-                    color: isSelected
-                        ? zoneColor.withValues(alpha: 0.5)
-                        : Colors.white10,
-                    width: 1.5,
+                    color: isSelected ? safeZoneFill : AppTheme.controlBorder,
+                    width: isSelected ? 1.5 : 1.2,
                   ),
                 ),
                 onSelected: (selected) {
@@ -586,6 +593,11 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
 
   Widget _buildMetricToggle(String metric, String label) {
     final active = _activeMetric == metric;
+    final Color activeAccent = metric == 'HR'
+        ? AppTheme.accessibleRed
+        : (metric == 'PACE'
+              ? AppTheme.accessibleCyan
+              : AppTheme.accessibleAmber);
     return ChoiceChip(
       label: Text(label),
       selected: active,
@@ -598,28 +610,21 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
           });
         }
       },
-      selectedColor: _getMetricColor(metric).withValues(alpha: 0.2),
-      backgroundColor: Colors.white.withValues(alpha: 0.03),
+      selectedColor: activeAccent,
+      backgroundColor: AppTheme.shellSurface,
       labelStyle: TextStyle(
-        color: active ? _getMetricColor(metric) : _textMuted,
+        color: active ? Colors.white : AppTheme.shellText,
         fontWeight: FontWeight.bold,
         fontSize: 11,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: active
-              ? _getMetricColor(metric).withValues(alpha: 0.4)
-              : Colors.white10,
+          color: active ? activeAccent : AppTheme.controlBorder,
+          width: active ? 1.5 : 1.2,
         ),
       ),
     );
-  }
-
-  Color _getMetricColor(String metric) {
-    if (metric == 'HR') return _neonPink;
-    if (metric == 'PACE') return _neonCyan;
-    return _neonGold;
   }
 
   Color _getZoneColor(UserZoneConfig config, String metric, int index) {
@@ -1000,17 +1005,18 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
           });
         }
       },
-      selectedColor: _neonCyan.withValues(alpha: 0.2),
-      backgroundColor: Colors.white.withValues(alpha: 0.03),
+      selectedColor: AppTheme.accessibleBlue,
+      backgroundColor: AppTheme.shellSurface,
       labelStyle: TextStyle(
-        color: active ? _neonCyan : _textMuted,
+        color: active ? Colors.white : AppTheme.shellText,
         fontWeight: FontWeight.bold,
         fontSize: 11,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: active ? _neonCyan.withValues(alpha: 0.4) : Colors.white10,
+          color: active ? AppTheme.accessibleBlue : AppTheme.controlBorder,
+          width: active ? 1.5 : 1.2,
         ),
       ),
     );
@@ -1317,7 +1323,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
       return Center(
         child: Text(
           'No activity stream available yet'.tr(),
-          style: const TextStyle(color: _textMuted, fontSize: 12),
+          style: const TextStyle(color: AppTheme.shellMuted, fontSize: 12),
         ),
       );
     }
@@ -1335,8 +1341,8 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
             level: 2,
             child: Text(
               'HISTORICAL PROGRESS ESTIMATES'.tr(),
-              style: TextStyle(
-                color: _neonCyan,
+              style: const TextStyle(
+                color: AppTheme.accessibleCyan,
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.5,
@@ -1348,7 +1354,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
             'The app analyzed your real training activity over the last 30 days and derived the following key parameters for your training zones.'
                 .tr(),
             style: const TextStyle(
-              color: _textMuted,
+              color: AppTheme.shellMuted,
               fontSize: 12,
               height: 1.45,
             ),

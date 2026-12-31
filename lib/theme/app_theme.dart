@@ -245,6 +245,9 @@ class AppTheme {
   // High-contrast accessible amber (>=5.48:1 on #F2F2F7, >=6.11:1 on #FFFFFF).
   static const Color accessibleAmber = Color(0xFF9A4D00);
 
+  // High-contrast accessible red (>=5.80:1 on #F2F2F7, >=6.47:1 on #FFFFFF).
+  static const Color accessibleRed = Color(0xFFB91C1C);
+
   /// Computes WCAG 2.2 relative contrast ratio between [a] and [b].
   static double contrastRatio(Color a, Color b) {
     final la = a.computeLuminance();

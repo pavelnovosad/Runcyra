@@ -537,6 +537,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       semanticLabel: 'Cloud backup diagnostics'.tr(context),
       backgroundColor: const Color(0xFF161618),
       isScrollControlled: true,
+      enableVerticalScroll: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

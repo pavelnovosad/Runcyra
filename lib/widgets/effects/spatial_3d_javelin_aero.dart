@@ -4,6 +4,7 @@ import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../cyra/cyra_selector_group.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
 import 'spatial_3d_camera_mixin.dart';
 import '../../theme/app_theme.dart';
@@ -490,42 +491,46 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Implement Selector Chips
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: ThrowImplementType.values.map((type) {
-                        final isSel = _selectedType == type;
-                        return CyraFocusableTap(
-                          onTap: () => _switchType(type),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSel
-                                  ? type.accentColor.withValues(alpha: 0.25)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
+                    CyraSelectorGroup.radio(
+                      semanticLabel: 'Throw implement'.tr(context),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: ThrowImplementType.values.map((type) {
+                          final isSel = _selectedType == type;
+                          return CyraFocusableTap(
+                            selected: isSel,
+                            onTap: () => _switchType(type),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
                                 color: isSel
-                                    ? type.accentColor
-                                    : Colors.white12,
+                                    ? type.accentColor.withValues(alpha: 0.25)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: isSel
+                                      ? type.accentColor
+                                      : Colors.white12,
+                                ),
+                              ),
+                              child: Text(
+                                type.label.tr(context).split(' ')[0],
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isSel
+                                      ? type.accentColor
+                                      : Colors.white60,
+                                ),
                               ),
                             ),
-                            child: Text(
-                              type.label.tr(context).split(' ')[0],
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: isSel
-                                    ? type.accentColor
-                                    : Colors.white60,
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
                     const SizedBox(height: 8),
 

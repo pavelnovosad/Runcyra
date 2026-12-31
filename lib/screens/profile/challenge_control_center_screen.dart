@@ -827,6 +827,8 @@ class _ChallengeControlCenterScreenState
       context: context,
       semanticLabel: 'Forge a challenge'.tr(context),
       isScrollControlled: true,
+      enableVerticalScroll: true,
+      includeKeyboardInsets: true,
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -835,12 +837,7 @@ class _ChallengeControlCenterScreenState
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                20 + MediaQuery.of(context).viewInsets.bottom,
-              ),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,

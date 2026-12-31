@@ -6,6 +6,7 @@ import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_selector_group.dart';
 
 /// Flutter Diamond League Circuit Standings & Trophy Cup Screen.
 class DiamondLeagueScreen extends StatefulWidget {
@@ -670,78 +671,87 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                       border: Border.all(color: AppTheme.shellBorder),
                     ),
                     padding: const EdgeInsets.all(4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: CyraFocusableTap(
-                            onTap: () {
-                              HapticService.selection();
-                              setState(() => _selectedTab = 0);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: _selectedTab == 0
-                                    ? primaryCyan.withValues(alpha: 0.12)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
+                    child: CyraSelectorGroup.tabBar(
+                      semanticLabel: 'Diamond League section'.tr(),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: CyraFocusableTap(
+                              selected: _selectedTab == 0,
+                              onTap: () {
+                                HapticService.selection();
+                                setState(() => _selectedTab = 0);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
                                   color: _selectedTab == 0
-                                      ? primaryCyan.withValues(alpha: 0.5)
+                                      ? primaryCyan.withValues(alpha: 0.12)
                                       : Colors.transparent,
-                                ),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  'Meets'.tr(),
-                                  style: TextStyle(
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
                                     color: _selectedTab == 0
-                                        ? primaryCyan
-                                        : AppTheme.shellMuted,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
+                                        ? primaryCyan.withValues(alpha: 0.5)
+                                        : Colors.transparent,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'Meets'.tr(),
+                                    style: TextStyle(
+                                      color: _selectedTab == 0
+                                          ? primaryCyan
+                                          : AppTheme.shellMuted,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: CyraFocusableTap(
-                            onTap: () {
-                              HapticService.selection();
-                              setState(() => _selectedTab = 1);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: _selectedTab == 1
-                                    ? primaryCyan.withValues(alpha: 0.12)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: CyraFocusableTap(
+                              selected: _selectedTab == 1,
+                              onTap: () {
+                                HapticService.selection();
+                                setState(() => _selectedTab = 1);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
                                   color: _selectedTab == 1
-                                      ? primaryCyan.withValues(alpha: 0.5)
+                                      ? primaryCyan.withValues(alpha: 0.12)
                                       : Colors.transparent,
-                                ),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  'Standings'.tr(),
-                                  style: TextStyle(
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
                                     color: _selectedTab == 1
-                                        ? primaryCyan
-                                        : AppTheme.shellMuted,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
+                                        ? primaryCyan.withValues(alpha: 0.5)
+                                        : Colors.transparent,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'Standings'.tr(),
+                                    style: TextStyle(
+                                      color: _selectedTab == 1
+                                          ? primaryCyan
+                                          : AppTheme.shellMuted,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),

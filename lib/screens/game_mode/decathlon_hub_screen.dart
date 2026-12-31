@@ -10,6 +10,7 @@ import '../../widgets/effects/effects.dart';
 import '../../localization/app_strings.dart';
 import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_selector_group.dart';
 
 /// Interactive World Athletics Combined Events Scorecard & Simulator Screen.
 class DecathlonHubScreen extends StatefulWidget {
@@ -426,72 +427,81 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppTheme.shellBorder),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: CyraFocusableTap(
-                      onTap: () =>
-                          _switchEventType(CombinedEventType.decathlon),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: _selectedType == CombinedEventType.decathlon
-                              ? primaryCyan.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
+              child: CyraSelectorGroup.radio(
+                semanticLabel: 'Combined event type'.tr(),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: CyraFocusableTap(
+                        selected: _selectedType == CombinedEventType.decathlon,
+                        onTap: () =>
+                            _switchEventType(CombinedEventType.decathlon),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
                             color: _selectedType == CombinedEventType.decathlon
-                                ? primaryCyan
+                                ? primaryCyan.withValues(alpha: 0.12)
                                 : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color:
+                                  _selectedType == CombinedEventType.decathlon
+                                  ? primaryCyan
+                                  : Colors.transparent,
+                            ),
                           ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Decathlon (Men · 10 events)'.tr(),
-                          style: TextStyle(
-                            color: _selectedType == CombinedEventType.decathlon
-                                ? primaryCyan
-                                : AppTheme.shellMuted,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Decathlon (Men · 10 events)'.tr(),
+                            style: TextStyle(
+                              color:
+                                  _selectedType == CombinedEventType.decathlon
+                                  ? primaryCyan
+                                  : AppTheme.shellMuted,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: CyraFocusableTap(
-                      onTap: () =>
-                          _switchEventType(CombinedEventType.heptathlon),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: _selectedType == CombinedEventType.heptathlon
-                              ? amberGold.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: CyraFocusableTap(
+                        selected: _selectedType == CombinedEventType.heptathlon,
+                        onTap: () =>
+                            _switchEventType(CombinedEventType.heptathlon),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
                             color: _selectedType == CombinedEventType.heptathlon
-                                ? amberGold
+                                ? amberGold.withValues(alpha: 0.12)
                                 : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color:
+                                  _selectedType == CombinedEventType.heptathlon
+                                  ? amberGold
+                                  : Colors.transparent,
+                            ),
                           ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Heptathlon (Women · 7 events)'.tr(),
-                          style: TextStyle(
-                            color: _selectedType == CombinedEventType.heptathlon
-                                ? amberGold
-                                : AppTheme.shellMuted,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Heptathlon (Women · 7 events)'.tr(),
+                            style: TextStyle(
+                              color:
+                                  _selectedType == CombinedEventType.heptathlon
+                                  ? amberGold
+                                  : AppTheme.shellMuted,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),

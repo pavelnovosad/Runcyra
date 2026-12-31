@@ -104,8 +104,10 @@ void main() {
           if (hasSelected) continue;
           if (isCyra &&
               RegExp(
-                r'\b(isSelected|selected|isActive|currentIndex|selectedIndex|isChosen|isCurrent)\b',
-              ).hasMatch(block)) {
+                r'\b(isSelected|isSel|isSubSel|selected|isActive|currentIndex|selectedIndex|isChosen|isCurrent)\b|color\s*:\s*!?(?:_isYearly|_isWorkoutPlanned)\b|_currentTitle\s*==|(?<!semanticLabel:\n)\b(?:color|border)\s*:[^\n]*_selected\w+\s*==',
+              ).hasMatch(
+                block.replaceAll(RegExp(r'semanticLabel\s*:[^,]+,'), ''),
+              )) {
             missing.add('$path:${i + 1} (CyraFocusableTap)');
           } else if (isInk && selectionVar.hasMatch(block)) {
             // Only flag true InkWell selector sites (not generic links mentioning "active").
@@ -633,6 +635,41 @@ void main() {
         reason:
             'Ungrouped CyraFocusableTap(selected: ...) files found: $offenders',
       );
+    },
+  );
+
+  test(
+    'Batch 944 wraps all 11 selector groups in CyraSelectorGroup (160dcd7e)',
+    () {
+      const radioFiles = <String, int>{
+        'lib/widgets/premium/pro_paywall_sheet.dart': 1,
+        'lib/screens/wellness/gym_anatomy/gym_strength_section_part.dart': 2,
+        'lib/screens/wellness/gym_anatomy_atlas_screen.dart': 3,
+        'lib/screens/game_mode/decathlon_hub_screen.dart': 1,
+        'lib/widgets/social/gym_workout_story_share_modal.dart': 1,
+        'lib/widgets/effects/spatial_3d_javelin_aero.dart': 1,
+      };
+      for (final entry in radioFiles.entries) {
+        final src = File(entry.key).readAsStringSync();
+        expect(
+          'CyraSelectorGroup.radio('.allMatches(src).length,
+          greaterThanOrEqualTo(entry.value),
+          reason:
+              '${entry.key} must wrap ${entry.value} radio selector group(s)',
+        );
+      }
+
+      for (final tabFile in const <String>[
+        'lib/screens/game_mode/diamond_league_screen.dart',
+        'lib/screens/game_mode/shoe_lab_screen.dart',
+      ]) {
+        expect(
+          File(tabFile).readAsStringSync(),
+          contains('CyraSelectorGroup.tabBar('),
+          reason:
+              '$tabFile must wrap segmented tabs in CyraSelectorGroup.tabBar',
+        );
+      }
     },
   );
 }

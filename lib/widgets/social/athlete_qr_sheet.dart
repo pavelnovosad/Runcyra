@@ -37,6 +37,7 @@ class AthleteQrSheet extends StatelessWidget {
       context: context,
       semanticLabel: 'Athlete QR code'.tr(context),
       isScrollControlled: true,
+      enableVerticalScroll: true,
       backgroundColor: Colors.transparent,
       builder: (_) => AthleteQrSheet(
         userId: userId,

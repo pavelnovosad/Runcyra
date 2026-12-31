@@ -209,7 +209,9 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                         _autoRefreshPaused
                             ? Icons.play_circle_outline_rounded
                             : Icons.pause_circle_outline_rounded,
-                        color: _autoRefreshPaused ? _neonGold : _textMuted,
+                        color: _autoRefreshPaused
+                            ? AppTheme.accessibleAmber
+                            : AppTheme.shellMuted,
                         size: 22,
                       ),
                       onPressed: () => setState(
@@ -221,7 +223,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                     tooltip: 'Refresh'.tr(),
                     icon: const Icon(
                       Icons.refresh_rounded,
-                      color: _neonCyan,
+                      color: AppTheme.accessibleBlue,
                       size: 22,
                     ),
                     onPressed: () => _fetchAnalyticsData(),

@@ -1233,6 +1233,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       backgroundColor: Colors.white,
       barrierColor: Colors.black.withValues(alpha: 0.35),
       isScrollControlled: true,
+      enableVerticalScroll: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

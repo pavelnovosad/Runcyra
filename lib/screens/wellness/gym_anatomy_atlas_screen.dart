@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_selector_group.dart';
 import '../../widgets/cyra/cyra_status_indicator.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/apple_metric_score_card.dart';
@@ -4225,116 +4226,121 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 color: AppTheme.shellSurfaceAlt,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CyraFocusableTap(
-                    onTap: () {
-                      setState(() => _isWorkoutPlanned = false);
-                      HapticFeedback.selectionClick();
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: !_isWorkoutPlanned
-                            ? Colors.white
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
-                        boxShadow: !_isWorkoutPlanned
-                            ? [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.06),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.local_fire_department_rounded,
-                            size: 12,
-                            color: !_isWorkoutPlanned
-                                ? const Color(0xFFFF5E3A)
-                                : AppTheme.shellMuted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Completed'.tr(context),
-                            style: TextStyle(
+              child: CyraSelectorGroup.radio(
+                semanticLabel: 'Workout mode'.tr(context),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CyraFocusableTap(
+                      selected: !_isWorkoutPlanned,
+                      onTap: () {
+                        setState(() => _isWorkoutPlanned = false);
+                        HapticFeedback.selectionClick();
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: !_isWorkoutPlanned
+                              ? Colors.white
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(9),
+                          boxShadow: !_isWorkoutPlanned
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.local_fire_department_rounded,
+                              size: 12,
                               color: !_isWorkoutPlanned
-                                  ? AppTheme.shellText
+                                  ? const Color(0xFFFF5E3A)
                                   : AppTheme.shellMuted,
-                              fontSize: 11,
-                              fontWeight: !_isWorkoutPlanned
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              'Completed'.tr(context),
+                              style: TextStyle(
+                                color: !_isWorkoutPlanned
+                                    ? AppTheme.shellText
+                                    : AppTheme.shellMuted,
+                                fontSize: 11,
+                                fontWeight: !_isWorkoutPlanned
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  CyraFocusableTap(
-                    onTap: () {
-                      setState(() => _isWorkoutPlanned = true);
-                      HapticFeedback.selectionClick();
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _isWorkoutPlanned
-                            ? Colors.white
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
-                        boxShadow: _isWorkoutPlanned
-                            ? [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.06),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.track_changes_rounded,
-                            size: 12,
-                            color: _isWorkoutPlanned
-                                ? AppTheme.blueAccent
-                                : AppTheme.shellMuted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Planned'.tr(context),
-                            style: TextStyle(
+                    CyraFocusableTap(
+                      selected: _isWorkoutPlanned,
+                      onTap: () {
+                        setState(() => _isWorkoutPlanned = true);
+                        HapticFeedback.selectionClick();
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _isWorkoutPlanned
+                              ? Colors.white
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(9),
+                          boxShadow: _isWorkoutPlanned
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.track_changes_rounded,
+                              size: 12,
                               color: _isWorkoutPlanned
-                                  ? AppTheme.shellText
+                                  ? AppTheme.blueAccent
                                   : AppTheme.shellMuted,
-                              fontSize: 11,
-                              fontWeight: _isWorkoutPlanned
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              'Planned'.tr(context),
+                              style: TextStyle(
+                                color: _isWorkoutPlanned
+                                    ? AppTheme.shellText
+                                    : AppTheme.shellMuted,
+                                fontSize: 11,
+                                fontWeight: _isWorkoutPlanned
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const Spacer(),
@@ -4397,72 +4403,76 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         // 2. Quick Workout Presets Horizontal Bar
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
-            children: _workoutPresets.map((preset) {
-              final isSel = _selectedWorkoutPreset == preset['id'];
-              return Padding(
-                padding: const EdgeInsets.only(right: 6.0),
-                child: CyraFocusableTap(
-                  onTap: () {
-                    final presetExercises = List<String>.from(
-                      preset['exercises'] as List,
-                    );
-                    setState(() {
-                      _selectedWorkoutPreset = preset['id'] as String;
-                      _selectedExerciseNames.clear();
-                      _selectedExerciseNames.addAll(presetExercises);
-                      // Auto-view side check
-                      if (preset['id'] == 'posterior_chain') {
-                        _muscleViewSide = MuscleViewSide.posterior;
-                      } else if (preset['id'] == 'leg_day' ||
-                          preset['id'] == 'runner_core') {
-                        _muscleViewSide = MuscleViewSide.anterior;
-                      }
-                    });
-                    HapticFeedback.selectionClick();
-                    unawaited(
-                      AccessibilityAnnouncer.announce(
-                        context,
-                        'Preset {preset} applied: {count} selected'.trWith({
-                          'preset': (preset['label'] as String).tr(context),
-                          'count': '{n} exercise|{n} exercises|{n} exercises'
-                              .trPlural(presetExercises.length, context),
-                        }, context),
+          child: CyraSelectorGroup.radio(
+            semanticLabel: 'Quick workout presets'.tr(context),
+            child: Row(
+              children: _workoutPresets.map((preset) {
+                final isSel = _selectedWorkoutPreset == preset['id'];
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6.0),
+                  child: CyraFocusableTap(
+                    selected: isSel,
+                    onTap: () {
+                      final presetExercises = List<String>.from(
+                        preset['exercises'] as List,
+                      );
+                      setState(() {
+                        _selectedWorkoutPreset = preset['id'] as String;
+                        _selectedExerciseNames.clear();
+                        _selectedExerciseNames.addAll(presetExercises);
+                        // Auto-view side check
+                        if (preset['id'] == 'posterior_chain') {
+                          _muscleViewSide = MuscleViewSide.posterior;
+                        } else if (preset['id'] == 'leg_day' ||
+                            preset['id'] == 'runner_core') {
+                          _muscleViewSide = MuscleViewSide.anterior;
+                        }
+                      });
+                      HapticFeedback.selectionClick();
+                      unawaited(
+                        AccessibilityAnnouncer.announce(
+                          context,
+                          'Preset {preset} applied: {count} selected'.trWith({
+                            'preset': (preset['label'] as String).tr(context),
+                            'count': '{n} exercise|{n} exercises|{n} exercises'
+                                .trPlural(presetExercises.length, context),
+                          }, context),
+                        ),
+                      );
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
                       ),
-                    );
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSel
-                          ? AppTheme.blueAccent.withValues(alpha: 0.12)
-                          : AppTheme.shellBackground,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
+                      decoration: BoxDecoration(
                         color: isSel
-                            ? AppTheme.blueAccent.withValues(alpha: 0.45)
-                            : Colors.black.withValues(alpha: 0.06),
-                        width: 0.8,
+                            ? AppTheme.blueAccent.withValues(alpha: 0.12)
+                            : AppTheme.shellBackground,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSel
+                              ? AppTheme.blueAccent.withValues(alpha: 0.45)
+                              : Colors.black.withValues(alpha: 0.06),
+                          width: 0.8,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      (preset['label'] as String).tr(context),
-                      style: TextStyle(
-                        color: isSel
-                            ? AppTheme.blueAccent
-                            : AppTheme.shellMuted,
-                        fontSize: 10.5,
-                        fontWeight: isSel ? FontWeight.w600 : FontWeight.w500,
+                      child: Text(
+                        (preset['label'] as String).tr(context),
+                        style: TextStyle(
+                          color: isSel
+                              ? AppTheme.blueAccent
+                              : AppTheme.shellMuted,
+                          fontSize: 10.5,
+                          fontWeight: isSel ? FontWeight.w600 : FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -5174,65 +5184,69 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               ],
             ),
             const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: List.generate(subMuscles.length, (idx) {
-                final sm = subMuscles[idx];
-                final isSubSel = _selectedSubMuscleIndex == idx;
-                return CyraFocusableTap(
-                  onTap: () {
-                    setState(() {
-                      _selectedSubMuscleIndex = isSubSel ? null : idx;
-                    });
-                    HapticFeedback.selectionClick();
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSubSel
-                          ? AppTheme.blueAccent.withValues(alpha: 0.12)
-                          : AppTheme.shellBackground,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
+            CyraSelectorGroup.radio(
+              semanticLabel: 'Sub-muscles'.tr(context),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: List.generate(subMuscles.length, (idx) {
+                  final sm = subMuscles[idx];
+                  final isSubSel = _selectedSubMuscleIndex == idx;
+                  return CyraFocusableTap(
+                    selected: isSubSel,
+                    onTap: () {
+                      setState(() {
+                        _selectedSubMuscleIndex = isSubSel ? null : idx;
+                      });
+                      HapticFeedback.selectionClick();
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
                         color: isSubSel
-                            ? AppTheme.blueAccent
-                            : Colors.black.withValues(alpha: 0.08),
-                        width: isSubSel ? 1.0 : 0.6,
+                            ? AppTheme.blueAccent.withValues(alpha: 0.12)
+                            : AppTheme.shellBackground,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isSubSel
+                              ? AppTheme.blueAccent
+                              : Colors.black.withValues(alpha: 0.08),
+                          width: isSubSel ? 1.0 : 0.6,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isSubSel) ...[
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              size: 11,
+                              color: AppTheme.blueAccent,
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            sm['name'] as String,
+                            style: TextStyle(
+                              color: isSubSel
+                                  ? AppTheme.blueAccent
+                                  : AppTheme.shellText,
+                              fontSize: 11,
+                              fontWeight: isSubSel
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (isSubSel) ...[
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            size: 11,
-                            color: AppTheme.blueAccent,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Text(
-                          sm['name'] as String,
-                          style: TextStyle(
-                            color: isSubSel
-                                ? AppTheme.blueAccent
-                                : AppTheme.shellText,
-                            fontSize: 11,
-                            fontWeight: isSubSel
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
+                  );
+                }),
+              ),
             ),
 
             // Expanded Sub-Muscle Card

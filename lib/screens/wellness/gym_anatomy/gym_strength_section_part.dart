@@ -984,44 +984,48 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
         // Category Filter Chips
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
-            children: categories.map((cat) {
-              final isSel = _selectedCategoryFilter == cat;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6.0),
-                child: CyraFocusableTap(
-                  onTap: () {
-                    _setAtlasState(() => _selectedCategoryFilter = cat);
-                    HapticFeedback.selectionClick();
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSel ? AppTheme.accessibleBlue : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSel
-                            ? AppTheme.accessibleBlue
-                            : Colors.black.withValues(alpha: 0.08),
-                        width: 0.8,
+          child: CyraSelectorGroup.radio(
+            semanticLabel: 'Exercise category'.tr(context),
+            child: Row(
+              children: categories.map((cat) {
+                final isSel = _selectedCategoryFilter == cat;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6.0),
+                  child: CyraFocusableTap(
+                    selected: isSel,
+                    onTap: () {
+                      _setAtlasState(() => _selectedCategoryFilter = cat);
+                      HapticFeedback.selectionClick();
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 7,
                       ),
-                    ),
-                    child: Text(
-                      cat,
-                      style: TextStyle(
-                        color: isSel ? Colors.white : AppTheme.shellMuted,
-                        fontSize: 11,
-                        fontWeight: isSel ? FontWeight.w600 : FontWeight.w500,
+                      decoration: BoxDecoration(
+                        color: isSel ? AppTheme.accessibleBlue : Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isSel
+                              ? AppTheme.accessibleBlue
+                              : Colors.black.withValues(alpha: 0.08),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Text(
+                        cat,
+                        style: TextStyle(
+                          color: isSel ? Colors.white : AppTheme.shellMuted,
+                          fontSize: 11,
+                          fontWeight: isSel ? FontWeight.w600 : FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -1100,40 +1104,47 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   ),
                 ),
               ),
-              ...equipmentOptions.map((eq) {
-                final isSel = _selectedEquipmentFilter == eq;
-                return CyraFocusableTap(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    _setAtlasState(() => _selectedEquipmentFilter = eq);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    margin: const EdgeInsets.only(right: 6),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSel ? const Color(0xFF111111) : Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSel
-                            ? const Color(0xFF111111)
-                            : Colors.black.withValues(alpha: 0.08),
+              CyraSelectorGroup.radio(
+                semanticLabel: 'Equipment filter'.tr(context),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: equipmentOptions.map((eq) {
+                    final isSel = _selectedEquipmentFilter == eq;
+                    return CyraFocusableTap(
+                      selected: isSel,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        _setAtlasState(() => _selectedEquipmentFilter = eq);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        margin: const EdgeInsets.only(right: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSel ? const Color(0xFF111111) : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSel
+                                ? const Color(0xFF111111)
+                                : Colors.black.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        child: Text(
+                          eq.tr(context),
+                          style: TextStyle(
+                            color: isSel ? Colors.white : AppTheme.shellMuted,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      eq.tr(context),
-                      style: TextStyle(
-                        color: isSel ? Colors.white : AppTheme.shellMuted,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                );
-              }),
+                    );
+                  }).toList(),
+                ),
+              ),
             ],
           ),
         ),
@@ -1726,6 +1737,8 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           ? fullName.trim().tr(context)
           : 'Log exercise set'.tr(context),
       isScrollControlled: true,
+      enableVerticalScroll: true,
+      includeKeyboardInsets: true,
       backgroundColor: AppTheme.shellBackground,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1740,12 +1753,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
             final String volumeUnitLabel = isIso ? 's' : 'reps'.tr(ctx);
 
             return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

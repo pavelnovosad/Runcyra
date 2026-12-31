@@ -611,6 +611,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
       context: context,
       semanticLabel: 'Start blocks'.tr(context),
       isScrollControlled: true,
+      enableVerticalScroll: true,
       backgroundColor: const Color(0xFF070B18),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

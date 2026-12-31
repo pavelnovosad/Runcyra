@@ -58,6 +58,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       semanticLabel: workout.name.trim().isNotEmpty
           ? workout.name.trim()
           : 'Export to watch'.tr(context),
+      enableVerticalScroll: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) =>
           _WatchExportModal(workout: workout, watchBridge: _watchBridge),

@@ -171,7 +171,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
               Text(
                 'CARDIOVASCULAR DRIFT & AEROBIC EFFICIENCY'.tr(),
                 style: const TextStyle(
-                  color: _neonCyan,
+                  color: AppTheme.accessibleCyan,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.5,
@@ -182,7 +182,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                 'Track aerobic decoupling between heart rate and pace. When heart rate rises at steady pace (drift), cardiac stroke volume drops.'
                     .tr(context),
                 style: const TextStyle(
-                  color: _textMuted,
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                   height: 1.45,
                 ),

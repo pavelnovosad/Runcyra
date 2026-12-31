@@ -8,6 +8,7 @@ import '../../theme/app_typography.dart';
 import '../../widgets/effects/effects.dart';
 import '../../widgets/gear/shoe_plate_fatigue_painter.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_selector_group.dart';
 
 /// Flutter Shoe Lab Studio & Carbon Forge Screen.
 /// Allows athletes to engineer custom carbon spikes with live energy return,
@@ -298,82 +299,87 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
             if (_show3DBiomechanics) ...[
               const SizedBox(height: 10),
               // 3D Studio Selector Tabs
-              Row(
-                children: [
-                  Expanded(
-                    child: CyraFocusableTap(
-                      onTap: () {
-                        HapticService.selection();
-                        setState(() => _selected3DMode = 0);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: _selected3DMode == 0
-                              ? _primaryColor.withValues(alpha: 0.12)
-                              : AppTheme.shellSurface,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
+              CyraSelectorGroup.tabBar(
+                semanticLabel: '3D studio view'.tr(),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: CyraFocusableTap(
+                        selected: _selected3DMode == 0,
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() => _selected3DMode = 0);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
                             color: _selected3DMode == 0
-                                ? _primaryColor
-                                : AppTheme.shellBorder,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'STRIKE MAP'.tr(),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                                ? _primaryColor.withValues(alpha: 0.12)
+                                : AppTheme.shellSurface,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
                               color: _selected3DMode == 0
                                   ? _primaryColor
-                                  : AppTheme.shellMuted,
-                              letterSpacing: 0.5,
+                                  : AppTheme.shellBorder,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              'STRIKE MAP'.tr(),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _selected3DMode == 0
+                                    ? _primaryColor
+                                    : AppTheme.shellMuted,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: CyraFocusableTap(
-                      onTap: () {
-                        HapticService.selection();
-                        setState(() => _selected3DMode = 1);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: _selected3DMode == 1
-                              ? _primaryColor.withValues(alpha: 0.12)
-                              : AppTheme.shellSurface,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: CyraFocusableTap(
+                        selected: _selected3DMode == 1,
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() => _selected3DMode = 1);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
                             color: _selected3DMode == 1
-                                ? _primaryColor
-                                : AppTheme.shellBorder,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            '3D EXPLODED MODEL'.tr(),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                                ? _primaryColor.withValues(alpha: 0.12)
+                                : AppTheme.shellSurface,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
                               color: _selected3DMode == 1
                                   ? _primaryColor
-                                  : AppTheme.shellMuted,
-                              letterSpacing: 0.5,
+                                  : AppTheme.shellBorder,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '3D EXPLODED MODEL'.tr(),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _selected3DMode == 1
+                                    ? _primaryColor
+                                    : AppTheme.shellMuted,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               if (_selected3DMode == 0)
