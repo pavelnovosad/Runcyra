@@ -1,4 +1,3 @@
-import '../../widgets/common/apple_metric_score_card.dart';
 import '../../widgets/command_center/command_screen_chrome.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
@@ -119,87 +118,41 @@ class _ChallengeControlCenterScreenState
     );
   }
 
-  Widget _buildHero(ChallengeHubSnapshot snapshot, Color accent) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.5,
+  Widget _buildHero(
+    ChallengeHubSnapshot snapshot,
+    Color accent,
+  ) => CommandHeroCard(
+    title: 'Challenges that steer behaviour, not just celebrate it.'.tr(),
+    summary:
+        'This hub is stronger than a normal badge page because it shows active runway, momentum, and the next unlock path across training, nutrition, and habits at the same time.'
+            .tr(),
+    score: snapshot.momentumScore,
+    label: snapshot.momentumLabel,
+    accent: accent,
+    summaryLineHeight: 1.48,
+    trailingFooter: Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        CommandInfoChip(
+          icon: Icons.workspace_premium_rounded,
+          pill: true,
+          label:
+              '${snapshot.totalUnlocked}/${snapshot.totalChallenges} unlocked',
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Challenges that steer behaviour, not just celebrate it.'
-                          .tr(),
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            height: 1.08,
-                          ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'This hub is stronger than a normal badge page because it shows active runway, momentum, and the next unlock path across training, nutrition, and habits at the same time.'
-                          .tr(),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.76),
-                        height: 1.48,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        CommandInfoChip(
-                          icon: Icons.workspace_premium_rounded,
-                          pill: true,
-                          label:
-                              '${snapshot.totalUnlocked}/${snapshot.totalChallenges} unlocked',
-                        ),
-                        CommandInfoChip(
-                          icon: Icons.rocket_launch_rounded,
-                          pill: true,
-                          label: snapshot.momentumLabel,
-                        ),
-                        CommandInfoChip(
-                          icon: Icons.scatter_plot_rounded,
-                          pill: true,
-                          label:
-                              '${(snapshot.unlockedDensity * 100).round()}% badge density',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              AppleScoreOrb(
-                score: snapshot.momentumScore,
-                label: snapshot.momentumLabel,
-                accent: accent,
-                size: 78,
-                strokeWidth: 5.5,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+        CommandInfoChip(
+          icon: Icons.rocket_launch_rounded,
+          pill: true,
+          label: snapshot.momentumLabel,
+        ),
+        CommandInfoChip(
+          icon: Icons.scatter_plot_rounded,
+          pill: true,
+          label: '${(snapshot.unlockedDensity * 100).round()}% badge density',
+        ),
+      ],
+    ),
+  );
 
   Widget _buildMissionBoard(ChallengeHubSnapshot snapshot) {
     return Column(

@@ -517,32 +517,8 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
     );
   }
 
-  Widget _sectionHeader(String title, String body) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          headingLevel: 2,
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          body,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.68),
-            height: 1.45,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _sectionHeader(String title, String body) =>
+      CommandSectionHeader(title: title, subtitle: body);
 
   Widget _actionTile({
     required IconData icon,
