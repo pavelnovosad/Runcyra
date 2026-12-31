@@ -206,10 +206,7 @@ class _Metric extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.shellSurface.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 1.0,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

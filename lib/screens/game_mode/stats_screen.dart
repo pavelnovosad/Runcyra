@@ -820,8 +820,12 @@ class _Panel extends StatelessWidget {
   const _Panel({required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) =>
-      CyraCard(radius: 20, padding: const EdgeInsets.all(16), child: child);
+  Widget build(BuildContext context) => CyraCard(
+    tone: CyraCardTone.dark,
+    radius: 20,
+    padding: const EdgeInsets.all(16),
+    child: child,
+  );
 }
 
 class _SectionLabel extends StatelessWidget {

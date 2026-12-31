@@ -265,7 +265,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
                     Text(
                       'CARDIO GUILD RAID ARENA'.tr(),
                       style: const TextStyle(
-                        color: _neonCyan,
+                        color: AppTheme.accessibleBlue,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.5,
@@ -276,7 +276,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
                       'Defeat cybernetic bosses with cooperative training. Zone 5 running (anaerobic threshold) triggers Critical Strikes. Monitor live ECG telemetry from guild runners.'
                           .tr(),
                       style: const TextStyle(
-                        color: _textMuted,
+                        color: AppTheme.shellMuted,
                         fontSize: 12,
                         height: 1.45,
                       ),
@@ -321,7 +321,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
                       child: Text(
                         'GUILD LIVE TELEMETRY (ECG PULSES)'.tr(),
                         style: const TextStyle(
-                          color: _textWhite,
+                          color: AppTheme.shellText,
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.5,
@@ -485,7 +485,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
                               children: [
                                 Container(
                                   height: 12,
-                                  color: Colors.white.withValues(alpha: 0.05),
+                                  color: AppTheme.progressTrack,
                                 ),
                                 AnimatedContainer(
                                   duration: const Duration(milliseconds: 250),
@@ -553,6 +553,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
         builder: (context, child) {
           final double glowVal = _bossGlowController.value;
           return CyraCard(
+            tone: CyraCardTone.dark,
             radius: 28,
             glow: _neonPink.withValues(alpha: 0.25 + glowVal * 0.2),
             padding: EdgeInsets.zero,

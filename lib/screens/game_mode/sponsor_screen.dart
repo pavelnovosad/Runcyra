@@ -151,6 +151,7 @@ class SponsorScreen extends StatelessWidget {
 
   Widget _buildRequirementsNote(BuildContext context) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 22,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(18),
@@ -276,14 +277,14 @@ class _SponsorCard extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.lock_rounded,
-                      color: _sub.withValues(alpha: 0.6),
+                      color: AppTheme.textSecondary,
                       size: 14,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       'LOCKED'.tr(),
-                      style: TextStyle(
-                        color: _sub.withValues(alpha: 0.6),
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),

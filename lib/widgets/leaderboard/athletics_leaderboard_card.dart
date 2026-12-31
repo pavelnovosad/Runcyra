@@ -151,7 +151,7 @@ class AthleticsLeaderboardEntryCard extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: AppTheme.shellSurfaceAlt,
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: AppTheme.shellBorder,
                         width: 1.0,
                       ),
                     ),

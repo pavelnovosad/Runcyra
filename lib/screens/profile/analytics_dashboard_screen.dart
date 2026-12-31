@@ -287,6 +287,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
         Expanded(
           flex: 4,
           child: CyraCard(
+            tone: CyraCardTone.dark,
             radius: 24,
             padding: const EdgeInsets.all(16),
             child: Column(

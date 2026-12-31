@@ -58,12 +58,12 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
   List<dynamic> _requestHistory = [];
   bool _autoRefreshPaused = AppMotion.pauseLiveUpdates.value;
 
-  // Theme Accent Colors (Apple Fitness+ × WHOOP 4.0 Palette)
-  static const Color _neonGreen = Color(0xFF30D158);
-  static const Color _neonPink = Color(0xFFFF453A);
-  static const Color _neonCyan = Color(0xFF0A84FF);
-  static const Color _neonGold = Color(0xFFFF9F0A);
-  static const Color _textMuted = Color(0xFF8E8E93);
+  // Theme Accent Colors (Apple Fitness+ × WHOOP 4.0 Palette, AA light-surface)
+  static const Color _neonGreen = AppTheme.accessibleGreen;
+  static const Color _neonPink = Color(0xFFB91C1C);
+  static const Color _neonCyan = AppTheme.accessibleBlue;
+  static const Color _neonGold = AppTheme.accessibleAmber;
+  static const Color _textMuted = AppTheme.shellMuted;
 
   @override
   void initState() {
@@ -120,9 +120,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
           ),
           TextButton(
             onPressed: () => Navigator.pop(dlgCtx, true),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFB91C1C),
-            ),
+            style: TextButton.styleFrom(foregroundColor: _neonPink),
             child: Text('Clear'.tr(dlgCtx)),
           ),
         ],

@@ -149,7 +149,7 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
               Text(
                 'CYBERNETIC HAVEN & GUILD COOPERATION'.tr(),
                 style: const TextStyle(
-                  color: _neonCyan,
+                  color: AppTheme.accessibleBlue,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.5,
@@ -160,7 +160,7 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                 'Your guild fortress is powered by total team kilometers. Donate your Stamina points to upgrade defensive and financial structures.'
                     .tr(),
                 style: const TextStyle(
-                  color: _textMuted,
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                   height: 1.45,
                 ),
@@ -533,7 +533,7 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                         ),
                       ],
                     ),
-                    const Divider(color: Colors.white10, height: 24),
+                    const Divider(color: AppTheme.controlBorder, height: 24),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -600,6 +600,7 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
 
   Widget _buildGlassmorphicCard({required Widget child}) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       glow: _neonPurple.withValues(alpha: 0.12),
       padding: const EdgeInsets.all(18),

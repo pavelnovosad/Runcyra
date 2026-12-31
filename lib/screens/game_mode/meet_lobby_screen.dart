@@ -239,6 +239,7 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
     }
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       elevation: CyraElevation.e1,
       glow: overallColor.withValues(alpha: 0.12),
@@ -513,6 +514,7 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
 
   // ── Start list ─────────────────────────────────────────────────────────────
   Widget _buildStartListCard(MeetLobbyData d) => CyraCard(
+    tone: CyraCardTone.dark,
     radius: 24,
     elevation: CyraElevation.e1,
     padding: const EdgeInsets.all(18),
@@ -547,7 +549,7 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
       border: Border.all(
         color: isPlayer
             ? _cyan.withValues(alpha: 0.35)
-            : Colors.white.withValues(alpha: 0.06),
+            : AppTheme.controlBorder,
       ),
     ),
     child: Row(

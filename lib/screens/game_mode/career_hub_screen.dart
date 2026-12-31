@@ -592,7 +592,10 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                       'season': _career.season,
                       'week': _career.week,
                     }),
-                    style: TextStyle(color: _muted, fontSize: 11),
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -617,6 +620,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
 
   // ── Season card ────────────────────────────────────────────────────────────
   Widget _buildSeasonCard() => CyraCard(
+    tone: CyraCardTone.dark,
     padding: const EdgeInsets.all(18),
     radius: 22,
     elevation: CyraElevation.e1,
@@ -629,7 +633,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
             Text(
               'Season Progress'.tr().toUpperCase(),
               style: const TextStyle(
-                color: AppTheme.shellText,
+                color: AppTheme.textPrimary,
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
                 letterSpacing: 0.8,
@@ -660,10 +664,10 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           children: [
             Text(
               'Week {week} / 20'.trWith({'week': _career.week}),
-              style: TextStyle(
-                color: _muted,
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
                 fontSize: 12,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
+                fontFeatures: [ui.FontFeature.tabularFigures()],
               ),
             ),
             const Spacer(),
@@ -698,10 +702,10 @@ class _CareerHubScreenState extends State<CareerHubScreen>
               const SizedBox(width: 12),
               Text(
                 'Prestige {value}'.trWith({'value': _career.prestige}),
-                style: TextStyle(
-                  color: _muted,
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
                   fontSize: 12,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -767,6 +771,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
 
   // ── Stats panel ────────────────────────────────────────────────────────────
   Widget _buildStatsPanel() => CyraCard(
+    tone: CyraCardTone.dark,
     padding: const EdgeInsets.all(16),
     radius: 22,
     elevation: CyraElevation.e1,
@@ -1070,6 +1075,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
 
   // ── Challenge strip ────────────────────────────────────────────────────────
   Widget _buildChallengesStrip() => CyraCard(
+    tone: CyraCardTone.dark,
     padding: const EdgeInsets.all(16),
     radius: 22,
     elevation: CyraElevation.e1,
@@ -1105,17 +1111,13 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                     Text(
                       'View all'.tr(),
                       style: const TextStyle(
-                        color: AppTheme.accessibleCyan,
+                        color: _cyan,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(width: 2),
-                    const Icon(
-                      Icons.chevron_right,
-                      size: 14,
-                      color: AppTheme.accessibleCyan,
-                    ),
+                    const Icon(Icons.chevron_right, size: 14, color: _cyan),
                   ],
                 ),
               ),
@@ -1678,6 +1680,7 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CyraCard(
+    tone: CyraCardTone.dark,
     radius: 16,
     elevation: CyraElevation.e1,
     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1694,8 +1697,8 @@ class _NavTile extends StatelessWidget {
               maxLines: 2,
               softWrap: true,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppTheme.shellText.withValues(alpha: 0.9),
+              style: const TextStyle(
+                color: AppTheme.textPrimary,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -1741,7 +1744,7 @@ class _SectionHeader extends StatelessWidget {
           child: Text(
             title.tr().toUpperCase(),
             style: const TextStyle(
-              color: AppTheme.shellText,
+              color: AppTheme.textPrimary,
               fontWeight: FontWeight.w800,
               fontSize: 13,
               letterSpacing: 0.8,
@@ -1807,7 +1810,7 @@ class _StatBar extends StatelessWidget {
           width: 86,
           child: Text(
             label.toUpperCase(),
-            style: AppType.eyebrow(color: AppTheme.shellMuted),
+            style: AppType.eyebrow(color: AppTheme.textSecondary),
           ),
         ),
         Expanded(
@@ -1855,7 +1858,7 @@ class _EnergyBar extends StatelessWidget {
           children: [
             Text(
               label.toUpperCase(),
-              style: AppType.eyebrow(color: AppTheme.shellMuted),
+              style: AppType.eyebrow(color: AppTheme.textSecondary),
             ),
             const Spacer(),
             Text(
@@ -1895,6 +1898,7 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: CyraCard(
+      tone: CyraCardTone.dark,
       radius: 16,
       elevation: CyraElevation.e1,
       glow: color.withValues(alpha: 0.15),
@@ -1953,9 +1957,7 @@ class _ChallengeRow extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                color: completed
-                    ? Colors.white.withValues(alpha: 0.5)
-                    : Colors.white,
+                color: completed ? AppTheme.textSecondary : Colors.white,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 decoration: completed ? TextDecoration.lineThrough : null,

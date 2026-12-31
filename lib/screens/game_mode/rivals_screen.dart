@@ -365,6 +365,7 @@ class _RivalsScreenState extends State<RivalsScreen> {
     }
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e1,
       glow: playerFaster ? _green : _red,
       radius: 24,
@@ -485,6 +486,7 @@ class _RivalsScreenState extends State<RivalsScreen> {
 
   Widget _buildRankingNote() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e0,
       radius: 20,
       padding: const EdgeInsets.all(14),

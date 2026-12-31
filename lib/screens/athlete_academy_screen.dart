@@ -623,6 +623,7 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
 
   Widget _panel({required Widget child}) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 28,
       padding: const EdgeInsets.all(20),
       child: child,

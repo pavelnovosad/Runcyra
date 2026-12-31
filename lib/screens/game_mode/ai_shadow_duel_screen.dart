@@ -198,7 +198,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
               Text(
                 'QUANTUM DUELS AGAINST YOUR BEST SELF'.tr(),
                 style: const TextStyle(
-                  color: _neonCyan,
+                  color: AppTheme.accessibleBlue,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.5,
@@ -209,7 +209,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                 'Holographic shadow duel lets you race real-time against your Personal Best (PB) ghost or an AI-generated pacer.'
                     .tr(),
                 style: const TextStyle(
-                  color: _textMuted,
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                   height: 1.45,
                 ),
@@ -424,9 +424,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                                   ? '${v.round()}'
                                   : v.toStringAsFixed(1),
                               activeColor: _neonCyan,
-                              inactiveColor: Colors.white.withValues(
-                                alpha: 0.05,
-                              ),
+                              inactiveColor: AppTheme.progressTrack,
                               min: 8.0,
                               max: 18.0,
                               divisions: 100,
@@ -482,9 +480,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                                   ? '${v.round()}'
                                   : v.toStringAsFixed(1),
                               activeColor: _neonPink,
-                              inactiveColor: Colors.white.withValues(
-                                alpha: 0.05,
-                              ),
+                              inactiveColor: AppTheme.progressTrack,
                               min: 8.0,
                               max: 18.0,
                               divisions: 100,
@@ -609,6 +605,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
 
   Widget _buildGlassmorphicCard({required Widget child}) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       glow: _isDuelActive
           ? _neonPink.withValues(alpha: 0.25)

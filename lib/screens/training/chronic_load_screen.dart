@@ -602,7 +602,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                   label: 'Planned tomorrow session TSS',
                   semanticFormatterCallback: (double v) => '${v.round()} TSS',
                   activeColor: _neonGold,
-                  inactiveColor: Colors.white.withValues(alpha: 0.05),
+                  inactiveColor: AppTheme.progressTrack,
                   min: 0.0,
                   max: 250.0,
                   value: _plannedFutureTss.clamp(0.0, 250.0),
@@ -917,6 +917,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
 
   Widget _buildGlassmorphicCard({required Widget child}) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       padding: const EdgeInsets.all(18),
       child: child,

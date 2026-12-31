@@ -130,7 +130,8 @@ void main() {
         final careerHub = File(
           'lib/screens/game_mode/career_hub_screen.dart',
         ).readAsStringSync();
-        expect(careerHub, contains('AppTheme.accessibleCyan'));
+        expect(careerHub, contains('tone: CyraCardTone.dark'));
+        expect(careerHub, contains('color: _cyan'));
 
         final raceFueling = File(
           'lib/screens/nutrition/race_fueling_strategy_screen.dart',
@@ -3341,6 +3342,124 @@ void main() {
             reason: '$tooltipPath must suppress duplicate Tooltip semantics',
           );
         }
+      },
+    );
+  });
+
+  group('Batch 940 dark CyraCard & light-scaffold contrast (35ec0f34)', () {
+    test(
+      'remediated light headers, system health tokens, sponsor locked label, and SC 1.4.11 tracks pass AA',
+      () {
+        const bg = AppTheme.shellBackground;
+        const white = AppTheme.shellSurface;
+        const darkCard = AppTheme.cardElevated;
+
+        // 7 #F2F2F7 scaffold headers & system_health_screen.dart tokens
+        for (final (name, fg, surface) in const <(String, Color, Color)>[
+          ('Scaffold eyebrow blue', AppTheme.accessibleBlue, bg),
+          ('Scaffold subtitle muted', AppTheme.shellMuted, bg),
+          ('Scaffold heading text', AppTheme.shellText, bg),
+          ('System Health green', AppTheme.accessibleGreen, white),
+          ('System Health alert red', Color(0xFFB91C1C), white),
+          ('System Health blue', AppTheme.accessibleBlue, white),
+          ('System Health amber', AppTheme.accessibleAmber, white),
+          ('System Health muted', AppTheme.shellMuted, white),
+          ('Sponsor LOCKED label', AppTheme.textSecondary, darkCard),
+        ]) {
+          expect(
+            AppTheme.contrastRatio(fg, surface),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name must meet WCAG 2.2 SC 1.4.3 (>= 4.5:1)',
+          );
+        }
+
+        // SC 1.4.11 non-text tracks/dividers & System Health header icon
+        for (final (name, fg, surface) in const <(String, Color, Color)>[
+          ('System Health pause icon', AppTheme.shellMuted, bg),
+          ('System Health play icon', AppTheme.accessibleAmber, bg),
+          ('Dark progressTrack', AppTheme.progressTrack, darkCard),
+          ('Dark controlBorder', AppTheme.controlBorder, darkCard),
+        ]) {
+          expect(
+            AppTheme.contrastRatio(fg, surface),
+            greaterThanOrEqualTo(3.0),
+            reason: '$name must meet WCAG 2.2 SC 1.4.11 (>= 3.0:1)',
+          );
+        }
+
+        // Source guards for light-scaffold headers & SC 1.4.11 tracks
+        for (final path in const <String>[
+          'lib/screens/game_mode/ai_shadow_duel_screen.dart',
+          'lib/screens/game_mode/guild_fortress_screen.dart',
+          'lib/screens/game_mode/ekg_guild_raid_screen.dart',
+        ]) {
+          final src = File(path).readAsStringSync();
+          expect(src, contains('color: AppTheme.accessibleBlue'));
+          expect(src, contains('color: AppTheme.shellMuted'));
+        }
+
+        final sysSrc = File(
+          'lib/screens/profile/system_health_screen.dart',
+        ).readAsStringSync();
+        expect(sysSrc, isNot(contains('CyraCardTone.dark')));
+        expect(sysSrc, contains('AppTheme.accessibleGreen'));
+        expect(sysSrc, contains('AppTheme.accessibleAmber'));
+        expect(sysSrc, contains('AppTheme.accessibleBlue'));
+        expect(sysSrc, contains('AppTheme.shellMuted'));
+        expect(sysSrc, isNot(contains('Color(0xFF8E8E93)')));
+
+        final sponsorSrc = File(
+          'lib/screens/game_mode/sponsor_screen.dart',
+        ).readAsStringSync();
+        expect(sponsorSrc, isNot(contains('_sub.withValues(alpha: 0.6)')));
+        expect(sponsorSrc, contains('AppTheme.textSecondary'));
+
+        final careerSrc = File(
+          'lib/screens/game_mode/career_hub_screen.dart',
+        ).readAsStringSync();
+        expect(
+          RegExp(r'tone:\s*CyraCardTone\.dark').allMatches(careerSrc).length,
+          greaterThanOrEqualTo(5),
+        );
+        expect(
+          careerSrc,
+          isNot(contains('Colors.white.withValues(alpha: 0.5)')),
+        );
+        expect(
+          careerSrc,
+          isNot(contains('AppTheme.shellText.withValues(alpha: 0.9)')),
+        );
+
+        expect(
+          File(
+            'lib/screens/training/chronic_load_screen.dart',
+          ).readAsStringSync(),
+          contains('inactiveColor: AppTheme.progressTrack'),
+        );
+        expect(
+          File(
+            'lib/screens/game_mode/ai_shadow_duel_screen.dart',
+          ).readAsStringSync(),
+          contains('inactiveColor: AppTheme.progressTrack'),
+        );
+        expect(
+          File(
+            'lib/screens/game_mode/guild_fortress_screen.dart',
+          ).readAsStringSync(),
+          contains('Divider(color: AppTheme.controlBorder'),
+        );
+        expect(
+          File(
+            'lib/screens/game_mode/ekg_guild_raid_screen.dart',
+          ).readAsStringSync(),
+          contains('color: AppTheme.progressTrack'),
+        );
+        expect(
+          File(
+            'lib/screens/game_mode/meet_lobby_screen.dart',
+          ).readAsStringSync(),
+          contains(': AppTheme.controlBorder'),
+        );
       },
     );
   });
