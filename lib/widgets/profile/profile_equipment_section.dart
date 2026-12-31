@@ -543,7 +543,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F2F7),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
       ),
@@ -559,7 +559,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               icon,
               color: AppTheme.resolveLightStatusTone(
                 accentColor,
-                surface: AppTheme.shellSurface,
+                surface: AppTheme.shellBackground,
                 tintAlpha: 0.14,
                 isNonText: true,
               ),
@@ -1021,11 +1021,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF007AFF) : Colors.white,
+          color: isSelected ? AppTheme.accessibleBlue : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF007AFF)
+                ? AppTheme.accessibleBlue
                 : Colors.black.withValues(alpha: 0.06),
             width: isSelected ? 1.2 : 0.8,
           ),
@@ -1035,7 +1035,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           style: TextStyle(
             color: isSelected
                 ? Colors.white
-                : (isMuted ? const Color(0xFF8E8E93) : const Color(0xFF1C1C1E)),
+                : (isMuted ? AppTheme.shellMuted : const Color(0xFF1C1C1E)),
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
             fontSize: 12.5,
           ),

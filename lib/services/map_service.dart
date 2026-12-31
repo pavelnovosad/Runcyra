@@ -8,7 +8,6 @@ import '../models/training_session.dart';
 import 'aws/aws_backup_service.dart';
 import 'privacy/privacy_geofence_service.dart';
 import 'security/secure_storage_service.dart';
-import 'training/training_service.dart';
 import 'crash_reporting_service.dart';
 
 bool _shouldOffloadRouteEncode(List<GpsRoute> routes) {
@@ -112,8 +111,6 @@ class MapService {
     _routesCache = null;
     _areasCache = null;
   }
-
-  final TrainingService _trainingService = TrainingService();
 
   Future<void> _migrateLegacyListIfNeeded(
     String legacyKey,
@@ -355,43 +352,6 @@ class MapService {
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
-  /// Extract routes from training sessions
-  Future<void> syncRoutesFromSessions() async {
-    final epoch = _cacheEpoch;
-    final storageEpoch = SecureStorageService.instance.clearEpoch;
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-    final sessions = await _trainingService.getAllTrainingSessions();
-    if (epoch != _cacheEpoch) return;
-    final routes = <GpsRoute>[];
-
-    for (final session in sessions) {
-      if (session.route != null && session.route!.isNotEmpty) {
-        final latlongPoints = session.route!
-            .map((p) => ll.LatLng(p.latitude, p.longitude))
-            .toList();
-
-        routes.add(
-          GpsRoute(
-            id: session.id,
-            points: latlongPoints,
-            isClosedLoop: _isClosedLoop(latlongPoints),
-            recordedAt: session.dateTime,
-            sessionId: session.id,
-            trainingType: null,
-            activityType: session.activityType.storageKey,
-          ),
-        );
-      }
-    }
-
-    await saveRoutes(
-      routes,
-      expectedEpoch: epoch,
-      expectedStorageEpoch: storageEpoch,
-      expectedWipeEpoch: wipeEpoch,
-    );
-  }
-
   bool _isClosedLoop(List<ll.LatLng> route, {double toleranceMeters = 50}) {
     if (route.length < 3) return false;
     final first = route.first;
@@ -614,16 +574,6 @@ class MapService {
     }
     _areasCache = List<MapArea>.from(areas, growable: false);
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
-  }
-
-  /// Get routes for a specific session
-  Future<GpsRoute?> getRouteForSession(String sessionId) async {
-    final routes = await getAllRoutes();
-    try {
-      return routes.firstWhere((r) => r.sessionId == sessionId);
-    } catch (_) {
-      return null;
-    }
   }
 
   /// Clear all data

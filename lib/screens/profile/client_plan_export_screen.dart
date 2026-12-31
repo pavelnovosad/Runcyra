@@ -11,7 +11,6 @@ import '../../services/plan_export/client_plan_export_service.dart';
 import 'plan_acknowledgment_command_screen.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
-import '../../theme/app_theme.dart';
 
 class ClientPlanExportScreen extends StatefulWidget {
   const ClientPlanExportScreen({super.key, required this.profile});
@@ -201,83 +200,22 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
   }
 
   Widget _buildMetrics(ClientPlanExportSnapshot snapshot) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          'Export quality',
+    return CommandMetricsSection(
+      title: 'Export quality',
+      subtitle:
           'The point of this layer is not just to send something out. It is to translate internal command logic into a plan a client can actually follow.',
-        ),
-        const SizedBox(height: 12),
-        ...snapshot.metrics.map(
-          (metric) => Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.06),
-                width: 0.5,
-              ),
+      items: snapshot.metrics
+          .map(
+            (metric) => CommandMetricItem(
+              label: metric.label,
+              status: metric.status,
+              formattedValue: '${metric.value} ${metric.unit}',
+              progress: metric.progress,
+              accent: metric.accent,
+              summary: metric.summary,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        metric.label,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                    ),
-                    Text(
-                      metric.status,
-                      style: TextStyle(
-                        color: metric.accent,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '${metric.value} ${metric.unit}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 28,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: metric.progress.clamp(0.0, 1.0),
-                    minHeight: 8,
-                    color: metric.accent,
-                    backgroundColor: SovereignColors.progressTrack,
-                    semanticsLabel: metric.label,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  metric.summary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+          )
+          .toList(growable: false),
     );
   }
 

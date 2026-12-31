@@ -63,7 +63,9 @@ class HabitCorrelationData {
 /// Minimalist Apple & WHOOP 4.0 compliant 30-day Habit Correlation Sheet.
 /// Displays bidirectional bar chart and biometric evidence.
 class HabitImpactAnalyticsSheet extends StatefulWidget {
-  const HabitImpactAnalyticsSheet({super.key});
+  const HabitImpactAnalyticsSheet({super.key, this.wellnessService});
+
+  final WellnessService? wellnessService;
 
   static Future<void> show(BuildContext context) {
     HapticFeedback.lightImpact();
@@ -186,7 +188,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
     setState(() => _isLoading = true);
     final results = await Future.wait([
       _impactService.getCheckIns(),
-      WellnessService.instance.getSnapshot(),
+      (widget.wellnessService ?? WellnessService.instance).getSnapshot(),
       HabitService().getRecoveryCheckIns(),
     ]);
     final habitCheckIns = results[0] as List<HabitCheckInEntry>;

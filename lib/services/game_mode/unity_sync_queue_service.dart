@@ -67,18 +67,6 @@ class UnitySyncQueueService {
     await _saveTransactions(transactions, expectedEpoch: epoch);
   }
 
-  /// Mark a specific transaction as processed
-  Future<void> markAsProcessed(String id) async {
-    final epoch = _cacheEpoch;
-    final transactions = await getTransactions();
-    if (epoch != _cacheEpoch) return;
-    final index = transactions.indexWhere((t) => t.id == id);
-    if (index >= 0) {
-      transactions[index] = transactions[index].copyWith(isProcessed: true);
-      await _saveTransactions(transactions, expectedEpoch: epoch);
-    }
-  }
-
   /// Batch-remove all transactions whose ids are in [processedIds] (single write).
   Future<void> removeProcessedIds(Set<String> processedIds) async {
     if (processedIds.isEmpty) return;
@@ -88,17 +76,6 @@ class UnitySyncQueueService {
     final remaining = transactions
         .where((t) => !t.isProcessed && !processedIds.contains(t.id))
         .toList();
-    if (remaining.length != transactions.length) {
-      await _saveTransactions(remaining, expectedEpoch: epoch);
-    }
-  }
-
-  /// Clear all transactions that have been successfully processed
-  Future<void> clearProcessedTransactions() async {
-    final epoch = _cacheEpoch;
-    final transactions = await getTransactions();
-    if (epoch != _cacheEpoch) return;
-    final remaining = transactions.where((t) => !t.isProcessed).toList();
     if (remaining.length != transactions.length) {
       await _saveTransactions(remaining, expectedEpoch: epoch);
     }

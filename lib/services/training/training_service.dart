@@ -1306,13 +1306,6 @@ class TrainingService {
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }
 
-  Future<void> replaceTrainingSession(
-    String oldSessionId,
-    TrainingSession session,
-  ) async {
-    await replaceTrainingSessionWithCoachSync(oldSessionId, session);
-  }
-
   Future<void> replaceTrainingSessionWithCoachSync(
     String oldSessionId,
     TrainingSession session, {
@@ -1419,11 +1412,6 @@ class TrainingService {
     return _getSessionsInRange(start, DateTime(year, month + 1));
   }
 
-  /// Get training sessions for a specific year
-  Future<List<TrainingSession>> getSessionsForYear(int year) async {
-    return _getSessionsInRange(DateTime(year), DateTime(year + 1));
-  }
-
   /// Delete a training session
   Future<void> deleteTrainingSession(String sessionId) async {
     await deleteTrainingSessionWithCoachSync(sessionId);
@@ -1490,65 +1478,6 @@ class TrainingService {
     } catch (e) {
       return null;
     }
-  }
-
-  /// Get training statistics for dashboard
-  Future<Map<String, dynamic>> getTrainingStats() async {
-    final sessions = await getAllTrainingSessions();
-
-    if (sessions.isEmpty) {
-      return {
-        'totalSessions': 0,
-        'totalDistance': 0.0,
-        'totalDuration': Duration.zero,
-        'avgDistance': 0.0,
-        'avgDuration': Duration.zero,
-        'favoriteHRZone': 1,
-        'favoritePaceZone': 1,
-      };
-    }
-
-    final totalDistance = sessions.fold(
-      0.0,
-      (sum, session) => sum + session.distance,
-    );
-    final totalDuration = sessions.fold(
-      Duration.zero,
-      (sum, session) => sum + session.duration,
-    );
-
-    // Find most frequent HR zone and pace zone
-    final hrZoneCounts = <int, int>{};
-    final paceZoneCounts = <int, int>{};
-
-    for (final session in sessions) {
-      hrZoneCounts[session.heartRateZone] =
-          (hrZoneCounts[session.heartRateZone] ?? 0) + 1;
-      paceZoneCounts[session.paceZone] =
-          (paceZoneCounts[session.paceZone] ?? 0) + 1;
-    }
-
-    final favoriteHRZone = hrZoneCounts.isNotEmpty
-        ? hrZoneCounts.entries.reduce((a, b) => a.value > b.value ? a : b).key
-        : 1;
-
-    final favoritePaceZone = paceZoneCounts.isNotEmpty
-        ? paceZoneCounts.entries.reduce((a, b) => a.value > b.value ? a : b).key
-        : 1;
-
-    return {
-      'totalSessions': sessions.length,
-      'totalDistance': totalDistance,
-      'totalDuration': totalDuration,
-      'avgDistance': totalDistance / sessions.length,
-      'avgDuration': sessions.isEmpty
-          ? Duration.zero
-          : Duration(
-              microseconds: totalDuration.inMicroseconds ~/ sessions.length,
-            ),
-      'favoriteHRZone': favoriteHRZone,
-      'favoritePaceZone': favoritePaceZone,
-    };
   }
 
   // User authentication placeholder

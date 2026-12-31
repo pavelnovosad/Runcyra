@@ -13,7 +13,9 @@ import '../community/community_command_service.dart';
 import '../habits/habit_service.dart';
 import '../nutrition/nutrition_command_service.dart';
 import '../review/review_inbox_service.dart';
-import '../aws/aws_backup_service.dart';
+
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
 
 class CoachOpsService {
   CoachOpsService({
@@ -37,60 +39,25 @@ class CoachOpsService {
   final CommunityCommandService _communityService;
   final ReviewInboxService _reviewService;
 
-  static const Duration _cacheTtl = Duration(seconds: 60);
-  static CoachOpsSnapshot? _cachedSnapshot;
-  static DateTime? _cachedAt;
-  static String? _cachedProfileKey;
-  static Future<CoachOpsSnapshot>? _inFlightBuild;
-  static String? _inFlightProfileKey;
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<CoachOpsSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<CoachOpsSnapshot>(
+          ttl: const Duration(seconds: 60),
+        ),
+        const {RefreshDomain.training},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _cachedProfileKey = null;
-    _inFlightBuild = null;
-    _inFlightProfileKey = null;
-  }
+  static void clearCache() => _cache.clear();
 
   Future<CoachOpsSnapshot> build({
     required UserProfile profile,
     bool forceRefresh = false,
   }) {
-    final profileKey =
-        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedAt != null &&
-        _cachedProfileKey == profileKey &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh &&
-        _inFlightBuild != null &&
-        _inFlightProfileKey == profileKey) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    final future = _computeBuild(profile: profile)
-        .then((snapshot) {
-          if (_cacheEpoch == epoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-            _cachedProfileKey = profileKey;
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (_cacheEpoch == epoch && _inFlightProfileKey == profileKey) {
-            _inFlightBuild = null;
-            _inFlightProfileKey = null;
-          }
-        });
-    _inFlightBuild = future;
-    _inFlightProfileKey = profileKey;
-    return future;
+    return _cache.getOrBuild(
+      key: commandProfileCacheKey(profile),
+      forceRefresh: forceRefresh,
+      compute: (_) => _computeBuild(profile: profile),
+    );
   }
 
   Future<CoachOpsSnapshot> _computeBuild({required UserProfile profile}) async {
@@ -215,49 +182,6 @@ class CoachOpsService {
       riskBoard: riskBoard,
       revenueLanes: revenueLanes,
     );
-  }
-
-  Future<void> addSeat({
-    required String name,
-    required String role,
-    required int activeClients,
-    required String focusLabel,
-  }) async {
-    final seats = await _loadSeats();
-    final loadScore = (100 - (activeClients * 3)).clamp(34, 92);
-    seats.add(
-      CoachSeatCard(
-        id: 'seat_${DateTime.now().millisecondsSinceEpoch}',
-        name: name,
-        role: role,
-        activeClients: activeClients,
-        loadScore: loadScore,
-        focusLabel: focusLabel,
-        accent: _seatAccent(role),
-      ),
-    );
-    await _storeSeats(seats);
-    clearCache();
-  }
-
-  Future<void> addRevenueLane({
-    required String title,
-    required int clients,
-    required int monthlyValue,
-    required String renewalPressure,
-  }) async {
-    final lanes = await _loadRevenueLanes();
-    lanes.add(
-      RevenueLaneCard(
-        title: title,
-        clients: clients,
-        monthlyValue: monthlyValue,
-        renewalPressure: renewalPressure,
-        accent: _revenueAccent(renewalPressure),
-      ),
-    );
-    await _storeRevenueLanes(lanes);
-    clearCache();
   }
 
   List<ClientRiskCard> _buildRiskBoard({
@@ -398,15 +322,6 @@ class CoachOpsService {
     }
   }
 
-  Future<void> _storeSeats(List<CoachSeatCard> seats) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _seatsKey,
-      jsonEncode(seats.map((seat) => seat.toJson()).toList(growable: false)),
-    );
-    AwsBackupService.instance.scheduleSync();
-  }
-
   Future<List<RevenueLaneCard>> _loadRevenueLanes() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_revenueKey);
@@ -420,43 +335,6 @@ class CoachOpsService {
           .toList(growable: false);
     } catch (_) {
       return _defaultRevenueLanes;
-    }
-  }
-
-  Future<void> _storeRevenueLanes(List<RevenueLaneCard> lanes) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _revenueKey,
-      jsonEncode(lanes.map((lane) => lane.toJson()).toList(growable: false)),
-    );
-    AwsBackupService.instance.scheduleSync();
-  }
-
-  Color _seatAccent(String role) {
-    switch (role) {
-      case 'Head Coach':
-        return const Color(0xFF38BDF8);
-      case 'Nutrition Lead':
-        return const Color(0xFF22C55E);
-      case 'Accountability Coach':
-        return const Color(0xFF8B5CF6);
-      default:
-        return const Color(0xFFF59E0B);
-    }
-  }
-
-  Color _revenueAccent(String renewalPressure) {
-    switch (renewalPressure) {
-      case 'Low':
-        return const Color(0xFF22C55E);
-      case 'Stable':
-        return const Color(0xFF38BDF8);
-      case 'Watch':
-        return const Color(0xFFF59E0B);
-      case 'High':
-        return const Color(0xFFEF4444);
-      default:
-        return const Color(0xFF38BDF8);
     }
   }
 

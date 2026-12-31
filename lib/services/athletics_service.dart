@@ -2,8 +2,6 @@ import 'crash_reporting_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:intl/intl.dart';
-import '../models/athlete.dart';
 import '../models/top_list_entry.dart';
 import 'wa_scraper.dart';
 import 'app_refresh_service.dart';
@@ -24,44 +22,6 @@ class AthleticsService {
 
   Future<SharedPreferences> _prefs() {
     return SharedPreferences.getInstance();
-  }
-
-  /// Get all continents
-  static List<String> getContinents() {
-    return [
-      'Africa',
-      'Asia',
-      'Europe',
-      'North America',
-      'Oceania',
-      'South America',
-    ];
-  }
-
-  /// Get countries by continent
-  static List<String> getCountriesByContinent(String continent) {
-    final Map<String, List<String>> countriesByContinent = {
-      'Africa': ['ETH', 'KEN', 'NGR', 'RSA', 'UGA', 'MAR', 'ALG', 'BOT', 'CIV'],
-      'Asia': ['CHN', 'JPN', 'IND', 'QAT', 'BRN', 'KOR', 'UZB', 'KAZ', 'THA'],
-      'Europe': [
-        'GBR',
-        'GER',
-        'FRA',
-        'ITA',
-        'ESP',
-        'NED',
-        'NOR',
-        'SWE',
-        'POL',
-        'CZE',
-        'SUI',
-      ],
-      'North America': ['USA', 'JAM', 'CAN', 'BAH', 'CUB', 'TTO', 'GRN', 'MEX'],
-      'Oceania': ['AUS', 'NZL', 'FIJ'],
-      'South America': ['BRA', 'COL', 'VEN', 'ECU', 'PER', 'ARG', 'CHI'],
-    };
-
-    return countriesByContinent[continent] ?? [];
   }
 
   /// Get all disciplines
@@ -287,33 +247,6 @@ class AthleticsService {
     } finally {
       _activeBgScrapes.remove(cacheKey);
     }
-  }
-
-  /// Get formatted sync status
-  Future<String> getLastSyncInfo() async {
-    final prefs = await _prefs();
-    final lastSyncStr = _lastSyncCache ?? prefs.getString(_kLastSyncKey);
-    if (lastSyncStr == null) return 'Never synced';
-
-    final lastSync = DateTime.parse(lastSyncStr);
-    final format = DateFormat('d. MMMM yyyy HH:mm');
-    return 'Last updated: ${format.format(lastSync)}';
-  }
-
-  /// Legacy method for sample athletes (if needed by other UI)
-  static List<Athlete> getSampleAthletes() {
-    return [
-      Athlete(
-        id: '1',
-        name: 'Usain Bolt',
-        country: 'Jamaica',
-        continent: 'North America',
-        disciplines: ['100m', '200m'],
-        age: 37,
-        gender: Gender.male,
-        personalRecords: {'100m': '9.58', '200m': '19.19'},
-      ),
-    ];
   }
 
   static List<TopListEntry> _generateOfflineTopList({

@@ -96,20 +96,65 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('CommandInfoChip renders tabular figures and icon', (
+  testWidgets(
+    'CommandTopBar supports trailingActions and narrowStacked layout',
+    (tester) async {
+      var actionTapped = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: SizedBox(
+              width: 360,
+              child: CommandTopBar(
+                title: 'Sleep Command',
+                narrowStacked: true,
+                trailingActions: [
+                  CommandGhostButton(
+                    icon: Icons.tune_rounded,
+                    label: 'Routing',
+                    onTap: () => actionTapped++,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Sleep Command'), findsOneWidget);
+      await tester.tap(find.text('Routing'));
+      expect(actionTapped, 1);
+    },
+  );
+
+  testWidgets('CommandMetricsSection darkTranslucent variant renders cleanly', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
           backgroundColor: Colors.black,
-          body: CommandInfoChip(icon: Icons.bolt_rounded, label: '92 pts'),
+          body: SingleChildScrollView(
+            child: CommandMetricsSection(
+              title: 'Alert signals',
+              darkTranslucent: true,
+              items: [
+                CommandMetricItem(
+                  label: 'Signal',
+                  status: 'High',
+                  formattedValue: '92 %',
+                  progress: 0.92,
+                  accent: Color(0xFF22C55E),
+                  summary: 'Strong signal depth',
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
-    final text = tester.widget<Text>(find.text('92 pts'));
-    expect(text.style?.fontFeatures, isNotEmpty);
-    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
+    expect(find.text('Alert signals'), findsOneWidget);
+    expect(find.text('92 %'), findsOneWidget);
   });
 
   testWidgets('CommandMetricsSection clamps progress to 0.0..1.0', (

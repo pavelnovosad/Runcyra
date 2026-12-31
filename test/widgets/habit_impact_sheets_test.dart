@@ -1,11 +1,82 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:athletics_app/models/wellness_snapshot.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
+import 'package:athletics_app/services/wellness/wellness_service.dart';
 import 'package:athletics_app/services/wellness/whoop_biometrics_engine_service.dart';
 import 'package:athletics_app/widgets/whoop/habit_impact_analytics_sheet.dart';
 import 'package:athletics_app/widgets/whoop/habit_impact_journal_sheet.dart';
 import 'package:athletics_app/widgets/whoop/today_whoop_dashboard_card.dart';
+
+class _FakeWellnessService extends Fake implements WellnessService {
+  _FakeWellnessService(this._snapshot);
+  final WellnessSnapshot _snapshot;
+
+  @override
+  Future<WellnessSnapshot> getSnapshot({bool forceRefresh = false}) async =>
+      _snapshot;
+}
+
+WellnessSnapshot _emptySnapshot() => WellnessSnapshot(
+  readinessTitle: 'Pending',
+  readinessScore: 0,
+  recoverySummary: 'No data',
+  morningBrief: 'Connect a device',
+  refreshedAt: DateTime(2026, 4, 1),
+  metrics: const [],
+  insights: const [],
+  highlights: const [],
+  breakdown: const [],
+  dailySummaries: const [],
+  actionPlan: const WellnessActionPlan(
+    label: 'Pending',
+    title: 'Pending',
+    body: 'Connect',
+    trainingContext: '',
+  ),
+  confidence: const WellnessConfidence(
+    score: 0,
+    label: 'Low',
+    summary: 'None',
+    missingSignals: ['Sleep'],
+  ),
+  alerts: const [],
+  scoreDrivers: const [],
+  weeklyReview: const WellnessWeeklyReview(
+    averageReadiness: 0,
+    bestDayLabel: '-',
+    bestDayScore: 0,
+    worstDayLabel: '-',
+    worstDayScore: 0,
+    limitingFactor: 'No data',
+  ),
+  sleepCoach: const WellnessSleepCoach(
+    title: 'Sleep',
+    body: '',
+    targetBedtime: '23:00',
+    regularityGapMinutes: 0,
+  ),
+  sleepNeed: const WellnessSleepNeed(
+    recommendedMinutes: 480,
+    baselineMinutes: 480,
+    strainAdjustmentMinutes: 0,
+    debtAdjustmentMinutes: 0,
+    label: 'Baseline',
+    summary: '',
+  ),
+  strainTarget: const WellnessStrainTarget(
+    target: 10,
+    minimum: 8,
+    optimalLow: 9,
+    optimalHigh: 12,
+    cap: 15,
+    label: 'Moderate',
+    summary: '',
+  ),
+  isLive: false,
+  recoveryDebt: 0,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,10 +88,15 @@ void main() {
 
   group('Habit Impact Analytics & Journal UI Tests', () {
     testWidgets(
-      'HabitImpactAnalyticsSheet renders minimalist UI, summary and filter tabs',
+      'HabitImpactAnalyticsSheet renders minimalist UI, honest empty state and filter tabs',
       (tester) async {
+        final fakeWellness = _FakeWellnessService(_emptySnapshot());
         await tester.pumpWidget(
-          const MaterialApp(home: Scaffold(body: HabitImpactAnalyticsSheet())),
+          MaterialApp(
+            home: Scaffold(
+              body: HabitImpactAnalyticsSheet(wellnessService: fakeWellness),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -39,53 +115,18 @@ void main() {
         expect(find.text('MAX PŘÍNOS'), findsOneWidget);
         expect(find.text('MAX PROPAD'), findsOneWidget);
         expect(find.text('HORIZONT'), findsOneWidget);
-        expect(find.text('+11 %'), findsWidgets);
-        expect(find.text('-22 %'), findsWidgets);
 
-        // Check segmented tabs
-        expect(find.text('Všechny (6)'), findsOneWidget);
-        expect(find.text('Pozitivní (2)'), findsOneWidget);
-        expect(find.text('Negativní (4)'), findsOneWidget);
+        // Check honest zero-paired-day state (no fabricated mock deltas)
+        expect(find.text('Všechny (0)'), findsOneWidget);
+        expect(find.text('Pozitivní (0)'), findsOneWidget);
+        expect(find.text('Negativní (0)'), findsOneWidget);
+        expect(find.text('Not enough paired days yet'), findsOneWidget);
 
-        // Check chart section
-        expect(find.text('POSUN RECOVERY SCORE'), findsOneWidget);
-        expect(find.text('+ Zlepšení'), findsOneWidget);
-        expect(find.text('- Propad'), findsOneWidget);
-
-        // Tap on Pozitivní (2)
-        await tester.tap(find.text('Pozitivní (2)'));
+        // Tap through filter tabs without crashing
+        await tester.tap(find.text('Pozitivní (0)'));
         await tester.pumpAndSettle();
-
-        // Positive habits should be present in details
-        expect(
-          find.text('+11 % hluboký spánek a klidnější dechová frekvence'),
-          findsOneWidget,
-        );
-        expect(
-          find.text('+7 % ranní autonomní stabilita (HRV +8 ms)'),
-          findsOneWidget,
-        );
-        // Negative habit headline should be filtered out
-        expect(
-          find.text('-22 % průměrný propad regenerace (zvýšené noční RHR)'),
-          findsNothing,
-        );
-
-        // Tap on Negativní (4)
-        await tester.tap(find.text('Negativní (4)'));
+        await tester.tap(find.text('Negativní (0)'));
         await tester.pumpAndSettle();
-
-        // Negative habits should be present
-        expect(
-          find.text('-22 % průměrný propad regenerace (zvýšené noční RHR)'),
-          findsOneWidget,
-        );
-        expect(find.text('-9 % snížení nočního HRV rMSSD'), findsOneWidget);
-        // Positive habit headline should be filtered out
-        expect(
-          find.text('+11 % hluboký spánek a klidnější dechová frekvence'),
-          findsNothing,
-        );
 
         // Bottom action button exists
         expect(
@@ -98,8 +139,13 @@ void main() {
     testWidgets(
       'HabitImpactJournalSheet renders rapid habit switches and save button',
       (tester) async {
+        final fakeWellness = _FakeWellnessService(_emptySnapshot());
         await tester.pumpWidget(
-          const MaterialApp(home: Scaffold(body: HabitImpactJournalSheet())),
+          MaterialApp(
+            home: Scaffold(
+              body: HabitImpactJournalSheet(wellnessService: fakeWellness),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 

@@ -5,60 +5,34 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/community_command_models.dart';
 import '../../models/review_inbox_models.dart';
+import '../app_refresh_service.dart';
 import '../aws/aws_backup_service.dart';
+import '../command_snapshot_cache.dart';
 import '../security/secure_storage_service.dart';
 
 class ReviewInboxService {
   static const String _templatesKey = 'review_templates_v1';
   static const String _submissionsKey = 'review_submissions_v1';
-  static const Duration _cacheTtl = Duration(minutes: 5);
-  static ReviewInboxSnapshot? _cachedSnapshot;
-  static DateTime? _cacheTimestamp;
-  static int? _cachedCommunityScore;
-  static Future<ReviewInboxSnapshot>? _inFlightBuild;
-  static int? _inFlightCommunityScore;
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<ReviewInboxSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<ReviewInboxSnapshot>(
+          ttl: const Duration(minutes: 5),
+        ),
+        const {RefreshDomain.training, RefreshDomain.athletics},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cacheTimestamp = null;
-    _cachedCommunityScore = null;
-    _inFlightBuild = null;
-    _inFlightCommunityScore = null;
-  }
+  static void clearCache() => _cache.clear();
 
   Future<ReviewInboxSnapshot> build({
     required CommunityCommandSnapshot communitySnapshot,
     bool forceRefresh = false,
   }) {
-    final score = communitySnapshot.commandScore;
-    if (!forceRefresh) {
-      if (_cachedSnapshot != null &&
-          _cacheTimestamp != null &&
-          _cachedCommunityScore == score &&
-          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
-        return Future.value(_cachedSnapshot!);
-      }
-      if (_inFlightBuild != null && _inFlightCommunityScore == score) {
-        return _inFlightBuild!;
-      }
-    }
-
-    final epoch = _cacheEpoch;
-    final future =
-        _computeSnapshot(
-          communitySnapshot: communitySnapshot,
-          epoch: epoch,
-        ).whenComplete(() {
-          if (_cacheEpoch == epoch && _inFlightCommunityScore == score) {
-            _inFlightBuild = null;
-            _inFlightCommunityScore = null;
-          }
-        });
-    _inFlightBuild = future;
-    _inFlightCommunityScore = score;
-    return future;
+    return _cache.getOrBuild(
+      key: '${communitySnapshot.commandScore}',
+      forceRefresh: forceRefresh,
+      compute: (epoch) =>
+          _computeSnapshot(communitySnapshot: communitySnapshot, epoch: epoch),
+    );
   }
 
   Future<ReviewInboxSnapshot> _computeSnapshot({
@@ -168,12 +142,11 @@ class ReviewInboxService {
       pendingSubmissions: pending.take(6).toList(growable: false),
       recentlyReviewed: reviewed.take(4).toList(growable: false),
     );
-    if (_cacheEpoch == epoch &&
-        SecureStorageService.instance.clearEpoch == clearEpoch &&
-        AwsBackupService.instance.wipeEpoch == wipeEpoch) {
-      _cachedSnapshot = snapshot;
-      _cacheTimestamp = DateTime.now();
-      _cachedCommunityScore = communitySnapshot.commandScore;
+    if (SecureStorageService.instance.clearEpoch != clearEpoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      if (_cache.epoch == epoch) {
+        _cache.clear();
+      }
     }
     return snapshot;
   }
@@ -230,11 +203,11 @@ class ReviewInboxService {
     ReviewQuestionnaireTemplate template,
     List<ReviewQuestionAnswer> answers,
   ) async {
-    final epoch = _cacheEpoch;
+    final epoch = _cache.epoch;
     final clearEpoch = SecureStorageService.instance.clearEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final submissions = List<ReviewSubmission>.from(await _loadSubmissions());
-    if (_cacheEpoch != epoch ||
+    if (_cache.epoch != epoch ||
         SecureStorageService.instance.clearEpoch != clearEpoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;
@@ -267,7 +240,7 @@ class ReviewInboxService {
       encoded,
       expectedEpoch: clearEpoch,
     );
-    if (_cacheEpoch != epoch ||
+    if (_cache.epoch != epoch ||
         SecureStorageService.instance.clearEpoch != clearEpoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;
@@ -277,11 +250,11 @@ class ReviewInboxService {
   }
 
   Future<void> markReviewed(String submissionId) async {
-    final epoch = _cacheEpoch;
+    final epoch = _cache.epoch;
     final clearEpoch = SecureStorageService.instance.clearEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final submissions = List<ReviewSubmission>.from(await _loadSubmissions());
-    if (_cacheEpoch != epoch ||
+    if (_cache.epoch != epoch ||
         SecureStorageService.instance.clearEpoch != clearEpoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;
@@ -297,7 +270,7 @@ class ReviewInboxService {
       encoded,
       expectedEpoch: clearEpoch,
     );
-    if (_cacheEpoch != epoch ||
+    if (_cache.epoch != epoch ||
         SecureStorageService.instance.clearEpoch != clearEpoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;

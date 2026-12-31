@@ -143,13 +143,17 @@ class _MorningRecoveryCheckInSheetState
             ),
           ],
         ),
-        Slider(
-          value: value.toDouble(),
-          min: 1,
-          max: 5,
-          divisions: 4,
-          label: '$value',
-          onChanged: (v) => onChanged(v.round()),
+        Semantics(
+          label: label,
+          child: Slider(
+            value: value.toDouble(),
+            min: 1,
+            max: 5,
+            divisions: 4,
+            label: '$value / 5',
+            semanticFormatterCallback: (v) => '${v.round()} / 5',
+            onChanged: (v) => onChanged(v.round()),
+          ),
         ),
       ],
     );
@@ -263,12 +267,18 @@ class _MorningRecoveryCheckInSheetState
                       ),
                     ],
                   ),
-                  Slider(
-                    value: _sleepHours,
-                    min: 2.0,
-                    max: 12.0,
-                    divisions: 20,
-                    onChanged: (v) => setState(() => _sleepHours = v),
+                  Semantics(
+                    label: 'Sleep duration'.tr(context),
+                    child: Slider(
+                      value: _sleepHours,
+                      min: 2.0,
+                      max: 12.0,
+                      divisions: 20,
+                      label: '${_sleepHours.toStringAsFixed(1)} h',
+                      semanticFormatterCallback: (v) =>
+                          '${v.toStringAsFixed(1)} h',
+                      onChanged: (v) => setState(() => _sleepHours = v),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 8),

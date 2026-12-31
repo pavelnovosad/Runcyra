@@ -13,6 +13,9 @@ import '../nutrition/nutrition_command_service.dart';
 import '../protocol/protocol_command_service.dart';
 import '../wellness/sleep_command_service.dart';
 
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
+
 class ScenarioCommandService {
   ScenarioCommandService({
     ForecastCommandService? forecastService,
@@ -32,58 +35,27 @@ class ScenarioCommandService {
   final SleepCommandService _sleepService;
   final ChallengeHubService _challengeService;
 
-  static const Duration _cacheTtl = Duration(minutes: 5);
-  static ScenarioCommandSnapshot? _cachedSnapshot;
-  static DateTime? _cacheTimestamp;
-  static String? _cachedProfileKey;
-  static Future<ScenarioCommandSnapshot>? _inFlightBuild;
-  static String? _inFlightProfileKey;
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<ScenarioCommandSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<ScenarioCommandSnapshot>(
+          ttl: const Duration(minutes: 5),
+        ),
+        const {RefreshDomain.training},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cacheTimestamp = null;
-    _cachedProfileKey = null;
-    _inFlightBuild = null;
-    _inFlightProfileKey = null;
-  }
-
-  static String _profileKey(UserProfile profile) =>
-      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+  static void clearCache() => _cache.clear();
 
   Future<ScenarioCommandSnapshot> build({
     required UserProfile profile,
     bool forceRefresh = false,
   }) {
-    final key = _profileKey(profile);
-    if (!forceRefresh) {
-      if (_cachedSnapshot != null &&
-          _cacheTimestamp != null &&
-          _cachedProfileKey == key &&
-          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
-        return Future.value(_cachedSnapshot!);
-      }
-      if (_inFlightBuild != null && _inFlightProfileKey == key) {
-        return _inFlightBuild!;
-      }
-    }
-
-    final epoch = _cacheEpoch;
-    final future =
-        _computeSnapshot(
-          profile: profile,
-          profileKey: key,
-          epoch: epoch,
-        ).whenComplete(() {
-          if (_cacheEpoch == epoch && _inFlightProfileKey == key) {
-            _inFlightBuild = null;
-            _inFlightProfileKey = null;
-          }
-        });
-    _inFlightBuild = future;
-    _inFlightProfileKey = key;
-    return future;
+    final key = commandProfileCacheKey(profile);
+    return _cache.getOrBuild(
+      key: key,
+      forceRefresh: forceRefresh,
+      compute: (epoch) =>
+          _computeSnapshot(profile: profile, profileKey: key, epoch: epoch),
+    );
   }
 
   Future<ScenarioCommandSnapshot> _computeSnapshot({
@@ -177,11 +149,6 @@ class ScenarioCommandService {
       ],
       scenarios: scenarios,
     );
-    if (_cacheEpoch == epoch) {
-      _cachedSnapshot = snapshot;
-      _cacheTimestamp = DateTime.now();
-      _cachedProfileKey = profileKey;
-    }
     return snapshot;
   }
 

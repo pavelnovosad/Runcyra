@@ -1,5 +1,3 @@
-// ignore_for_file: use_build_context_synchronously
-
 import '../services/crash_reporting_service.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -380,16 +378,21 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     final updated = List<String>.from(_pinnedCardIds);
     if (updated.contains(cardId)) {
       updated.remove(cardId);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Unpinned screen'.tr(context))));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Unpinned screen'.tr(context))));
+      }
     } else {
       updated.add(cardId);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Pinned screen to top'.tr(context))),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Pinned screen to top'.tr(context))),
+        );
+      }
     }
     await prefs.setStringList('command_deck_pinned_v1', updated);
+    if (!mounted) return;
     setState(() {
       _pinnedCardIds = updated;
       _rebuildQuickAccessLists();
@@ -2132,6 +2135,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       return;
     }
     final prefs = await _getPrefs();
+    if (!mounted) return;
     final followed = Set<String>.from(
       prefs.getStringList(_followedAthletesKey) ?? <String>[],
     );
@@ -2184,6 +2188,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       return;
     }
     final prefs = await _getPrefs();
+    if (!mounted) return;
     final followed = Set<String>.from(
       prefs.getStringList(_followedAthletesKey) ?? <String>[],
     );

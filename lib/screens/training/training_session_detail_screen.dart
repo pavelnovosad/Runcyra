@@ -904,7 +904,9 @@ class _TrainingSessionDetailScreenState
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Export overlaye se nepovedl: $e')),
+        SnackBar(
+          content: Text('Overlay export failed: {error}'.trWith({'error': e})),
+        ),
       );
     } finally {
       if (mounted) {
@@ -1264,7 +1266,7 @@ class _TrainingSessionDetailScreenState
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                           children: [
                             _buildOverlayExportCard(
-                              title: 'Souhrn aktivity',
+                              title: 'Activity summary'.tr(context),
                               subtitle:
                                   '${UnitPreferencesService.instance.formatDistance(widget.session.distance, decimals: 2)} · ${_formatDuration(widget.session.movingTime)}',
                               overlayId: 'summary',

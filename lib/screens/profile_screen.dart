@@ -1,5 +1,3 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -1603,8 +1601,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             onPressed: () async {
               await _profileService.deleteRecordEntry(discipline, entry);
-              Navigator.pop(dialogContext);
-              _loadProfile();
+              if (dialogContext.mounted) {
+                Navigator.pop(dialogContext);
+              }
+              if (mounted) {
+                _loadProfile();
+              }
             },
             child: Text('Delete'.tr()),
           ),

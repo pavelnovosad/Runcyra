@@ -194,18 +194,20 @@ class _AdaptiveAlertCommandScreenState
   }
 
   Widget _buildMetrics(AdaptiveAlertSnapshot snapshot) {
-    return _section(
-      'Alert signals',
-      'This is stronger than generic notifications because alert quality is gated by truth, rules, and week context.',
-      snapshot.metrics
+    return CommandMetricsSection(
+      title: 'Alert signals',
+      subtitle:
+          'This is stronger than generic notifications because alert quality is gated by truth, rules, and week context.',
+      darkTranslucent: true,
+      items: snapshot.metrics
           .map(
-            (metric) => _metricCard(
-              title: metric.label,
+            (metric) => CommandMetricItem(
+              label: metric.label,
               status: metric.status,
-              value: '${metric.value} ${metric.unit}',
-              summary: metric.summary,
+              formattedValue: '${metric.value} ${metric.unit}',
               progress: metric.progress,
               accent: metric.accent,
+              summary: metric.summary,
             ),
           )
           .toList(growable: false),

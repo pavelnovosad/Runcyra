@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
 import 'macro_ring.dart';
 
@@ -12,6 +13,10 @@ class NutritionSummaryCard extends StatelessWidget {
   final double targetCarbs;
   final double currentFat;
   final double targetFat;
+  final double burnedCalories;
+  final bool includeExerciseCalories;
+  final bool isDateOverrideActive;
+  final ValueChanged<bool>? onToggleExerciseCalories;
 
   const NutritionSummaryCard({
     super.key,
@@ -23,17 +28,26 @@ class NutritionSummaryCard extends StatelessWidget {
     required this.targetCarbs,
     required this.currentFat,
     required this.targetFat,
+    this.burnedCalories = 0,
+    this.includeExerciseCalories = false,
+    this.isDateOverrideActive = false,
+    this.onToggleExerciseCalories,
   });
 
   @override
   Widget build(BuildContext context) {
-    final remainingCalories = (targetCalories - currentCalories).clamp(
+    final bool creditsWorkout =
+        includeExerciseCalories && !isDateOverrideActive && burnedCalories > 0;
+    final double effectiveTargetCalories = creditsWorkout
+        ? targetCalories + burnedCalories
+        : targetCalories;
+    final remainingCalories = (effectiveTargetCalories - currentCalories).clamp(
       0.0,
-      targetCalories,
+      effectiveTargetCalories,
     );
-    final consumedRatio = targetCalories <= 0
+    final consumedRatio = effectiveTargetCalories <= 0
         ? 0.0
-        : (currentCalories / targetCalories).clamp(0.0, 1.2);
+        : (currentCalories / effectiveTargetCalories).clamp(0.0, 1.2);
     final percentInt = (consumedRatio * 100).round();
 
     final carbsRatio = targetCarbs > 0 ? (currentCarbs / targetCarbs) : 0.0;
@@ -121,13 +135,45 @@ class NutritionSummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'z ${targetCalories.toStringAsFixed(0)} kcal',
+                      'z ${effectiveTargetCalories.toStringAsFixed(0)} kcal',
                       style: const TextStyle(
-                        color: Color(0xFF8E8E93),
+                        color: AppTheme.shellMuted,
                         fontSize: 11,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
+                    if (isDateOverrideActive) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Training day targets'.tr(context),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.accessibleGreen,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ] else if (burnedCalories > 0) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        creditsWorkout
+                            ? '+${burnedCalories.toStringAsFixed(0)} kcal ${'workout'.tr(context)}'
+                            : '${burnedCalories.toStringAsFixed(0)} kcal ${'paused'.tr(context)}',
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: creditsWorkout
+                              ? AppTheme.accessibleBlue
+                              : AppTheme.shellMuted,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -173,6 +219,47 @@ class NutritionSummaryCard extends StatelessWidget {
               height: 1.35,
             ),
           ),
+          if (onToggleExerciseCalories != null && !isDateOverrideActive) ...[
+            const SizedBox(height: 10),
+            InkWell(
+              onTap: () => onToggleExerciseCalories!(!includeExerciseCalories),
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      includeExerciseCalories
+                          ? Icons.local_fire_department_rounded
+                          : Icons.local_fire_department_outlined,
+                      size: 16,
+                      color: includeExerciseCalories
+                          ? AppTheme.accessibleBlue
+                          : AppTheme.shellMuted,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Credit workout calories'.tr(context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF111111),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Switch.adaptive(
+                      value: includeExerciseCalories,
+                      activeTrackColor: AppTheme.accessibleBlue,
+                      onChanged: onToggleExerciseCalories,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

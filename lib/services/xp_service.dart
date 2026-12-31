@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/nutrition_models.dart';
@@ -230,6 +232,99 @@ class XpService {
       await _flushBatch(batch);
     } finally {
       _activeBatch = null;
+    }
+  }
+
+  static Timer? _nutritionChallengeDebounceTimer;
+
+  /// Cancels any pending debounced nutrition challenge sync (e.g. on sign-out).
+  static void cancelPendingNutritionChallengeSync() {
+    _nutritionChallengeDebounceTimer?.cancel();
+    _nutritionChallengeDebounceTimer = null;
+  }
+
+  /// Schedules a coalesced, non-blocking nutrition-only challenge evaluation so
+  /// rapid water taps or back-to-back meal logs do not block the UI.
+  static void scheduleNutritionChallengeSync({
+    Duration delay = const Duration(milliseconds: 350),
+  }) {
+    NutritionService.onCacheCleared = cancelPendingNutritionChallengeSync;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final profileEpoch = UserProfileService.cacheEpoch;
+    final nutritionEpoch = NutritionService.cacheEpoch;
+    _nutritionChallengeDebounceTimer?.cancel();
+    _nutritionChallengeDebounceTimer = Timer(delay, () {
+      _nutritionChallengeDebounceTimer = null;
+      if (wipeEpoch != AwsBackupService.instance.wipeEpoch ||
+          profileEpoch != UserProfileService.cacheEpoch ||
+          nutritionEpoch != NutritionService.cacheEpoch) {
+        return;
+      }
+      unawaited(
+        XpService(
+          UserProfileService(),
+          TrainingService(),
+        ).updateNutritionChallengesOnly(
+          expectedWipeEpoch: wipeEpoch,
+          expectedProfileEpoch: profileEpoch,
+        ),
+      );
+    });
+  }
+
+  /// Evaluates ONLY nutrition challenges without loading training sessions.
+  /// Short-circuits before reading the user profile or nutrition shards when
+  /// the daily unlock cap (5/day) is already exhausted.
+  Future<void> updateNutritionChallengesOnly({
+    UserProfile? profileOverride,
+    int? expectedWipeEpoch,
+    int? expectedProfileEpoch,
+  }) async {
+    final ownsBatch = _activeBatch == null;
+    final wipeEpoch =
+        expectedWipeEpoch ??
+        _activeBatch?.wipeEpoch ??
+        AwsBackupService.instance.wipeEpoch;
+    final profileEpoch =
+        expectedProfileEpoch ??
+        _activeBatch?.profileEpoch ??
+        UserProfileService.cacheEpoch;
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
+
+    final remainingUnlocks = ownsBatch
+        ? await _remainingUnlocksToday(
+            expectedWipeEpoch: wipeEpoch,
+            expectedProfileEpoch: profileEpoch,
+          )
+        : _activeBatch!.remainingUnlocksToday;
+    if (remainingUnlocks <= 0 || !_isEpochCurrent(wipeEpoch, profileEpoch)) {
+      return;
+    }
+
+    final profile =
+        profileOverride ??
+        _activeBatch?.profile ??
+        await _profileService.getProfile();
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
+
+    _XpBatchContext? localBatch;
+    if (ownsBatch) {
+      localBatch = _XpBatchContext(
+        profile: profile,
+        remainingUnlocksToday: remainingUnlocks,
+        wipeEpoch: wipeEpoch,
+        profileEpoch: profileEpoch,
+      );
+      _activeBatch = localBatch;
+    }
+
+    try {
+      await _unlockNutritionChallenges();
+    } finally {
+      if (ownsBatch && localBatch != null) {
+        await _flushBatch(localBatch);
+        _activeBatch = null;
+      }
     }
   }
 
@@ -1118,47 +1213,31 @@ class XpService {
     final nutrition = await NutritionService.init();
     final nutritionResults = await Future.wait([
       nutrition.getGoals(),
-      nutrition.getMealEntries(),
-      nutrition.getHydrationEntries(),
-      nutrition.getSupplementEntries(),
+      nutrition.getNutritionChallengeSummary(),
     ]);
     final goals = nutritionResults[0] as List<NutritionGoal>;
-    final meals = nutritionResults[1] as List<FoodEntry>;
-    final hydration = nutritionResults[2] as List<HydrationEntry>;
-    final supplements = nutritionResults[3] as List<SupplementRoutineEntry>;
+    final summary =
+        nutritionResults[1]
+            as ({
+              Map<String, ({double calories, double protein})> mealTotalsByDay,
+              double totalHydrationMl,
+              Set<String> supplementTakenDays,
+            });
 
     final goalByMetric = {
       for (final goal in goals) goal.metric: goal.targetValue,
     };
 
-    String ymd(DateTime t) =>
-        '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
-
-    final daysWithMeals = <String>{};
-    final mealTotalsByDay = <String, _MacroTotals>{};
-    for (final entry in meals) {
-      final day = ymd(entry.timestamp);
-      daysWithMeals.add(day);
-      mealTotalsByDay.putIfAbsent(day, () => _MacroTotals()).addEntry(entry);
-    }
-
-    final totalHydrationMl = hydration.fold<double>(
-      0.0,
-      (sum, e) => sum + e.amountMl,
-    );
-
-    final daysSuppTaken = <String>{};
-    for (final entry in supplements) {
-      if (!entry.isTaken) continue;
-      daysSuppTaken.add(ymd(entry.timestamp));
-    }
+    final daysWithMealsCount = summary.mealTotalsByDay.length;
+    final totalHydrationMl = summary.totalHydrationMl;
+    final daysSuppTakenCount = summary.supplementTakenDays.length;
 
     final proteinGoal = goalByMetric[MacroMetric.protein] ?? 150;
     final caloriesGoal = goalByMetric[MacroMetric.calories] ?? 2500;
 
     var proteinGoalDays = 0;
     var caloriesGoalDays = 0;
-    for (final totals in mealTotalsByDay.values) {
+    for (final totals in summary.mealTotalsByDay.values) {
       if (totals.protein >= proteinGoal) proteinGoalDays += 1;
       final minCals = caloriesGoal * 0.90;
       final maxCals = caloriesGoal * 1.10;
@@ -1169,7 +1248,7 @@ class XpService {
 
     await _unlockSeriesNextTier(
       seriesPrefix: 'nutrition_days_logged',
-      currentValue: daysWithMeals.length,
+      currentValue: daysWithMealsCount,
       xpBase: 20,
       xpPerTier: 6,
     );
@@ -1181,7 +1260,7 @@ class XpService {
     );
     await _unlockSeriesNextTier(
       seriesPrefix: 'supplement_days_taken',
-      currentValue: daysSuppTaken.length,
+      currentValue: daysSuppTakenCount,
       xpBase: 20,
       xpPerTier: 6,
     );
@@ -1197,16 +1276,6 @@ class XpService {
       xpBase: 25,
       xpPerTier: 7,
     );
-  }
-
-  Future<int> getCurrentDailyStreak() async {
-    final sessions = await _trainingService.getAllTrainingSessions();
-    return _calculateDailyStreak(sessions);
-  }
-
-  Future<int> getCurrentWeeklyStreak() async {
-    final sessions = await _trainingService.getAllTrainingSessions();
-    return _calculateWeeklyStreak(sessions);
   }
 
   int _calculateDailyStreak(List<TrainingSession> sessions) {
@@ -1307,14 +1376,4 @@ class _DisciplineCandidate {
     required this.tierTarget,
     required this.entriesCount,
   });
-}
-
-class _MacroTotals {
-  double calories = 0;
-  double protein = 0;
-
-  void addEntry(FoodEntry entry) {
-    calories += entry.calories;
-    protein += entry.protein;
-  }
 }

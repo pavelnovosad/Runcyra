@@ -2,128 +2,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../models/biometrics_models.dart';
-import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
-import '../../models/user_zones.dart';
 
 class BiometricsAnalyzerService {
   BiometricsAnalyzerService._();
   static final BiometricsAnalyzerService instance =
       BiometricsAnalyzerService._();
-
-  /// Calculates the daily strain score (0.0 to 21.0) based on training sessions and step counts.
-  /// Uses an exponential saturation model: Strain = 21 * (1 - e^(-0.0055 * totalLoad))
-  DailyStrainBreakdown calculateDailyStrain({
-    required List<TrainingSession> sessions,
-    required int steps,
-    required UserZoneConfig zoneConfig,
-  }) {
-    double cardioLoad = 0.0;
-    double muscularLoad = 0.0;
-
-    final double maxHeartRate = zoneConfig.maxHeartRate > 0
-        ? zoneConfig.maxHeartRate.toDouble()
-        : 190.0;
-    final double restingHeartRate = zoneConfig.maxHeartRate > 0
-        ? (zoneConfig.maxHeartRate * 0.32).roundToDouble()
-        : 60.0;
-
-    for (final session in sessions) {
-      final double durationMinutes = session.duration.inSeconds / 60.0;
-      if (durationMinutes <= 0) continue;
-
-      // Estimate intensity factor (0.5 to 1.25)
-      double intensity = 0.60;
-      if (session.averageHeartRate != null && maxHeartRate > restingHeartRate) {
-        intensity =
-            (session.averageHeartRate! - restingHeartRate) /
-            (maxHeartRate - restingHeartRate);
-        intensity = intensity.clamp(0.4, 1.25);
-      } else {
-        // Fallback using pace zones or speed
-        intensity = (0.55 + session.paceZone * 0.1).clamp(0.4, 1.25);
-      }
-
-      // TRIMP (Training Impulse) styled exponential cardio stimulus
-      final double sessionCardio =
-          durationMinutes * intensity * 10.0 * math.exp(intensity * 0.6);
-      cardioLoad += sessionCardio;
-
-      // Muscular strain contribution (strength training, hurdles, intervals have high muscular load)
-      double sessionMuscular = 0.0;
-      final isGym =
-          session.activityType == ActivityType.strengthTraining ||
-          session.activityType == ActivityType.workout ||
-          session.notes?.toLowerCase().contains('gym') == true;
-      final isIntervals =
-          session.trainingTag?.toLowerCase().contains('interval') == true ||
-          session.trainingTag?.toLowerCase().contains('sprint') == true;
-
-      if (isGym) {
-        sessionMuscular =
-            durationMinutes *
-            7.5; // Gym workouts spend substantial muscular load
-      } else if (isIntervals) {
-        sessionMuscular =
-            durationMinutes * 4.5 * intensity; // High velocity running load
-      } else {
-        sessionMuscular =
-            durationMinutes * 1.5 * intensity; // Low level mechanical loading
-      }
-      muscularLoad += sessionMuscular;
-    }
-
-    // Step-based low-intensity movement load contribution
-    final double stepContribution = (steps / 1000.0).clamp(0.0, 25.0) * 8.0;
-
-    final double totalLoad = cardioLoad + muscularLoad + stepContribution;
-
-    // Exponential saturation curve
-    double strainScore = 0.0;
-    if (totalLoad > 0) {
-      strainScore = 21.0 * (1.0 - math.exp(-0.0055 * totalLoad));
-    }
-
-    // Format score to 1 decimal place
-    strainScore = double.parse(strainScore.toStringAsFixed(1));
-
-    // Determine descriptive labels and branding colors
-    String label;
-    Color color;
-    String summary;
-
-    if (strainScore < 6.0) {
-      label = 'Odpočinková (Restorative)';
-      color = const Color(0xFF10B981); // Emerald Green
-      summary =
-          'Dnešní kardiovaskulární zátěž byla velmi nízká. Ideální stav pro podporu hluboké regenerace a doplnění energetických zásob.';
-    } else if (strainScore < 12.0) {
-      label = 'Udržovací (Maintenance)';
-      color = const Color(0xFF38BDF8); // Sky Blue
-      summary =
-          'Stimul byl dostatečný pro udržení aktuální kondice, aniž by došlo k výraznému vyčerpání. Skvělá příprava na těžší dny.';
-    } else if (strainScore < 16.0) {
-      label = 'Optimální stimul (Optimal)';
-      color = const Color(0xFFF59E0B); // Amber Yellow
-      summary =
-          'Dosáhl/a jsi skvělého tréninkového stimulu! Tělo bezpečně buduje aerobní a svalovou kapacitu. Nezapomeň dnes na kvalitní spánek.';
-    } else {
-      label = 'Hraniční (Overreaching)';
-      color = const Color(0xFFEF4444); // Rose Red
-      summary =
-          'Extrémní zátěž! Tvůj kardiovaskulární systém byl vystaven maximálnímu stimulu. Zítra je nutné zařadit deload nebo úplný odpočinek.';
-    }
-
-    return DailyStrainBreakdown(
-      score: strainScore,
-      cardiovascularLoad: double.parse(cardioLoad.toStringAsFixed(1)),
-      muscularLoad: double.parse(muscularLoad.toStringAsFixed(1)),
-      stepContribution: double.parse(stepContribution.toStringAsFixed(1)),
-      intensityLabel: label,
-      color: color,
-      summary: summary,
-    );
-  }
 
   /// Calculates the rolling autonomic balance band for HRV (RMSSD/SDNN).
   HrvBaselineBand calculateHrvBaselineBand(List<double> pastHrvs) {

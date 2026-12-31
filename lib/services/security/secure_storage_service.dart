@@ -94,6 +94,7 @@ class SecureStorageService {
     // Nutrition
     'nutrition_meals',
     'nutrition_goals',
+    'nutrition_daily_goal_overrides',
     'nutrition_my_foods',
     'nutrition_favorites',
     'nutrition_profile',

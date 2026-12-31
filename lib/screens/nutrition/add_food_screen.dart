@@ -7,7 +7,6 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
-import '../../models/user_profile.dart';
 import '../../services/haptic_service.dart';
 import '../../services/accessibility_announcer.dart';
 import '../../services/coach/voice_coach_service.dart';
@@ -15,7 +14,6 @@ import '../../services/nutrition/food_api_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../services/nutrition/smart_food_nlp_parser.dart';
 import '../../services/training/ocr/on_device_ocr_service.dart';
-import '../../services/training/training_service.dart';
 import '../../services/xp_service.dart';
 import '../../utils/numeric_form_validators.dart';
 import '../../widgets/common/light_surface_accents.dart';
@@ -685,10 +683,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       );
     }
 
-    await XpService(
-      UserProfileService(),
-      TrainingService(),
-    ).updateGlobalChallenges(includeNutrition: true);
+    XpService.scheduleNutritionChallengeSync();
   }
 
   Future<void> _openCustomFood() async {
@@ -1860,10 +1855,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                         await _nutritionService.saveMealEntriesBatch(
                           batchEntries,
                         );
-                        await XpService(
-                          UserProfileService(),
-                          TrainingService(),
-                        ).updateGlobalChallenges(includeNutrition: true);
+                        XpService.scheduleNutritionChallengeSync();
                         if (!mounted || !sheetCtx.mounted) return;
                         Navigator.of(sheetCtx).pop();
                         Navigator.of(context).pop();

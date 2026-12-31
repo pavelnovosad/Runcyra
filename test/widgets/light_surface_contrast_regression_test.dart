@@ -1511,6 +1511,7 @@ void main() {
           const Color(0xFFFFD60A),
           const Color(0xFFFF9F0A),
           const Color(0xFFFF453A),
+          const Color(0xFFFF3B30),
           const Color(0xFFFF9500),
           const Color(0xFF10B981),
           const Color(0xFF38BDF8),
@@ -2116,6 +2117,114 @@ void main() {
         expect(
           analytics,
           isNot(contains('color: item.accentColor.withValues(alpha: 0.85)')),
+        );
+      },
+    );
+  });
+
+  group('Batch 856 remaining 9 light-surface contrast sites (c0a0d10d)', () {
+    test(
+      'tinted #F2F2F7 status tones, pill foregrounds, and onboarding button colors meet WCAG 2.2 AA',
+      () {
+        for (final accent in const [
+          Color(0xFF34C759),
+          Color(0xFFFF9500),
+          Color(0xFFFF3B30),
+        ]) {
+          final tintedBg = Color.alphaBlend(
+            accent.withValues(alpha: 0.14),
+            AppTheme.shellBackground,
+          );
+          final resolved = AppTheme.resolveLightStatusTone(
+            accent,
+            surface: AppTheme.shellBackground,
+            tintAlpha: 0.14,
+            isNonText: true,
+          );
+          expect(
+            AppTheme.contrastRatio(resolved, tintedBg),
+            greaterThanOrEqualTo(3.0),
+            reason: 'Equipment cushioning icon $accent failed 3.0:1 on #F2F2F7',
+          );
+        }
+
+        for (final accent in const [Color(0xFFFF5E3A), Color(0xFF34C759)]) {
+          final tintedBg = Color.alphaBlend(
+            accent.withValues(alpha: 0.14),
+            AppTheme.shellBackground,
+          );
+          final resolved = AppTheme.resolveLightForeground(
+            accent,
+            AppTheme.shellBackground,
+            tintAlpha: 0.14,
+            minRatio: 4.5,
+          );
+          expect(
+            AppTheme.contrastRatio(resolved, tintedBg),
+            greaterThanOrEqualTo(4.5),
+            reason: 'Personal bests pill $accent failed 4.5:1 on #F2F2F7',
+          );
+        }
+
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleBlue, Colors.white),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleGreen, Colors.white),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.shellMuted, Colors.white),
+          greaterThanOrEqualTo(4.5),
+        );
+      },
+    );
+
+    test(
+      'Equipment Locker, Personal Bests, and Onboarding guard against raw low-contrast literals',
+      () {
+        final equipment = File(
+          'lib/widgets/profile/profile_equipment_section.dart',
+        ).readAsStringSync();
+        expect(equipment, contains('surface: AppTheme.shellBackground'));
+        expect(equipment, contains('isSelected ? AppTheme.accessibleBlue'));
+        expect(equipment, contains('isMuted ? AppTheme.shellMuted'));
+        expect(
+          equipment,
+          isNot(
+            contains(
+              'accentColor,\n                surface: AppTheme.shellSurface,',
+            ),
+          ),
+        );
+
+        final pbs = File(
+          'lib/widgets/personal_bests/personal_bests_progression_hub.dart',
+        ).readAsStringSync();
+        expect(pbs, contains('AppTheme.shellBackground,'));
+        expect(pbs, contains('tintAlpha: 0.14,'));
+        expect(
+          pbs,
+          isNot(contains('foregroundColor: const Color(0xFFFF5E3A)')),
+        );
+        expect(
+          pbs,
+          isNot(contains('foregroundColor: const Color(0xFF34C759)')),
+        );
+
+        final onboarding = File(
+          'lib/screens/onboarding/apple_runner_onboarding_screen.dart',
+        ).readAsStringSync();
+        expect(onboarding, contains('? AppTheme.accessibleGreen'));
+        expect(onboarding, contains(': AppTheme.accessibleBlue'));
+        expect(
+          onboarding,
+          isNot(
+            contains(
+              'foregroundColor: _healthPaired\n                    ? const Color(0xFF34C759)',
+            ),
+          ),
         );
       },
     );

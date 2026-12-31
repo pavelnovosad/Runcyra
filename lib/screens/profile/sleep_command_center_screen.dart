@@ -150,74 +150,11 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
   }
 
   Widget _buildTopBar() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 420) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  SpaceGhostButton(
-                    icon: Icons.arrow_back_rounded,
-                    label: 'Back'.tr(),
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  const Spacer(),
-                  CyraRefreshButton(
-                    onRefresh: () => _load(forceRefresh: true),
-                    iconColor: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: 0.12),
-                    visualSize: 36,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Semantics(
-                header: true,
-                headingLevel: 1,
-                child: Text(
-                  'Sleep & Circadian Rhythm'.tr(),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ),
-            ],
-          );
-        }
-
-        return Row(
-          children: [
-            SpaceGhostButton(
-              icon: Icons.arrow_back_rounded,
-              label: 'Back'.tr(),
-              onTap: () => Navigator.of(context).pop(),
-            ),
-            const Spacer(),
-            Semantics(
-              header: true,
-              headingLevel: 2,
-              child: Text(
-                'Sleep & Circadian Rhythm'.tr(),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const Spacer(),
-            CyraRefreshButton(
-              onRefresh: () => _load(forceRefresh: true),
-              iconColor: Colors.white,
-              backgroundColor: Colors.white.withValues(alpha: 0.12),
-              visualSize: 36,
-            ),
-          ],
-        );
-      },
+    return CommandTopBar(
+      title: 'Sleep & Circadian Rhythm'.tr(),
+      narrowStacked: true,
+      darkTranslucentRefresh: true,
+      onRefresh: () => _load(forceRefresh: true),
     );
   }
 

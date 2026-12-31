@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../models/cycle_command_models.dart';
 import '../../models/habit_models.dart';
 import '../../models/wellness_snapshot.dart';
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
 import '../habits/habit_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../security/secure_storage_service.dart';
@@ -19,18 +21,15 @@ class CycleCommandService {
 
   static const String _settingsKey = 'cycle_command_settings_v1';
   static const String _logsKey = 'cycle_command_logs_v1';
-  static const Duration _cacheTtl = Duration(seconds: 60);
-  static CycleCommandSnapshot? _cachedSnapshot;
-  static DateTime? _cachedAt;
-  static Future<CycleCommandSnapshot>? _inFlightBuild;
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<CycleCommandSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<CycleCommandSnapshot>(
+          ttl: const Duration(seconds: 60),
+        ),
+        const {RefreshDomain.wellness},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _inFlightBuild = null;
-  }
+  static void clearCache() => _cache.clear();
 
   final WellnessService _wellnessService;
   final HabitService _habitService;
@@ -39,31 +38,11 @@ class CycleCommandService {
     CycleCommandSettings? settingsOverride,
     bool forceRefresh = false,
   }) {
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedAt != null &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh && _inFlightBuild != null) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    final future = _computeBuild(settingsOverride: settingsOverride)
-        .then((snapshot) {
-          if (epoch == _cacheEpoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (epoch == _cacheEpoch) {
-            _inFlightBuild = null;
-          }
-        });
-    _inFlightBuild = future;
-    return future;
+    return _cache.getOrBuild(
+      forceRefresh: forceRefresh,
+      cacheable: settingsOverride == null,
+      compute: (_) => _computeBuild(settingsOverride: settingsOverride),
+    );
   }
 
   Future<CycleCommandSnapshot> _computeBuild({

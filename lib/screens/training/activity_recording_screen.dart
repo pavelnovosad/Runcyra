@@ -2191,10 +2191,14 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             surfaceColor: const Color(0xFFF2F2F7),
                             label: (isRecording && !isPaused)
                                 ? 'LIVE'
-                                : (isPaused ? 'PAUZA' : 'READY'.tr(context)),
+                                : (isPaused
+                                      ? 'PAUSED'.tr(context)
+                                      : 'READY'.tr(context)),
                             semanticLabel: (isRecording && !isPaused)
                                 ? 'LIVE'
-                                : (isPaused ? 'PAUZA' : 'READY'.tr(context)),
+                                : (isPaused
+                                      ? 'PAUSED'.tr(context)
+                                      : 'READY'.tr(context)),
                             liveRegion: true,
                             pulse: isRecording && !isPaused,
                             pill: true,
@@ -3323,7 +3327,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         'name': routeName,
                       }, context),
                     ])
-                  : 'Vybrat trasu / GPX — ${'Select saved route or import GPX'.tr(context)}',
+                  : '${'Select route / GPX'.tr(context)} — ${'Select saved route or import GPX'.tr(context)}',
               excludeSemantics: true,
               onTap: _showSavedRoutesSheet,
               behavior: HitTestBehavior.opaque,
@@ -3339,7 +3343,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      hasActiveRoute ? routeName : 'Vybrat trasu / GPX',
+                      hasActiveRoute
+                          ? routeName
+                          : 'Select route / GPX'.tr(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

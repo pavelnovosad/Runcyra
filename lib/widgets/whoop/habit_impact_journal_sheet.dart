@@ -15,9 +15,14 @@ import '../../theme/app_theme.dart';
 /// Interactive WHOOP Habit Impact Journal Sheet for rapid 5-second check-in
 /// and viewing personalized correlation cards.
 class HabitImpactJournalSheet extends StatefulWidget {
-  const HabitImpactJournalSheet({super.key, this.onSaved});
+  const HabitImpactJournalSheet({
+    super.key,
+    this.onSaved,
+    this.wellnessService,
+  });
 
   final VoidCallback? onSaved;
+  final WellnessService? wellnessService;
 
   static Future<void> show(BuildContext context, {VoidCallback? onSaved}) {
     HapticFeedback.lightImpact();
@@ -53,7 +58,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
     setState(() => _isLoading = true);
     final results = await Future.wait([
       _service.getCheckInForDate(DateTime.now()),
-      WellnessService.instance.getSnapshot(),
+      (widget.wellnessService ?? WellnessService.instance).getSnapshot(),
       HabitService().getRecoveryCheckIns(),
     ]);
     final today = results[0] as HabitCheckInEntry;
@@ -99,7 +104,8 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
     HapticFeedback.mediumImpact();
 
     await _service.saveCheckIn(_todayEntry!);
-    final wellness = await WellnessService.instance.getSnapshot();
+    final wellness = await (widget.wellnessService ?? WellnessService.instance)
+        .getSnapshot();
     final recoveryCheckIns = await HabitService().getRecoveryCheckIns();
     final biometrics = _service.buildExternalDailyBiometrics(
       summaries: wellness.dailySummaries,

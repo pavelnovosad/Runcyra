@@ -87,6 +87,10 @@ NON_DIACRITIC_CZ_BLOCKLIST = (
     "'Zopakovat'",
     "'Zapsat'",
     "NOHY READY",
+    "PAUZA",
+    "Souhrn aktivity",
+    "Export overlaye",
+    "Vybrat trasu",
 )
 
 
@@ -381,8 +385,9 @@ def main() -> int:
             code = line.split("//", 1)[0]
             if CZECH_DIACRITIC_RE.search(code):
                 errors.append(f"czech diacritic leak in {rel}:{idx}: {stripped[:60]!r}")
+            code_lower = code.lower()
             for token in NON_DIACRITIC_CZ_BLOCKLIST:
-                if token in code:
+                if token.lower() in code_lower:
                     errors.append(
                         f"czech UI token leak ({token}) in {rel}:{idx}: {stripped[:60]!r}"
                     )

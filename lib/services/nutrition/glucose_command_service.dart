@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/glucose_command_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/training_session.dart';
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
 import '../aws/aws_backup_service.dart';
 import '../crash_reporting_service.dart';
 import '../security/secure_storage_service.dart';
@@ -76,50 +78,28 @@ class GlucoseCommandService {
 
   static const String _storageKey = 'glucose_checkpoints_v1';
   static const String _cgmKey = 'glucose_cgm_connection_v1';
-  static const Duration _cacheTtl = Duration(seconds: 60);
-  static GlucoseCommandSnapshot? _cachedSnapshot;
-  static DateTime? _cachedAt;
-  static Future<GlucoseCommandSnapshot>? _inFlightBuild;
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<GlucoseCommandSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<GlucoseCommandSnapshot>(
+          ttl: const Duration(seconds: 60),
+        ),
+        const {RefreshDomain.nutrition, RefreshDomain.wellness},
+      );
   static List<GlucoseCheckpoint>? _cachedCheckpoints;
   static SharedPreferences? _cachedPrefs;
 
   static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _inFlightBuild = null;
+    _cache.clear();
     _cachedCheckpoints = null;
   }
 
   final TrainingService _trainingService;
 
   Future<GlucoseCommandSnapshot> build({bool forceRefresh = false}) {
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedAt != null &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh && _inFlightBuild != null) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    final future = _computeBuild()
-        .then((snapshot) {
-          if (epoch == _cacheEpoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (epoch == _cacheEpoch) {
-            _inFlightBuild = null;
-          }
-        });
-    _inFlightBuild = future;
-    return future;
+    return _cache.getOrBuild(
+      forceRefresh: forceRefresh,
+      compute: (_) => _computeBuild(),
+    );
   }
 
   Future<GlucoseCommandSnapshot> _computeBuild() async {
@@ -352,12 +332,12 @@ class GlucoseCommandService {
   Future<void> _migrateLegacyCheckpointsIfNeeded(
     SecureStorageService secureStorage,
   ) async {
-    final epoch = _cacheEpoch;
+    final epoch = _cache.epoch;
     final storageEpoch = secureStorage.clearEpoch;
     var raw = secureStorage.getStringList(_storageKey);
     if (raw == null || raw.isEmpty) {
       final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
-      if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      if (_cache.epoch != epoch || storageEpoch != secureStorage.clearEpoch) {
         return;
       }
       final legacy = prefs.getStringList(_storageKey);
@@ -384,7 +364,7 @@ class GlucoseCommandService {
       );
     }
     final entries = result.entries;
-    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+    if (_cache.epoch != epoch || storageEpoch != secureStorage.clearEpoch) {
       return;
     }
     await secureStorage.domainPutAll(
@@ -392,7 +372,7 @@ class GlucoseCommandService {
       entries,
       expectedEpoch: storageEpoch,
     );
-    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+    if (_cache.epoch != epoch || storageEpoch != secureStorage.clearEpoch) {
       return;
     }
     if (secureStorage.isHealthy) {
@@ -405,7 +385,7 @@ class GlucoseCommandService {
     if (cached != null) {
       return List<GlucoseCheckpoint>.from(cached);
     }
-    final epoch = _cacheEpoch;
+    final epoch = _cache.epoch;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
     await _migrateLegacyCheckpointsIfNeeded(secureStorage);
@@ -415,7 +395,7 @@ class GlucoseCommandService {
     );
     final raw = stored.values.toList(growable: false);
     if (raw.isEmpty) {
-      if (_cacheEpoch == epoch) {
+      if (_cache.epoch == epoch) {
         _cachedCheckpoints = const <GlucoseCheckpoint>[];
       }
       return <GlucoseCheckpoint>[];
@@ -436,27 +416,27 @@ class GlucoseCommandService {
       );
     }
     final items = decoded.items;
-    if (_cacheEpoch == epoch) {
+    if (_cache.epoch == epoch) {
       _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(items);
     }
     return List<GlucoseCheckpoint>.from(items);
   }
 
   Future<bool> _saveSingleCheckpoint(GlucoseCheckpoint checkpoint) async {
-    final epoch = _cacheEpoch;
+    final epoch = _cache.epoch;
     final storageEpoch = SecureStorageService.instance.clearEpoch;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
-    if (_cacheEpoch != epoch) return false;
+    if (_cache.epoch != epoch) return false;
     await _migrateLegacyCheckpointsIfNeeded(secureStorage);
-    if (_cacheEpoch != epoch) return false;
+    if (_cache.epoch != epoch) return false;
     await secureStorage.domainPut(
       SecureStorageDomain.glucoseHistory,
       _checkpointStorageKey(checkpoint.id),
       jsonEncode(checkpoint.toJson()),
       expectedEpoch: storageEpoch,
     );
-    if (_cacheEpoch != epoch) return false;
+    if (_cache.epoch != epoch) return false;
     final cached = _cachedCheckpoints;
     final next = cached == null
         ? null
@@ -464,10 +444,7 @@ class GlucoseCommandService {
             ..removeWhere((c) => c.id == checkpoint.id)
             ..add(checkpoint)
             ..sort((a, b) => b.timestamp.compareTo(a.timestamp)));
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _inFlightBuild = null;
+    _cache.clear();
     if (next != null) {
       _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(next);
     }

@@ -107,33 +107,10 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _ghostButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          label: '',
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Semantics(
-          header: true,
-          headingLevel: 1,
-          child: Text(
-            'Review Inbox Command'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const Spacer(),
-        CyraRefreshButton(
-          onRefresh: () => _load(forceRefresh: true),
-          iconColor: Colors.white,
-          backgroundColor: Colors.white.withValues(alpha: 0.12),
-          visualSize: 36,
-        ),
-      ],
+    return CommandTopBar(
+      title: 'Review Inbox Command'.tr(),
+      darkTranslucentRefresh: true,
+      onRefresh: () => _load(forceRefresh: true),
     );
   }
 
@@ -188,81 +165,22 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
   }
 
   Widget _buildMetrics(ReviewInboxSnapshot snapshot) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          'Review operating signals',
+    return CommandMetricsSection(
+      title: 'Review operating signals',
+      subtitle:
           'This inbox is stronger than a normal questionnaire system because it translates intake directly into response priority.',
-        ),
-        const SizedBox(height: 12),
-        ...snapshot.metrics.map(
-          (metric) => Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.06),
-                width: 0.5,
-              ),
+      items: snapshot.metrics
+          .map(
+            (metric) => CommandMetricItem(
+              label: metric.label,
+              status: metric.status,
+              formattedValue: '${metric.value} ${metric.unit}',
+              progress: metric.progress,
+              accent: metric.accent,
+              summary: metric.summary,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      metric.label,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      metric.status,
-                      style: TextStyle(
-                        color: metric.accent,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '${metric.value}${metric.unit.isEmpty ? '' : ' ${metric.unit}'}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 28,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: metric.progress.clamp(0.0, 1.0),
-                    minHeight: 8,
-                    color: metric.accent,
-                    backgroundColor: SovereignColors.progressTrack,
-                    semanticsLabel: metric.label,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  metric.summary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+          )
+          .toList(growable: false),
     );
   }
 
@@ -603,12 +521,6 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
 
   Widget _sectionHeader(String title, String body) =>
       CommandSectionHeader(title: title, subtitle: body);
-
-  Widget _ghostButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) => CommandGhostButton(icon: icon, label: label, onTap: onTap);
 
   Widget _pill({required String label}) {
     return Container(

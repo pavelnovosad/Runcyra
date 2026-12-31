@@ -10,6 +10,9 @@ import '../habits/habit_service.dart';
 import '../intervention/intervention_impact_service.dart';
 import '../aws/aws_backup_service.dart';
 
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
+
 class ExperimentSprintService {
   ExperimentSprintService({
     InterventionImpactService? impactService,
@@ -22,60 +25,25 @@ class ExperimentSprintService {
   final InterventionImpactService _impactService;
   final HabitService _habitService;
 
-  static const Duration _cacheTtl = Duration(seconds: 60);
-  static ExperimentSprintSnapshot? _cachedSnapshot;
-  static DateTime? _cachedAt;
-  static String? _cachedProfileKey;
-  static Future<ExperimentSprintSnapshot>? _inFlightBuild;
-  static String? _inFlightProfileKey;
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<ExperimentSprintSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<ExperimentSprintSnapshot>(
+          ttl: const Duration(seconds: 60),
+        ),
+        const {RefreshDomain.training, RefreshDomain.wellness},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _cachedProfileKey = null;
-    _inFlightBuild = null;
-    _inFlightProfileKey = null;
-  }
+  static void clearCache() => _cache.clear();
 
   Future<ExperimentSprintSnapshot> build({
     required UserProfile profile,
     bool forceRefresh = false,
   }) {
-    final profileKey =
-        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedAt != null &&
-        _cachedProfileKey == profileKey &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh &&
-        _inFlightBuild != null &&
-        _inFlightProfileKey == profileKey) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    final future = _computeBuild(profile: profile)
-        .then((snapshot) {
-          if (_cacheEpoch == epoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-            _cachedProfileKey = profileKey;
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (_cacheEpoch == epoch && _inFlightProfileKey == profileKey) {
-            _inFlightBuild = null;
-            _inFlightProfileKey = null;
-          }
-        });
-    _inFlightBuild = future;
-    _inFlightProfileKey = profileKey;
-    return future;
+    return _cache.getOrBuild(
+      key: commandProfileCacheKey(profile),
+      forceRefresh: forceRefresh,
+      compute: (_) => _computeBuild(profile: profile),
+    );
   }
 
   Future<ExperimentSprintSnapshot> _computeBuild({
@@ -231,25 +199,6 @@ class ExperimentSprintService {
       sprints: sprints,
       activeSprint: activeSprint,
     );
-  }
-
-  Future<void> activateSprint(String sprintId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final next = ActiveExperimentSprintState(
-      sprintId: sprintId,
-      startedAt: DateTime.now(),
-      completedStepIds: const <String>[],
-    );
-    await prefs.setString(_activeKey, jsonEncode(next.toJson()));
-    clearCache();
-    AwsBackupService.instance.scheduleSync();
-  }
-
-  Future<void> clearActiveSprint() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_activeKey);
-    clearCache();
-    AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> toggleStep({

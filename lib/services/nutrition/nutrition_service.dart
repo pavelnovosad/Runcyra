@@ -36,6 +36,7 @@ class NutritionService {
   static const String _mealsKey = 'nutrition_meals';
   static int _idSequence = 0;
   static const String _goalsKey = 'nutrition_goals';
+  static const String _dailyGoalOverridesKey = 'nutrition_daily_goal_overrides';
   static const String _myFoodsKey = 'nutrition_my_foods';
   static const String _favoritesKey = 'nutrition_favorites';
   static const String _profileKey = 'nutrition_profile';
@@ -44,6 +45,7 @@ class NutritionService {
   static const String _hydrationKey = 'hydration_entries';
   static const String _supplementsKey = 'supplement_entries';
   static const String _glucoseKey = 'glucose_readings_v1';
+  static const String _challengeSummaryKey = 'nutrition_challenge_summary_v1';
 
   static const String _mealsShardPrefix = 'meals_';
   static const String _hydrationShardPrefix = 'hydration_';
@@ -110,6 +112,8 @@ class NutritionService {
   _supplementsCache = {};
   static final Map<String, ({String raw, List<NutritionGoal> items})>
   _goalsCache = {};
+  static ({String raw, Map<String, List<NutritionGoal>> byDate})?
+  _dailyGoalOverridesCache;
   static final Map<String, ({String raw, List<GlucoseReading> items})>
   _glucoseCache = {};
   static final Map<String, ({String raw, List<Food> items})> _foodsCache = {};
@@ -118,6 +122,11 @@ class NutritionService {
   static int _cachedStorageEpoch = -1;
   static int _cachedDomainVersion = -1;
   static int _cacheEpoch = 0;
+  static int get cacheEpoch => _cacheEpoch;
+  static VoidCallback? onCacheCleared;
+  static Map<String, dynamic>? _challengeSummaryCache;
+  static int _challengeSummaryStorageEpoch = -1;
+  static int _challengeSummaryDomainVersion = -1;
   static bool _preserveCacheOnSelfRefresh = false;
 
   @visibleForTesting
@@ -139,6 +148,9 @@ class NutritionService {
     _hydrationCache.clear();
     _supplementsCache.clear();
     _glucoseCache.clear();
+    _challengeSummaryCache = null;
+    _challengeSummaryStorageEpoch = -1;
+    _challengeSummaryDomainVersion = -1;
     _inFlightShardReads.clear();
     _migratedLegacyPrefixes.clear();
   }
@@ -150,12 +162,17 @@ class NutritionService {
     debugDiskShardReadCount = 0;
     _cachedStorageEpoch = -1;
     _cachedDomainVersion = -1;
+    _challengeSummaryCache = null;
+    _challengeSummaryStorageEpoch = -1;
+    _challengeSummaryDomainVersion = -1;
     cancelPendingCoachRefresh();
+    onCacheCleared?.call();
     _decodedCache.clear();
     _foodEntriesCache.clear();
     _hydrationCache.clear();
     _supplementsCache.clear();
     _goalsCache.clear();
+    _dailyGoalOverridesCache = null;
     _glucoseCache.clear();
     _foodsCache.clear();
     _inFlightShardReads.clear();
@@ -359,6 +376,12 @@ class NutritionService {
         SecureStorageDomain.nutritionHistory,
       );
     }
+    await _updateChallengeSummaryForShard(
+      shardKey,
+      items,
+      expectedEpoch: expectedEpoch,
+      expectedStorageEpoch: storageEpoch,
+    );
     if (notifyRefresh) {
       _preserveCacheOnSelfRefresh = true;
       try {
@@ -764,29 +787,6 @@ class NutritionService {
     return collected;
   }
 
-  Future<void> saveGoal(NutritionGoal goal) async {
-    final epoch = _cacheEpoch;
-    final goals = await getGoals();
-    if (_cacheEpoch != epoch) return;
-    final index = goals.indexWhere((g) => g.metric == goal.metric);
-    if (index != -1) {
-      goals[index] = goal;
-    } else {
-      goals.add(goal);
-    }
-    final committed = List<NutritionGoal>.unmodifiable(goals);
-    if (await _writeList(
-      _goalsKey,
-      committed,
-      expectedEpoch: epoch,
-      onCommittedCache: (raw) {
-        _goalsCache[_goalsKey] = (raw: raw, items: committed);
-      },
-    )) {
-      _scheduleCoachRefresh('Nutrition goals changed');
-    }
-  }
-
   /// Upserts multiple nutrition goals in a single encrypted storage write.
   Future<void> saveGoalsBatch(List<NutritionGoal> newGoals) async {
     if (newGoals.isEmpty) return;
@@ -812,6 +812,139 @@ class NutritionService {
     )) {
       _scheduleCoachRefresh('Nutrition goals changed');
     }
+  }
+
+  /// Loads date-scoped target overrides keyed by `YYYY-MM-DD`.
+  Future<Map<String, List<NutritionGoal>>> _loadDailyGoalOverrides() async {
+    final epoch = _cacheEpoch;
+    final raw = _readValue(_dailyGoalOverridesKey);
+    if (raw == null || raw.isEmpty) {
+      return const <String, List<NutritionGoal>>{};
+    }
+    final cached = _dailyGoalOverridesCache;
+    if (cached != null && cached.raw == raw) {
+      return cached.byDate;
+    }
+    try {
+      final decoded = await _decodeCachedAsync(
+        _dailyGoalOverridesKey,
+        raw,
+        expectedEpoch: epoch,
+      );
+      if (decoded is! Map) return const <String, List<NutritionGoal>>{};
+      final parsed = <String, List<NutritionGoal>>{};
+      for (final entry in decoded.entries) {
+        final key = entry.key;
+        final value = entry.value;
+        if (key is! String || value is! List) continue;
+        parsed[key] = List<NutritionGoal>.unmodifiable(
+          value
+              .whereType<Map>()
+              .map(
+                (item) =>
+                    NutritionGoal.fromJson(Map<String, dynamic>.from(item)),
+              )
+              .toList(growable: false),
+        );
+      }
+      final unmod = Map<String, List<NutritionGoal>>.unmodifiable(parsed);
+      if (_cacheEpoch == epoch) {
+        _dailyGoalOverridesCache = (raw: raw, byDate: unmod);
+      }
+      return unmod;
+    } on FormatException {
+      return const <String, List<NutritionGoal>>{};
+    }
+  }
+
+  /// Returns `true` if a date-scoped target override exists for [date].
+  Future<bool> hasDailyGoalsOverride(DateTime date) async {
+    final overrides = await _loadDailyGoalOverrides();
+    return overrides.containsKey(_dayKey(date));
+  }
+
+  /// Resolves the effective nutrition goals for [date], falling back to the
+  /// global `nutrition_goals` defaults when no date-scoped override is stored.
+  Future<List<NutritionGoal>> getGoalsForDate(DateTime date) async {
+    final overrides = await _loadDailyGoalOverrides();
+    final dayGoals = overrides[_dayKey(date)];
+    if (dayGoals == null || dayGoals.isEmpty) {
+      return getGoals();
+    }
+    final defaults = await getGoals();
+    final merged = <MacroMetric, NutritionGoal>{
+      for (final g in defaults) g.metric: g,
+    };
+    for (final g in dayGoals) {
+      merged[g.metric] = g;
+    }
+    return List<NutritionGoal>.unmodifiable(merged.values);
+  }
+
+  /// Saves a date-scoped target override for [date] without mutating global
+  /// `nutrition_goals`. Prunes entries older than 365 days on write.
+  Future<void> saveDailyGoalsOverride(
+    DateTime date,
+    List<NutritionGoal> goals,
+  ) async {
+    if (goals.isEmpty) return;
+    final epoch = _cacheEpoch;
+    final current = Map<String, List<NutritionGoal>>.from(
+      await _loadDailyGoalOverrides(),
+    );
+    if (_cacheEpoch != epoch) return;
+
+    final cutoff = DateTime.now().subtract(const Duration(days: 365));
+    current.removeWhere((key, _) {
+      final parsed = DateTime.tryParse(key);
+      return parsed != null && parsed.isBefore(cutoff);
+    });
+    current[_dayKey(date)] = List<NutritionGoal>.unmodifiable(goals);
+    await _persistDailyGoalOverrides(current, expectedEpoch: epoch);
+  }
+
+  /// Removes any date-scoped target override for [date] so that date falls
+  /// back to global `nutrition_goals`.
+  Future<void> clearDailyGoalsOverride(DateTime date) async {
+    final epoch = _cacheEpoch;
+    final current = Map<String, List<NutritionGoal>>.from(
+      await _loadDailyGoalOverrides(),
+    );
+    if (_cacheEpoch != epoch) return;
+    if (current.remove(_dayKey(date)) == null) return;
+    await _persistDailyGoalOverrides(current, expectedEpoch: epoch);
+  }
+
+  Future<void> _persistDailyGoalOverrides(
+    Map<String, List<NutritionGoal>> overrides, {
+    required int expectedEpoch,
+  }) async {
+    final storage = SecureStorageService.instance;
+    final storageEpoch = storage.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != expectedEpoch || storageEpoch != storage.clearEpoch) {
+      return;
+    }
+    if (overrides.isEmpty) {
+      await storage.removeBoth(_dailyGoalOverridesKey);
+      if (_cacheEpoch == expectedEpoch && storageEpoch == storage.clearEpoch) {
+        _dailyGoalOverridesCache = null;
+      }
+    } else {
+      final encoded = jsonEncode(<String, dynamic>{
+        for (final entry in overrides.entries)
+          entry.key: entry.value.map((g) => g.toJson()).toList(growable: false),
+      });
+      await storage.put(_dailyGoalOverridesKey, encoded);
+      if (_cacheEpoch == expectedEpoch && storageEpoch == storage.clearEpoch) {
+        _dailyGoalOverridesCache = (
+          raw: encoded,
+          byDate: Map<String, List<NutritionGoal>>.unmodifiable(overrides),
+        );
+      }
+    }
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
+    _scheduleCoachRefresh('Daily nutrition targets updated');
   }
 
   Future<List<NutritionGoal>> getGoals() async {
@@ -1093,64 +1226,6 @@ class NutritionService {
     }
   }
 
-  Future<void> toggleSupplement(String id) async {
-    final epoch = _cacheEpoch;
-    final storageEpoch = SecureStorageService.instance.clearEpoch;
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-    await _migrateLegacyArrayToShards<SupplementRoutineEntry>(
-      legacyKey: _supplementsKey,
-      shardPrefix: _supplementsShardPrefix,
-      fromJson: SupplementRoutineEntry.fromJson,
-      timestampOf: (e) => e.timestamp,
-      toJson: (e) => e.toJson(),
-    );
-    if (_cacheEpoch != epoch ||
-        storageEpoch != SecureStorageService.instance.clearEpoch) {
-      return;
-    }
-    final keys = await SecureStorageService.instance.domainKeys(
-      SecureStorageDomain.nutritionHistory,
-      prefix: _supplementsShardPrefix,
-    );
-    for (final shard in keys) {
-      final entries = await _readSupplementShard(shard);
-      if (_cacheEpoch != epoch ||
-          storageEpoch != SecureStorageService.instance.clearEpoch) {
-        return;
-      }
-      final index = entries.indexWhere((e) => e.id == id);
-      if (index != -1) {
-        final old = entries[index];
-        entries[index] = SupplementRoutineEntry(
-          id: old.id,
-          name: old.name,
-          dosage: old.dosage,
-          isTaken: !old.isTaken,
-          timestamp: old.timestamp,
-          timeOfDay: old.timeOfDay,
-        );
-        final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
-        if (await _writeMonthShard(
-          shard,
-          committed,
-          expectedEpoch: epoch,
-          expectedStorageEpoch: storageEpoch,
-          expectedWipeEpoch: wipeEpoch,
-          onCommittedCache: (raw) {
-            if (raw == null) {
-              _supplementsCache.remove(shard);
-            } else {
-              _supplementsCache[shard] = (raw: raw, items: committed);
-            }
-          },
-        )) {
-          _scheduleCoachRefresh('Supplement routine updated');
-        }
-        return;
-      }
-    }
-  }
-
   Future<void> addSupplement(
     SupplementRoutineEntry entry, {
     Food? sourceFood,
@@ -1227,54 +1302,6 @@ class NutritionService {
           .toList();
     }
     return all;
-  }
-
-  Future<void> removeSupplement(String id) async {
-    final epoch = _cacheEpoch;
-    final storageEpoch = SecureStorageService.instance.clearEpoch;
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-    await _migrateLegacyArrayToShards<SupplementRoutineEntry>(
-      legacyKey: _supplementsKey,
-      shardPrefix: _supplementsShardPrefix,
-      fromJson: SupplementRoutineEntry.fromJson,
-      timestampOf: (e) => e.timestamp,
-      toJson: (e) => e.toJson(),
-    );
-    if (_cacheEpoch != epoch ||
-        storageEpoch != SecureStorageService.instance.clearEpoch) {
-      return;
-    }
-    final keys = await SecureStorageService.instance.domainKeys(
-      SecureStorageDomain.nutritionHistory,
-      prefix: _supplementsShardPrefix,
-    );
-    for (final shard in keys) {
-      final entries = await _readSupplementShard(shard);
-      if (_cacheEpoch != epoch ||
-          storageEpoch != SecureStorageService.instance.clearEpoch) {
-        return;
-      }
-      final before = entries.length;
-      entries.removeWhere((entry) => entry.id == id);
-      if (entries.length != before) {
-        final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
-        await _writeMonthShard(
-          shard,
-          committed,
-          expectedEpoch: epoch,
-          expectedStorageEpoch: storageEpoch,
-          expectedWipeEpoch: wipeEpoch,
-          onCommittedCache: (raw) {
-            if (raw == null) {
-              _supplementsCache.remove(shard);
-            } else {
-              _supplementsCache[shard] = (raw: raw, items: committed);
-            }
-          },
-        );
-        return;
-      }
-    }
   }
 
   Future<void> addToPersonalLibrary(Food food) async {
@@ -1750,37 +1777,295 @@ class NutritionService {
     }
   }
 
-  /// Calculates metabolic state trend during an exercise window.
-  /// Detects potential hypoglycemia (< 4.0 mmol/L) and provides AI guidance.
-  Future<String?> getExerciseGlucoseImpact(
-    DateTime activityStart,
-    Duration activityDuration,
-  ) async {
-    final activityEnd = activityStart.add(activityDuration);
-    final windowStart = activityStart.subtract(const Duration(minutes: 15));
-    final windowEnd = activityEnd.add(const Duration(minutes: 15));
-    final readings = await getGlucoseReadings(
-      start: windowStart,
-      end: windowEnd,
+  static String _dayKey(DateTime ts) =>
+      '${ts.year.toString().padLeft(4, '0')}-${ts.month.toString().padLeft(2, '0')}-${ts.day.toString().padLeft(2, '0')}';
+
+  static Map<String, dynamic> _buildMealShardSummary(
+    Iterable<FoodEntry> items,
+  ) {
+    final days = <String, List<double>>{};
+    for (final entry in items) {
+      final key = _dayKey(entry.timestamp);
+      final totals = days.putIfAbsent(key, () => <double>[0.0, 0.0]);
+      totals[0] += entry.calories;
+      totals[1] += entry.protein;
+    }
+    return <String, dynamic>{
+      for (final e in days.entries) e.key: <double>[e.value[0], e.value[1]],
+    };
+  }
+
+  static double _buildHydrationShardSummary(Iterable<HydrationEntry> items) {
+    var total = 0.0;
+    for (final entry in items) {
+      total += entry.amountMl;
+    }
+    return total;
+  }
+
+  static List<String> _buildSupplementShardSummary(
+    Iterable<SupplementRoutineEntry> items,
+  ) {
+    final takenDays = <String>{};
+    for (final entry in items) {
+      if (entry.isTaken) takenDays.add(_dayKey(entry.timestamp));
+    }
+    return takenDays.toList(growable: false)..sort();
+  }
+
+  Future<void> _updateChallengeSummaryForShard(
+    String shardKey,
+    List<Object> items, {
+    required int expectedEpoch,
+    required int expectedStorageEpoch,
+  }) async {
+    final isMeals = shardKey.startsWith(_mealsShardPrefix);
+    final isHydration = shardKey.startsWith(_hydrationShardPrefix);
+    final isSupplements = shardKey.startsWith(_supplementsShardPrefix);
+    if (!isMeals && !isHydration && !isSupplements) return;
+
+    final secureStorage = SecureStorageService.instance;
+    if (_cacheEpoch != expectedEpoch ||
+        expectedStorageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
+    final versionNow = secureStorage.domainVersion(
+      SecureStorageDomain.nutritionHistory,
+    );
+    Map<String, dynamic>? summary = _challengeSummaryCache;
+    if (summary == null ||
+        _challengeSummaryStorageEpoch != expectedStorageEpoch ||
+        _challengeSummaryDomainVersion != versionNow) {
+      // Only update in place if the summary was already populated for the
+      // current cache session; otherwise invalidate any stale on-disk index
+      // so the next summary read rebuilds accurately from shards.
+      _challengeSummaryCache = null;
+      _challengeSummaryStorageEpoch = -1;
+      _challengeSummaryDomainVersion = -1;
+      final existingRaw = await secureStorage.domainGet(
+        SecureStorageDomain.nutritionHistory,
+        _challengeSummaryKey,
+      );
+      if (existingRaw != null &&
+          _cacheEpoch == expectedEpoch &&
+          expectedStorageEpoch == secureStorage.clearEpoch) {
+        final vBeforeRemove = secureStorage.domainVersion(
+          SecureStorageDomain.nutritionHistory,
+        );
+        await secureStorage.domainRemove(
+          SecureStorageDomain.nutritionHistory,
+          _challengeSummaryKey,
+          expectedEpoch: expectedStorageEpoch,
+        );
+        if (_cachedStorageEpoch == secureStorage.clearEpoch &&
+            _cachedDomainVersion == vBeforeRemove) {
+          _cachedDomainVersion = secureStorage.domainVersion(
+            SecureStorageDomain.nutritionHistory,
+          );
+        }
+      }
+      return;
+    }
+
+    if (isMeals) {
+      final mealSummary = _buildMealShardSummary(items.whereType<FoodEntry>());
+      if (mealSummary.isEmpty) {
+        summary.remove(shardKey);
+      } else {
+        summary[shardKey] = mealSummary;
+      }
+    } else if (isHydration) {
+      final ml = _buildHydrationShardSummary(items.whereType<HydrationEntry>());
+      if (ml <= 0) {
+        summary.remove(shardKey);
+      } else {
+        summary[shardKey] = ml;
+      }
+    } else {
+      final days = _buildSupplementShardSummary(
+        items.whereType<SupplementRoutineEntry>(),
+      );
+      if (days.isEmpty) {
+        summary.remove(shardKey);
+      } else {
+        summary[shardKey] = days;
+      }
+    }
+
+    await _persistChallengeSummary(
+      summary,
+      expectedEpoch: expectedEpoch,
+      expectedStorageEpoch: expectedStorageEpoch,
+    );
+  }
+
+  Future<void> _persistChallengeSummary(
+    Map<String, dynamic> summary, {
+    required int expectedEpoch,
+    required int expectedStorageEpoch,
+  }) async {
+    final secureStorage = SecureStorageService.instance;
+    if (_cacheEpoch != expectedEpoch ||
+        expectedStorageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
+    final versionBefore = secureStorage.domainVersion(
+      SecureStorageDomain.nutritionHistory,
+    );
+    await secureStorage.domainPut(
+      SecureStorageDomain.nutritionHistory,
+      _challengeSummaryKey,
+      jsonEncode(summary),
+      expectedEpoch: expectedStorageEpoch,
+    );
+    if (_cacheEpoch != expectedEpoch ||
+        expectedStorageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
+    final versionAfter = secureStorage.domainVersion(
+      SecureStorageDomain.nutritionHistory,
+    );
+    _challengeSummaryCache = summary;
+    _challengeSummaryStorageEpoch = expectedStorageEpoch;
+    _challengeSummaryDomainVersion = versionAfter;
+    if (_cachedStorageEpoch == secureStorage.clearEpoch &&
+        _cachedDomainVersion == versionBefore) {
+      _cachedDomainVersion = versionAfter;
+    }
+  }
+
+  /// Returns aggregated daily meal totals, total hydration (ml), and distinct
+  /// supplement-taken days using the compact monthly summary index. Rebuilds
+  /// lazily from monthly shards when absent, corrupted, or invalidated.
+  Future<
+    ({
+      Map<String, ({double calories, double protein})> mealTotalsByDay,
+      double totalHydrationMl,
+      Set<String> supplementTakenDays,
+    })
+  >
+  getNutritionChallengeSummary() async {
+    _syncStorageVersion();
+    final secureStorage = SecureStorageService.instance;
+    final epoch = _cacheEpoch;
+    final storageEpoch = secureStorage.clearEpoch;
+    final domainVersion = secureStorage.domainVersion(
+      SecureStorageDomain.nutritionHistory,
     );
 
-    final exerciseReadings = readings.where((r) {
-      return r.timestamp.isAfter(windowStart) &&
-          r.timestamp.isBefore(windowEnd);
-    }).toList();
-
-    if (exerciseReadings.isEmpty) return null;
-
-    final hasHypo = exerciseReadings.any((r) => r.valueMmol < 4.0);
-    final hasHyper = exerciseReadings.any((r) => r.valueMmol > 9.5);
-
-    if (hasHypo) {
-      return 'Během aktivity bylo detekováno riziko hypoglykémie (pokles pod 4.0 mmol/L). AI Coach doporučuje navýšit příjem komplexních sacharidů 90 minut před příštím zatížením o 30g.';
+    Map<String, dynamic>? summary;
+    if (_challengeSummaryCache != null &&
+        _challengeSummaryStorageEpoch == storageEpoch &&
+        _challengeSummaryDomainVersion == domainVersion) {
+      summary = _challengeSummaryCache;
+    } else {
+      final raw = await secureStorage.domainGet(
+        SecureStorageDomain.nutritionHistory,
+        _challengeSummaryKey,
+      );
+      if (raw != null && raw.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            summary = Map<String, dynamic>.from(decoded);
+            _challengeSummaryCache = summary;
+            _challengeSummaryStorageEpoch = storageEpoch;
+            _challengeSummaryDomainVersion = domainVersion;
+          }
+        } on FormatException {
+          summary = null;
+        }
+      }
     }
-    if (hasHyper) {
-      return 'Během aktivity došlo k výraznému nárůstu glukózy (nad 9.5 mmol/L) vlivem intenzivního stresu. Zaměř se na postupné zklidnění a dostatek hydratace k odbourání laktátu.';
+
+    if (summary == null) {
+      final rebuilt = <String, dynamic>{};
+      final keyGroups = await Future.wait([
+        secureStorage.domainKeys(
+          SecureStorageDomain.nutritionHistory,
+          prefix: _mealsShardPrefix,
+        ),
+        secureStorage.domainKeys(
+          SecureStorageDomain.nutritionHistory,
+          prefix: _hydrationShardPrefix,
+        ),
+        secureStorage.domainKeys(
+          SecureStorageDomain.nutritionHistory,
+          prefix: _supplementsShardPrefix,
+        ),
+      ]);
+      final mealKeys = keyGroups[0]..sort();
+      final hydrationKeys = keyGroups[1]..sort();
+      final supplementKeys = keyGroups[2]..sort();
+
+      for (final shardKey in mealKeys) {
+        final entries = await _readFoodEntriesShard(shardKey);
+        final shardSummary = _buildMealShardSummary(entries);
+        if (shardSummary.isNotEmpty) rebuilt[shardKey] = shardSummary;
+      }
+      for (final shardKey in hydrationKeys) {
+        final entries = await _readHydrationShard(shardKey);
+        final ml = _buildHydrationShardSummary(entries);
+        if (ml > 0) rebuilt[shardKey] = ml;
+      }
+      for (final shardKey in supplementKeys) {
+        final entries = await _readSupplementShard(shardKey);
+        final days = _buildSupplementShardSummary(entries);
+        if (days.isNotEmpty) rebuilt[shardKey] = days;
+      }
+
+      if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+        return (
+          mealTotalsByDay: <String, ({double calories, double protein})>{},
+          totalHydrationMl: 0.0,
+          supplementTakenDays: <String>{},
+        );
+      }
+      summary = rebuilt;
+      await _persistChallengeSummary(
+        summary,
+        expectedEpoch: epoch,
+        expectedStorageEpoch: storageEpoch,
+      );
     }
-    return 'Metabolická odezva stabilní. Hladina cukru se držela v optimálním sportovním rozmezí (4.5 - 8.0 mmol/L).';
+
+    final mealTotalsByDay = <String, ({double calories, double protein})>{};
+    var totalHydrationMl = 0.0;
+    final supplementTakenDays = <String>{};
+    for (final entry in summary.entries) {
+      final key = entry.key;
+      final value = entry.value;
+      if (key.startsWith(_mealsShardPrefix) && value is Map) {
+        for (final dayEntry in value.entries) {
+          final pair = dayEntry.value;
+          if (pair is List && pair.length >= 2) {
+            final cals = (pair[0] as num).toDouble();
+            final prot = (pair[1] as num).toDouble();
+            final prev = mealTotalsByDay[dayEntry.key];
+            if (prev == null) {
+              mealTotalsByDay[dayEntry.key] = (calories: cals, protein: prot);
+            } else {
+              mealTotalsByDay[dayEntry.key] = (
+                calories: prev.calories + cals,
+                protein: prev.protein + prot,
+              );
+            }
+          }
+        }
+      } else if (key.startsWith(_hydrationShardPrefix) && value is num) {
+        totalHydrationMl += value.toDouble();
+      } else if (key.startsWith(_supplementsShardPrefix) && value is List) {
+        for (final day in value) {
+          if (day is String) supplementTakenDays.add(day);
+        }
+      }
+    }
+
+    return (
+      mealTotalsByDay: mealTotalsByDay,
+      totalHydrationMl: totalHydrationMl,
+      supplementTakenDays: supplementTakenDays,
+    );
   }
 
   bool _isSameDay(DateTime a, DateTime b) {

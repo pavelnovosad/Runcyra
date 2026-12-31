@@ -580,8 +580,8 @@ class _AppleRunnerOnboardingScreenState
               style: OutlinedButton.styleFrom(
                 backgroundColor: AppTheme.shellSurface,
                 foregroundColor: _healthPaired
-                    ? const Color(0xFF34C759)
-                    : _appleBlue,
+                    ? AppTheme.accessibleGreen
+                    : AppTheme.accessibleBlue,
                 side: BorderSide(
                   color: _healthPaired
                       ? AppTheme.accentBorderColor(

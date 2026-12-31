@@ -19,6 +19,9 @@ import '../resources/resource_vault_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../wellness/sleep_command_service.dart';
 
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
+
 class ProtocolCommandService {
   ProtocolCommandService({
     PerformanceCenterService? performanceService,
@@ -35,25 +38,15 @@ class ProtocolCommandService {
        _resourceVaultService = resourceVaultService ?? ResourceVaultService();
 
   static const String _activeKey = 'protocol_command_active_v1';
-  static const Duration _cacheTtl = Duration(minutes: 5);
-  static ProtocolCommandSnapshot? _cachedSnapshot;
-  static DateTime? _cacheTimestamp;
-  static String? _cachedProfileKey;
-  static Future<ProtocolCommandSnapshot>? _inFlightBuild;
-  static String? _inFlightProfileKey;
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<ProtocolCommandSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<ProtocolCommandSnapshot>(
+          ttl: const Duration(minutes: 5),
+        ),
+        const {RefreshDomain.nutrition},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cacheTimestamp = null;
-    _cachedProfileKey = null;
-    _inFlightBuild = null;
-    _inFlightProfileKey = null;
-  }
-
-  static String _profileKey(UserProfile profile) =>
-      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+  static void clearCache() => _cache.clear();
 
   final PerformanceCenterService _performanceService;
   final SleepCommandService _sleepService;
@@ -66,34 +59,13 @@ class ProtocolCommandService {
     required UserProfile profile,
     bool forceRefresh = false,
   }) {
-    final key = _profileKey(profile);
-    if (!forceRefresh) {
-      if (_cachedSnapshot != null &&
-          _cacheTimestamp != null &&
-          _cachedProfileKey == key &&
-          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
-        return Future.value(_cachedSnapshot!);
-      }
-      if (_inFlightBuild != null && _inFlightProfileKey == key) {
-        return _inFlightBuild!;
-      }
-    }
-
-    final epoch = _cacheEpoch;
-    final future =
-        _computeSnapshot(
-          profile: profile,
-          profileKey: key,
-          epoch: epoch,
-        ).whenComplete(() {
-          if (_cacheEpoch == epoch && _inFlightProfileKey == key) {
-            _inFlightBuild = null;
-            _inFlightProfileKey = null;
-          }
-        });
-    _inFlightBuild = future;
-    _inFlightProfileKey = key;
-    return future;
+    final key = commandProfileCacheKey(profile);
+    return _cache.getOrBuild(
+      key: key,
+      forceRefresh: forceRefresh,
+      compute: (epoch) =>
+          _computeSnapshot(profile: profile, profileKey: key, epoch: epoch),
+    );
   }
 
   Future<ProtocolCommandSnapshot> _computeSnapshot({
@@ -217,11 +189,6 @@ class ProtocolCommandService {
       protocols: protocols,
       activeProtocol: activeProtocol,
     );
-    if (_cacheEpoch == epoch) {
-      _cachedSnapshot = snapshot;
-      _cacheTimestamp = DateTime.now();
-      _cachedProfileKey = profileKey;
-    }
     return snapshot;
   }
 

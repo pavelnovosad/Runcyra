@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../models/device_signal_command_models.dart';
 import '../../models/wellness_snapshot.dart';
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
 import 'wellness_service.dart';
 
 class DeviceSignalCommandService {
@@ -10,45 +12,21 @@ class DeviceSignalCommandService {
 
   final WellnessService _wellnessService;
 
-  static DeviceSignalSnapshot? _cachedSnapshot;
-  static DateTime? _cachedAt;
-  static Future<DeviceSignalSnapshot>? _inFlightBuild;
-  static const Duration _cacheTtl = Duration(seconds: 5);
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<DeviceSignalSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<DeviceSignalSnapshot>(
+          ttl: const Duration(seconds: 5),
+        ),
+        const {RefreshDomain.sleep, RefreshDomain.wellness},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _inFlightBuild = null;
-  }
+  static void clearCache() => _cache.clear();
 
   Future<DeviceSignalSnapshot> build({bool forceRefresh = false}) {
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedAt != null &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh && _inFlightBuild != null) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    final future = _computeBuild()
-        .then((snapshot) {
-          if (epoch == _cacheEpoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (epoch == _cacheEpoch) {
-            _inFlightBuild = null;
-          }
-        });
-    _inFlightBuild = future;
-    return future;
+    return _cache.getOrBuild(
+      forceRefresh: forceRefresh,
+      compute: (_) => _computeBuild(),
+    );
   }
 
   Future<DeviceSignalSnapshot> _computeBuild() async {

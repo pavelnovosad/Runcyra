@@ -14,30 +14,18 @@ import '../models/scenario_command_models.dart';
 import '../models/sleep_command_models.dart';
 import '../models/user_profile.dart';
 import '../models/weekly_os_models.dart';
-import '../services/alerts/adaptive_alert_routing_service.dart';
-import '../services/alerts/adaptive_alert_service.dart';
 import '../services/app_refresh_service.dart';
-import '../services/autopilot/autopilot_day_service.dart';
-import '../services/autopilot/weekly_autopilot_service.dart';
+import '../services/command_snapshot_cache.dart';
 import '../services/challenges/challenge_hub_service.dart';
-import '../services/coach/coach_ops_service.dart';
-import '../services/coach/coach_weekly_orchestration_service.dart';
-import '../services/community/community_command_service.dart';
 import '../services/day_planner/day_planner_command_service.dart';
 import '../services/forecast/forecast_command_service.dart';
 import '../services/habits/habit_service.dart';
-import '../services/health/cycle_command_service.dart';
-import '../services/nutrition/glucose_command_service.dart';
 import '../services/nutrition/nutrition_command_service.dart';
 import '../services/nutrition/nutrition_service.dart';
 import '../services/performance/performance_center_service.dart';
 import '../services/protocol/protocol_command_service.dart';
-import '../services/resources/resource_vault_service.dart';
-import '../services/review/review_inbox_service.dart';
-import '../services/rules/rule_engine_service.dart';
 import '../services/scenario/scenario_command_service.dart';
 import '../services/setup/adaptive_setup_service.dart';
-import '../services/truth/data_truth_service.dart';
 import '../services/weekly/weekly_os_service.dart';
 import '../services/wellness/device_signal_command_service.dart';
 import '../services/wellness/sleep_command_service.dart';
@@ -87,11 +75,10 @@ class CommandDeckService {
   final DayPlannerCommandService _dayPlannerCommandService;
   final WeeklyOsService _weeklyOsService;
 
-  static CommandDeckSnapshot? _cachedSnapshot;
-  static DateTime? _cacheTimestamp;
-  static Future<CommandDeckSnapshot>? _inFlightBuild;
-  static const Duration _cacheTtl = Duration(minutes: 5);
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<CommandDeckSnapshot> _cache =
+      CommandSnapshotCache<CommandDeckSnapshot>(
+        ttl: const Duration(minutes: 5),
+      );
 
   static void _clearLeafCaches({Set<RefreshDomain>? domains}) {
     final clearAll =
@@ -101,104 +88,24 @@ class CommandDeckService {
     if (clearAll) {
       HabitService.clearCache();
       NutritionService.clearCache();
-      NutritionCommandService.clearCache();
-      SleepCommandService.clearCache();
-      DeviceSignalCommandService.clearCache();
-      PerformanceCenterService.clearCache();
-      ChallengeHubService.clearCache();
-      CommunityCommandService.clearCache();
-      ReviewInboxService.clearCache();
-      ResourceVaultService.clearCache();
-      ForecastCommandService.clearCache();
-      ProtocolCommandService.clearCache();
-      ScenarioCommandService.clearCache();
-      AdaptiveSetupService.clearCache();
-      DayPlannerCommandService.clearCache();
-      WeeklyOsService.clearCache();
-      CoachOpsService.clearCache();
-      GlucoseCommandService.clearCache();
-      CycleCommandService.clearCache();
-      CoachWeeklyOrchestrationService.clearCache();
-      DataTruthService.clearCache();
-      RuleEngineService.clearCache();
-      AutopilotDayService.clearCache();
-      WeeklyAutopilotService.clearCache();
-      AdaptiveAlertService.clearCache();
-      AdaptiveAlertRoutingService.clearCache();
-      return;
+    } else {
+      if (domains.contains(RefreshDomain.wellness)) {
+        HabitService.clearCache();
+      }
+      if (domains.contains(RefreshDomain.nutrition)) {
+        NutritionService.clearCache();
+      }
     }
-
-    final hasTraining = domains.contains(RefreshDomain.training);
-    final hasNutrition = domains.contains(RefreshDomain.nutrition);
-    final hasSleep = domains.contains(RefreshDomain.sleep);
-    final hasWellness = domains.contains(RefreshDomain.wellness);
-    final hasAthletics = domains.contains(RefreshDomain.athletics);
-    final hasSettings = domains.contains(RefreshDomain.settings);
-
-    if (hasWellness) {
-      HabitService.clearCache();
-      CycleCommandService.clearCache();
-    }
-    if (hasNutrition) {
-      NutritionService.clearCache();
-      NutritionCommandService.clearCache();
-      ProtocolCommandService.clearCache();
-    }
-    if (hasNutrition || hasWellness) {
-      GlucoseCommandService.clearCache();
-    }
-    if (hasSleep || hasWellness) {
-      SleepCommandService.clearCache();
-      DeviceSignalCommandService.clearCache();
-    }
-    if (hasTraining || hasAthletics) {
-      PerformanceCenterService.clearCache();
-    }
-    if (hasAthletics) {
-      ChallengeHubService.clearCache();
-      CommunityCommandService.clearCache();
-    }
-    if (hasTraining || hasAthletics) {
-      ReviewInboxService.clearCache();
-    }
-    if (hasTraining || hasAthletics || hasSettings) {
-      ForecastCommandService.clearCache();
-      WeeklyOsService.clearCache();
-    }
-    if (hasTraining) {
-      ScenarioCommandService.clearCache();
-      CoachOpsService.clearCache();
-      CoachWeeklyOrchestrationService.clearCache();
-      WeeklyAutopilotService.clearCache();
-    }
-    if (hasSettings) {
-      AdaptiveSetupService.clearCache();
-    }
-    if (hasTraining || hasSettings) {
-      DayPlannerCommandService.clearCache();
-    }
-    if (hasTraining || hasSleep || hasWellness) {
-      DataTruthService.clearCache();
-    }
-    if (hasTraining || hasWellness || hasSettings) {
-      RuleEngineService.clearCache();
-      AdaptiveAlertService.clearCache();
-      AdaptiveAlertRoutingService.clearCache();
-    }
-    if (hasTraining || hasWellness) {
-      AutopilotDayService.clearCache();
-    }
+    CommandCacheRegistry.clear(domains: domains);
   }
 
   /// Clears in-memory snapshot and domain-scoped leaf caches.
   ///
   /// When [domains] is omitted, empty, or contains [RefreshDomain.all], all
-  /// 26 leaf caches are cleared.
+  /// registered command service caches plus [HabitService] and
+  /// [NutritionService] are cleared.
   static void clearCache({Set<RefreshDomain>? domains}) {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cacheTimestamp = null;
-    _inFlightBuild = null;
+    _cache.clear();
     _clearLeafCaches(domains: domains);
   }
 
@@ -208,26 +115,12 @@ class CommandDeckService {
   }) {
     if (forceRefresh) {
       _clearLeafCaches();
-    } else {
-      if (_cachedSnapshot != null && _cacheTimestamp != null) {
-        if (DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
-          return Future.value(_cachedSnapshot!);
-        }
-      }
-      if (_inFlightBuild != null) {
-        return _inFlightBuild!;
-      }
     }
-
-    final epoch = _cacheEpoch;
-    final future = _computeSnapshot(profile: profile, epoch: epoch)
-        .whenComplete(() {
-          if (epoch == _cacheEpoch) {
-            _inFlightBuild = null;
-          }
-        });
-    _inFlightBuild = future;
-    return future;
+    return _cache.getOrBuild(
+      key: commandProfileCacheKey(profile),
+      forceRefresh: forceRefresh,
+      compute: (epoch) => _computeSnapshot(profile: profile, epoch: epoch),
+    );
   }
 
   static const Duration _branchTimeout = Duration(seconds: 5);
@@ -461,16 +354,13 @@ class CommandDeckService {
       priorityCards: priorityCards,
     );
 
-    if (epoch == _cacheEpoch) {
-      _cachedSnapshot = snapshot;
-      _cacheTimestamp = DateTime.now();
-    }
     return snapshot;
   }
 
   Future<CommandDeckSnapshot> buildLite({required UserProfile profile}) async {
-    if (_cachedSnapshot != null) {
-      return _cachedSnapshot!;
+    final cached = _cache.cachedSnapshot;
+    if (cached != null) {
+      return cached;
     }
 
     final performance = await _safeValue(

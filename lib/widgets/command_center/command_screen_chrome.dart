@@ -199,59 +199,6 @@ class CommandSectionHeader extends StatelessWidget {
   }
 }
 
-/// Shared pill info chip with icon and tabular-figure label.
-class CommandInfoChip extends StatelessWidget {
-  const CommandInfoChip({
-    super.key,
-    required this.icon,
-    required this.label,
-    this.accent,
-    this.style = CommandGhostButtonStyle.darkCard,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color? accent;
-  final CommandGhostButtonStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLight = style == CommandGhostButtonStyle.shellSurface;
-    final fg = isLight ? AppTheme.shellText : Colors.white;
-    final bg = isLight
-        ? AppTheme.shellSurface
-        : Colors.white.withValues(alpha: 0.06);
-    final border = isLight
-        ? AppTheme.shellBorder
-        : Colors.white.withValues(alpha: 0.12);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: border, width: 0.8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: accent ?? fg),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: fg,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [ui.FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Shared top bar for dark command-center screens.
 class CommandTopBar extends StatelessWidget {
   const CommandTopBar({
@@ -261,8 +208,11 @@ class CommandTopBar extends StatelessWidget {
     this.onRefresh,
     this.refreshLabel = 'Refresh',
     this.useCyraRefreshButton = false,
+    this.darkTranslucentRefresh = false,
+    this.narrowStacked = false,
     this.headingLevel = 1,
     this.trailing,
+    this.trailingActions,
     this.buttonStyle = CommandGhostButtonStyle.darkCard,
   });
 
@@ -271,57 +221,113 @@ class CommandTopBar extends StatelessWidget {
   final VoidCallback? onRefresh;
   final String refreshLabel;
   final bool useCyraRefreshButton;
+  final bool darkTranslucentRefresh;
+  final bool narrowStacked;
   final int headingLevel;
   final Widget? trailing;
+  final List<Widget>? trailingActions;
   final CommandGhostButtonStyle buttonStyle;
+
+  Widget _buildRefreshControl() {
+    if (darkTranslucentRefresh) {
+      return CyraRefreshButton(
+        onRefresh: () async => onRefresh!(),
+        compact: false,
+        iconColor: Colors.white,
+        backgroundColor: Colors.white.withValues(alpha: 0.12),
+        visualSize: 36,
+      );
+    }
+    if (useCyraRefreshButton) {
+      return CyraRefreshButton(
+        onRefresh: () async => onRefresh!(),
+        compact: true,
+      );
+    }
+    return CommandGhostButton(
+      icon: Icons.refresh_rounded,
+      label: refreshLabel,
+      onTap: onRefresh!,
+      style: buttonStyle,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final isLight = buttonStyle == CommandGhostButtonStyle.shellSurface;
     final titleColor = isLight ? AppTheme.shellText : Colors.white;
 
-    Widget? rightAction = trailing;
-    if (rightAction == null && onRefresh != null) {
-      rightAction = useCyraRefreshButton
-          ? CyraRefreshButton(
-              onRefresh: () async => onRefresh!(),
-              compact: true,
-            )
-          : CommandGhostButton(
-              icon: Icons.refresh_rounded,
-              label: refreshLabel,
-              onTap: onRefresh!,
-              style: buttonStyle,
+    final backButton = CommandGhostButton(
+      icon: Icons.arrow_back_ios_new_rounded,
+      label: '',
+      semanticLabel: 'Back',
+      style: buttonStyle,
+      onTap: onBack ?? () => Navigator.of(context).pop(),
+    );
+
+    final titleWidget = Semantics(
+      header: true,
+      headingLevel: headingLevel,
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: titleColor,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+
+    final actions = trailingActions;
+    Widget? rightAction;
+    if (actions != null && actions.isNotEmpty) {
+      rightAction = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            actions[i],
+          ],
+        ],
+      );
+    } else if (trailing != null) {
+      rightAction = trailing;
+    } else if (onRefresh != null) {
+      rightAction = _buildRefreshControl();
+    }
+
+    if (narrowStacked) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 420) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [backButton, const Spacer(), ?rightAction]),
+                const SizedBox(height: 10),
+                titleWidget,
+              ],
             );
+          }
+          return Row(
+            children: [
+              backButton,
+              const SizedBox(width: 8),
+              Expanded(child: Center(child: titleWidget)),
+              const SizedBox(width: 8),
+              ?rightAction,
+            ],
+          );
+        },
+      );
     }
 
     return Row(
       children: [
-        CommandGhostButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          label: '',
-          semanticLabel: 'Back',
-          style: buttonStyle,
-          onTap: onBack ?? () => Navigator.of(context).pop(),
-        ),
+        backButton,
         const SizedBox(width: 8),
-        Expanded(
-          child: Center(
-            child: Semantics(
-              header: true,
-              headingLevel: headingLevel,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: titleColor,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ),
+        Expanded(child: Center(child: titleWidget)),
         const SizedBox(width: 8),
         ?rightAction,
       ],
@@ -350,9 +356,14 @@ class CommandMetricItem {
 
 /// Shared dark metric progress card for command-center screens.
 class CommandMetricCard extends StatelessWidget {
-  const CommandMetricCard({super.key, required this.item});
+  const CommandMetricCard({
+    super.key,
+    required this.item,
+    this.darkTranslucent = false,
+  });
 
   final CommandMetricItem item;
+  final bool darkTranslucent;
 
   @override
   Widget build(BuildContext context) {
@@ -361,9 +372,16 @@ class CommandMetricCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SovereignColors.hairlineBorder, width: 0.5),
+        color: darkTranslucent
+            ? Colors.white.withValues(alpha: 0.06)
+            : const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(darkTranslucent ? 24 : 16),
+        border: Border.all(
+          color: darkTranslucent
+              ? item.accent.withValues(alpha: 0.18)
+              : SovereignColors.hairlineBorder,
+          width: darkTranslucent ? 1.0 : 0.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -430,11 +448,13 @@ class CommandMetricsSection extends StatelessWidget {
     required this.title,
     this.subtitle,
     required this.items,
+    this.darkTranslucent = false,
   });
 
   final String title;
   final String? subtitle;
   final List<CommandMetricItem> items;
+  final bool darkTranslucent;
 
   @override
   Widget build(BuildContext context) {
@@ -443,7 +463,8 @@ class CommandMetricsSection extends StatelessWidget {
       children: [
         CommandSectionHeader(title: title, subtitle: subtitle),
         const SizedBox(height: 12),
-        for (final item in items) CommandMetricCard(item: item),
+        for (final item in items)
+          CommandMetricCard(item: item, darkTranslucent: darkTranslucent),
       ],
     );
   }

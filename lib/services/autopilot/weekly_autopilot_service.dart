@@ -9,6 +9,9 @@ import '../truth/data_truth_service.dart';
 import '../weekly/weekly_os_service.dart';
 import 'autopilot_day_service.dart';
 
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
+
 class WeeklyAutopilotService {
   WeeklyAutopilotService({
     WeeklyOsService? weeklyOsService,
@@ -22,60 +25,25 @@ class WeeklyAutopilotService {
   final AutopilotDayService _autopilotDayService;
   final DataTruthService _dataTruthService;
 
-  static const Duration _cacheTtl = Duration(seconds: 60);
-  static WeeklyAutopilotSnapshot? _cachedSnapshot;
-  static DateTime? _cachedAt;
-  static String? _cachedProfileKey;
-  static Future<WeeklyAutopilotSnapshot>? _inFlightBuild;
-  static String? _inFlightProfileKey;
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<WeeklyAutopilotSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<WeeklyAutopilotSnapshot>(
+          ttl: const Duration(seconds: 60),
+        ),
+        const {RefreshDomain.training},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _cachedProfileKey = null;
-    _inFlightBuild = null;
-    _inFlightProfileKey = null;
-  }
+  static void clearCache() => _cache.clear();
 
   Future<WeeklyAutopilotSnapshot> build({
     required UserProfile profile,
     bool forceRefresh = false,
   }) {
-    final profileKey =
-        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedAt != null &&
-        _cachedProfileKey == profileKey &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh &&
-        _inFlightBuild != null &&
-        _inFlightProfileKey == profileKey) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    final future = _computeBuild(profile: profile)
-        .then((snapshot) {
-          if (_cacheEpoch == epoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-            _cachedProfileKey = profileKey;
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (_cacheEpoch == epoch && _inFlightProfileKey == profileKey) {
-            _inFlightBuild = null;
-            _inFlightProfileKey = null;
-          }
-        });
-    _inFlightBuild = future;
-    _inFlightProfileKey = profileKey;
-    return future;
+    return _cache.getOrBuild(
+      key: commandProfileCacheKey(profile),
+      forceRefresh: forceRefresh,
+      compute: (_) => _computeBuild(profile: profile),
+    );
   }
 
   Future<WeeklyAutopilotSnapshot> _computeBuild({

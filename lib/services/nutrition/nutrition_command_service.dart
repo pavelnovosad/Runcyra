@@ -6,6 +6,8 @@ import '../../models/nutrition_command_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/training_session.dart';
 import '../../models/training_plan.dart';
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
 import '../training/training_service.dart';
 import '../training/training_plan_service.dart';
 import 'nutrition_service.dart';
@@ -16,45 +18,21 @@ class NutritionCommandService {
 
   final TrainingService _trainingService;
 
-  static NutritionCommandSnapshot? _cachedSnapshot;
-  static DateTime? _cachedAt;
-  static Future<NutritionCommandSnapshot>? _inFlightBuild;
-  static const Duration _cacheTtl = Duration(seconds: 60);
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<NutritionCommandSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<NutritionCommandSnapshot>(
+          ttl: const Duration(seconds: 60),
+        ),
+        const {RefreshDomain.nutrition},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _inFlightBuild = null;
-  }
+  static void clearCache() => _cache.clear();
 
   Future<NutritionCommandSnapshot> build({bool forceRefresh = false}) {
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedAt != null &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh && _inFlightBuild != null) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    final future = _computeBuild()
-        .then((snapshot) {
-          if (epoch == _cacheEpoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (epoch == _cacheEpoch) {
-            _inFlightBuild = null;
-          }
-        });
-    _inFlightBuild = future;
-    return future;
+    return _cache.getOrBuild(
+      forceRefresh: forceRefresh,
+      compute: (_) => _computeBuild(),
+    );
   }
 
   Future<NutritionCommandSnapshot> _computeBuild() async {

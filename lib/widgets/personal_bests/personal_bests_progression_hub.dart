@@ -317,7 +317,11 @@ class _PersonalBestsProgressionHubState
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Přidat'),
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFFF5E3A),
+                  foregroundColor: AppTheme.resolveLightForeground(
+                    const Color(0xFFFF5E3A),
+                    AppTheme.shellSurface,
+                    minRatio: 4.5,
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 4,
@@ -480,7 +484,7 @@ class _PersonalBestsProgressionHubState
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F2F7),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
       ),
@@ -502,7 +506,12 @@ class _PersonalBestsProgressionHubState
                   backgroundColor: const Color(
                     0xFFFF5E3A,
                   ).withValues(alpha: 0.14),
-                  foregroundColor: const Color(0xFFFF5E3A),
+                  foregroundColor: AppTheme.resolveLightForeground(
+                    const Color(0xFFFF5E3A),
+                    AppTheme.shellBackground,
+                    tintAlpha: 0.14,
+                    minRatio: 4.5,
+                  ),
                 ),
               if (strongest != null)
                 _Pill(
@@ -510,7 +519,12 @@ class _PersonalBestsProgressionHubState
                   backgroundColor: const Color(
                     0xFF34C759,
                   ).withValues(alpha: 0.14),
-                  foregroundColor: const Color(0xFF34C759),
+                  foregroundColor: AppTheme.resolveLightForeground(
+                    const Color(0xFF34C759),
+                    AppTheme.shellBackground,
+                    tintAlpha: 0.14,
+                    minRatio: 4.5,
+                  ),
                 ),
             ],
           ),

@@ -1758,38 +1758,6 @@ class RecordEntry {
   }
 }
 
-class PersonalRecord {
-  final String discipline;
-  final String performance;
-  final DateTime date;
-  final String? location;
-
-  PersonalRecord({
-    required this.discipline,
-    required this.performance,
-    required this.date,
-    this.location,
-  });
-
-  factory PersonalRecord.fromJson(Map<String, dynamic> json) {
-    return PersonalRecord(
-      discipline: json['discipline'] as String,
-      performance: json['performance'] as String,
-      date: DateTime.parse(json['date'] as String),
-      location: json['location'] as String?,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'discipline': discipline,
-      'performance': performance,
-      'date': date.toIso8601String(),
-      'location': location,
-    };
-  }
-}
-
 // All athletics disciplines organized by category
 class AthleticsDisciplines {
   static const Map<String, List<String>> track = {

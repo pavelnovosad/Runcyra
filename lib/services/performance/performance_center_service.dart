@@ -10,6 +10,8 @@ import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../models/wellness_functional_age.dart';
 import '../../models/wellness_snapshot.dart';
+import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
 import '../habits/habit_service.dart';
 import '../nutrition/nutrition_service.dart';
 import '../training/training_load_model.dart';
@@ -69,55 +71,25 @@ class PerformanceCenterService {
   final HabitService _habitService;
   final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
 
-  static PerformanceCenterSnapshot? _cachedSnapshot;
-  static String? _cachedProfileKey;
-  static DateTime? _cachedAt;
-  static Future<PerformanceCenterSnapshot>? _inFlightBuild;
-  static int _cacheEpoch = 0;
-  static const Duration _cacheTtl = Duration(seconds: 60);
+  static final CommandSnapshotCache<PerformanceCenterSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<PerformanceCenterSnapshot>(
+          ttl: const Duration(seconds: 60),
+        ),
+        const {RefreshDomain.training, RefreshDomain.athletics},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedProfileKey = null;
-    _cachedAt = null;
-    _inFlightBuild = null;
-  }
+  static void clearCache() => _cache.clear();
 
   Future<PerformanceCenterSnapshot> build({
     required UserProfile profile,
     bool forceRefresh = false,
   }) {
-    final profileKey = '${profile.name}:${profile.level}:${profile.totalXp}';
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedProfileKey == profileKey &&
-        _cachedAt != null &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh &&
-        _inFlightBuild != null &&
-        _cachedProfileKey == profileKey) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    _cachedProfileKey = profileKey;
-    final future = _computeBuild(profile: profile)
-        .then((snapshot) {
-          if (epoch == _cacheEpoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (epoch == _cacheEpoch) {
-            _inFlightBuild = null;
-          }
-        });
-    _inFlightBuild = future;
-    return future;
+    return _cache.getOrBuild(
+      key: commandProfileCacheKey(profile),
+      forceRefresh: forceRefresh,
+      compute: (_) => _computeBuild(profile: profile),
+    );
   }
 
   Future<PerformanceCenterSnapshot> _computeBuild({

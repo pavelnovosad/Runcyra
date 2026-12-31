@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/training_plan.dart';
-import '../../models/user_profile.dart';
 import '../../models/training_session.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/training/gym_workout_service.dart';
@@ -51,6 +50,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
   final TrainingService _trainingService = TrainingService();
   bool _isLoading = true;
   bool _isPerformanceMode = false;
+  bool _creditWorkoutCalories = true;
+  bool _isDateOverrideActive = false;
+  double _selectedDayBurnedCalories = 0;
   DateTime _selectedDate = DateTime.now();
   DateTime _focusedMonth = DateTime.now();
 
@@ -97,9 +99,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
     await _loadData();
   }
 
-  Future<void> _syncChallenges() async {
-    final xp = XpService(UserProfileService(), TrainingService());
-    await xp.updateGlobalChallenges(includeNutrition: true);
+  void _syncChallenges() {
+    XpService.scheduleNutritionChallengeSync();
   }
 
   Future<void> _initService() async {
@@ -110,6 +111,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
     _serviceInitialized = true;
     setState(() {
       _isPerformanceMode = prefs.getBool('isPerformanceMode') ?? false;
+      _creditWorkoutCalories =
+          prefs.getBool('nutrition_credit_workout_calories') ?? true;
     });
     await _loadData();
   }
@@ -141,7 +144,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
         _focusedMonth.year,
         _focusedMonth.month,
       ),
-      _nutritionService.getGoals(),
+      _nutritionService.getGoalsForDate(_selectedDate),
+      _nutritionService.hasDailyGoalsOverride(_selectedDate),
       _nutritionService.getProfile(),
       TrainingPlanService().getWeekPlan(_selectedDate),
       GymWorkoutService.instance.getWorkoutHistory(),
@@ -152,9 +156,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final allSupplementEntries = results[2] as List<SupplementRoutineEntry>;
     final trainingSessions = results[3] as List<TrainingSession>;
     final goals = results[4] as List<NutritionGoal>;
-    final loadedNutritionProfile = results[5] as UserNutritionProfile?;
-    final weekPlan = results[6] as WeeklyPlan?;
-    final gymHistory = results[7] as List<ScannedGymWorkout>;
+    final isDateOverrideActive = results[5] as bool;
+    final loadedNutritionProfile = results[6] as UserNutritionProfile?;
+    final weekPlan = results[7] as WeeklyPlan?;
+    final gymHistory = results[8] as List<ScannedGymWorkout>;
 
     final selectedDate = calendarDay(_selectedDate);
     final selectedMealEntries = allMealEntries
@@ -228,6 +233,15 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
     final selectedDaySessions =
         trainingSessionsByDate[selectedDate] ?? const [];
+    final selectedDayBurnedCalories = selectedDaySessions.fold<double>(
+      0.0,
+      (sum, session) =>
+          sum +
+          CalorieCalculator.estimate(
+            session,
+            weightKg: nutritionProfile.weightKg,
+          ),
+    );
     final recService = RecommendationService();
     final dynamicDirective = recService.calculateDynamicTrainingTargets(
       nutritionProfile,
@@ -248,6 +262,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
     setState(() {
       _todaysEntries = selectedMealEntries;
       _goals = goals;
+      _isDateOverrideActive = isDateOverrideActive;
+      _selectedDayBurnedCalories = selectedDayBurnedCalories;
       _hydrationEntries = selectedHydrationEntries;
       _mealEntriesByDate = mealEntriesByDate;
       _hydrationEntriesByDate = hydrationEntriesByDate;
@@ -316,6 +332,21 @@ class _NutritionScreenState extends State<NutritionScreen> {
         .toList();
     final selectedDaySessions =
         _trainingSessionsByDate[selectedDate] ?? const [];
+    final selectedDayBurnedCalories = selectedDaySessions.fold<double>(
+      0.0,
+      (sum, session) =>
+          sum +
+          CalorieCalculator.estimate(
+            session,
+            weightKg: nutritionProfile.weightKg,
+          ),
+    );
+    final dayGoalsResults = await Future.wait([
+      _nutritionService.getGoalsForDate(selectedDate),
+      _nutritionService.hasDailyGoalsOverride(selectedDate),
+    ]);
+    final dayGoals = dayGoalsResults[0] as List<NutritionGoal>;
+    final isDateOverrideActive = dayGoalsResults[1] as bool;
     final recService = RecommendationService();
     final dynamicDirective = recService.calculateDynamicTrainingTargets(
       nutritionProfile,
@@ -333,6 +364,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
     if (!mounted) return;
     setState(() {
       _todaysEntries = selectedMealEntries;
+      _goals = dayGoals;
+      _isDateOverrideActive = isDateOverrideActive;
+      _selectedDayBurnedCalories = selectedDayBurnedCalories;
       _hydrationEntries = selectedHydrationEntries;
       _dynamicDirective = dynamicDirective;
       _energyAvailability = eaAssessment;
@@ -571,6 +605,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
                               targetCarbs: _getMetricTarget(MacroMetric.carbs),
                               currentFat: _getMetricCurrent(MacroMetric.fat),
                               targetFat: _getMetricTarget(MacroMetric.fat),
+                              burnedCalories: _selectedDayBurnedCalories,
+                              includeExerciseCalories: _creditWorkoutCalories,
+                              isDateOverrideActive: _isDateOverrideActive,
+                              onToggleExerciseCalories: (next) {
+                                unawaited(_setCreditWorkoutCalories(next));
+                              },
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -586,7 +626,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                   amount,
                                   timestamp: _selectedDate,
                                 );
-                                await _syncChallenges();
+                                _syncChallenges();
                                 _loadData();
                               },
                             ),
@@ -1191,6 +1231,15 @@ class _NutritionScreenState extends State<NutritionScreen> {
           icon: Icons.menu_book_outlined,
         ),
         CyraActionSheetItem(
+          value: 'workout_credit',
+          label: _creditWorkoutCalories
+              ? 'Pause workout calories'.tr(context)
+              : 'Include workout calories'.tr(context),
+          icon: _creditWorkoutCalories
+              ? Icons.local_fire_department_rounded
+              : Icons.local_fire_department_outlined,
+        ),
+        CyraActionSheetItem(
           value: 'theme',
           label: _isPerformanceMode
               ? 'Standard Dark Theme'.tr()
@@ -1244,6 +1293,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
             builder: (_) => const NutritionTipsScreen(),
           ),
         );
+        break;
+      case 'workout_credit':
+        await _setCreditWorkoutCalories(!_creditWorkoutCalories);
         break;
       case 'theme':
         final next = !_isPerformanceMode;
@@ -2012,48 +2064,56 @@ class _NutritionScreenState extends State<NutritionScreen> {
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (dialogCtx) => AlertDialog(
-                      title: Text('Update default targets?'.tr(dialogCtx)),
-                      content: Text(
-                        'This updates your default daily nutrition targets across all days.'
-                            .tr(dialogCtx),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                alignment: WrapAlignment.end,
+                children: [
+                  if (_isDateOverrideActive)
+                    TextButton.icon(
+                      onPressed: _resetSelectedDayTargets,
+                      icon: const Icon(Icons.restore_rounded, size: 15),
+                      label: Text(
+                        'Reset day to defaults'.tr(context),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
                       ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(dialogCtx).pop(false),
-                          child: Text('Cancel'.tr(dialogCtx)),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.shellMuted,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
                         ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(dialogCtx).pop(true),
-                          child: Text('Update'.tr(dialogCtx)),
-                        ),
-                      ],
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                     ),
-                  );
-                  if (confirmed == true) {
-                    await _applyDynamicSportTargets(directive);
-                  }
-                },
-                icon: const Icon(Icons.check_circle_outline_rounded, size: 15),
-                label: Text(
-                  'Update default targets'.tr(context),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
+                  TextButton.icon(
+                    onPressed: () => _applyDynamicSportTargets(directive),
+                    icon: const Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 15,
+                    ),
+                    label: Text(
+                      'Apply for {date}'.trWith({
+                        'date': DateFormat('d. M.').format(_selectedDate),
+                      }, context),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.accessibleGreen,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                   ),
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.accessibleGreen,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
+                ],
               ),
             ),
             if (ea != null && ea.isAtRisk) ...[
@@ -2096,6 +2156,22 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
   }
 
+  Future<void> _setCreditWorkoutCalories(bool enabled) async {
+    setState(() => _creditWorkoutCalories = enabled);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('nutrition_credit_workout_calories', enabled);
+  }
+
+  Future<void> _resetSelectedDayTargets() async {
+    HapticService.selection();
+    await _nutritionService.clearDailyGoalsOverride(_selectedDate);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Daily targets reset to defaults.'.tr(context))),
+    );
+    await _loadData();
+  }
+
   Future<void> _applyDynamicSportTargets(
     DynamicNutritionDirective directive,
   ) async {
@@ -2105,12 +2181,15 @@ class _NutritionScreenState extends State<NutritionScreen> {
           (entry) => NutritionGoal(metric: entry.key, targetValue: entry.value),
         )
         .toList(growable: false);
-    await _nutritionService.saveGoalsBatch(targetsBatch);
+    await _nutritionService.saveDailyGoalsOverride(_selectedDate, targetsBatch);
     if (!mounted) return;
+    final formattedDate = DateFormat('d. M.').format(_selectedDate);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          "Sports targets for today's training have been applied.".tr(context),
+          'Sports targets applied for {date}.'.trWith({
+            'date': formattedDate,
+          }, context),
         ),
       ),
     );

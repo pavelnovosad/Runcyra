@@ -184,20 +184,22 @@ class _WeeklyAutopilotCommandScreenState
   }
 
   Widget _buildMetrics(WeeklyAutopilotSnapshot snapshot) {
-    return _section(
-      'Weekly signals',
-      'This layer is stronger than a weekly planner because it locks defaults only when weekly rhythm, day defaults, and synced data depth are strong enough.',
-      snapshot.metrics
-          .map((metric) {
-            return _metricCard(
-              title: metric.label,
+    return CommandMetricsSection(
+      title: 'Weekly signals',
+      subtitle:
+          'This layer is stronger than a weekly planner because it locks defaults only when weekly rhythm, day defaults, and synced data depth are strong enough.',
+      darkTranslucent: true,
+      items: snapshot.metrics
+          .map(
+            (metric) => CommandMetricItem(
+              label: metric.label,
               status: metric.status,
-              value: '${metric.value} ${metric.unit}',
-              summary: metric.summary,
+              formattedValue: '${metric.value} ${metric.unit}',
               progress: metric.progress,
               accent: metric.accent,
-            );
-          })
+              summary: metric.summary,
+            ),
+          )
           .toList(growable: false),
     );
   }

@@ -21,20 +21,8 @@ import '../offline/offline_mode_service.dart';
 import '../offline/offline_mutation_queue.dart';
 import '../crash_reporting_service.dart';
 import '../ai/ai_chat_service.dart';
-import '../alerts/adaptive_alert_routing_service.dart';
-import '../alerts/adaptive_alert_service.dart';
-import '../autopilot/autopilot_day_service.dart';
-import '../autopilot/weekly_autopilot_service.dart';
-import '../challenges/challenge_hub_service.dart';
-import '../coach/coach_ops_service.dart';
-import '../coach/coach_weekly_orchestration_service.dart';
 import '../command_deck_service.dart';
-import '../community/community_command_service.dart';
-import '../day_planner/day_planner_command_service.dart';
-import '../decisions/decision_replay_service.dart';
 import '../equipment_intelligence_service.dart';
-import '../experiment/experiment_sprint_service.dart';
-import '../forecast/forecast_command_service.dart';
 import '../game_leaderboard_service.dart';
 import '../game_mode/shop_preferences.dart';
 import '../game_mode/unity_sync_queue_service.dart';
@@ -44,9 +32,7 @@ import '../gamification/weekly_league_service.dart';
 import '../garmin/garmin_auth_service.dart';
 import '../habits/habit_impact_service.dart';
 import '../habits/habit_service.dart';
-import '../health/cycle_command_service.dart';
 import '../health/health_records_service.dart';
-import '../intervention/intervention_impact_service.dart';
 import '../map/mapy_route_planner_service.dart';
 import '../map/personal_heatmap_service.dart';
 import '../map/saved_routes_service.dart';
@@ -75,20 +61,10 @@ import '../training/recording_checkpoint_store.dart';
 import '../notifications/notification_preferences_service.dart';
 import '../push_notification_handler.dart';
 import '../nutrition/food_api_service.dart';
-import '../nutrition/glucose_command_service.dart';
-import '../nutrition/nutrition_command_service.dart';
 import '../nutrition/nutrition_service.dart';
-import '../outcomes/outcome_timeline_service.dart';
 import '../preferences/unit_preferences_service.dart';
-import '../performance/performance_center_service.dart';
 import '../privacy/privacy_consent_service.dart';
 import '../privacy/privacy_geofence_service.dart';
-import '../protocol/protocol_command_service.dart';
-import '../resources/resource_vault_service.dart';
-import '../review/review_inbox_service.dart';
-import '../rules/rule_engine_service.dart';
-import '../scenario/scenario_command_service.dart';
-import '../setup/adaptive_setup_service.dart';
 import '../setup/athlete_identity_service.dart';
 import '../social/feed_service.dart';
 import '../streak_service.dart';
@@ -97,10 +73,6 @@ import '../training/garmin_race_time_predictor_service.dart';
 import '../training/gym_workout_service.dart';
 import '../training/training_plan_service.dart';
 import '../training/training_service.dart';
-import '../truth/data_truth_service.dart';
-import '../weekly/weekly_os_service.dart';
-import '../wellness/device_signal_command_service.dart';
-import '../wellness/sleep_command_service.dart';
 import '../training/route_fingerprint_matcher.dart';
 import '../wellness/wellness_service.dart';
 
@@ -223,6 +195,7 @@ class AwsBackupService {
     'game_mode_athlete_v2',
     'game_mode_leaderboard_cache_v2',
     'nutrition_goals',
+    'nutrition_daily_goal_overrides',
     'nutrition_my_foods',
     'nutrition_favorites',
     'nutrition_personal_library',
@@ -327,6 +300,7 @@ class AwsBackupService {
     'game_mode_leaderboard_cache_v2',
     'nutrition_meals',
     'nutrition_goals',
+    'nutrition_daily_goal_overrides',
     'nutrition_my_foods',
     'nutrition_favorites',
     'nutrition_profile',
@@ -454,10 +428,6 @@ class AwsBackupService {
   Future<bool> hasLocalData() async {
     final diagnostics = await getLocalDiagnostics();
     return diagnostics.meaningfulKeys > 0;
-  }
-
-  Future<void> syncNow() async {
-    await syncNowDetailed();
   }
 
   Future<BackupWriteResult> flushPendingSync({
@@ -722,10 +692,6 @@ class AwsBackupService {
     }
   }
 
-  Future<bool> restoreIfLocalDataMissing() async {
-    return restoreFromCloud(onlyWhenLocalDataMissing: true);
-  }
-
   Future<bool> restoreFromCloud({bool onlyWhenLocalDataMissing = false}) async {
     if (!isAvailable) return false;
 
@@ -757,15 +723,6 @@ class AwsBackupService {
       prefs.remove(_lastSyncErrorKey),
     ]);
     AppRefreshService.instance.bump();
-  }
-
-  Future<bool> hasCloudBackup() async {
-    final meta = await AwsSyncService.instance.fetchCloudBackupMeta();
-    if (!meta.fetchFailed) {
-      return meta.updatedAt != null ||
-          (meta.payloadHash != null && meta.payloadHash!.isNotEmpty);
-    }
-    return (await _fetchBackupPayload()) != null;
   }
 
   Future<BackupReconcileResult> reconcileAfterSignIn({
@@ -1290,34 +1247,7 @@ class AwsBackupService {
     StreakWagerService.instance.clearCache();
     WeeklyLeagueService.instance.clearCache();
     GameLeaderboardService.clearCache();
-    NutritionCommandService.clearCache();
-    SleepCommandService.clearCache();
-    DeviceSignalCommandService.clearCache();
-    PerformanceCenterService.clearCache();
-    ChallengeHubService.clearCache();
-    CommunityCommandService.clearCache();
-    ReviewInboxService.clearCache();
-    ResourceVaultService.clearCache();
-    ForecastCommandService.clearCache();
-    ProtocolCommandService.clearCache();
-    ScenarioCommandService.clearCache();
-    AdaptiveSetupService.clearCache();
-    DayPlannerCommandService.clearCache();
-    WeeklyOsService.clearCache();
-    InterventionImpactService.clearCache();
-    ExperimentSprintService.clearCache();
-    OutcomeTimelineService.clearCache();
-    DecisionReplayService.clearCache();
-    CoachOpsService.clearCache();
-    GlucoseCommandService.clearCache();
-    CycleCommandService.clearCache();
-    CoachWeeklyOrchestrationService.clearCache();
-    DataTruthService.clearCache();
-    RuleEngineService.clearCache();
-    AutopilotDayService.clearCache();
-    WeeklyAutopilotService.clearCache();
-    AdaptiveAlertService.clearCache();
-    AdaptiveAlertRoutingService.clearCache();
+    CommandDeckService.clearCache();
     NotificationPreferencesService.instance.clearCache();
     PushNotificationHandler.instance.clearCache();
     ActivityRecordingService.shared.clearCache();

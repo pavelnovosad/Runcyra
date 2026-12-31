@@ -10,6 +10,7 @@ import '../../models/wellness_snapshot.dart';
 import '../habits/habit_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../app_refresh_service.dart';
+import '../command_snapshot_cache.dart';
 import '../../utils/formatters.dart';
 import 'wellness_service.dart';
 
@@ -25,45 +26,21 @@ class SleepCommandService {
   final WellnessService _wellnessService;
   final HabitService _habitService;
 
-  static SleepCommandSnapshot? _cachedSnapshot;
-  static DateTime? _cachedAt;
-  static Future<SleepCommandSnapshot>? _inFlightBuild;
-  static const Duration _cacheTtl = Duration(seconds: 60);
-  static int _cacheEpoch = 0;
+  static final CommandSnapshotCache<SleepCommandSnapshot> _cache =
+      CommandCacheRegistry.register(
+        CommandSnapshotCache<SleepCommandSnapshot>(
+          ttl: const Duration(seconds: 60),
+        ),
+        const {RefreshDomain.sleep, RefreshDomain.wellness},
+      );
 
-  static void clearCache() {
-    _cacheEpoch++;
-    _cachedSnapshot = null;
-    _cachedAt = null;
-    _inFlightBuild = null;
-  }
+  static void clearCache() => _cache.clear();
 
   Future<SleepCommandSnapshot> build({bool forceRefresh = false}) {
-    if (!forceRefresh &&
-        _cachedSnapshot != null &&
-        _cachedAt != null &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
-      return Future.value(_cachedSnapshot!);
-    }
-    if (!forceRefresh && _inFlightBuild != null) {
-      return _inFlightBuild!;
-    }
-    final epoch = _cacheEpoch;
-    final future = _computeBuild()
-        .then((snapshot) {
-          if (epoch == _cacheEpoch) {
-            _cachedSnapshot = snapshot;
-            _cachedAt = DateTime.now();
-          }
-          return snapshot;
-        })
-        .whenComplete(() {
-          if (epoch == _cacheEpoch) {
-            _inFlightBuild = null;
-          }
-        });
-    _inFlightBuild = future;
-    return future;
+    return _cache.getOrBuild(
+      forceRefresh: forceRefresh,
+      compute: (_) => _computeBuild(),
+    );
   }
 
   Future<SleepCommandSnapshot> _computeBuild() async {

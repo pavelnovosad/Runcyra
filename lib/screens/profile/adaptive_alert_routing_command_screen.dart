@@ -95,33 +95,10 @@ class _AdaptiveAlertRoutingCommandScreenState
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _ghostButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          label: '',
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Semantics(
-          header: true,
-          headingLevel: 1,
-          child: Text(
-            'Alert Routing'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const Spacer(),
-        CyraRefreshButton(
-          onRefresh: () => _load(forceRefresh: true),
-          iconColor: Colors.white,
-          backgroundColor: Colors.white.withValues(alpha: 0.12),
-          visualSize: 36,
-        ),
-      ],
+    return CommandTopBar(
+      title: 'Alert Routing'.tr(),
+      darkTranslucentRefresh: true,
+      onRefresh: () => _load(forceRefresh: true),
     );
   }
 
@@ -177,18 +154,20 @@ class _AdaptiveAlertRoutingCommandScreenState
   }
 
   Widget _buildMetrics(AdaptiveAlertRoutingSnapshot snapshot) {
-    return _section(
-      'Routing signals',
-      'This layer is stronger than normal alert settings because it chooses route intensity from real data truth and week pressure, not from fixed reminder preferences.',
-      snapshot.metrics
+    return CommandMetricsSection(
+      title: 'Routing signals',
+      subtitle:
+          'This layer is stronger than normal alert settings because it chooses route intensity from real data truth and week pressure, not from fixed reminder preferences.',
+      darkTranslucent: true,
+      items: snapshot.metrics
           .map(
-            (metric) => _metricCard(
-              title: metric.label,
+            (metric) => CommandMetricItem(
+              label: metric.label,
               status: metric.status,
-              value: '${metric.value} ${metric.unit}',
-              summary: metric.summary,
+              formattedValue: '${metric.value} ${metric.unit}',
               progress: metric.progress,
               accent: metric.accent,
+              summary: metric.summary,
             ),
           )
           .toList(growable: false),
@@ -313,12 +292,6 @@ class _AdaptiveAlertRoutingCommandScreenState
       ),
     );
   }
-
-  Widget _ghostButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) => CommandGhostButton(icon: icon, label: label, onTap: onTap);
 
   Color _accentFor(int score) =>
       CommandScoreAccent.resolve(score, preset: CommandScorePreset.strict84);

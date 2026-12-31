@@ -513,40 +513,6 @@ class AiPaceAudioCoachService {
     );
   }
 
-  /// Speaks 3-2-1 interval countdown into target pace.
-  /// Exactly: "Za 3, 2, 1... zrychlujeme na tempo 4:10!"
-  Future<void> announceIntervalCountdown({
-    required double targetPaceSecondsPerKm,
-    String? customTargetPaceStr,
-  }) async {
-    final imperial = UnitPreferencesService.instance.isImperial;
-    final adjustedPaceSec = imperial
-        ? (targetPaceSecondsPerKm / UnitPreferencesService.kmToMiles).round()
-        : targetPaceSecondsPerKm.round();
-    final paceStr = customTargetPaceStr ?? _formatPace(adjustedPaceSec);
-
-    String cue;
-    switch (_currentLanguage) {
-      case AudioCoachLanguage.cs:
-        cue = 'Za 3, 2, 1... zrychlujeme na tempo $paceStr!';
-        break;
-      case AudioCoachLanguage.en:
-        cue = 'In 3, 2, 1... pick up the pace to $paceStr!';
-        break;
-      case AudioCoachLanguage.de:
-        cue = 'In 3, 2, 1... Tempo anziehen auf $paceStr!';
-        break;
-      case AudioCoachLanguage.es:
-        cue = '¡En 3, 2, 1... aceleramos al ritmo de $paceStr!';
-        break;
-    }
-
-    await speakWithDucking(
-      cue,
-      eventType: AudioCoachEventType.intervalCountdown,
-    );
-  }
-
   /// Speaks a live spectator cheer into the runner's headphones with audio ducking.
   Future<void> speakSpectatorCheer({
     required String senderName,
@@ -910,87 +876,6 @@ class AiPaceAudioCoachService {
     _cadenceHapticTimer?.cancel();
     _cadenceHapticTimer = null;
     _isMetronomeRunning = false;
-  }
-
-  /// Generates real-time contextual voice coaching instruction
-  String generateCoachingCue({
-    required double currentPaceSecondsPerKm,
-    required double targetPaceSecondsPerKm,
-    required int currentHr,
-    required int targetHrZone,
-    required double currentDistanceKm,
-  }) {
-    final paceDeltaSeconds = currentPaceSecondsPerKm - targetPaceSecondsPerKm;
-
-    switch (_currentLanguage) {
-      case AudioCoachLanguage.cs:
-        if (paceDeltaSeconds > 15) {
-          return 'Zpomaluješ o ${paceDeltaSeconds.round()} vteřin. Zvedni kadenci na 180 a srovnej postoj.';
-        } else if (paceDeltaSeconds < -15) {
-          return 'Běžíš o ${(-paceDeltaSeconds).round()} vteřin rychleji než plán. Pošetři síly na závěr.';
-        } else if (currentHr > 175 && targetHrZone <= 2) {
-          return 'Tep je příliš vysoko ($currentHr BPM). Zvolni tempo a zhluboka dýchej do břicha.';
-        } else {
-          return 'Perfektní tempo! Držíš přesně stanovený tréninkový blok.';
-        }
-
-      case AudioCoachLanguage.de:
-        if (paceDeltaSeconds > 15) {
-          return 'Du bist ${paceDeltaSeconds.round()} Sekunden zu langsam. Erhöhe die Schrittfrequenz.';
-        } else if (paceDeltaSeconds < -15) {
-          return 'Du läufst ${(-paceDeltaSeconds).round()} Sekunden schneller als geplant. Halte deine Energie.';
-        } else {
-          return 'Perfektes Tempo! Weiter so.';
-        }
-
-      case AudioCoachLanguage.es:
-        if (paceDeltaSeconds > 15) {
-          return 'Vas ${paceDeltaSeconds.round()} segundos por debajo del ritmo. Aumenta la cadencia.';
-        } else if (paceDeltaSeconds < -15) {
-          return 'Vas ${(-paceDeltaSeconds).round()} segundos más rápido. Modera el esfuerzo.';
-        } else {
-          return '¡Ritmo perfecto! Mantén este esfuerzo.';
-        }
-
-      case AudioCoachLanguage.en:
-        if (paceDeltaSeconds > 15) {
-          return 'You are ${paceDeltaSeconds.round()}s behind target pace. Increase cadence to 180 SPM.';
-        } else if (paceDeltaSeconds < -15) {
-          return 'You are running ${(-paceDeltaSeconds).round()}s ahead of target. Conserve energy for the finish.';
-        } else if (currentHr > 175 && targetHrZone <= 2) {
-          return 'Heart rate is elevated ($currentHr BPM). Ease off slightly and focus on deep breathing.';
-        } else {
-          return 'Locked in on target pace! Clean execution.';
-        }
-    }
-  }
-
-  /// Formats split announcement (e.g. "Kilometer 5: 4:15 /km, avg HR 158 BPM")
-  String generateSplitAnnouncement({
-    required int splitKilometer,
-    required String splitPaceFormatted,
-    required int avgHr,
-    required double remainingDistanceKm,
-  }) {
-    final imperial = UnitPreferencesService.instance.isImperial;
-    final remainingVal = imperial
-        ? remainingDistanceKm * UnitPreferencesService.kmToMiles
-        : remainingDistanceKm;
-    final unitShort = imperial ? 'mi' : 'km';
-    switch (_currentLanguage) {
-      case AudioCoachLanguage.cs:
-        final markerCs = imperial ? 'Míle' : 'Kilometr';
-        return '$markerCs $splitKilometer za $splitPaceFormatted. Průměrný tep $avgHr BPM. Do cíle zbývá ${remainingVal.toStringAsFixed(1)} $unitShort.';
-      case AudioCoachLanguage.de:
-        final markerDe = imperial ? 'Meile' : 'Kilometer';
-        return '$markerDe $splitKilometer in $splitPaceFormatted. Puls $avgHr BPM. Noch ${remainingVal.toStringAsFixed(1)} $unitShort verbleibend.';
-      case AudioCoachLanguage.es:
-        final markerEs = imperial ? 'Milla' : 'Kilómetro';
-        return '$markerEs $splitKilometer en $splitPaceFormatted. FC $avgHr BPM. Quedan ${remainingVal.toStringAsFixed(1)} $unitShort.';
-      case AudioCoachLanguage.en:
-        final markerEn = imperial ? 'Mile' : 'Kilometer';
-        return '$markerEn $splitKilometer completed in $splitPaceFormatted. Average HR $avgHr BPM. ${remainingVal.toStringAsFixed(1)} $unitShort remaining.';
-    }
   }
 
   String _formatPace(int totalSeconds) {

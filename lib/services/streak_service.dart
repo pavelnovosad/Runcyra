@@ -4,8 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/gamification/streak_shield_state.dart';
 import '../models/training_session.dart';
-import '../models/user_profile.dart';
-import '../models/xp_transaction.dart';
 import 'haptic_service.dart';
 import 'monetization/athlete_wealth_service.dart';
 import 'aws/aws_backup_service.dart';
@@ -161,43 +159,6 @@ class StreakService {
     return true;
   }
 
-  /// Purchases a reserve shield using XP (max 3 shields in inventory).
-  Future<bool> purchaseReserveShield(UserProfileService profileService) async {
-    final state = await getShieldState();
-    if (state.isFull) {
-      HapticService.warning();
-      return false;
-    }
-
-    final profile = await profileService.getProfile();
-    if (profile.totalXp < StreakShieldState.extraShieldXpCost) {
-      HapticService.error();
-      return false;
-    }
-
-    // Deduct XP via transaction
-    await profileService.addXpTransaction(
-      XpTransaction(
-        id: '${DateTime.now().millisecondsSinceEpoch}_shield_purchase',
-        amount: -StreakShieldState.extraShieldXpCost,
-        title: 'Nákup regeneračního štítu',
-        timestamp: DateTime.now(),
-        type: XpTransactionType.other,
-      ),
-    );
-
-    final updatedState = state.copyWith(
-      shieldCount: (state.shieldCount + 1).clamp(
-        0,
-        StreakShieldState.maxCapacity,
-      ),
-    );
-    await saveShieldState(updatedState);
-
-    HapticService.success();
-    return true;
-  }
-
   /// Calculates streaks from list of training sessions.
   Future<({int currentStreak, int longestStreak})>
   computeAndSyncStreaksFromSessions(List<TrainingSession> sessions) async {
@@ -241,12 +202,6 @@ class StreakService {
     return (currentStreak: currentStreak, longestStreak: effectiveLongest);
   }
 
-  Future<void> calculateStreaksFromSessions(
-    List<TrainingSession> sessions,
-  ) async {
-    await computeAndSyncStreaksFromSessions(sessions);
-  }
-
   Future<void> incrementStreak() async {
     final prefs = await SharedPreferences.getInstance();
     final current = (prefs.getInt(_currentStreakKey) ?? 0) + 1;
@@ -256,13 +211,6 @@ class StreakService {
     if (current > longest) {
       await prefs.setInt(_longestStreakKey, current);
     }
-    AwsBackupService.instance.scheduleSync();
-  }
-
-  Future<void> resetStreak() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_currentStreakKey, 0);
-    await prefs.setInt(_longestStreakKey, 0);
     AwsBackupService.instance.scheduleSync();
   }
 
