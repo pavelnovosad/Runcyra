@@ -84,6 +84,15 @@ class PrivacyGeofenceService extends ChangeNotifier {
   /// Loads saved privacy zones from encrypted storage (with legacy SharedPreferences migration).
   bool get isInitialized => _isInitialized;
 
+  /// Seeds in-memory privacy zones inside a background isolate from a
+  /// UI-isolate snapshot before running synchronous export masking.
+  void seedZonesForIsolate(List<PrivacyZone> snapshot) {
+    _zones
+      ..clear()
+      ..addAll(snapshot);
+    _isInitialized = true;
+  }
+
   Future<void> init() async {
     if (_isInitialized) return;
     try {

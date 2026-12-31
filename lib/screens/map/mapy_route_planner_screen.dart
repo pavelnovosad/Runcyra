@@ -2,6 +2,7 @@ import '../../services/crash_reporting_service.dart';
 import '../../localization/app_strings.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
@@ -16,6 +17,7 @@ import 'package:latlong2/latlong.dart' hide Path;
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/map/route_planning_models.dart';
+import '../../models/privacy_zone.dart';
 import '../../models/training_session.dart' as ts;
 import '../../models/user_profile.dart';
 import '../training/activity_recording_screen.dart';
@@ -4025,12 +4027,21 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     if (route == null) return;
     await PrivacyGeofenceService.instance.init();
     if (!mounted) return;
-    final gpxData = route.toGpx();
+    final zoneSnapshot = List<PrivacyZone>.of(
+      PrivacyGeofenceService.instance.zones,
+    );
+    final gpxBytes = route.fullPolyline.length >= 200
+        ? await Isolate.run(() {
+            PrivacyGeofenceService.instance.seedZonesForIsolate(zoneSnapshot);
+            return utf8.encode(route.toGpx());
+          })
+        : utf8.encode(route.toGpx());
+    if (!mounted) return;
     await SharePlus.instance.share(
       ShareParams(
         files: [
           XFile.fromData(
-            utf8.encode(gpxData),
+            gpxBytes,
             name:
                 'runcyra_trasa_${route.formattedDistance.replaceAll(' ', '')}.gpx',
             mimeType: 'application/gpx+xml',

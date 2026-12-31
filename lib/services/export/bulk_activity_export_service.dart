@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../models/privacy_zone.dart';
 import '../../models/training_session.dart';
+import '../privacy/privacy_geofence_service.dart';
 import 'gpx_export_service.dart';
 
 /// Bulk export service for selected or filtered [TrainingSession] records.
@@ -93,6 +96,28 @@ class BulkActivityExportService {
     }
     final encoded = ZipEncoder().encode(archive);
     return Uint8List.fromList(encoded);
+  }
+
+  /// Background-isolate variant of [buildGpxZipBytes] that snapshots active
+  /// privacy zones before offloading GPX 1.1 serialization and ZIP compression
+  /// off the Flutter UI isolate.
+  Future<Uint8List> buildGpxZipBytesAsync(
+    List<TrainingSession> sessions, {
+    bool applyPrivacyMask = true,
+  }) async {
+    if (applyPrivacyMask) {
+      await PrivacyGeofenceService.instance.init();
+    }
+    final zoneSnapshot = applyPrivacyMask
+        ? List<PrivacyZone>.of(PrivacyGeofenceService.instance.zones)
+        : const <PrivacyZone>[];
+    return Isolate.run(() {
+      PrivacyGeofenceService.instance.seedZonesForIsolate(zoneSnapshot);
+      return BulkActivityExportService.instance.buildGpxZipBytes(
+        sessions,
+        applyPrivacyMask: applyPrivacyMask,
+      );
+    });
   }
 
   /// Writes [bytes] into a temporary file named [fileName] and returns it.

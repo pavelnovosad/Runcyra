@@ -292,6 +292,7 @@ class ActivityImportService {
 
       if (result == null || result.files.isEmpty) return [];
 
+      final parsedFromZips = <ParsedActivity>[];
       final workItems =
           <
             ({
@@ -329,18 +330,28 @@ class ActivityImportService {
         }
 
         if (extension == 'zip') {
-          final zipBytes = file.bytes ?? await File(file.path!).readAsBytes();
-          final entries = await Isolate.run(
-            () => extractSupportedArchiveEntries(zipBytes),
-          );
-          for (final entry in entries) {
-            workItems.add((
-              path: null,
-              bytes: entry.bytes,
-              fileName: entry.fileName,
-              extension: entry.extension,
-            ));
-          }
+          final zipPath = file.path;
+          final zipInlineBytes = file.bytes;
+          // Extract and parse inside a single background isolate so raw
+          // decompressed byte buffers never pile up on the UI isolate or
+          // incur per-entry Isolate.run spawn overhead.
+          final zipParsed = await Isolate.run(() async {
+            final zipBytes =
+                zipInlineBytes ?? await File(zipPath!).readAsBytes();
+            final entries = extractSupportedArchiveEntries(zipBytes);
+            final results = <ParsedActivity>[];
+            for (final entry in entries) {
+              final item = await _parseActivityFileIsolate((
+                path: null,
+                bytes: entry.bytes,
+                fileName: entry.fileName,
+                extension: entry.extension,
+              ));
+              if (item != null) results.add(item);
+            }
+            return results;
+          });
+          parsedFromZips.addAll(zipParsed);
         } else {
           workItems.add((
             path: file.path,
@@ -351,13 +362,22 @@ class ActivityImportService {
         }
       }
 
-      final parsed = <ParsedActivity>[];
-      final total = workItems.length;
-      for (var i = 0; i < total; i++) {
-        final args = workItems[i];
-        final item = await Isolate.run(() => _parseActivityFileIsolate(args));
-        if (item != null) parsed.add(item);
-        onProgress?.call(i + 1, total);
+      final parsed = <ParsedActivity>[...parsedFromZips];
+      final total = parsedFromZips.length + workItems.length;
+      if (parsedFromZips.isNotEmpty) {
+        onProgress?.call(parsedFromZips.length, total);
+      }
+      if (workItems.isNotEmpty) {
+        final batchResults = await Isolate.run(() async {
+          final results = <ParsedActivity>[];
+          for (final args in workItems) {
+            final item = await _parseActivityFileIsolate(args);
+            if (item != null) results.add(item);
+          }
+          return results;
+        });
+        parsed.addAll(batchResults);
+        onProgress?.call(total, total);
       }
       return parsed;
     } catch (e) {
