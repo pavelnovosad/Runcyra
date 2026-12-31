@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
 import 'package:athletics_app/services/command_deck_service.dart';
 import 'package:athletics_app/services/nutrition/glucose_command_service.dart';
@@ -85,20 +87,78 @@ void main() {
     test(
       'extractSupportedArchiveEntries enforces streaming budget on nested gzip bomb',
       () {
-        final payload = List<int>.filled(4096, 65);
+        final payload = List<int>.filled(4 * 1024 * 1024, 65);
         final gzBytes = GZipEncoder().encode(payload);
         final archive = Archive()
           ..addFile(ArchiveFile('bomb.gpx.gz', gzBytes.length, gzBytes));
         final zipBytes = ZipEncoder().encode(archive);
 
-        expect(gzBytes.length, lessThan(1024));
+        expect(gzBytes.length, lessThan(16 * 1024));
         expect(
           () => ActivityImportService.extractSupportedArchiveEntries(
             zipBytes,
-            maxEntryBytes: 1024,
+            maxEntryBytes: 16 * 1024,
           ),
           throwsA(isA<FormatException>()),
         );
+      },
+    );
+
+    test(
+      'extractSupportedArchiveEntries aborts spoofed deflate ZIP header bomb',
+      () {
+        final payload = List<int>.filled(2 * 1024 * 1024, 66);
+        final archive = Archive()
+          ..addFile(ArchiveFile('spoof.gpx', payload.length, payload));
+        final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+        final bd = ByteData.sublistView(zipBytes);
+
+        // Patch uncompressedSize in local file header (offset 22) and central
+        // directory header (signature 0x02014b50, offset +24) to spoof 10 bytes.
+        var patchedLocal = false;
+        var patchedCentral = false;
+        for (var i = 0; i + 28 < zipBytes.length; i++) {
+          final sig = bd.getUint32(i, Endian.little);
+          if (!patchedLocal && sig == 0x04034b50) {
+            bd.setUint32(i + 22, 10, Endian.little);
+            patchedLocal = true;
+          } else if (!patchedCentral && sig == 0x02014b50) {
+            bd.setUint32(i + 24, 10, Endian.little);
+            patchedCentral = true;
+          }
+        }
+        expect(patchedLocal, isTrue);
+        expect(patchedCentral, isTrue);
+
+        expect(
+          () => ActivityImportService.extractSupportedArchiveEntries(
+            zipBytes,
+            maxEntryBytes: 4096,
+          ),
+          throwsA(isA<FormatException>()),
+        );
+      },
+    );
+
+    test(
+      'extractSupportedArchiveEntries extracts valid deflate and .gz GPX entries',
+      () {
+        const gpx = '<gpx version="1.1"><trk><name>Run</name></trk></gpx>';
+        final gpxBytes = gpx.codeUnits;
+        final gzBytes = GZipEncoder().encode(gpxBytes);
+        final archive = Archive()
+          ..addFile(ArchiveFile('a.gpx', gpxBytes.length, gpxBytes))
+          ..addFile(ArchiveFile('b.gpx.gz', gzBytes.length, gzBytes));
+        final zipBytes = ZipEncoder().encode(archive);
+
+        final entries = ActivityImportService.extractSupportedArchiveEntries(
+          zipBytes,
+          maxEntryBytes: 4096,
+          maxTotalBytes: 8192,
+        );
+        expect(entries, hasLength(2));
+        expect(String.fromCharCodes(entries[0].bytes), gpx);
+        expect(String.fromCharCodes(entries[1].bytes), gpx);
       },
     );
   });

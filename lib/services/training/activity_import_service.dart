@@ -82,21 +82,21 @@ class ActivityImportService {
       final rawLimit = isGzip
           ? maxEntryBytes
           : math.min(maxEntryBytes, remainingBudget);
-      final rawOut = _BoundedOutputStream(
+      final rawContent = _readEntryBytesBounded(
+        file: file,
+        effectiveName: effectiveName,
         maxBytes: rawLimit,
-        onOverflow: () => FormatException(
-          isGzip || rawLimit == maxEntryBytes
-              ? 'Uncompressed entry $effectiveName exceeds max size ($maxEntryBytes bytes).'
-              : 'Total extracted archive size exceeds limit ($maxTotalBytes bytes).',
-        ),
+        isGzip: isGzip,
+        maxEntryBytes: maxEntryBytes,
+        maxTotalBytes: maxTotalBytes,
       );
-      file.writeContent(rawOut, freeMemory: true);
-      final rawContent = rawOut.getBytes();
 
       final List<int> content;
       if (isGzip) {
         final gzLimit = math.min(maxEntryBytes, remainingBudget);
-        final gzOut = _BoundedOutputStream(
+        content = _decodeChunkedBounded(
+          InputMemoryStream(rawContent),
+          GZipCodec(),
           maxBytes: gzLimit,
           onOverflow: () => FormatException(
             gzLimit == maxEntryBytes
@@ -104,12 +104,11 @@ class ActivityImportService {
                 : 'Total extracted archive size exceeds limit ($maxTotalBytes bytes).',
           ),
         );
-        const GZipDecoder().decodeStream(InputMemoryStream(rawContent), gzOut);
-        content = gzOut.getBytes();
       } else {
         content = rawContent;
       }
 
+      file.closeSync();
       totalBytes += content.length;
       if (totalBytes > maxTotalBytes) {
         throw FormatException(
@@ -119,6 +118,87 @@ class ActivityImportService {
       extracted.add((fileName: effectiveName, extension: ext, bytes: content));
     }
     return extracted;
+  }
+
+  static Uint8List _readEntryBytesBounded({
+    required ArchiveFile file,
+    required String effectiveName,
+    required int maxBytes,
+    required bool isGzip,
+    required int maxEntryBytes,
+    required int maxTotalBytes,
+  }) {
+    FormatException overflow() => FormatException(
+      isGzip || maxBytes == maxEntryBytes
+          ? 'Uncompressed entry $effectiveName exceeds max size ($maxEntryBytes bytes).'
+          : 'Total extracted archive size exceeds limit ($maxTotalBytes bytes).',
+    );
+
+    final rawContent = file.rawContent;
+    if (rawContent == null) return Uint8List(0);
+
+    final compression = file.compression;
+    if (compression == CompressionType.deflate) {
+      final rawStream = rawContent.getStream(decompress: false);
+      return _decodeChunkedBounded(
+        rawStream,
+        ZLibCodec(raw: true),
+        maxBytes: maxBytes,
+        onOverflow: overflow,
+      );
+    }
+    if (compression == CompressionType.none || compression == null) {
+      final rawStream = rawContent.getStream(decompress: false);
+      final sink = _BoundedByteSink(maxBytes: maxBytes, onOverflow: overflow);
+      while (!rawStream.isEOS) {
+        final chunkLen = math.min(16 * 1024, rawStream.length);
+        if (chunkLen <= 0) break;
+        final chunk = rawStream.readBytes(chunkLen).toUint8List();
+        if (chunk.isEmpty) break;
+        sink.add(chunk);
+      }
+      sink.close();
+      return sink.takeBytes();
+    }
+    // Fallback for pure-Dart methods (e.g. bzip2) whose decoders write directly
+    // to OutputStream without ChunkedConversionSink.withCallback buffering.
+    final out = _BoundedOutputStream(maxBytes: maxBytes, onOverflow: overflow);
+    file.writeContent(out, freeMemory: true);
+    return out.getBytes();
+  }
+
+  /// Inflates [input] incrementally through [codec]'s chunked decoder so
+  /// [_BoundedByteSink] aborts on the very first decompressed chunk that
+  /// crosses [maxBytes] rather than buffering the entire stream in memory.
+  static Uint8List _decodeChunkedBounded(
+    InputStream input,
+    Codec<List<int>, List<int>> codec, {
+    required int maxBytes,
+    required FormatException Function() onOverflow,
+  }) {
+    final boundedSink = _BoundedByteSink(
+      maxBytes: maxBytes,
+      onOverflow: onOverflow,
+    );
+    final inSink = codec.decoder.startChunkedConversion(boundedSink);
+    var overflowed = false;
+    try {
+      while (!input.isEOS) {
+        final chunkLen = math.min(16 * 1024, input.length);
+        if (chunkLen <= 0) break;
+        final chunk = input.readBytes(chunkLen).toUint8List();
+        if (chunk.isEmpty) break;
+        inSink.add(chunk);
+      }
+    } on FormatException {
+      overflowed = true;
+      rethrow;
+    } finally {
+      if (!overflowed) {
+        inSink.close();
+      }
+    }
+    return boundedSink.takeBytes();
   }
 
   /// Generates a collision-free deterministic session ID using SHA-256 over
@@ -2059,7 +2139,7 @@ class _BoundedOutputStream extends OutputStream {
   int get length => _length;
 
   void _checkBudget(int incomingLength) {
-    if (incomingLength < 0 || _length + incomingLength > maxBytes) {
+    if (incomingLength < 0 || incomingLength > maxBytes - _length) {
       throw onOverflow();
     }
   }
@@ -2110,6 +2190,46 @@ class _BoundedOutputStream extends OutputStream {
     final effectiveEnd = end ?? bytes.length;
     return Uint8List.sublistView(bytes, start, effectiveEnd);
   }
+}
+
+/// Incremental [ByteConversionSinkBase] enforcing [maxBytes] on every chunk
+/// emitted by `dart:io` chunked zlib/gzip decoders (bypassing `archive` 4.0.9's
+/// `ChunkedConversionSink.withCallback` full-output buffering).
+class _BoundedByteSink extends ByteConversionSinkBase {
+  _BoundedByteSink({required this.maxBytes, required this.onOverflow});
+
+  final int maxBytes;
+  final FormatException Function() onOverflow;
+  final BytesBuilder _builder = BytesBuilder(copy: false);
+  int _length = 0;
+
+  @override
+  void add(List<int> chunk) {
+    if (chunk.isEmpty) return;
+    if (chunk.length > maxBytes - _length) {
+      throw onOverflow();
+    }
+    _builder.add(chunk);
+    _length += chunk.length;
+  }
+
+  @override
+  void addSlice(List<int> chunk, int start, int end, bool isLast) {
+    final len = end - start;
+    if (len <= 0) return;
+    if (len > maxBytes - _length) {
+      throw onOverflow();
+    }
+    _builder.add(
+      start == 0 && end == chunk.length ? chunk : chunk.sublist(start, end),
+    );
+    _length += len;
+  }
+
+  @override
+  void close() {}
+
+  Uint8List takeBytes() => _builder.takeBytes();
 }
 
 class _ImportTrackpoint {

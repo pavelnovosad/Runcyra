@@ -3554,8 +3554,21 @@ class _TrainingSessionDetailScreenState
           const SizedBox(height: 12),
           SizedBox(
             height: 220,
-            child: Builder(
-              builder: (context) {
+            child: FutureBuilder<void>(
+              future: PrivacyGeofenceService.instance.isInitialized
+                  ? null
+                  : PrivacyGeofenceService.instance.init(),
+              builder: (context, snapshot) {
+                if (!PrivacyGeofenceService.instance.isInitialized &&
+                    snapshot.connectionState != ConnectionState.done) {
+                  return const Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  );
+                }
                 final maskedOverlayPoints = PrivacyGeofenceService.instance
                     .maskPolylineForExport(
                       widget.session.route!

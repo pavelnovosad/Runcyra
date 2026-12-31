@@ -24,6 +24,7 @@ import '../../services/map/map_config.dart';
 import '../../services/map/mapy_route_planner_service.dart';
 import '../../services/map/saved_routes_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../services/privacy/privacy_geofence_service.dart';
 import '../../widgets/common/single_pointer_zoom_controls.dart';
 import 'widgets/route_elevation_profile_sheet.dart';
 import 'widgets/route_itinerary_sheet.dart';
@@ -3999,54 +4000,62 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     );
   }
 
-  void _shareRouteSummary() {
-    if (_currentRoute == null) return;
-    SharePlus.instance.share(
+  Future<void> _shareRouteSummary() async {
+    final route = _currentRoute;
+    if (route == null) return;
+    await PrivacyGeofenceService.instance.init();
+    if (!mounted) return;
+    await SharePlus.instance.share(
       ShareParams(
         text:
             '🗺️ Runcyra Route Planner: {dist} in {dur}\nElevation: +{asc} m / -{desc} m\nRoute: {sub}'
                 .trWith({
-                  'dist': _currentRoute!.formattedDistance,
-                  'dur': _currentRoute!.formattedDuration,
-                  'asc': _currentRoute!.elevationExtremes.totalAscentM.round(),
-                  'desc': _currentRoute!.elevationExtremes.totalDescentM
-                      .round(),
-                  'sub': _currentRoute!.exportRoutePathSubtitle(),
+                  'dist': route.formattedDistance,
+                  'dur': route.formattedDuration,
+                  'asc': route.elevationExtremes.totalAscentM.round(),
+                  'desc': route.elevationExtremes.totalDescentM.round(),
+                  'sub': route.exportRoutePathSubtitle(),
                 }),
       ),
     );
   }
 
-  void _exportGpx() {
-    if (_currentRoute == null) return;
-    final gpxData = _currentRoute!.toGpx();
-    SharePlus.instance.share(
+  Future<void> _exportGpx() async {
+    final route = _currentRoute;
+    if (route == null) return;
+    await PrivacyGeofenceService.instance.init();
+    if (!mounted) return;
+    final gpxData = route.toGpx();
+    await SharePlus.instance.share(
       ShareParams(
         files: [
           XFile.fromData(
             utf8.encode(gpxData),
             name:
-                'runcyra_trasa_${_currentRoute!.formattedDistance.replaceAll(' ', '')}.gpx',
+                'runcyra_trasa_${route.formattedDistance.replaceAll(' ', '')}.gpx',
             mimeType: 'application/gpx+xml',
           ),
         ],
         subject: 'GPX Trasa Runcyra',
         text:
-            'Export trasy ${_currentRoute!.formattedDistance} pro hodinky Garmin / Apple Watch.',
+            'Export trasy ${route.formattedDistance} pro hodinky Garmin / Apple Watch.',
       ),
     );
   }
 
-  void _exportFitCourse() {
-    if (_currentRoute == null) return;
-    final fitBytes = _currentRoute!.toFitCourseBytes();
-    SharePlus.instance.share(
+  Future<void> _exportFitCourse() async {
+    final route = _currentRoute;
+    if (route == null) return;
+    await PrivacyGeofenceService.instance.init();
+    if (!mounted) return;
+    final fitBytes = route.toFitCourseBytes();
+    await SharePlus.instance.share(
       ShareParams(
         files: [
           XFile.fromData(
             fitBytes,
             name:
-                'runcyra_trasa_${_currentRoute!.formattedDistance.replaceAll(' ', '')}.fit',
+                'runcyra_trasa_${route.formattedDistance.replaceAll(' ', '')}.fit',
             mimeType: 'application/vnd.ant.fit',
           ),
         ],

@@ -82,6 +82,8 @@ class PrivacyGeofenceService extends ChangeNotifier {
   String? get activeInsideZoneName => _activeInsideZoneName;
 
   /// Loads saved privacy zones from encrypted storage (with legacy SharedPreferences migration).
+  bool get isInitialized => _isInitialized;
+
   Future<void> init() async {
     if (_isInitialized) return;
     try {

@@ -144,7 +144,29 @@ class _RunFinisherStoryShareModalState
   Uint8List? _backgroundPhotoBytes;
   bool _usePaceColors = true;
   late final double? _cachedMedianSample;
-  late final List<LatLng>? _cachedDownsampledRoute;
+  List<LatLng>? _cachedDownsampledRoute;
+
+  List<LatLng>? _computeMaskedDownsampledRoute() {
+    final rawRoute = widget.session.route;
+    if (rawRoute == null) return null;
+    final maskedRoute = PrivacyGeofenceService.instance
+        .maskPolylineForExport(
+          rawRoute
+              .map((p) => ll.LatLng(p.latitude, p.longitude))
+              .toList(growable: false),
+        )
+        .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
+        .toList(growable: false);
+    return _downsampleRoute(maskedRoute.isNotEmpty ? maskedRoute : null, 220);
+  }
+
+  Future<void> _initMaskedRoute() async {
+    await PrivacyGeofenceService.instance.init();
+    if (!mounted) return;
+    setState(() {
+      _cachedDownsampledRoute = _computeMaskedDownsampledRoute();
+    });
+  }
 
   @override
   void initState() {
@@ -157,21 +179,11 @@ class _RunFinisherStoryShareModalState
       samples,
       isCycling: isCycling,
     );
-    final rawRoute = widget.session.route;
-    final maskedRoute = rawRoute == null
-        ? null
-        : PrivacyGeofenceService.instance
-              .maskPolylineForExport(
-                rawRoute
-                    .map((p) => ll.LatLng(p.latitude, p.longitude))
-                    .toList(growable: false),
-              )
-              .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
-              .toList(growable: false);
-    _cachedDownsampledRoute = _downsampleRoute(
-      (maskedRoute != null && maskedRoute.isNotEmpty) ? maskedRoute : null,
-      220,
-    );
+    if (PrivacyGeofenceService.instance.isInitialized) {
+      _cachedDownsampledRoute = _computeMaskedDownsampledRoute();
+    } else {
+      unawaited(_initMaskedRoute());
+    }
   }
 
   static List<LatLng>? _downsampleRoute(List<LatLng>? route, int maxPoints) {
