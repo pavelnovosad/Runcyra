@@ -424,6 +424,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
 
   Widget _buildFeaturePopularityCard() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -748,6 +749,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
     };
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       padding: const EdgeInsets.all(16),
       child: Column(

@@ -512,6 +512,7 @@ class _DetailChip extends StatelessWidget {
   final String label, value;
   @override
   Widget build(BuildContext context) => CyraCard(
+    tone: CyraCardTone.dark,
     radius: 16,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
     child: Column(

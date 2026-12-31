@@ -615,6 +615,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
         const SizedBox(width: 12),
         Tooltip(
           message: 'Close',
+          excludeFromSemantics: true,
           child: Semantics(
             button: true,
             label: 'Close',

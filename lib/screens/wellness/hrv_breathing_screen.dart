@@ -377,6 +377,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
 
               // Live HRV recovery stat deck
               CyraCard(
+                tone: CyraCardTone.dark,
                 radius: 20,
                 padding: const EdgeInsets.all(18),
                 child: ValueListenableBuilder<int>(

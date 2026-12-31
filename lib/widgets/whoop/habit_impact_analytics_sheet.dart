@@ -478,6 +478,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
         const SizedBox(width: 12),
         Tooltip(
           message: 'Close',
+          excludeFromSemantics: true,
           child: Semantics(
             button: true,
             label: 'Close',

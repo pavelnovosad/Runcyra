@@ -61,7 +61,6 @@ class _TrainingScreenState extends State<TrainingScreen> {
   static const _orange = Color(0xFFFF6B35);
   static const _red = Color(0xFFFF4C4C);
   static const _text = Color(0xFFE8EDF4);
-  static const _sub = Color(0xFF8A9BB5);
 
   late int _energy;
   late int _morale;
@@ -310,7 +309,15 @@ class _TrainingScreenState extends State<TrainingScreen> {
         padding: const EdgeInsets.only(right: 16),
         child: Row(
           children: [
-            const Icon(Icons.local_fire_department, color: _orange, size: 16),
+            Icon(
+              Icons.local_fire_department,
+              color: AppTheme.resolveLightStatusTone(
+                _orange,
+                surface: AppTheme.shellBackground,
+                isNonText: true,
+              ),
+              size: 16,
+            ),
             const SizedBox(width: 4),
             Text(
               'Load: {load}%'.trWith({'load': _trainingLoad}),
@@ -657,6 +664,37 @@ class _TrainingScreenState extends State<TrainingScreen> {
   Widget _buildCoachAdviceCard(_CoachAdvice a) {
     final isWarning = a.isRecoveryRequired || a.loadWarning.isNotEmpty;
     final accentCol = isWarning ? _orange : _cyan;
+    final cardSurface = Color.alphaBlend(
+      accentCol.withValues(alpha: 0.07),
+      AppTheme.shellSurface,
+    );
+    final accentIcon = AppTheme.resolveLightStatusTone(
+      accentCol,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.07,
+      isNonText: true,
+    );
+    final accentText = AppTheme.resolveLightStatusTone(
+      accentCol,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.07,
+    );
+    final statusText = AppTheme.resolveLightStatusTone(
+      a.isOnTrack ? _green : _orange,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.07,
+    );
+    final warningIcon = AppTheme.resolveLightStatusTone(
+      _orange,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.07,
+      isNonText: true,
+    );
+    final warningText = AppTheme.resolveLightStatusTone(
+      _orange,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.07,
+    );
     // Map the C# TrainingType enum name to a friendly label
     final typeLabel = a.recommendedType
         .replaceAllMapped(RegExp(r'([A-Z])'), (m) => ' ${m[0]}')
@@ -665,9 +703,14 @@ class _TrainingScreenState extends State<TrainingScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: accentCol.withValues(alpha: 0.07),
+        color: cardSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: accentCol.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: AppTheme.accentBorderColor(
+            accentCol,
+            surface: AppTheme.shellSurface,
+          ),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -677,14 +720,14 @@ class _TrainingScreenState extends State<TrainingScreen> {
             children: [
               Icon(
                 isWarning ? Icons.medical_services_outlined : Icons.sports,
-                color: accentCol,
+                color: accentIcon,
                 size: 16,
               ),
               const SizedBox(width: 6),
               Text(
                 'COACH — {phase}'.trWith({'phase': a.phase.toUpperCase()}),
                 style: TextStyle(
-                  color: accentCol,
+                  color: accentText,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1,
@@ -697,7 +740,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     'percent': a.progressPercent.toStringAsFixed(0),
                   }),
                   style: TextStyle(
-                    color: a.isOnTrack ? _green : _orange,
+                    color: statusText,
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
@@ -710,7 +753,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             Text(
               'Recommended: {type}'.trWith({'type': typeLabel}),
               style: const TextStyle(
-                color: _text,
+                color: AppTheme.shellText,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -720,7 +763,11 @@ class _TrainingScreenState extends State<TrainingScreen> {
           if (a.reasoning.isNotEmpty)
             Text(
               a.reasoning,
-              style: const TextStyle(color: _sub, fontSize: 12, height: 1.4),
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 12,
+                height: 1.4,
+              ),
             ),
           // Load warning
           if (a.loadWarning.isNotEmpty) ...[
@@ -728,17 +775,13 @@ class _TrainingScreenState extends State<TrainingScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  color: _orange,
-                  size: 14,
-                ),
+                Icon(Icons.warning_amber_rounded, color: warningIcon, size: 14),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     a.loadWarning,
-                    style: const TextStyle(
-                      color: _orange,
+                    style: TextStyle(
+                      color: warningText,
                       fontSize: 11,
                       height: 1.3,
                     ),
@@ -753,7 +796,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             Text(
               '"${a.coachQuote}"',
               style: const TextStyle(
-                color: _sub,
+                color: AppTheme.shellMuted,
                 fontSize: 11,
                 fontStyle: FontStyle.italic,
                 height: 1.3,
@@ -766,7 +809,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             Text(
               a.adaptationHeadline,
               style: TextStyle(
-                color: a.isOnTrack ? _green : _orange,
+                color: statusText,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -778,23 +821,49 @@ class _TrainingScreenState extends State<TrainingScreen> {
   }
 
   Widget _buildOvertrainingWarning() {
+    final warningSurface = Color.alphaBlend(
+      _red.withValues(alpha: 0.08),
+      AppTheme.shellSurface,
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _red.withValues(alpha: 0.08),
+        color: warningSurface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _red.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: AppTheme.accentBorderColor(
+            _red,
+            surface: AppTheme.shellSurface,
+          ),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.warning_amber_rounded, color: _orange, size: 18),
+          Icon(
+            Icons.warning_amber_rounded,
+            color: AppTheme.resolveLightStatusTone(
+              _orange,
+              surface: AppTheme.shellSurface,
+              tintAlpha: 0.08,
+              isNonText: true,
+            ),
+            size: 18,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.'
                   .tr(),
-              style: const TextStyle(color: _orange, fontSize: 12, height: 1.4),
+              style: TextStyle(
+                color: AppTheme.resolveLightStatusTone(
+                  _orange,
+                  surface: AppTheme.shellSurface,
+                  tintAlpha: 0.08,
+                ),
+                fontSize: 12,
+                height: 1.4,
+              ),
             ),
           ),
         ],
@@ -808,9 +877,29 @@ class _TrainingScreenState extends State<TrainingScreen> {
         : o.score >= 3
         ? _green
         : _cyan;
+    final bannerSurface = Color.alphaBlend(
+      colour.withValues(alpha: 0.12),
+      AppTheme.shellSurface,
+    );
+    final outcomeIcon = AppTheme.resolveLightStatusTone(
+      colour,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.12,
+      isNonText: true,
+    );
+    final outcomeText = AppTheme.resolveLightStatusTone(
+      colour,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.12,
+    );
+    final xpText = AppTheme.resolveLightStatusTone(
+      _cyan,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.12,
+    );
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
-      color: colour.withValues(alpha: 0.12),
+      color: bannerSurface,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -819,7 +908,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             children: [
               Icon(
                 o.injured ? Icons.medical_services : Icons.check_circle,
-                color: colour,
+                color: outcomeIcon,
                 size: 18,
               ),
               const SizedBox(width: 8),
@@ -829,7 +918,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 child: Text(
                   o.injured ? 'INJURY!'.tr() : 'SESSION COMPLETE'.tr(),
                   style: TextStyle(
-                    color: colour,
+                    color: outcomeText,
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),
@@ -847,7 +936,11 @@ class _TrainingScreenState extends State<TrainingScreen> {
                   width: 28,
                   height: 28,
                   child: Center(
-                    child: Icon(Icons.close, color: _sub, size: 18),
+                    child: Icon(
+                      Icons.close,
+                      color: AppTheme.shellMuted,
+                      size: 18,
+                    ),
                   ),
                 ),
               ),
@@ -864,7 +957,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 Text(
                   o.feedback,
                   style: const TextStyle(
-                    color: _text,
+                    color: AppTheme.shellText,
                     fontSize: 12,
                     height: 1.4,
                   ),
@@ -874,18 +967,18 @@ class _TrainingScreenState extends State<TrainingScreen> {
                   children: [
                     Text(
                       '+${o.xpGained} XP',
-                      style: const TextStyle(
-                        color: _cyan,
+                      style: TextStyle(
+                        color: xpText,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                     const SizedBox(width: 12),
                     Text(
                       'Energy: {energy}%'.trWith({'energy': o.energyAfter}),
                       style: const TextStyle(
-                        color: _sub,
+                        color: AppTheme.shellMuted,
                         fontSize: 12,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
@@ -894,7 +987,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     Text(
                       'Load: {load}%'.trWith({'load': o.trainingLoadAfter}),
                       style: const TextStyle(
-                        color: _sub,
+                        color: AppTheme.shellMuted,
                         fontSize: 12,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),

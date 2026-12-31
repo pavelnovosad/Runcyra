@@ -850,6 +850,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
 
           // 2. Inputs card
           CyraCard(
+            tone: CyraCardTone.dark,
             elevation: CyraElevation.e2,
             padding: const EdgeInsets.all(18),
             child: Column(

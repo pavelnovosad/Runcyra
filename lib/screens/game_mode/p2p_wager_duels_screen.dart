@@ -573,6 +573,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
 
   Widget _buildGlassmorphicCard({required Widget child}) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       glow: _neonCyan.withValues(alpha: 0.12),
       padding: const EdgeInsets.all(18),
@@ -609,6 +610,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
     final canVerify = duel['opponentResult'] != 'Nepotvrzeno';
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       glow: _neonGold.withValues(alpha: 0.10),
       padding: const EdgeInsets.all(16),

@@ -352,12 +352,12 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.timer_outlined, color: Color(0xFF8A9BB5), size: 14),
+        const Icon(Icons.timer_outlined, color: AppTheme.shellMuted, size: 14),
         const SizedBox(width: 6),
         Text(
           resetLabel,
           style: const TextStyle(
-            color: Color(0xFF8A9BB5),
+            color: AppTheme.shellMuted,
             fontSize: 12,
             fontFeatures: [ui.FontFeature.tabularFigures()],
           ),

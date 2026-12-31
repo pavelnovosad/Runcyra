@@ -2429,7 +2429,7 @@ class _TrainingSessionDetailScreenState
     final raceAnalysis = summary.raceAnalysis;
 
     return CyraCard(
-      tone: CyraCardTone.dark,
+      tone: CyraCardTone.light,
       elevation: CyraElevation.e2,
       radius: 24,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -2443,12 +2443,12 @@ class _TrainingSessionDetailScreenState
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF93C5FD).withValues(alpha: 0.14),
+                  color: AppTheme.accessibleBlue.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
                   Icons.auto_stories_rounded,
-                  color: Color(0xFF93C5FD),
+                  color: AppTheme.accessibleBlue,
                 ),
               ),
               const SizedBox(width: 12),
@@ -2565,8 +2565,8 @@ class _TrainingSessionDetailScreenState
                       Expanded(
                         child: Text(
                           signal.tr(),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.72),
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
                             fontSize: 12.5,
                             height: 1.45,
                           ),
@@ -2596,7 +2596,7 @@ class _TrainingSessionDetailScreenState
   Widget _buildStorySignalChip(String label) {
     return CyraBadge(
       label: label.tr(),
-      accent: const Color(0xFF93C5FD),
+      accent: AppTheme.accessibleBlue,
       variant: CyraBadgeVariant.subtle,
     );
   }

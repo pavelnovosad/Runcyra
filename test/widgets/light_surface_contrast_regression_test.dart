@@ -3227,4 +3227,121 @@ void main() {
       },
     );
   });
+
+  group('Batch 939 P1 contrast regression (8c404010, 434eb188, 35ec0f34)', () {
+    test(
+      'Training, SeasonEnd, DailyChallenges, EventHub & post-session story card meet WCAG 2.2 AA',
+      () {
+        const white = AppTheme.shellSurface;
+        const grouped = AppTheme.shellBackground;
+
+        // TrainingScreen & SeasonEndScreen accents over 7%, 8%, 12%, 15% white tints
+        for (final accent in const <Color>[
+          Color(0xFFFF6B35), // _orange
+          Color(0xFF00D1FA), // _cyan
+          Color(0xFF44CC88), // _green
+          Color(0xFFFF4C4C), // _red
+        ]) {
+          for (final alpha in const <double>[0.07, 0.08, 0.12, 0.15]) {
+            final surface = Color.alphaBlend(
+              accent.withValues(alpha: alpha),
+              white,
+            );
+            expect(
+              AppTheme.contrastRatio(
+                AppTheme.resolveLightStatusTone(
+                  accent,
+                  surface: white,
+                  tintAlpha: alpha,
+                ),
+                surface,
+              ),
+              greaterThanOrEqualTo(4.5),
+            );
+            expect(
+              AppTheme.contrastRatio(
+                AppTheme.resolveLightStatusTone(
+                  accent,
+                  surface: white,
+                  tintAlpha: alpha,
+                  isNonText: true,
+                ),
+                surface,
+              ),
+              greaterThanOrEqualTo(3.0),
+            );
+          }
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.accentBorderColor(accent, surface: white),
+              white,
+            ),
+            greaterThanOrEqualTo(3.0),
+          );
+        }
+
+        // DailyChallenges reset timer & EventHub empty state on #F2F2F7
+        expect(
+          AppTheme.contrastRatio(AppTheme.shellMuted, grouped),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // Source guards for 434eb188, 8c404010, and 35ec0f34
+        final storySrc = File(
+          'lib/screens/training/training_session_detail_screen.dart',
+        ).readAsStringSync();
+        expect(storySrc, contains('Widget _buildPostSessionStoryCard() {'));
+        final storyStart = storySrc.indexOf(
+          'Widget _buildPostSessionStoryCard()',
+        );
+        final storyBlock = storySrc.substring(storyStart, storyStart + 5000);
+        expect(storyBlock, contains('tone: CyraCardTone.light'));
+        expect(
+          storyBlock,
+          isNot(contains('Colors.white.withValues(alpha: 0.72)')),
+        );
+
+        final eventHubSrc = File(
+          'lib/screens/event_hub_screen.dart',
+        ).readAsStringSync();
+        expect(eventHubSrc, isNot(contains('color: Colors.white60')));
+
+        final dailySrc = File(
+          'lib/screens/game_mode/daily_challenges_screen.dart',
+        ).readAsStringSync();
+        final resetStart = dailySrc.indexOf('Widget _buildResetInfo');
+        final resetBlock = dailySrc.substring(resetStart, resetStart + 1200);
+        expect(resetBlock, isNot(contains('0xFF8A9BB5')));
+        expect(resetBlock, contains('AppTheme.shellMuted'));
+
+        for (final darkCardPath in const <String>[
+          'lib/screens/training/zone_calibration_screen.dart',
+          'lib/screens/game_mode/calendar_screen.dart',
+          'lib/screens/game_mode/p2p_wager_duels_screen.dart',
+          'lib/screens/profile/analytics_dashboard_screen.dart',
+          'lib/screens/nutrition/nutrition_command_center_screen.dart',
+          'lib/screens/wellness/hrv_breathing_screen.dart',
+        ]) {
+          expect(
+            File(darkCardPath).readAsStringSync(),
+            contains('tone: CyraCardTone.dark'),
+            reason: '$darkCardPath must opt dark CyraCard into dark tone',
+          );
+        }
+
+        // Residual Tooltip exclusions (9f47cd10)
+        for (final tooltipPath in const <String>[
+          'lib/screens/nutrition/nutrition_screen.dart',
+          'lib/widgets/whoop/habit_impact_analytics_sheet.dart',
+          'lib/widgets/whoop/habit_impact_journal_sheet.dart',
+        ]) {
+          expect(
+            File(tooltipPath).readAsStringSync(),
+            contains('excludeFromSemantics: true'),
+            reason: '$tooltipPath must suppress duplicate Tooltip semantics',
+          );
+        }
+      },
+    );
+  });
 }

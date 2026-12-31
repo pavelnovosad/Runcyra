@@ -772,7 +772,10 @@ class _EventHubScreenState extends State<EventHubScreen> {
                 liveRegion: true,
                 child: Text(
                   'No meets matching filters found.'.tr(),
-                  style: const TextStyle(color: Colors.white60, fontSize: 16),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 16,
+                  ),
                 ),
               ),
             ),
@@ -1308,7 +1311,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
           Text(
             value,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 22,
               fontWeight: FontWeight.w900,
               fontFeatures: [FontFeature.tabularFigures()],

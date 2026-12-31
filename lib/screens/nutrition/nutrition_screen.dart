@@ -1166,6 +1166,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
   }) {
     return Tooltip(
       message: tooltip,
+      excludeFromSemantics: true,
       child: TactileScaleTap(
         semanticLabel: tooltip,
         onTap: () {

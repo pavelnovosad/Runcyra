@@ -128,14 +128,35 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
         ? 'Dropping to {tier}'.trWith({'tier': _tierName(d.nextTier)})
         : 'Staying in {tier}'.trWith({'tier': _tierName(d.tier)});
 
+    final cardSurface = Color.alphaBlend(
+      accent.withValues(alpha: 0.08),
+      AppTheme.shellSurface,
+    );
+    final accentText = AppTheme.resolveLightStatusTone(
+      accent,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.08,
+    );
+    final accentIcon = AppTheme.resolveLightStatusTone(
+      accent,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.08,
+      isNonText: true,
+    );
     return ScaleTransition(
       scale: _scale,
       child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.08),
+          color: cardSurface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: accent.withValues(alpha: 0.5), width: 2),
+          border: Border.all(
+            color: AppTheme.accentBorderColor(
+              accent,
+              surface: AppTheme.shellSurface,
+            ),
+            width: 2,
+          ),
         ),
         child: Column(
           children: [
@@ -143,7 +164,7 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
             Text(
               'SEASON {season}'.trWith({'season': d.season}),
               style: TextStyle(
-                color: accent,
+                color: accentText,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 2,
@@ -158,7 +179,7 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
                   : d.relegated
                   ? Icons.arrow_downward_rounded
                   : Icons.check_circle_outline,
-              color: accent,
+              color: accentIcon,
               size: 52,
             ),
             const SizedBox(height: 12),
@@ -168,7 +189,7 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
               child: Text(
                 headline,
                 style: TextStyle(
-                  color: accent,
+                  color: accentText,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1,
@@ -176,7 +197,10 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
               ),
             ),
             const SizedBox(height: 6),
-            Text(sub, style: const TextStyle(color: _sub, fontSize: 14)),
+            Text(
+              sub,
+              style: const TextStyle(color: AppTheme.shellMuted, fontSize: 14),
+            ),
             const SizedBox(height: 20),
             // Tier transition
             Wrap(
@@ -186,7 +210,7 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
               runSpacing: 8,
               children: [
                 _TierChip(label: _tierName(d.tier), active: false),
-                Icon(Icons.arrow_forward_rounded, color: accent, size: 18),
+                Icon(Icons.arrow_forward_rounded, color: accentIcon, size: 18),
                 _TierChip(
                   label: _tierName(d.nextTier),
                   active: true,
@@ -517,22 +541,39 @@ class _TierChip extends StatelessWidget {
   final bool active;
   final Color colour;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: active ? colour.withValues(alpha: 0.15) : const Color(0xFF1A2233),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: active ? colour : const Color(0xFF3A4A60)),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        color: active ? colour : const Color(0xFF8A9BB5),
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final activeBg = Color.alphaBlend(
+      colour.withValues(alpha: 0.15),
+      AppTheme.shellSurface,
+    );
+    final activeBorder = AppTheme.accentBorderColor(
+      colour,
+      surface: AppTheme.shellSurface,
+    );
+    final activeLabel = AppTheme.resolveLightStatusTone(
+      colour,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.15,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: active ? activeBg : const Color(0xFF1A2233),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: active ? activeBorder : const Color(0xFF3A4A60),
+        ),
       ),
-    ),
-  );
+      child: Text(
+        label,
+        style: TextStyle(
+          color: active ? activeLabel : const Color(0xFF8A9BB5),
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
 }
 
 class _StatCell extends StatelessWidget {
