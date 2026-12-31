@@ -779,11 +779,13 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
         'Threshold zone. Improves speed endurance and elevates the lactate threshold.',
         'VO2 Max intervals. Maximal efforts to expand cardiovascular and aerobic ceiling.',
       ];
-      const enWorkouts = [
+      final enWorkouts = [
         'Recovery runs, casual jogging.',
         'General aerobic runs, long weekend runs.',
         'Marathon pace workouts, steady state runs.',
-        'Threshold runs, tempo intervals (e.g. 3x 2 km).',
+        UnitPreferencesService.instance.isImperial
+            ? 'Threshold runs, tempo intervals (e.g. 3x ${UnitPreferencesService.instance.formatDistance(2, decimals: 1)}).'
+            : 'Threshold runs, tempo intervals (e.g. 3x 2 km).',
         'Fast repetition intervals (e.g. 10x 400m).',
       ];
       return _ZoneDetail(

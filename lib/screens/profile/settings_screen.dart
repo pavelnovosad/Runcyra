@@ -2259,18 +2259,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             backgroundColor: Color(0xFF0E7490),
           ),
           title: UnitPreferencesService.instance.isImperial
-              ? 'Kilometer Split Cues'
-                    .tr(context)
-                    .replaceAll('Kilometer', 'Mile')
+              ? 'Mile Split Cues'.tr(context)
               : 'Kilometer Split Cues'.tr(context),
           subtitle: UnitPreferencesService.instance.isImperial
-              ? 'Announce split time and pace delta each km'
-                    .tr(context)
-                    .replaceAll('each km', 'each mi')
+              ? 'Announce split time and pace delta each mile'.tr(context)
               : 'Announce split time and pace delta each km'.tr(context),
           trailing: CyraSwitch(
             value: _voiceCoachSplitsEnabled,
-            semanticLabel: 'Kilometer Split Cues'.tr(context),
+            semanticLabel: UnitPreferencesService.instance.isImperial
+                ? 'Mile Split Cues'.tr(context)
+                : 'Kilometer Split Cues'.tr(context),
             activeColor: AppTheme.accessibleGreen,
             onChanged: (bool value) async {
               await AiPaceAudioCoachService.instance

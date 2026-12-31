@@ -68,6 +68,7 @@ class AwsAuthService {
   String? _backendUserId;
   String? _lastDeleteFailureReason;
   bool _lastSignOutBackupFailed = false;
+  int _authEpoch = 0;
 
   bool get isConfigured => true;
   bool get isReady => _initialized;
@@ -298,6 +299,7 @@ class AwsAuthService {
     }
     final previousUserId = _userId;
     // Update in-memory state before running independent I/O in parallel
+    _authEpoch++;
     _isSignedIn = true;
     _authProvider = 'google';
     _userId = googleUid;
@@ -498,6 +500,7 @@ class AwsAuthService {
       }
       final previousUserId = _userId;
       // Update in-memory state before running independent I/O in parallel
+      _authEpoch++;
       _isSignedIn = true;
       _authProvider = 'apple';
       _userId = appleUid;
@@ -621,6 +624,9 @@ class AwsAuthService {
     if (!_isSignedIn) {
       return (data: null, unavailableReason: 'not_signed_in');
     }
+    if (ApiConfig.isOfflineMode) {
+      return (data: null, unavailableReason: 'offline_mode');
+    }
 
     String? storedStravaJwt;
     try {
@@ -644,7 +650,7 @@ class AwsAuthService {
     if (backendToken == null ||
         backendToken.isEmpty ||
         !_isHs256Jwt(backendToken)) {
-      await ensureBackendUserUuid(allowOfflineOverride: true);
+      await ensureBackendUserUuid(allowOfflineOverride: false);
       backendToken =
           ApiClient.globalAuthToken ??
           SecureStorageService.instance.getString('auth_token') ??
@@ -714,6 +720,9 @@ class AwsAuthService {
       }
       return false;
     }
+
+    // Invalidate any in-flight OIDC refresh or backend exchange before wiping.
+    _authEpoch++;
 
     // 2. Sign out of Google Client and RevenueCat SDK in parallel
     await Future.wait([
@@ -907,7 +916,7 @@ class AwsAuthService {
             (backendToken == null ||
                 backendToken.isEmpty ||
                 !_isHs256Jwt(backendToken))) {
-          await ensureBackendUserUuid(allowOfflineOverride: true);
+          await ensureBackendUserUuid(allowOfflineOverride: false);
           backendToken =
               ApiClient.globalAuthToken ??
               SecureStorageService.instance.getString('auth_token') ??
@@ -976,6 +985,9 @@ class AwsAuthService {
       }
       return false;
     }
+
+    // Invalidate any in-flight OIDC refresh or backend exchange before wiping.
+    _authEpoch++;
 
     // 3. Sign out of Google Client and RevenueCat SDK in parallel
     await Future.wait([
@@ -1086,6 +1098,7 @@ class AwsAuthService {
       return null;
     }
 
+    final epoch = _authEpoch;
     final secureStorage = SecureStorageService.instance;
     final provider = _authProvider ?? 'google';
     String? idToken = secureStorage.getString('aws_oidc_id_token');
@@ -1094,6 +1107,9 @@ class AwsAuthService {
       try {
         final googleUser = await _buildGoogleSignIn().signInSilently();
         final refreshedAuth = await googleUser?.authentication;
+        if (!_isSignedIn || _authEpoch != epoch) {
+          return null;
+        }
         final refreshedIdToken = refreshedAuth?.idToken;
         if (refreshedIdToken != null && refreshedIdToken.isNotEmpty) {
           idToken = refreshedIdToken;
@@ -1110,6 +1126,9 @@ class AwsAuthService {
       }
     }
 
+    if (!_isSignedIn || _authEpoch != epoch) {
+      return null;
+    }
     if (idToken == null || idToken.trim().isEmpty) {
       return null;
     }
@@ -1118,14 +1137,15 @@ class AwsAuthService {
       provider: provider,
       idToken: idToken,
       allowOfflineOverride: allowOfflineOverride,
+      expectedEpoch: epoch,
     );
-    if (_isSignedIn && canonicalUuid != null) {
+    if (_isSignedIn && _authEpoch == epoch && canonicalUuid != null) {
       await MonetizationService.instance.identifyUser(
         userId: canonicalUuid,
         email: _email,
       );
     }
-    return canonicalUuid;
+    return (_isSignedIn && _authEpoch == epoch) ? canonicalUuid : null;
   }
 
   /// Exchanges a verified Google or Apple OIDC token with the Express backend
@@ -1134,7 +1154,9 @@ class AwsAuthService {
     required String provider,
     required String? idToken,
     bool allowOfflineOverride = false,
+    int? expectedEpoch,
   }) async {
+    final epoch = expectedEpoch ?? _authEpoch;
     final backendUrl = ApiConfig.resolvedBaseUrl;
     if (backendUrl == null ||
         (!allowOfflineOverride && ApiConfig.isOfflineMode) ||
@@ -1151,6 +1173,9 @@ class AwsAuthService {
         timeout: const Duration(seconds: 6),
         skipOfflineCheck: allowOfflineOverride,
       );
+      if (!_isSignedIn || _authEpoch != epoch) {
+        return null;
+      }
       if (decoded is Map<String, dynamic>) {
         final uuid = _resolveCanonicalUuid(decoded['userId']?.toString(), null);
         final backendJwt = decoded['token']?.toString().trim();
@@ -1158,6 +1183,9 @@ class AwsAuthService {
         if (uuid != null) {
           _backendUserId = uuid;
           await secureStorage.put(_backendUuidKey, uuid);
+        }
+        if (!_isSignedIn || _authEpoch != epoch) {
+          return null;
         }
         if (backendJwt != null &&
             backendJwt.isNotEmpty &&
@@ -1177,7 +1205,9 @@ class AwsAuthService {
         ),
       );
     }
-    return _resolveCanonicalUuid(_backendUserId, null);
+    return (_isSignedIn && _authEpoch == epoch)
+        ? _resolveCanonicalUuid(_backendUserId, null)
+        : null;
   }
 
   static bool _isHs256Jwt(String token) {

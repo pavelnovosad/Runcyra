@@ -319,7 +319,10 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
 
       HapticFeedback.heavyImpact();
 
-      final exerciseSummary = _currentExercises.take(5).join(', ');
+      final exerciseSummary = _currentExercises
+          .take(5)
+          .map(_formatExerciseWeights)
+          .join(', ');
       final moreCount = _currentExercises.length > 5
           ? ' a dalších ${_currentExercises.length - 5}'
           : '';
@@ -363,6 +366,14 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
     } finally {
       if (mounted) setState(() => _isExporting = false);
     }
+  }
+
+  String _formatExerciseWeights(String raw) {
+    if (!UnitPreferencesService.instance.isImperial) return raw;
+    return raw.replaceAllMapped(RegExp(r'(\d+(?:\.\d+)?)\s*kg\b'), (m) {
+      final kg = double.tryParse(m.group(1)!) ?? 0;
+      return UnitPreferencesService.instance.formatWeight(kg, decimals: 0);
+    });
   }
 
   String _formatKgExact(double kg) {
@@ -1452,7 +1463,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
             ..._currentExercises.take(3).map((rawEx) {
               final parsed = _parseExercise(rawEx);
               final name = parsed['name'] ?? rawEx;
-              final details = parsed['details'] ?? '';
+              final details = _formatExerciseWeights(parsed['details'] ?? '');
 
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 1.5),

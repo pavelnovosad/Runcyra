@@ -960,16 +960,16 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
 
   String _formatDurationOrDistance(StructuredWorkoutStep step) {
     if (step.distanceMeters != null && step.distanceMeters! > 0) {
-      if (UnitPreferencesService.instance.isImperial) {
+      if (UnitPreferencesService.instance.isImperial ||
+          step.distanceMeters! >= 1000) {
         return UnitPreferencesService.instance.formatDistance(
           step.distanceMeters! / 1000.0,
           decimals: 2,
         );
       }
-      if (step.distanceMeters! >= 1000) {
-        return '${(step.distanceMeters! / 1000.0).toStringAsFixed(2)} km';
-      }
-      return '${step.distanceMeters!.round()} m';
+      return UnitPreferencesService.instance.formatShortDistanceMeters(
+        step.distanceMeters!,
+      );
     } else if (step.durationSeconds != null && step.durationSeconds! > 0) {
       final mins = step.durationSeconds! ~/ 60;
       final secs = step.durationSeconds! % 60;

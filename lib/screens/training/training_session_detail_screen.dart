@@ -23,7 +23,9 @@ import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
 import '../../models/zone_data.dart';
 import '../../services/habits/habit_service.dart';
+import '../../models/map/territory_models.dart';
 import '../../services/map_conquest_season_service.dart';
+import '../../widgets/map/territory_share_card_modal.dart';
 import '../../services/map_service.dart';
 import '../../services/privacy/privacy_geofence_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
@@ -128,8 +130,13 @@ _computeSessionVisualsIsolate(
 
 class TrainingSessionDetailScreen extends StatefulWidget {
   final TrainingSession session;
+  final Future<TerritoryCaptureResult>? pendingTerritoryCapture;
 
-  const TrainingSessionDetailScreen({super.key, required this.session});
+  const TrainingSessionDetailScreen({
+    super.key,
+    required this.session,
+    this.pendingTerritoryCapture,
+  });
 
   @override
   State<TrainingSessionDetailScreen> createState() =>
@@ -198,6 +205,63 @@ class _TrainingSessionDetailScreenState
     _loadMapDarkModePreference();
     _loadProfile();
     _loadSessionVisualsAsync(includeStorytelling: true);
+    _attachPendingTerritoryCapture(widget.pendingTerritoryCapture);
+  }
+
+  bool _territoryCaptureHandled = false;
+
+  void _attachPendingTerritoryCapture(Future<TerritoryCaptureResult>? future) {
+    if (future == null || _territoryCaptureHandled) return;
+    _territoryCaptureHandled = true;
+    unawaited(
+      future
+          .then((captureRes) async {
+            if (!mounted) return;
+            if (captureRes.rejectedByAntiCheat) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    captureRes.antiCheatReason ??
+                        'Capture rejected by anti-cheat.'.tr(context),
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            } else if (captureRes.hasChanges) {
+              final featuredTerritory =
+                  captureRes.capturedTerritory ?? captureRes.fortifiedTerritory;
+              if (featuredTerritory != null) {
+                await TerritoryShareCardModal.show(
+                  context: context,
+                  territory: featuredTerritory,
+                  stolenAreaM2: captureRes.stolenAreaM2,
+                  affectedRivals: captureRes.affectedRivals,
+                  celebrationTitle: captureRes.stolenAreaM2 > 0
+                      ? 'TERRITORY STOLEN FROM RIVAL!'.tr(context)
+                      : (captureRes.wasMergedIntoEmpire
+                            ? 'EMPIRE EXPANDED!'.tr(context)
+                            : 'NEW TERRITORY CAPTURED!'.tr(context)),
+                );
+              } else {
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  SnackBar(
+                    content: Text(captureRes.summaryText),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            }
+          })
+          .catchError((Object e, StackTrace st) {
+            unawaited(
+              CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'session_detail_territory_capture_error',
+              ),
+            );
+          }),
+    );
   }
 
   @override

@@ -850,7 +850,9 @@ class _AthleteHolographicTrophyScreenState
       athleteName: identity.fullName,
       activityTitle: trophy.title,
       distanceKm: 21.0975,
-      paceFormatted: "4'01\" /km",
+      paceFormatted: UnitPreferencesService.instance.formatPaceSecondsPerKm(
+        241,
+      ),
       durationFormatted: trophy.achievementValue,
       powerWatts: 295,
       bpm: 168,

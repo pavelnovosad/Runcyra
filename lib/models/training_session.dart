@@ -209,6 +209,8 @@ class TrainingSession {
   final List<double>? tymeTidalVolumeBySecond; // Tymewear tidal volume
   final List<double>? elevationBySecond; // elevation per second
   final List<double>? distanceBySecond; // NEW: cumulative distance per second
+  final List<int>? routePointOffsetsSeconds;
+  final List<int>? routeSegmentBreakIndices;
   final double? avgSpeed; // NEW: average speed km/h
   final double? maxSpeed; // NEW: max speed km/h
   final int? avgPower; // NEW: average watts
@@ -254,6 +256,8 @@ class TrainingSession {
     this.tymeTidalVolumeBySecond,
     this.elevationBySecond,
     this.distanceBySecond,
+    this.routePointOffsetsSeconds,
+    this.routeSegmentBreakIndices,
     this.avgSpeed,
     this.maxSpeed,
     this.avgPower,
@@ -320,6 +324,8 @@ class TrainingSession {
     List<double>? tymeTidalVolumeBySecond,
     List<double>? elevationBySecond,
     List<double>? distanceBySecond,
+    List<int>? routePointOffsetsSeconds,
+    List<int>? routeSegmentBreakIndices,
     double? avgSpeed,
     double? maxSpeed,
     int? avgPower,
@@ -398,6 +404,12 @@ class TrainingSession {
       distanceBySecond: clearTelemetryStreams
           ? null
           : (distanceBySecond ?? this.distanceBySecond),
+      routePointOffsetsSeconds: (clearRoute || clearTelemetryStreams)
+          ? null
+          : (routePointOffsetsSeconds ?? this.routePointOffsetsSeconds),
+      routeSegmentBreakIndices: (clearRoute || clearTelemetryStreams)
+          ? null
+          : (routeSegmentBreakIndices ?? this.routeSegmentBreakIndices),
       avgSpeed: avgSpeed ?? this.avgSpeed,
       maxSpeed: maxSpeed ?? this.maxSpeed,
       avgPower: avgPower ?? this.avgPower,
@@ -494,6 +506,8 @@ class TrainingSession {
         json['tymeTidalVolumeBySecond'],
       ),
       distanceBySecond: _parseDoubleList(json['distanceBySecond']),
+      routePointOffsetsSeconds: _parseIntList(json['routePointOffsetsSeconds']),
+      routeSegmentBreakIndices: _parseIntList(json['routeSegmentBreakIndices']),
       avgSpeed: json['avgSpeed'] != null
           ? (json['avgSpeed'] as num).toDouble()
           : null,
@@ -525,6 +539,14 @@ class TrainingSession {
     return value
         .whereType<num>()
         .map((item) => item.toDouble())
+        .toList(growable: false);
+  }
+
+  static List<int>? _parseIntList(dynamic value) {
+    if (value is! List) return null;
+    return value
+        .whereType<num>()
+        .map((item) => item.toInt())
         .toList(growable: false);
   }
 
@@ -583,6 +605,8 @@ class TrainingSession {
       'tymeBreathRateBySecond': tymeBreathRateBySecond,
       'tymeTidalVolumeBySecond': tymeTidalVolumeBySecond,
       'distanceBySecond': distanceBySecond,
+      'routePointOffsetsSeconds': routePointOffsetsSeconds,
+      'routeSegmentBreakIndices': routeSegmentBreakIndices,
       'avgSpeed': avgSpeed,
       'maxSpeed': maxSpeed,
       'avgPower': avgPower,

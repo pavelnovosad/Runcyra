@@ -316,6 +316,80 @@ test('Batch 801 (e96724e0): getProfile coalesces concurrent misses, reads summar
   gamificationController.clearGamificationCaches();
 });
 
+test('Batch 840: invalidateUserGamificationCache evicts profile and blocks stale in-flight write', async () => {
+  gamificationController.clearGamificationCaches();
+  let queryCalls = 0;
+  let releaseQuery;
+  const queryGate = new Promise((resolve) => {
+    releaseQuery = resolve;
+  });
+  const fakeApp = {
+    get: () => ({
+      query: async (sql) => {
+        if (sql.includes('FROM user_gamification_summary')) {
+          queryCalls += 1;
+          await queryGate;
+          return {
+            rows: [
+              {
+                total_runs: 5,
+                total_distance_meters: 25000,
+                farthest_run: 10000,
+                best_5k_seconds: 1500,
+                best_marathon_seconds: null,
+                current_streak: 2,
+                longest_streak: 4,
+                total_xp: 500,
+                level: 1,
+                last_activity_date: new Date().toISOString(),
+              },
+            ],
+          };
+        }
+        return { rows: [{ weekly_volume_meters: 10000 }] };
+      },
+    }),
+  };
+
+  const makeRes = () => ({
+    statusCode: 200,
+    body: null,
+    status(c) {
+      this.statusCode = c;
+      return this;
+    },
+    json(p) {
+      this.body = p;
+      return this;
+    },
+  });
+
+  const firstRes = makeRes();
+  const firstPromise = gamificationController.getProfile(
+    { params: { userId: 'gdpr-race-user' }, app: fakeApp },
+    firstRes,
+    () => {}
+  );
+  await new Promise((r) => setTimeout(r, 15));
+  await gamificationController.invalidateUserGamificationCache('gdpr-race-user');
+  releaseQuery();
+  await firstPromise;
+
+  // After invalidation + completion of stale in-flight query, a fresh read MUST re-query DB.
+  const secondRes = makeRes();
+  const secondPromise = gamificationController.getProfile(
+    { params: { userId: 'gdpr-race-user' }, app: fakeApp },
+    secondRes,
+    () => {}
+  );
+  await secondPromise;
+  assert.ok(
+    queryCalls >= 2,
+    `Expected stale in-flight write to be blocked, got ${queryCalls} queries`
+  );
+  gamificationController.clearGamificationCaches();
+});
+
 test.after(async () => {
   gamificationController.clearGamificationCaches();
   await Promise.allSettled([redisService.closeRedisClient(), db.pool.end()]);

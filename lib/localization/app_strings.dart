@@ -400,6 +400,8 @@ class AppStrings {
           'Upozorní, když běžíš rychleji nebo pomaleji než cílové tempo',
       'Announce split time and pace delta each km':
           'Oznámí mezičas a odchylku tempa každý kilometr',
+      'Announce split time and pace delta each mile':
+          'Oznámí mezičas a odchylku tempa každou míli',
       'Apple account connected. Please complete your profile to continue.':
           'Účet Apple propojen. Vyplňte prosím profil pro pokračování.',
       'Athlete name': 'Jméno atleta',
@@ -420,6 +422,7 @@ class AppStrings {
       'Import File (GPX, FIT, TCX)': 'Importovat soubor (GPX, FIT, TCX)',
       'Intake Calculator': 'Kalkulačka příjmu',
       'Kilometer Split Cues': 'Hlášení po kilometrech',
+      'Mile Split Cues': 'Hlášení po mílích',
       'LIVE VOICE COACH': 'ŽIVÝ HLASOVÝ TRENÉR',
       'Last synced {time}': 'Naposledy synchronizováno {time}',
       'Location (optional)': 'Lokalita (volitelné)',
@@ -8960,6 +8963,8 @@ class AppStrings {
           'Warnung bei Abweichung vom Zieltempo',
       'Announce split time and pace delta each km':
           'Zwischenzeit und Tempoabweichung je km ansagen',
+      'Announce split time and pace delta each mile':
+          'Zwischenzeit und Tempoabweichung je Meile ansagen',
       'Apple account connected. Please complete your profile to continue.':
           'Apple-Konto verbunden. Bitte vervollständige dein Profil, um fortzufahren.',
       'Athlete name': 'Athletenname',
@@ -8981,6 +8986,7 @@ class AppStrings {
       'Import File (GPX, FIT, TCX)': 'Datei importieren (GPX, FIT, TCX)',
       'Intake Calculator': 'Aufnahme-Rechner',
       'Kilometer Split Cues': 'Kilometer-Zwischenzeit-Ansagen',
+      'Mile Split Cues': 'Meilen-Zwischenzeit-Ansagen',
       'LIVE VOICE COACH': 'LIVE-SPRACHCOACH',
       'Last synced {time}': 'Zuletzt synchronisiert {time}',
       'Location (optional)': 'Ort (optional)',
@@ -14415,6 +14421,8 @@ class AppStrings {
           'Avisa si vas por delante o detrás del ritmo objetivo',
       'Announce split time and pace delta each km':
           'Anuncia el parcial y la diferencia de ritmo cada km',
+      'Announce split time and pace delta each mile':
+          'Anuncia el parcial y la diferencia de ritmo cada milla',
       'Apple account connected. Please complete your profile to continue.':
           'Cuenta de Apple conectada. Completa tu perfil para continuar.',
       'Athlete name': 'Nombre del atleta',
@@ -14435,6 +14443,7 @@ class AppStrings {
       'Import File (GPX, FIT, TCX)': 'Importar archivo (GPX, FIT, TCX)',
       'Intake Calculator': 'Calculadora de ingesta',
       'Kilometer Split Cues': 'Avisos de parciales por km',
+      'Mile Split Cues': 'Avisos de parciales por milla',
       'LIVE VOICE COACH': 'ENTRENADOR DE VOZ EN VIVO',
       'Last synced {time}': 'Última sincronización {time}',
       'Location (optional)': 'Ubicación (opcional)',

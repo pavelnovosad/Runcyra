@@ -713,7 +713,17 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       dayName: _getCzechDayName(nextDate.weekday),
       trainingType: TrainingType.easyRun,
       title: 'New running workout'.tr(context),
-      description: '8 km easy run'.tr(context),
+      description: UnitPreferencesService.instance.isImperial
+          ? '8 km easy run'
+                .tr(context)
+                .replaceAll(
+                  '8 km',
+                  UnitPreferencesService.instance.formatDistance(
+                    8,
+                    decimals: 1,
+                  ),
+                )
+          : '8 km easy run'.tr(context),
       targetDistanceKm: 8.0,
       targetDurationMinutes: 45,
     );

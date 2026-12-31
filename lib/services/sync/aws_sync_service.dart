@@ -75,6 +75,52 @@ class AwsSyncService {
   int _drainEpoch = 0;
   int? _activeDrainEpoch;
 
+  /// Optional test hook invoked immediately before outbound HTTP POSTs inside
+  /// fenced upload paths to simulate mid-flight sign-out, wipe, or mode toggles.
+  @visibleForTesting
+  Future<void> Function(String path)? beforeUploadPostForTesting;
+
+  ({
+    int wipeEpoch,
+    int storageEpoch,
+    int queueCacheEpoch,
+    int drainEpoch,
+    String? activeUserId,
+  })
+  _captureUploadFence() => (
+    wipeEpoch: AwsBackupService.instance.wipeEpoch,
+    storageEpoch: SecureStorageService.instance.clearEpoch,
+    queueCacheEpoch: OfflineMutationQueue.instance.cacheEpoch,
+    drainEpoch: _drainEpoch,
+    activeUserId: _activeAuthenticatedUserId(),
+  );
+
+  bool _isUploadFenced(
+    ({
+      int wipeEpoch,
+      int storageEpoch,
+      int queueCacheEpoch,
+      int drainEpoch,
+      String? activeUserId,
+    })
+    fence,
+  ) {
+    if (fence.wipeEpoch != AwsBackupService.instance.wipeEpoch ||
+        fence.storageEpoch != SecureStorageService.instance.clearEpoch ||
+        fence.queueCacheEpoch != OfflineMutationQueue.instance.cacheEpoch ||
+        fence.drainEpoch != _drainEpoch) {
+      return true;
+    }
+    final entryUser = fence.activeUserId;
+    if (entryUser != null && entryUser.isNotEmpty) {
+      final currentUser = _activeAuthenticatedUserId();
+      if (currentUser != entryUser) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Invalidates any in-flight drain future and cached HMAC key on sign-out so
   /// a newly signed-in user never joins a pre-wipe drain.
   void resetForSignOut() {
@@ -167,9 +213,17 @@ class AwsSyncService {
         );
         return backupResult.success;
       case 'send_telemetry':
+        final fence = _captureUploadFence();
         if (OfflineModeService.instance.isOfflineMode ||
             (!AwsConfig.isConfigured && !allowUnconfiguredForTesting) ||
             (AwsConfig.isConfigured && !(await hasDynamicSessionKey()))) {
+          return false;
+        }
+        if (_isUploadFenced(fence) ||
+            OfflineModeService.instance.isOfflineMode ||
+            !(await _hasAnalyticsConsent()) ||
+            _isUploadFenced(fence) ||
+            OfflineModeService.instance.isOfflineMode) {
           return false;
         }
         final payload = Map<String, dynamic>.from(mutation.payload);
@@ -195,6 +249,15 @@ class AwsSyncService {
           'POST:/telemetry:$requestBody:$timestamp:$nonce',
           userId: userId.isEmpty ? null : userId,
         );
+        if (signature.isEmpty) return false;
+        await beforeUploadPostForTesting?.call('/telemetry');
+        if (_isUploadFenced(fence) ||
+            OfflineModeService.instance.isOfflineMode ||
+            !(await _hasAnalyticsConsent()) ||
+            _isUploadFenced(fence) ||
+            OfflineModeService.instance.isOfflineMode) {
+          return false;
+        }
         final response = await _client
             .post(
               Uri.parse('$_awsEndpoint/telemetry'),
@@ -233,9 +296,13 @@ class AwsSyncService {
 
   Future<String?> _readDynamicHmacKey() async {
     if (_dynamicHmacKeyLoaded) return _cachedDynamicHmacKey;
+    final epoch = _drainEpoch;
     final dynamicKey = await _secureStorage.read(
       key: 'runcyra_dynamic_hmac_key',
     );
+    if (epoch != _drainEpoch) {
+      return null;
+    }
     _cachedDynamicHmacKey = (dynamicKey != null && dynamicKey.isNotEmpty)
         ? dynamicKey
         : null;
@@ -255,26 +322,27 @@ class AwsSyncService {
   }
 
   Future<String> _resolveHmacKey({String? userId}) async {
-    String targetKey = _secretKey;
     try {
       final dynamicKey = await _readDynamicHmacKey();
       if (dynamicKey != null && dynamicKey.isNotEmpty) {
-        targetKey = dynamicKey;
-      } else if (userId != null && userId.isNotEmpty) {
-        targetKey = AwsRequestSigner.deriveUserKey(
-          masterKey: _secretKey,
-          userId: userId,
-        );
+        return dynamicKey;
       }
     } catch (_) {
-      if (userId != null && userId.isNotEmpty) {
-        targetKey = AwsRequestSigner.deriveUserKey(
-          masterKey: _secretKey,
-          userId: userId,
-        );
-      }
+      // Handled below by fail-closed policy when configured.
     }
-    return targetKey;
+    if (AwsConfig.isConfigured && !allowUnconfiguredForTesting) {
+      return '';
+    }
+    if (!AwsConfig.isConfigured && !allowUnconfiguredForTesting) {
+      return '';
+    }
+    if (userId != null && userId.isNotEmpty) {
+      return AwsRequestSigner.deriveUserKey(
+        masterKey: _secretKey,
+        userId: userId,
+      );
+    }
+    return _secretKey;
   }
 
   String _currentTimestampSeconds() =>
@@ -356,10 +424,11 @@ class AwsSyncService {
 
   /// Securely syncs the user's profile and game progress directly to AWS DynamoDB.
   Future<bool> syncAthleteState() async {
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-    final queueCacheEpoch = OfflineMutationQueue.instance.cacheEpoch;
-    final storageEpoch = SecureStorageService.instance.clearEpoch;
-    String? ownerUserId = _activeAuthenticatedUserId();
+    final fence = _captureUploadFence();
+    final wipeEpoch = fence.wipeEpoch;
+    final queueCacheEpoch = fence.queueCacheEpoch;
+    final storageEpoch = fence.storageEpoch;
+    String? ownerUserId = fence.activeUserId;
     if (!_isEndpointAvailable) {
       return false;
     }
@@ -378,12 +447,14 @@ class AwsSyncService {
     if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
       return false;
     }
+    if (_isUploadFenced(fence)) return false;
     try {
       final today = DateTime.now();
       final startOfWeek = today.subtract(const Duration(days: 7));
       final profileFuture = UserProfileService().getProfile();
       final sessionsFuture = TrainingService().getSessionsForWeek(startOfWeek);
       final profile = await profileFuture;
+      if (_isUploadFenced(fence)) return false;
       final athleteFuture = GameModeService().getAthlete(
         profileName: profile.name,
       );
@@ -391,6 +462,7 @@ class AwsSyncService {
       final thisWeekSessions = await sessionsFuture;
       final athlete = await athleteFuture;
       final userId = await userIdFuture;
+      if (_isUploadFenced(fence)) return false;
       ownerUserId ??= _activeAuthenticatedUserId() ?? userId;
 
       double weeklyKmTotal = 0.0;
@@ -426,6 +498,21 @@ class AwsSyncService {
         'POST:/sync:$requestBody:$timestamp:$nonce',
         userId: userId,
       );
+      if (signature.isEmpty || _isUploadFenced(fence)) return false;
+      await beforeUploadPostForTesting?.call('/sync');
+      if (_isUploadFenced(fence)) return false;
+      if (OfflineModeService.instance.isOfflineMode) {
+        await _enqueueOfflineMutation(
+          'sync_athlete_state',
+          'sync_athlete_state',
+          const {'deferred': true},
+          ownerUserId: ownerUserId,
+          expectedWipeEpoch: wipeEpoch,
+          expectedCacheEpoch: queueCacheEpoch,
+          expectedStorageEpoch: storageEpoch,
+        );
+        return false;
+      }
 
       final response = await _client
           .post(
@@ -449,6 +536,27 @@ class AwsSyncService {
         debugPrint(
           "AWS Sync Failed: HTTP ${response.statusCode} - ${response.body}",
         );
+        if (!_isUploadFenced(fence)) {
+          await _enqueueOfflineMutation(
+            'sync_athlete_state',
+            'sync_athlete_state',
+            const {'retry': true},
+            ownerUserId: ownerUserId,
+            expectedWipeEpoch: wipeEpoch,
+            expectedCacheEpoch: queueCacheEpoch,
+            expectedStorageEpoch: storageEpoch,
+          );
+        }
+        return false;
+      }
+    } catch (e, st) {
+      debugPrint("AWS Sync Error: $e");
+      if (!_isUploadFenced(fence)) {
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'AWS sync athlete state failed',
+        );
         await _enqueueOfflineMutation(
           'sync_athlete_state',
           'sync_athlete_state',
@@ -458,24 +566,7 @@ class AwsSyncService {
           expectedCacheEpoch: queueCacheEpoch,
           expectedStorageEpoch: storageEpoch,
         );
-        return false;
       }
-    } catch (e, st) {
-      debugPrint("AWS Sync Error: $e");
-      CrashReportingService.instance.recordError(
-        e,
-        st,
-        reason: 'AWS sync athlete state failed',
-      );
-      await _enqueueOfflineMutation(
-        'sync_athlete_state',
-        'sync_athlete_state',
-        const {'retry': true},
-        ownerUserId: ownerUserId,
-        expectedWipeEpoch: wipeEpoch,
-        expectedCacheEpoch: queueCacheEpoch,
-        expectedStorageEpoch: storageEpoch,
-      );
       return false;
     }
   }
@@ -503,10 +594,11 @@ class AwsSyncService {
     bool enqueueOnFailure = true,
     String? payloadHash,
   }) async {
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-    final queueCacheEpoch = OfflineMutationQueue.instance.cacheEpoch;
-    final storageEpoch = SecureStorageService.instance.clearEpoch;
-    String? ownerUserId = _activeAuthenticatedUserId();
+    final fence = _captureUploadFence();
+    final wipeEpoch = fence.wipeEpoch;
+    final queueCacheEpoch = fence.queueCacheEpoch;
+    final storageEpoch = fence.storageEpoch;
+    String? ownerUserId = fence.activeUserId;
     if (!_isEndpointAvailable) {
       return (success: false, hashVerified: false, updatedAt: null);
     }
@@ -528,9 +620,15 @@ class AwsSyncService {
     if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
       return (success: false, hashVerified: false, updatedAt: null);
     }
+    if (_isUploadFenced(fence)) {
+      return (success: false, hashVerified: false, updatedAt: null);
+    }
     try {
       final profile = await UserProfileService().getProfile();
       final userId = await getUserId(profile);
+      if (_isUploadFenced(fence)) {
+        return (success: false, hashVerified: false, updatedAt: null);
+      }
       ownerUserId ??= _activeAuthenticatedUserId() ?? userId;
 
       final bodyPayload = <String, dynamic>{
@@ -540,6 +638,9 @@ class AwsSyncService {
           "payload_hash": payloadHash,
       };
       final hmacKey = await _resolveHmacKey(userId: userId);
+      if (hmacKey.isEmpty || _isUploadFenced(fence)) {
+        return (success: false, hashVerified: false, updatedAt: null);
+      }
       final timestamp = _currentTimestampSeconds();
       final nonce = _generateRequestNonce();
       final encodedAndSigned = await compute(_encodeAndSignBackupPayload, {
@@ -548,6 +649,28 @@ class AwsSyncService {
         'timestamp': timestamp,
         'nonce': nonce,
       });
+      if (_isUploadFenced(fence)) {
+        return (success: false, hashVerified: false, updatedAt: null);
+      }
+      await beforeUploadPostForTesting?.call('/backup');
+      if (_isUploadFenced(fence)) {
+        return (success: false, hashVerified: false, updatedAt: null);
+      }
+      if (OfflineModeService.instance.isOfflineMode) {
+        if (enqueueOnFailure && _activeDrainFuture == null) {
+          await _enqueueOfflineMutation(
+            'backup_cloud_data',
+            'backup_cloud_data',
+            {'keyCount': payload.length},
+            priority: MutationPriority.critical,
+            ownerUserId: ownerUserId,
+            expectedWipeEpoch: wipeEpoch,
+            expectedCacheEpoch: queueCacheEpoch,
+            expectedStorageEpoch: storageEpoch,
+          );
+        }
+        return (success: false, hashVerified: false, updatedAt: null);
+      }
       final requestBody = encodedAndSigned['body']!;
       final signature = encodedAndSigned['signature']!;
       final signedTimestamp = encodedAndSigned['timestamp']!;
@@ -601,7 +724,9 @@ class AwsSyncService {
         debugPrint(
           "AWS Backup Failed: HTTP ${response.statusCode} - ${response.body}",
         );
-        if (enqueueOnFailure && _activeDrainFuture == null) {
+        if (enqueueOnFailure &&
+            _activeDrainFuture == null &&
+            !_isUploadFenced(fence)) {
           await _enqueueOfflineMutation(
             'backup_cloud_data',
             'backup_cloud_data',
@@ -617,22 +742,24 @@ class AwsSyncService {
       }
     } catch (e, st) {
       debugPrint("AWS Backup Error: $e");
-      CrashReportingService.instance.recordError(
-        e,
-        st,
-        reason: 'AWS backup cloud data failed',
-      );
-      if (enqueueOnFailure && _activeDrainFuture == null) {
-        await _enqueueOfflineMutation(
-          'backup_cloud_data',
-          'backup_cloud_data',
-          {'keyCount': payload.length, 'retry': true},
-          priority: MutationPriority.critical,
-          ownerUserId: ownerUserId,
-          expectedWipeEpoch: wipeEpoch,
-          expectedCacheEpoch: queueCacheEpoch,
-          expectedStorageEpoch: storageEpoch,
+      if (!_isUploadFenced(fence)) {
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'AWS backup cloud data failed',
         );
+        if (enqueueOnFailure && _activeDrainFuture == null) {
+          await _enqueueOfflineMutation(
+            'backup_cloud_data',
+            'backup_cloud_data',
+            {'keyCount': payload.length, 'retry': true},
+            priority: MutationPriority.critical,
+            ownerUserId: ownerUserId,
+            expectedWipeEpoch: wipeEpoch,
+            expectedCacheEpoch: queueCacheEpoch,
+            expectedStorageEpoch: storageEpoch,
+          );
+        }
       }
       return (success: false, hashVerified: false, updatedAt: null);
     }
@@ -859,11 +986,21 @@ class AwsSyncService {
     required int durationSeconds,
     required String activityType,
   }) async {
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-    final queueCacheEpoch = OfflineMutationQueue.instance.cacheEpoch;
-    final storageEpoch = SecureStorageService.instance.clearEpoch;
-    String? ownerUserId = _activeAuthenticatedUserId();
+    final fence = _captureUploadFence();
+    final wipeEpoch = fence.wipeEpoch;
+    final queueCacheEpoch = fence.queueCacheEpoch;
+    final storageEpoch = fence.storageEpoch;
+    String? ownerUserId = fence.activeUserId;
     if (!(await _hasAnalyticsConsent())) {
+      return {
+        "success": false,
+        "isValid": true,
+        "skipped": true,
+        "message": "Analytics consent is disabled. Telemetry was not sent."
+            .tr(),
+      };
+    }
+    if (_isUploadFenced(fence)) {
       return {
         "success": false,
         "isValid": true,
@@ -876,6 +1013,15 @@ class AwsSyncService {
     try {
       final profile = await UserProfileService().getProfile();
       final userId = await getUserId(profile);
+      if (_isUploadFenced(fence)) {
+        return {
+          "success": false,
+          "isValid": true,
+          "skipped": true,
+          "message": "Analytics consent is disabled. Telemetry was not sent."
+              .tr(),
+        };
+      }
       ownerUserId ??= _activeAuthenticatedUserId() ?? userId;
 
       // --- 3-PHASE LOCAL GPX ANTI-CHEAT VALIDATOR ---
@@ -987,6 +1133,45 @@ class AwsSyncService {
         'POST:/telemetry:$requestBody:$timestamp:$nonce',
         userId: userId,
       );
+      if (signature.isEmpty || _isUploadFenced(fence)) {
+        return {
+          "success": false,
+          "isValid": true,
+          "skipped": true,
+          "message": "Analytics consent is disabled. Telemetry was not sent."
+              .tr(),
+        };
+      }
+      await beforeUploadPostForTesting?.call('/telemetry');
+      final consentStillGranted = await _hasAnalyticsConsent();
+      if (_isUploadFenced(fence) || !consentStillGranted) {
+        return {
+          "success": false,
+          "isValid": true,
+          "skipped": true,
+          "message": "Analytics consent is disabled. Telemetry was not sent."
+              .tr(),
+        };
+      }
+      if (OfflineModeService.instance.isOfflineMode) {
+        await _enqueueOfflineMutation(
+          'telemetry_$sessionId',
+          'send_telemetry',
+          payload,
+          priority: MutationPriority.critical,
+          ownerUserId: ownerUserId,
+          expectedWipeEpoch: wipeEpoch,
+          expectedCacheEpoch: queueCacheEpoch,
+          expectedStorageEpoch: storageEpoch,
+        );
+        return {
+          "success": false,
+          "isValid": true,
+          "message":
+              "Offline mode: Workout was signed locally and queued for sync."
+                  .tr(),
+        };
+      }
 
       final response = await _client
           .post(
@@ -1012,16 +1197,18 @@ class AwsSyncService {
               "Workout verified by anti-cheat and saved.".tr(),
         };
       } else {
-        await _enqueueOfflineMutation(
-          'telemetry_$sessionId',
-          'send_telemetry',
-          payload,
-          priority: MutationPriority.critical,
-          ownerUserId: ownerUserId,
-          expectedWipeEpoch: wipeEpoch,
-          expectedCacheEpoch: queueCacheEpoch,
-          expectedStorageEpoch: storageEpoch,
-        );
+        if (!_isUploadFenced(fence)) {
+          await _enqueueOfflineMutation(
+            'telemetry_$sessionId',
+            'send_telemetry',
+            payload,
+            priority: MutationPriority.critical,
+            ownerUserId: ownerUserId,
+            expectedWipeEpoch: wipeEpoch,
+            expectedCacheEpoch: queueCacheEpoch,
+            expectedStorageEpoch: storageEpoch,
+          );
+        }
         return {
           "success": false,
           "isValid": true,
@@ -1032,26 +1219,28 @@ class AwsSyncService {
       }
     } catch (e) {
       debugPrint("AWS Telemetry Error: $e");
-      await _enqueueOfflineMutation(
-        'telemetry_$sessionId',
-        'send_telemetry',
-        builtPayload ??
-            {
-              if (ownerUserId != null && ownerUserId.isNotEmpty)
-                'user_id': ownerUserId,
-              'session_id': sessionId,
-              'max_speed': maxSpeed,
-              'avg_hr': avgHr,
-              'distance': distance,
-              'duration_seconds': durationSeconds,
-              'activity_type': activityType,
-            },
-        priority: MutationPriority.critical,
-        ownerUserId: ownerUserId,
-        expectedWipeEpoch: wipeEpoch,
-        expectedCacheEpoch: queueCacheEpoch,
-        expectedStorageEpoch: storageEpoch,
-      );
+      if (!_isUploadFenced(fence)) {
+        await _enqueueOfflineMutation(
+          'telemetry_$sessionId',
+          'send_telemetry',
+          builtPayload ??
+              {
+                if (ownerUserId != null && ownerUserId.isNotEmpty)
+                  'user_id': ownerUserId,
+                'session_id': sessionId,
+                'max_speed': maxSpeed,
+                'avg_hr': avgHr,
+                'distance': distance,
+                'duration_seconds': durationSeconds,
+                'activity_type': activityType,
+              },
+          priority: MutationPriority.critical,
+          ownerUserId: ownerUserId,
+          expectedWipeEpoch: wipeEpoch,
+          expectedCacheEpoch: queueCacheEpoch,
+          expectedStorageEpoch: storageEpoch,
+        );
+      }
       return {
         "success": false,
         "isValid": true,
@@ -1113,15 +1302,22 @@ class AwsSyncService {
     required int prestige,
     required int fans,
   }) async {
-    if (!_isEndpointAvailable) {
+    final fence = _captureUploadFence();
+    if (!_isEndpointAvailable || OfflineModeService.instance.isOfflineMode) {
       return false;
     }
     if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
       return false;
     }
+    if (_isUploadFenced(fence) || OfflineModeService.instance.isOfflineMode) {
+      return false;
+    }
     try {
       final profile = await UserProfileService().getProfile();
       final userId = await getUserId(profile);
+      if (_isUploadFenced(fence) || OfflineModeService.instance.isOfflineMode) {
+        return false;
+      }
 
       final payload = {"user_id": userId, "prestige": prestige, "fans": fans};
 
@@ -1132,6 +1328,11 @@ class AwsSyncService {
         'POST:/leaderboard:$requestBody:$timestamp:$nonce',
         userId: userId,
       );
+      if (signature.isEmpty) return false;
+      await beforeUploadPostForTesting?.call('/leaderboard');
+      if (_isUploadFenced(fence) || OfflineModeService.instance.isOfflineMode) {
+        return false;
+      }
 
       final response = await _client
           .post(

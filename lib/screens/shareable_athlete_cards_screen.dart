@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../localization/app_strings.dart';
 import '../models/shareable_athlete_card_models.dart';
 import '../services/haptic_service.dart';
+import '../services/preferences/unit_preferences_service.dart';
 import '../widgets/social/cinematic_reel_story_modal.dart';
 import 'profile/athlete_holographic_trophy_screen.dart';
 import '../widgets/cyra/cyra.dart';
@@ -164,7 +165,8 @@ class _Hero extends StatelessWidget {
                     athleteName: athleteName,
                     activityTitle: 'Threshold Progression 10K',
                     distanceKm: 10.24,
-                    paceFormatted: "4'18\" /km",
+                    paceFormatted: UnitPreferencesService.instance
+                        .formatPaceSecondsPerKm(258),
                     durationFormatted: '44:02',
                     powerWatts: 295,
                     bpm: 165,

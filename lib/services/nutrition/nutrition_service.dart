@@ -413,12 +413,22 @@ class NutritionService {
 
   /// Appends multiple meal entries grouped by monthly shard so untouched months
   /// are never rewritten.
-  Future<void> saveMealEntriesBatch(List<FoodEntry> newEntries) async {
+  Future<void> saveMealEntriesBatch(
+    List<FoodEntry> newEntries, {
+    int? expectedEpoch,
+    int? expectedStorageEpoch,
+    int? expectedWipeEpoch,
+  }) async {
     if (newEntries.isEmpty) return;
-    final epoch = _cacheEpoch;
+    final epoch = expectedEpoch ?? _cacheEpoch;
     final secureStorage = SecureStorageService.instance;
-    final storageEpoch = secureStorage.clearEpoch;
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final storageEpoch = expectedStorageEpoch ?? secureStorage.clearEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    bool isStale() =>
+        _cacheEpoch != epoch ||
+        storageEpoch != secureStorage.clearEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch;
+    if (isStale()) return;
     await _migrateLegacyArrayToShards<FoodEntry>(
       legacyKey: _mealsKey,
       shardPrefix: _mealsShardPrefix,
@@ -426,9 +436,7 @@ class NutritionService {
       timestampOf: (e) => e.timestamp,
       toJson: (e) => e.toJson(),
     );
-    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
-      return;
-    }
+    if (isStale()) return;
 
     final byShard = <String, List<FoodEntry>>{};
     for (final entry in newEntries) {
@@ -440,30 +448,22 @@ class NutritionService {
     final cacheUpdates = <String, List<FoodEntry>>{};
     for (final group in byShard.entries) {
       final existing = await _readFoodEntriesShard(group.key);
-      if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
-        return;
-      }
+      if (isStale()) return;
       existing.addAll(group.value);
       final committed = List<FoodEntry>.unmodifiable(existing);
       batchWrites[group.key] = committed.length >= 30
           ? await compute(_encodeNutritionJsonIsolate, committed)
           : jsonEncode(committed);
-      if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
-        return;
-      }
+      if (isStale()) return;
       cacheUpdates[group.key] = committed;
     }
-    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
-      return;
-    }
+    if (isStale()) return;
     await secureStorage.domainPutAll(
       SecureStorageDomain.nutritionHistory,
       batchWrites,
       expectedEpoch: storageEpoch,
     );
-    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
-      return;
-    }
+    if (isStale()) return;
     for (final update in cacheUpdates.entries) {
       _foodEntriesCache[update.key] = (
         raw: batchWrites[update.key]!,
@@ -473,9 +473,7 @@ class NutritionService {
     }
 
     final existingRecent = await getRecentFoods();
-    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
-      return;
-    }
+    if (isStale()) return;
     final seenIds = <String>{};
     final updatedRecent = <Food>[];
     for (final entry in newEntries.reversed) {
@@ -500,7 +498,7 @@ class NutritionService {
     )) {
       return;
     }
-    if (_cacheEpoch == epoch && storageEpoch == secureStorage.clearEpoch) {
+    if (!isStale()) {
       AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
       _scheduleCoachRefresh('Nutrition log updated');
     }
@@ -949,12 +947,20 @@ class NutritionService {
     DateTime targetDate,
     MealType mealType,
   ) async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    bool isStale() =>
+        _cacheEpoch != epoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch;
     final prevDay = DateTime(
       targetDate.year,
       targetDate.month,
       targetDate.day,
     ).subtract(const Duration(days: 1));
     final prevEntries = await getMealEntries(date: prevDay);
+    if (isStale()) return 0;
     final matching = prevEntries
         .where((e) => e.mealType == mealType)
         .toList(growable: false);
@@ -972,7 +978,13 @@ class NutritionService {
           );
         })
         .toList(growable: false);
-    await saveMealEntriesBatch(copies);
+    await saveMealEntriesBatch(
+      copies,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
+    if (isStale()) return 0;
     return copies.length;
   }
 

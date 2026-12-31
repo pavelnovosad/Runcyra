@@ -618,8 +618,14 @@ class _PaceAndSplitCalculatorModalState
   }
 
   Widget _buildSplitsTable() {
-    final splitsCount = _distanceKm.ceil().clamp(1, 42);
-    final basePace = _paceSecondsPerKm;
+    final isImp = UnitPreferencesService.instance.isImperial;
+    final displayDistance = isImp
+        ? _distanceKm * UnitPreferencesService.kmToMiles
+        : _distanceKm;
+    final splitsCount = displayDistance.ceil().clamp(1, 42);
+    final basePace = isImp
+        ? _paceSecondsPerKm / UnitPreferencesService.kmToMiles
+        : _paceSecondsPerKm;
 
     double cumulativeSeconds = 0;
     final splitDurations = List<double>.filled(splitsCount, 0.0);
@@ -674,7 +680,7 @@ class _PaceAndSplitCalculatorModalState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Km ${index + 1}',
+                  '${isImp ? 'Mi' : 'Km'} ${index + 1}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12.5,

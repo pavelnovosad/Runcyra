@@ -49,7 +49,6 @@ import '../../services/map_service.dart';
 import '../../models/map/territory_models.dart';
 import '../../widgets/map/mini_route_silhouette.dart';
 import '../../widgets/map/segment_finish_celebration_dialog.dart';
-import '../../widgets/map/territory_share_card_modal.dart';
 import '../../services/haptic_service.dart';
 import '../../services/accessibility_announcer.dart';
 import '../../widgets/common/accessible_visual_encoding.dart';
@@ -745,8 +744,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   void _showLiveSplitBanner(LiveSplitBannerData data) {
     if (!mounted) return;
+    final splitPrefix = UnitPreferencesService.instance.isImperial
+        ? 'MI'
+        : 'KM';
     final splitSummary =
-        'KM ${data.kilometerNumber}: ${data.splitPaceText}'
+        '$splitPrefix ${data.kilometerNumber}: ${data.splitPaceText}'
         '${data.avgHeartRateBpm != null ? ' • ${data.avgHeartRateBpm} bpm' : ''}';
     FeedbackHistoryService.instance.record(
       splitSummary,
@@ -1441,6 +1443,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
       // Run territory capture & geocoding off the navigation critical path so
       // network latency (up to 2.5s) never stalls post-run detail display.
+      Future<TerritoryCaptureResult>? pendingTerritoryCapture;
       if (session.route != null && session.route!.length >= 4) {
         final capturePoints = session.route!
             .map((p) => ll.LatLng(p.latitude, p.longitude))
@@ -1448,68 +1451,19 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         final league = TerritoryLeague.fromActivityType(
           session.activityType.storageKey,
         );
-        unawaited(
-          TerritoryCaptureService.instance
-              .processRunCapture(
-                routeId: session.id,
-                points: capturePoints,
-                league: league,
-                duration: session.duration,
-                paceSecPerKm:
-                    session.averagePaceSecondsPerKm != null &&
-                        session.averagePaceSecondsPerKm! > 0
-                    ? session.averagePaceSecondsPerKm!
-                    : null,
-                recordedAt: session.dateTime,
-              )
-              .then((captureRes) async {
-                if (!mounted) return;
-                if (captureRes.rejectedByAntiCheat) {
-                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        captureRes.antiCheatReason ??
-                            'Capture rejected by anti-cheat.'.tr(context),
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                } else if (captureRes.hasChanges) {
-                  final featuredTerritory =
-                      captureRes.capturedTerritory ??
-                      captureRes.fortifiedTerritory;
-                  if (featuredTerritory != null) {
-                    await TerritoryShareCardModal.show(
-                      context: context,
-                      territory: featuredTerritory,
-                      stolenAreaM2: captureRes.stolenAreaM2,
-                      affectedRivals: captureRes.affectedRivals,
-                      celebrationTitle: captureRes.stolenAreaM2 > 0
-                          ? 'TERRITORY STOLEN FROM RIVAL!'.tr(context)
-                          : (captureRes.wasMergedIntoEmpire
-                                ? 'EMPIRE EXPANDED!'.tr(context)
-                                : 'NEW TERRITORY CAPTURED!'.tr(context)),
-                    );
-                  } else {
-                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      SnackBar(
-                        content: Text(captureRes.summaryText),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  }
-                }
-              })
-              .catchError((Object e, StackTrace st) {
-                unawaited(
-                  CrashReportingService.instance.recordError(
-                    e,
-                    st,
-                    reason: 'activity_recording_territory_capture_error',
-                  ),
-                );
-              }),
-        );
+        pendingTerritoryCapture = TerritoryCaptureService.instance
+            .processRunCapture(
+              routeId: session.id,
+              points: capturePoints,
+              league: league,
+              duration: session.duration,
+              paceSecPerKm:
+                  session.averagePaceSecondsPerKm != null &&
+                      session.averagePaceSecondsPerKm! > 0
+                  ? session.averagePaceSecondsPerKm!
+                  : null,
+              recordedAt: session.dateTime,
+            );
       }
 
       unawaited(PlatformHealthReader.instance.writeWorkoutSession(session));
@@ -1528,7 +1482,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           cyraPageRoute(
             routeName: '/training_session_detail_screen',
             title: 'Training Session Detail',
-            builder: (_) => TrainingSessionDetailScreen(session: session),
+            builder: (_) => TrainingSessionDetailScreen(
+              session: session,
+              pendingTerritoryCapture: pendingTerritoryCapture,
+            ),
           ),
         );
       }
@@ -5839,7 +5796,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         child: Text(
                           (s.label != null && s.label!.isNotEmpty)
                               ? s.label!
-                              : 'KM ${s.number}',
+                              : '${UnitPreferencesService.instance.isImperial ? 'MI' : 'KM'} ${s.number}',
                           style: const TextStyle(
                             color: Color(0xFF1C1C1E),
                             fontSize: 12,

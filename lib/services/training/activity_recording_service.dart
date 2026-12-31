@@ -33,6 +33,9 @@ class ActivityRecordingService extends ChangeNotifier {
   Position? _lastPosition;
 
   final List<LatLng> _route = [];
+  final List<int> _routePointOffsetsSeconds = [];
+  final List<int> _routeSegmentBreakIndices = [];
+  bool _pendingRouteSegmentBreak = false;
   final List<double> _distanceBySecond = [];
   final List<double> _speedBySecond = [];
   final List<double> _paceBySecond = [];
@@ -205,6 +208,9 @@ class ActivityRecordingService extends ChangeNotifier {
 
   void _clearRouteAndTelemetry() {
     _route.clear();
+    _routePointOffsetsSeconds.clear();
+    _routeSegmentBreakIndices.clear();
+    _pendingRouteSegmentBreak = false;
     _bumpRouteVersion();
     _distanceBySecond.clear();
     _speedBySecond.clear();
@@ -565,6 +571,9 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastResumeAt = _startedAt;
     _lastPosition = null;
     _route.clear();
+    _routePointOffsetsSeconds.clear();
+    _routeSegmentBreakIndices.clear();
+    _pendingRouteSegmentBreak = false;
     _bumpRouteVersion();
     _distanceBySecond.clear();
     _speedBySecond.clear();
@@ -684,6 +693,9 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastResumeAt = DateTime.now();
     _lastMovementAt = _lastResumeAt;
     _lastPosition = null;
+    if (_route.isNotEmpty) {
+      _pendingRouteSegmentBreak = true;
+    }
     if (_positionSubscription == null) {
       _startPositionStream();
     }
@@ -722,6 +734,9 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastResumeAt = resumeAt;
     _lastMovementAt = resumeAt;
     _lowSpeedSince = null;
+    if (_route.isNotEmpty) {
+      _pendingRouteSegmentBreak = true;
+    }
     _syncLiveActivityTelemetry();
     onAutoPauseStateChanged?.call(false);
     _notifyNow();
@@ -799,6 +814,12 @@ class ActivityRecordingService extends ChangeNotifier {
       perceivedExertion: _estimatePerceivedExertion(),
       notes: _buildAutoNote(),
       route: _route.isEmpty ? null : List<LatLng>.from(_route),
+      routePointOffsetsSeconds: _routePointOffsetsSeconds.isEmpty
+          ? null
+          : List<int>.from(_routePointOffsetsSeconds),
+      routeSegmentBreakIndices: _routeSegmentBreakIndices.isEmpty
+          ? null
+          : List<int>.from(_routeSegmentBreakIndices),
       averagePace: averagePaceSecondsPerKm != null
           ? averagePaceSecondsPerKm! / 60.0
           : null,
@@ -1042,6 +1063,8 @@ class ActivityRecordingService extends ChangeNotifier {
       _route.add(
         LatLng(latitude: position.latitude, longitude: position.longitude),
       );
+      _routePointOffsetsSeconds.add(elapsed.inSeconds.clamp(0, 864000));
+      _pendingRouteSegmentBreak = false;
       _bumpRouteVersion();
       _lastPosition = position;
       _lastSplitElevation = position.altitude;
@@ -1101,9 +1124,17 @@ class ActivityRecordingService extends ChangeNotifier {
       return;
     }
 
+    if (_pendingRouteSegmentBreak && _route.isNotEmpty) {
+      if (_routeSegmentBreakIndices.isEmpty ||
+          _routeSegmentBreakIndices.last != _route.length) {
+        _routeSegmentBreakIndices.add(_route.length);
+      }
+      _pendingRouteSegmentBreak = false;
+    }
     _route.add(
       LatLng(latitude: position.latitude, longitude: position.longitude),
     );
+    _routePointOffsetsSeconds.add(elapsed.inSeconds.clamp(0, 864000));
     _bumpRouteVersion();
     _distanceKm += segmentMeters / 1000;
 
@@ -1489,6 +1520,9 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastMovementAt = _startedAt;
     _lastPosition = null;
     _route.clear();
+    _routePointOffsetsSeconds.clear();
+    _routeSegmentBreakIndices.clear();
+    _pendingRouteSegmentBreak = false;
     _bumpRouteVersion();
     _distanceBySecond.clear();
     _speedBySecond.clear();

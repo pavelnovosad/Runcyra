@@ -1990,7 +1990,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              hasWorkout ? '${dayKm.toStringAsFixed(0)}k' : '—',
+                              hasWorkout
+                                  ? (UnitPreferencesService.instance.isImperial
+                                        ? '${UnitPreferencesService.instance.distanceInPreferredUnit(dayKm).toStringAsFixed(0)}mi'
+                                        : '${dayKm.toStringAsFixed(0)}k')
+                                  : '—',
                               style: TextStyle(
                                 color: isSelected
                                     ? Colors.white70

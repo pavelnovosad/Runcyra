@@ -759,20 +759,27 @@ class TrainingService {
     int? expectedCacheVersion,
     int? expectedEpoch,
     int? expectedStorageEpoch,
+    int? expectedProfileEpoch,
+    int? expectedWipeEpoch,
     bool alreadyRepaired = false,
     ({EquipmentItem? running, EquipmentItem? cycling})? preloadedDefaults,
   }) async {
     final epoch = expectedEpoch ?? _cacheEpoch;
     final storageEpoch =
         expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
-    if (epoch != _cacheEpoch) return;
+    final profileEpoch = expectedProfileEpoch ?? UserProfileService.cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    bool isStale() =>
+        epoch != _cacheEpoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch ||
+        profileEpoch != UserProfileService.cacheEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch ||
+        (expectedCacheVersion != null &&
+            expectedCacheVersion != _sessionsCacheVersion);
+    if (isStale()) return;
     final profileService = UserProfileService();
     final profile = await profileService.getProfile();
-    if (epoch != _cacheEpoch) return;
-    if (expectedCacheVersion != null &&
-        expectedCacheVersion != _sessionsCacheVersion) {
-      return;
-    }
+    if (isStale()) return;
     final equipmentById = {for (final item in profile.equipment) item.id: item};
     final externalGearToEquipmentId = _buildExternalGearMap(profile.equipment);
     final repairedSessions = alreadyRepaired
@@ -785,11 +792,7 @@ class TrainingService {
             knownEquipmentIds: equipmentById.keys.toSet(),
             externalGearToEquipmentId: externalGearToEquipmentId,
           );
-    if (epoch != _cacheEpoch) return;
-    if (expectedCacheVersion != null &&
-        expectedCacheVersion != _sessionsCacheVersion) {
-      return;
-    }
+    if (isStale()) return;
 
     if (!alreadyRepaired) {
       final changedSessions = <TrainingSession>[];
@@ -800,17 +803,13 @@ class TrainingService {
         }
       }
       if (changedSessions.isNotEmpty) {
-        if (epoch != _cacheEpoch) return;
-        if (expectedCacheVersion != null &&
-            expectedCacheVersion != _sessionsCacheVersion) {
-          return;
-        }
+        if (isStale()) return;
         await _saveSessionsSharded(
           changedSessions,
           expectedEpoch: epoch,
           expectedStorageEpoch: storageEpoch,
         );
-        if (epoch != _cacheEpoch) return;
+        if (isStale()) return;
       }
     }
 
@@ -844,22 +843,16 @@ class TrainingService {
         .toList(growable: false);
 
     if (hasEquipmentChanges) {
-      if (epoch != _cacheEpoch) return;
-      if (expectedCacheVersion != null &&
-          expectedCacheVersion != _sessionsCacheVersion) {
-        return;
-      }
+      if (isStale()) return;
       await profileService.saveProfile(
         profile.copyWith(equipment: updatedEquipment),
+        expectedEpoch: profileEpoch,
+        expectedWipeEpoch: wipeEpoch,
       );
-      if (epoch != _cacheEpoch) return;
+      if (isStale()) return;
     }
 
-    if (epoch != _cacheEpoch) return;
-    if (expectedCacheVersion != null &&
-        expectedCacheVersion != _sessionsCacheVersion) {
-      return;
-    }
+    if (isStale()) return;
     _updateSessionsCache(repairedSessions, synced: true);
   }
 
@@ -882,8 +875,26 @@ class TrainingService {
   /// Recalculates equipment assignment fallbacks and total mileage across all
   /// stored sessions (e.g. after editing a shoe's start date `addedAt`).
   Future<void> recalculateEquipmentMileage() async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final profileEpoch = UserProfileService.cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    bool isStale() =>
+        epoch != _cacheEpoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch ||
+        profileEpoch != UserProfileService.cacheEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch;
     final sessions = await getAllTrainingSessions();
-    await _syncEquipmentState(sessions, alreadyRepaired: false);
+    if (isStale()) return;
+    await _syncEquipmentState(
+      sessions,
+      alreadyRepaired: false,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedProfileEpoch: profileEpoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
+    if (isStale()) return;
     AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
   }
 
@@ -953,8 +964,16 @@ class TrainingService {
 
     final epoch = _cacheEpoch;
     final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final profileEpoch = UserProfileService.cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    bool isStale() =>
+        epoch != _cacheEpoch ||
+        storageEpoch != SecureStorageService.instance.clearEpoch ||
+        profileEpoch != UserProfileService.cacheEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch;
     final profileService = UserProfileService();
     final profile = await profileService.getProfile();
+    if (isStale()) return (updatedSessions: 0, totalDistanceKm: 0.0);
     final updatedProfileEquipment = profile.equipment
         .map((item) {
           if (item.id == equipmentId) {
@@ -967,9 +986,15 @@ class TrainingService {
         })
         .toList(growable: false);
     final updatedProfile = profile.copyWith(equipment: updatedProfileEquipment);
-    await profileService.saveProfile(updatedProfile);
+    await profileService.saveProfile(
+      updatedProfile,
+      expectedEpoch: profileEpoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
+    if (isStale()) return (updatedSessions: 0, totalDistanceKm: 0.0);
 
     final sessions = await getAllTrainingSessions();
+    if (isStale()) return (updatedSessions: 0, totalDistanceKm: 0.0);
     final changedSessions = <TrainingSession>[];
     final nextSessions = sessions
         .map((session) {
@@ -997,10 +1022,20 @@ class TrainingService {
         expectedEpoch: epoch,
         expectedStorageEpoch: storageEpoch,
       );
+      if (isStale()) return (updatedSessions: 0, totalDistanceKm: 0.0);
     }
 
-    await _syncEquipmentState(nextSessions, alreadyRepaired: true);
+    await _syncEquipmentState(
+      nextSessions,
+      alreadyRepaired: true,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedProfileEpoch: profileEpoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
+    if (isStale()) return (updatedSessions: 0, totalDistanceKm: 0.0);
     final refreshedProfile = await profileService.getProfile();
+    if (isStale()) return (updatedSessions: 0, totalDistanceKm: 0.0);
     final refreshedItem = refreshedProfile.equipment
         .where((item) => item.id == equipmentId)
         .firstOrNull;

@@ -37,6 +37,7 @@ class GpxExportService {
               .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
               .toList()
         : rawRoute;
+    final preserveSegments = route.length == rawRoute.length;
     return _buildGpxXml(
       label: session.resolvedActivityLabel,
       activityTypeName: session.activityType.name,
@@ -52,6 +53,12 @@ class GpxExportService {
       splitCadences: [
         for (final s in session.splitsData?.splits ?? const []) s.cadence,
       ],
+      routePointOffsetsSeconds: preserveSegments
+          ? (session.routePointOffsetsSeconds ?? const <int>[])
+          : const <int>[],
+      routeSegmentBreakIndices: preserveSegments
+          ? (session.routeSegmentBreakIndices ?? const <int>[])
+          : const <int>[],
     );
   }
 
@@ -90,6 +97,12 @@ class GpxExportService {
       splitCadences: [
         for (final s in session.splitsData?.splits ?? const []) s.cadence,
       ],
+      routePointOffsetsSeconds: List<int>.from(
+        session.routePointOffsetsSeconds ?? const [],
+      ),
+      routeSegmentBreakIndices: List<int>.from(
+        session.routeSegmentBreakIndices ?? const [],
+      ),
     );
 
     if (rawRoute.length >= _isolateRoutePointThreshold) {
@@ -111,6 +124,8 @@ class GpxExportService {
     required List<num> powers,
     required int? avgPower,
     required List<double?> splitCadences,
+    List<int> routePointOffsetsSeconds = const <int>[],
+    List<int> routeSegmentBreakIndices = const <int>[],
   }) {
     final activeDurationSeconds =
         movingTimeSeconds > 0 && movingTimeSeconds <= durationSecondsRaw
@@ -144,13 +159,26 @@ class GpxExportService {
     buffer.writeln('    <trkseg>');
 
     final pointCount = routeLatLons.length;
+    final hasRecordedOffsets =
+        routePointOffsetsSeconds.length == pointCount && pointCount > 0;
+    final validBreaks = <int>{
+      for (final idx in routeSegmentBreakIndices)
+        if (idx > 0 && idx < pointCount) idx,
+    };
+
     for (int i = 0; i < pointCount; i++) {
+      if (validBreaks.contains(i)) {
+        buffer.writeln('    </trkseg>');
+        buffer.writeln('    <trkseg>');
+      }
       final pt = routeLatLons[i];
 
-      // Interpolate timestamp
-      final pointOffsetSeconds = pointCount > 1
-          ? ((i / (pointCount - 1)) * durationSeconds).round()
-          : 0;
+      // Use recorded elapsed offset when available; fall back to linear interpolation.
+      final pointOffsetSeconds = hasRecordedOffsets
+          ? routePointOffsetsSeconds[i]
+          : (pointCount > 1
+                ? ((i / (pointCount - 1)) * durationSeconds).round()
+                : 0);
       final ptTime = startTimeUtc.add(Duration(seconds: pointOffsetSeconds));
 
       // Elevation
@@ -331,6 +359,8 @@ class _GpxBuildArgs {
     required this.powers,
     required this.avgPower,
     required this.splitCadences,
+    this.routePointOffsetsSeconds = const <int>[],
+    this.routeSegmentBreakIndices = const <int>[],
   });
 
   final String label;
@@ -348,6 +378,8 @@ class _GpxBuildArgs {
   final List<num> powers;
   final int? avgPower;
   final List<double?> splitCadences;
+  final List<int> routePointOffsetsSeconds;
+  final List<int> routeSegmentBreakIndices;
 }
 
 ({String gpx, Uint8List bytes}) _buildGpxPayloadIsolate(_GpxBuildArgs args) {
@@ -361,6 +393,7 @@ class _GpxBuildArgs {
           for (var i = 0; i < args.lats.length; i++)
             (args.lats[i], args.lons[i]),
         ];
+  final preserveSegments = routeLatLons.length == args.lats.length;
   final gpx = GpxExportService._buildGpxXml(
     label: args.label,
     activityTypeName: args.activityTypeName,
@@ -377,6 +410,12 @@ class _GpxBuildArgs {
     powers: args.powers,
     avgPower: args.avgPower,
     splitCadences: args.splitCadences,
+    routePointOffsetsSeconds: preserveSegments
+        ? args.routePointOffsetsSeconds
+        : const <int>[],
+    routeSegmentBreakIndices: preserveSegments
+        ? args.routeSegmentBreakIndices
+        : const <int>[],
   );
   return (gpx: gpx, bytes: Uint8List.fromList(utf8.encode(gpx)));
 }

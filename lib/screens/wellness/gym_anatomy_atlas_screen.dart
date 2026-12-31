@@ -330,10 +330,18 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       }
     }
 
+    String fmtKg(String raw) {
+      if (!UnitPreferencesService.instance.isImperial) return raw;
+      return raw.replaceAllMapped(RegExp(r'(\d+(?:\.\d+)?)\s*kg\b'), (m) {
+        final kg = double.tryParse(m.group(1)!) ?? 0;
+        return UnitPreferencesService.instance.formatWeight(kg, decimals: 0);
+      });
+    }
+
     return [
-      'Deep Squats (4×10 • 50 kg)'.tr(),
-      'Bulgarian Lunges (3×12 • 20 kg)'.tr(),
-      'Calf Raises (4×15 • 35 kg)'.tr(),
+      fmtKg('Deep Squats (4×10 • 50 kg)'.tr()),
+      fmtKg('Bulgarian Lunges (3×12 • 20 kg)'.tr()),
+      fmtKg('Calf Raises (4×15 • 35 kg)'.tr()),
       'Stabilization Plank (3×45s)'.tr(),
     ];
   }

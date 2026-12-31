@@ -25,8 +25,22 @@ const PROFILE_CACHE_MAX_ENTRIES = 500;
 let leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
 let lastGoodLeaderboard = { entries: null, lastUpdated: null };
 let leaderboardInFlight = null;
+let leaderboardGeneration = 0;
 const profileCache = new Map();
 const profileInFlight = new Map();
+const profileGeneration = new Map();
+
+function bumpProfileGeneration(userId) {
+  const key = String(userId || '').trim();
+  if (!key) return 0;
+  const next = (profileGeneration.get(key) || 0) + 1;
+  if (!profileGeneration.has(key) && profileGeneration.size >= 5000) {
+    const oldest = profileGeneration.keys().next().value;
+    profileGeneration.delete(oldest);
+  }
+  profileGeneration.set(key, next);
+  return next;
+}
 
 function profileRedisKey(userId) {
   return `gamification:profile:v1:${userId}`;
@@ -356,8 +370,31 @@ function clearGamificationCaches({ keepStale = false } = {}) {
     lastGoodLeaderboard = { entries: null, lastUpdated: null };
   }
   leaderboardInFlight = null;
+  leaderboardGeneration = 0;
   profileCache.clear();
   profileInFlight.clear();
+  profileGeneration.clear();
+}
+
+/**
+ * Evicts a user's gamification profile and leaderboard caches (L1 + Redis)
+ * and bumps generation counters so in-flight reads cannot repopulate stale
+ * data after GDPR Art. 17 erasure.
+ */
+async function invalidateUserGamificationCache(userId) {
+  const key = String(userId || '').trim();
+  if (!key) return;
+  bumpProfileGeneration(key);
+  leaderboardGeneration += 1;
+  profileCache.delete(key);
+  profileInFlight.delete(key);
+  leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
+  lastGoodLeaderboard = { entries: null, lastUpdated: null };
+  leaderboardInFlight = null;
+  await Promise.all([
+    deleteKeyFromRedis(profileRedisKey(key)),
+    deleteKeyFromRedis(LEADERBOARD_REDIS_KEY),
+  ]);
 }
 
 /**
@@ -376,10 +413,13 @@ const getProfile = async (req, res, next) => {
 
     let inFlight = profileInFlight.get(userId);
     if (!inFlight) {
+      const gen = profileGeneration.get(userId) || 0;
       inFlight = (async () => {
         const redisProfile = await readJsonFromRedis(profileRedisKey(userId));
         if (redisProfile) {
-          setProfileMemoryCache(userId, redisProfile);
+          if ((profileGeneration.get(userId) || 0) === gen) {
+            setProfileMemoryCache(userId, redisProfile);
+          }
           return redisProfile;
         }
 
@@ -440,13 +480,17 @@ const getProfile = async (req, res, next) => {
           }
         }
 
-        setProfileMemoryCache(userId, payload);
-        writeJsonToRedis(profileRedisKey(userId), payload, PROFILE_REDIS_TTL_SECONDS).catch(
-          () => {}
-        );
+        if ((profileGeneration.get(userId) || 0) === gen) {
+          setProfileMemoryCache(userId, payload);
+          writeJsonToRedis(profileRedisKey(userId), payload, PROFILE_REDIS_TTL_SECONDS).catch(
+            () => {}
+          );
+        }
         return payload;
       })().finally(() => {
-        profileInFlight.delete(userId);
+        if ((profileGeneration.get(userId) || 0) === gen) {
+          profileInFlight.delete(userId);
+        }
       });
       profileInFlight.set(userId, inFlight);
     }
@@ -560,6 +604,7 @@ const getGlobalLeaderboard = async (req, res, next) => {
     const pool = req.app?.get?.('db') || require('../config/database').pool;
 
     if (!leaderboardInFlight) {
+      const gen = leaderboardGeneration;
       leaderboardInFlight = (async () => {
         const result = await pool.query(`
           SELECT
@@ -590,20 +635,25 @@ const getGlobalLeaderboard = async (req, res, next) => {
         });
 
         const lastUpdated = new Date().toISOString();
-        leaderboardCache = {
+        const fresh = {
           entries,
           lastUpdated,
           expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
         };
-        lastGoodLeaderboard = { entries, lastUpdated };
-        await writeJsonToRedis(
-          LEADERBOARD_REDIS_KEY,
-          { entries, lastUpdated },
-          LEADERBOARD_REDIS_TTL_SECONDS
-        );
-        return leaderboardCache;
+        if (leaderboardGeneration === gen) {
+          leaderboardCache = fresh;
+          lastGoodLeaderboard = { entries, lastUpdated };
+          await writeJsonToRedis(
+            LEADERBOARD_REDIS_KEY,
+            { entries, lastUpdated },
+            LEADERBOARD_REDIS_TTL_SECONDS
+          );
+        }
+        return fresh;
       })().finally(() => {
-        leaderboardInFlight = null;
+        if (leaderboardGeneration === gen) {
+          leaderboardInFlight = null;
+        }
       });
     }
 
@@ -891,4 +941,5 @@ module.exports = {
   getUpgrades,
   refreshUserGamificationSummary,
   clearGamificationCaches,
+  invalidateUserGamificationCache,
 };

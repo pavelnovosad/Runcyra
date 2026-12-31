@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../localization/app_strings.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../theme/app_motion.dart';
@@ -379,7 +380,11 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                                   textBaseline: TextBaseline.alphabetic,
                                   children: [
                                     Text(
-                                      widget.distanceKm.toStringAsFixed(2),
+                                      UnitPreferencesService.instance
+                                          .distanceInPreferredUnit(
+                                            widget.distanceKm,
+                                          )
+                                          .toStringAsFixed(2),
                                       style: TextStyle(
                                         color: _activeColor,
                                         fontSize: 46,
@@ -388,9 +393,11 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                                       ),
                                     ),
                                     const SizedBox(width: 6),
-                                    const Text(
-                                      'KM',
-                                      style: TextStyle(
+                                    Text(
+                                      UnitPreferencesService.instance.isImperial
+                                          ? 'MI'
+                                          : 'KM',
+                                      style: const TextStyle(
                                         color: Colors.white70,
                                         fontSize: 16,
                                         fontWeight: FontWeight.w800,
