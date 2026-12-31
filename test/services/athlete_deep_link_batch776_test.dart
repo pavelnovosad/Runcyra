@@ -122,7 +122,7 @@ void main() {
         ).readAsStringSync();
         expect(qrSheet, isNot(contains('generateShareableProfileUrl')));
         expect(qrSheet, isNot(contains('runcyra.app/athlete/')));
-        expect(qrSheet, contains(r'$payload'));
+        expect(qrSheet, contains(".replaceAll('{link}', payload)"));
 
         final planner = File(
           'lib/screens/map/mapy_route_planner_screen.dart',

@@ -74,7 +74,8 @@ class AthleticsLeaderboardScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    if (constraints.maxWidth < 360) {
+                    if (constraints.maxWidth < 360 ||
+                        MediaQuery.textScalerOf(context).scale(1) > 1.3) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

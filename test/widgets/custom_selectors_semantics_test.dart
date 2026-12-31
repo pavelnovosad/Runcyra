@@ -520,7 +520,7 @@ void main() {
       await tester.pump();
 
       final affordableNode = tester.getSemantics(
-        find.bySemanticsLabel('Na co mám'),
+        find.bySemanticsLabel('Affordable'),
       );
       final affordableData = affordableNode.getSemanticsData();
       expect(
@@ -539,7 +539,7 @@ void main() {
       expect(shoesData.flagsCollection.isChecked, CheckedState.isTrue);
       expect(shoesData.flagsCollection.isButton, isFalse);
 
-      final allNode = tester.getSemantics(find.bySemanticsLabel('Vše'));
+      final allNode = tester.getSemantics(find.bySemanticsLabel('All'));
       expect(
         allNode.getSemanticsData().flagsCollection.isChecked,
         CheckedState.isFalse,

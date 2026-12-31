@@ -493,26 +493,26 @@ void main() {
       );
 
       expect(find.byType(Spatial3DJavelinAero), findsOneWidget);
-      expect(find.text('OŠTĚP (800G)'), findsOneWidget);
+      expect(find.text('JAVELIN (800G)'), findsOneWidget);
       expect(find.text('DOLET (PREDIKCE)'), findsOneWidget);
       expect(find.text('VZTLAK (L)'), findsOneWidget);
       expect(find.text('ODPOR (D)'), findsOneWidget);
 
       // Switch to Discus
-      final discusChip = find.text('Disk');
+      final discusChip = find.text('Discus');
       expect(discusChip, findsOneWidget);
       await tester.tap(discusChip);
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('DISK (2.0KG)'), findsOneWidget);
+      expect(find.text('DISCUS (2.0KG)'), findsOneWidget);
 
       // Switch to Shot Put
-      final shotPutChip = find.text('Vrh');
+      final shotPutChip = find.text('Shot');
       expect(shotPutChip, findsOneWidget);
       await tester.tap(shotPutChip);
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('VRH KOULÍ (7.26KG)'), findsOneWidget);
+      expect(find.text('SHOT PUT (7.26KG)'), findsOneWidget);
     });
   });
 
@@ -665,18 +665,18 @@ void main() {
         );
 
         expect(find.byType(Spatial3DPoleVaultMechanics), findsOneWidget);
-        expect(find.text('3D BIOMECHANIKA SKOKU O TYČI'), findsOneWidget);
+        expect(find.text('3D POLE VAULT BIOMECHANICS'), findsOneWidget);
         expect(find.textContaining('Mondo Duplantis'), findsOneWidget);
         expect(find.textContaining('6.26 m'), findsOneWidget);
 
         // Verify camera preset pills
-        expect(find.text('3D Stadion'), findsOneWidget);
-        expect(find.text('Boční Kinematika'), findsOneWidget);
-        expect(find.text('Pohled ze Šuplíku'), findsOneWidget);
-        expect(find.text('Půdorys Laťky'), findsOneWidget);
+        expect(find.text('3D Stadium'), findsOneWidget);
+        expect(find.text('Side Kinematics'), findsOneWidget);
+        expect(find.text('Plant Box View'), findsOneWidget);
+        expect(find.text('Bar Top-Down'), findsOneWidget);
 
-        // Switch camera to Boční Kinematika
-        await tester.tap(find.text('Boční Kinematika'));
+        // Switch camera to Side Kinematics
+        await tester.tap(find.text('Side Kinematics'));
         await tester.pump(const Duration(milliseconds: 100));
 
         // Toggle Play / Pause
@@ -708,18 +708,18 @@ void main() {
         );
 
         expect(find.byType(Spatial3DDiscusThrowVortex), findsOneWidget);
-        expect(find.text('3D KINEMATIKA HODU DISKEM & VÍR'), findsOneWidget);
+        expect(find.text('3D DISCUS KINEMATICS & VORTEX'), findsOneWidget);
         expect(find.textContaining('Mykolas Alekna'), findsOneWidget);
         expect(find.textContaining('74.35 m'), findsOneWidget);
 
         // Verify camera preset pills
-        expect(find.text('3D Klec & Výseč'), findsOneWidget);
-        expect(find.text('Detail Kruhu'), findsOneWidget);
-        expect(find.text('Boční Let'), findsOneWidget);
-        expect(find.text('Půdorys Sektoru'), findsOneWidget);
+        expect(find.text('3D Cage & Sector'), findsOneWidget);
+        expect(find.text('Circle Detail'), findsOneWidget);
+        expect(find.text('Side Flight'), findsOneWidget);
+        expect(find.text('Top-Down Sector'), findsOneWidget);
 
-        // Switch camera to Detail Kruhu
-        await tester.tap(find.text('Detail Kruhu'));
+        // Switch camera to Circle Detail
+        await tester.tap(find.text('Circle Detail'));
         await tester.pump(const Duration(milliseconds: 100));
 
         // Toggle Play / Pause

@@ -469,3 +469,61 @@ class CommandMetricsSection extends StatelessWidget {
     );
   }
 }
+
+/// Shared compact metadata chip used in dark command-center hero cards.
+class CommandInfoChip extends StatelessWidget {
+  const CommandInfoChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.pill = false,
+    this.tabularFigures = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool pill;
+  final bool tabularFigures;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: pill ? 12 : 10,
+        vertical: pill ? 9 : 6,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: pill ? 0.08 : 0.05),
+        borderRadius: BorderRadius.circular(pill ? 999 : 8),
+        border: pill
+            ? null
+            : Border.all(
+                color: Colors.white.withValues(alpha: 0.08),
+                width: 0.5,
+              ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            color: Colors.white.withValues(alpha: pill ? 0.88 : 0.75),
+            size: pill ? 16 : 13,
+          ),
+          SizedBox(width: pill ? 8 : 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: pill ? 0.88 : 0.85),
+              fontWeight: pill ? FontWeight.w700 : FontWeight.w600,
+              fontSize: pill ? 12 : 11.5,
+              fontFeatures: tabularFigures
+                  ? const <ui.FontFeature>[ui.FontFeature.tabularFigures()]
+                  : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

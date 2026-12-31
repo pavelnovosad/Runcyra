@@ -747,7 +747,8 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
               );
             }
 
-            if (constraints.maxWidth < 360) {
+            if (constraints.maxWidth < 360 ||
+                MediaQuery.textScalerOf(context).scale(1) > 1.3) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

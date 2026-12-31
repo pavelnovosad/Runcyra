@@ -101,33 +101,15 @@ class _ChallengeControlCenterScreenState
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _ghostButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          label: '',
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Semantics(
-          header: true,
-          headingLevel: 1,
-          child: Text(
-            'Challenge Control Center'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const Spacer(),
+    return CommandTopBar(
+      title: 'Challenge Control Center'.tr(),
+      trailingActions: [
         CyraRefreshButton(
           onRefresh: () => _load(forceRefresh: true),
           iconColor: Colors.white,
           backgroundColor: Colors.white.withValues(alpha: 0.12),
           visualSize: 36,
         ),
-        const SizedBox(width: 8),
         _ghostButton(
           icon: Icons.add_circle_outline_rounded,
           label: 'Forge',
@@ -182,17 +164,20 @@ class _ChallengeControlCenterScreenState
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        _infoChip(
+                        CommandInfoChip(
                           icon: Icons.workspace_premium_rounded,
+                          pill: true,
                           label:
                               '${snapshot.totalUnlocked}/${snapshot.totalChallenges} unlocked',
                         ),
-                        _infoChip(
+                        CommandInfoChip(
                           icon: Icons.rocket_launch_rounded,
+                          pill: true,
                           label: snapshot.momentumLabel,
                         ),
-                        _infoChip(
+                        CommandInfoChip(
                           icon: Icons.scatter_plot_rounded,
+                          pill: true,
                           label:
                               '${(snapshot.unlockedDensity * 100).round()}% badge density',
                         ),
@@ -619,7 +604,8 @@ class _ChallengeControlCenterScreenState
         if (snapshot.pinnedChallenges.isNotEmpty)
           LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth < 360) {
+              if (constraints.maxWidth < 360 ||
+                  MediaQuery.textScalerOf(context).scale(1) > 1.3) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -875,31 +861,6 @@ class _ChallengeControlCenterScreenState
     required String label,
     required VoidCallback onTap,
   }) => CommandGhostButton(icon: icon, label: label, onTap: onTap);
-
-  Widget _infoChip({required IconData icon, required String label}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white.withValues(alpha: 0.88), size: 16),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.88),
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _openForgeSheet() async {
     final titleController = TextEditingController();

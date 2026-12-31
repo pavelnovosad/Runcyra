@@ -1754,9 +1754,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             ),
                           ),
                           const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 50,
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: double.infinity,
+                              minHeight: 50,
+                            ),
                             child: ElevatedButton(
                               onPressed: () {
                                 final err =
@@ -4634,7 +4636,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         ? 0.5 * UnitPreferencesService.milesToKm
         : 0.5;
     return Container(
-      height: 220,
+      constraints: const BoxConstraints(minHeight: 220),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,

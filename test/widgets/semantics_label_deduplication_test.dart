@@ -126,7 +126,7 @@ void main() {
       final node = tester.getSemantics(find.byType(LiveSplitHudBanner));
       final data = node.getSemanticsData();
       expect(data.flagsCollection.isLiveRegion, isTrue);
-      expect(data.label, contains('Kilometr 5'));
+      expect(data.label, contains('Kilometer 5'));
       expect(data.label, contains('4:30 /km'));
       expect(data.label, contains('162 bpm'));
       expect(data.label, isNot(contains('KM 5')));

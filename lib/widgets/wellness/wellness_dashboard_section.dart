@@ -2555,7 +2555,8 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 360) {
+        if (constraints.maxWidth < 360 ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.3) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

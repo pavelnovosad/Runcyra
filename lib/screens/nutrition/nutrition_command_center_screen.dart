@@ -89,35 +89,12 @@ class _NutritionCommandCenterScreenState
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _ghostButton(
-          icon: Icons.arrow_back_rounded,
-          label: 'Back'.tr(),
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Flexible(
-          child: Semantics(
-            header: true,
-            headingLevel: 2,
-            child: Text(
-              'Nutrition Dashboard'.tr(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppTheme.shellText,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-        const Spacer(),
-        CyraRefreshButton(
-          onRefresh: () => _load(forceRefresh: true),
-          visualSize: 36,
-        ),
-      ],
+    return CommandTopBar(
+      title: 'Nutrition Dashboard'.tr(),
+      headingLevel: 2,
+      useCyraRefreshButton: true,
+      buttonStyle: CommandGhostButtonStyle.shellSurface,
+      onRefresh: () => _load(forceRefresh: true),
     );
   }
 
@@ -179,18 +156,18 @@ class _NutritionCommandCenterScreenState
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _infoChip(
+                    CommandInfoChip(
                       icon: Icons.restaurant_rounded,
                       label: '{count} meals logged'
                           .tr(context)
                           .replaceAll('{count}', '${snapshot.todayMealsCount}'),
                     ),
-                    _infoChip(
+                    CommandInfoChip(
                       icon: Icons.water_drop_rounded,
                       label:
                           '${(snapshot.todayHydrationMl / 1000).toStringAsFixed(1)} L ${'today'.tr(context)}',
                     ),
-                    _infoChip(
+                    CommandInfoChip(
                       icon: Icons.schedule_rounded,
                       label:
                           '${snapshot.hydrationRunwayHours.toStringAsFixed(1)}h ${'runway'.tr()}',
@@ -784,8 +761,22 @@ class _NutritionCommandCenterScreenState
                                   child: Row(
                                     children: [
                                       for (final dist in [
-                                        (5.0, '5 km'),
-                                        (10.0, '10 km'),
+                                        (
+                                          5.0,
+                                          UnitPreferencesService
+                                                  .instance
+                                                  .isImperial
+                                              ? '3.1 mi'
+                                              : '5 km',
+                                        ),
+                                        (
+                                          10.0,
+                                          UnitPreferencesService
+                                                  .instance
+                                                  .isImperial
+                                              ? '6.2 mi'
+                                              : '10 km',
+                                        ),
                                         (21.0975, 'Half Marathon'.tr(context)),
                                         (42.195, 'Marathon'.tr(context)),
                                       ])
@@ -1035,88 +1026,23 @@ class _NutritionCommandCenterScreenState
   }
 
   Widget _buildMetrics(NutritionCommandSnapshot snapshot) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          'Fuel system',
+    return CommandMetricsSection(
+      title: 'Fuel system',
+      subtitle:
           'This is designed to be more useful than a normal food diary because it converts logs into operating signals.',
-        ),
-        const SizedBox(height: 12),
-        ...snapshot.metrics.map(
-          (metric) => CyraCard(
-            radius: 24,
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            glow: metric.accent.withValues(alpha: 0.12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      metric.label,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      metric.status,
-                      style: TextStyle(
-                        color: metric.accent,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      metric.value,
-                      style: AppType.metricLarge().copyWith(
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    if (metric.unit.isNotEmpty) ...[
-                      const SizedBox(width: 5),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(
-                          metric.unit,
-                          style: AppType.metricSmall(color: metric.accent),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: metric.progress,
-                    minHeight: 8,
-                    color: metric.accent,
-                    backgroundColor: AppTheme.progressTrack,
-                    semanticsLabel: metric.label,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  metric.summary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
+      darkTranslucent: true,
+      items: [
+        for (final metric in snapshot.metrics)
+          CommandMetricItem(
+            label: metric.label,
+            status: metric.status,
+            formattedValue: metric.unit.isEmpty
+                ? metric.value
+                : '${metric.value} ${metric.unit}',
+            progress: metric.progress,
+            accent: metric.accent,
+            summary: metric.summary,
           ),
-        ),
       ],
     );
   }
@@ -1260,46 +1186,6 @@ class _NutritionCommandCenterScreenState
 
   Widget _sectionHeader(String title, String body) =>
       CommandSectionHeader(title: title, subtitle: body);
-
-  Widget _ghostButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) => CommandGhostButton(
-    icon: icon,
-    label: label,
-    onTap: onTap,
-    style: CommandGhostButtonStyle.shellSurface,
-  );
-
-  Widget _infoChip({required IconData icon, required String label}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.5,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white.withValues(alpha: 0.75), size: 13),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontWeight: FontWeight.w600,
-              fontSize: 11.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Color _accentFor(int score) =>
       CommandScoreAccent.resolve(score, preset: CommandScorePreset.nutrition);

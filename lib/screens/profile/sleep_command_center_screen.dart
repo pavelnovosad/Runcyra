@@ -9,7 +9,6 @@ import '../../widgets/space_command_surfaces.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
 import '../../widgets/wellness/morning_recovery_check_in_sheet.dart';
 import '../../localization/app_strings.dart';
-import '../../theme/app_theme.dart';
 import 'device_signal_command_screen.dart';
 
 class SleepCommandCenterScreen extends StatefulWidget {
@@ -437,104 +436,24 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
   }
 
   Widget _buildMetrics(SleepCommandSnapshot snapshot) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          'Sleep Metrics'.tr(),
+    return CommandMetricsSection(
+      title: 'Sleep Metrics'.tr(),
+      subtitle:
           'Key metrics that govern sleep efficiency and nighttime recovery.'
               .tr(),
-        ),
-        const SizedBox(height: 12),
-        ...snapshot.metrics.map(
-          (metric) => Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF13161F),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        metric.label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        metric.status,
-                        maxLines: 2,
-                        textAlign: TextAlign.right,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: metric.accent,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    TextSpan(
-                      text: metric.value,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 26,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: metric.unit.isEmpty ? '' : ' ${metric.unit}',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.50),
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: metric.progress.clamp(0.0, 1.0),
-                    minHeight: 6,
-                    color: metric.accent,
-                    backgroundColor: AppTheme.progressTrack,
-                    semanticsLabel: metric.label,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  metric.summary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.68),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
+      darkTranslucent: true,
+      items: [
+        for (final metric in snapshot.metrics)
+          CommandMetricItem(
+            label: metric.label,
+            status: metric.status,
+            formattedValue: metric.unit.isEmpty
+                ? metric.value
+                : '${metric.value} ${metric.unit}',
+            progress: metric.progress,
+            accent: metric.accent,
+            summary: metric.summary,
           ),
-        ),
       ],
     );
   }

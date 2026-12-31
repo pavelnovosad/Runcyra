@@ -88,35 +88,12 @@ class _GlucoseCommandCenterScreenState
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _ghostButton(
-          icon: Icons.arrow_back_rounded,
-          label: 'Back'.tr(),
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Flexible(
-          child: Semantics(
-            header: true,
-            headingLevel: 2,
-            child: Text(
-              'Glucose & Glycemic Response'.tr(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppTheme.shellText,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-        const Spacer(),
-        CyraRefreshButton(
-          onRefresh: () => _load(forceRefresh: true),
-          visualSize: 36,
-        ),
-      ],
+    return CommandTopBar(
+      title: 'Glucose & Glycemic Response'.tr(),
+      headingLevel: 2,
+      useCyraRefreshButton: true,
+      buttonStyle: CommandGhostButtonStyle.shellSurface,
+      onRefresh: () => _load(forceRefresh: true),
     );
   }
 
@@ -179,21 +156,29 @@ class _GlucoseCommandCenterScreenState
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _infoChip(
+                    CommandInfoChip(
                       icon: Icons.monitor_heart_rounded,
+                      pill: true,
+                      tabularFigures: true,
                       label:
                           '${snapshot.checkpointsToday} ${'readings today'.tr(context)}',
                     ),
-                    _infoChip(
+                    CommandInfoChip(
                       icon: Icons.verified_rounded,
+                      pill: true,
+                      tabularFigures: true,
                       label:
                           '${snapshot.signalTrustScore}/100 ${'trust'.tr(context)}',
                     ),
-                    _infoChip(
+                    CommandInfoChip(
                       icon: Icons.sensors_rounded,
-                      label: snapshot.cgmConnection == null
-                          ? 'CGM offline'
-                          : '${snapshot.cgmTrustScore}/100 CGM trust',
+                      pill: true,
+                      tabularFigures: true,
+                      label:
+                          (snapshot.cgmConnection == null
+                                  ? 'CGM offline'
+                                  : '${snapshot.cgmTrustScore}/100 CGM trust')
+                              .tr(),
                     ),
                   ],
                 ),
@@ -355,88 +340,23 @@ class _GlucoseCommandCenterScreenState
   }
 
   Widget _buildMetrics(GlucoseCommandSnapshot snapshot) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          'Glucose operating signals',
+    return CommandMetricsSection(
+      title: 'Glucose operating signals',
+      subtitle:
           'This layer is better than a raw CGM clone because it translates readings and meals into usable decisions about stability, trust, and crash risk.',
-        ),
-        const SizedBox(height: 12),
-        ...snapshot.metrics.map(
-          (metric) => CyraCard(
-            radius: 24,
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            glow: metric.accent.withValues(alpha: 0.12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      metric.label,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      metric.status,
-                      style: TextStyle(
-                        color: metric.accent,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      metric.value,
-                      style: AppType.metricLarge().copyWith(
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    if (metric.unit.isNotEmpty) ...[
-                      const SizedBox(width: 5),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(
-                          metric.unit,
-                          style: AppType.metricSmall(color: metric.accent),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: metric.progress.clamp(0.0, 1.0),
-                    minHeight: 8,
-                    color: metric.accent,
-                    backgroundColor: AppTheme.progressTrack,
-                    semanticsLabel: metric.label,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  metric.summary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
+      darkTranslucent: true,
+      items: [
+        for (final metric in snapshot.metrics)
+          CommandMetricItem(
+            label: metric.label,
+            status: metric.status,
+            formattedValue: metric.unit.isEmpty
+                ? metric.value
+                : '${metric.value} ${metric.unit}',
+            progress: metric.progress,
+            accent: metric.accent,
+            summary: metric.summary,
           ),
-        ),
       ],
     );
   }
@@ -843,46 +763,6 @@ class _GlucoseCommandCenterScreenState
 
   Widget _sectionHeader(String title, String body) =>
       CommandSectionHeader(title: title, subtitle: body);
-
-  Widget _ghostButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) => CommandGhostButton(
-    icon: icon,
-    label: label,
-    onTap: onTap,
-    enableHaptics: true,
-    style: CommandGhostButtonStyle.shellSurface,
-  );
-
-  Widget _infoChip({required IconData icon, required String label}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white.withValues(alpha: 0.88), size: 16),
-          const SizedBox(width: 8),
-          Text(
-            label.tr(),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.88),
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-              fontFeatures: const <ui.FontFeature>[
-                ui.FontFeature.tabularFigures(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _actionTile({
     required IconData icon,

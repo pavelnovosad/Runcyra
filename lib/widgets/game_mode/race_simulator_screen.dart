@@ -2567,7 +2567,11 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                             : Column(
                                 children: <Widget>[
                                   SizedBox(
-                                    height: 56,
+                                    height:
+                                        56 *
+                                        MediaQuery.textScalerOf(
+                                          context,
+                                        ).scale(1).clamp(1.0, 2.0),
                                     child: _buildDisciplineRail(
                                       horizontal: true,
                                     ),
@@ -2581,7 +2585,11 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                                   ),
                                   const SizedBox(height: 10),
                                   SizedBox(
-                                    height: 182,
+                                    height:
+                                        182 *
+                                        MediaQuery.textScalerOf(
+                                          context,
+                                        ).scale(1).clamp(1.0, 2.0),
                                     child: _buildRecordsRail(horizontal: true),
                                   ),
                                 ],
@@ -2731,7 +2739,10 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
     );
 
     if (horizontal) {
-      return SizedBox(height: 54, child: content);
+      return SizedBox(
+        height: 54 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+        child: content,
+      );
     }
 
     return Container(

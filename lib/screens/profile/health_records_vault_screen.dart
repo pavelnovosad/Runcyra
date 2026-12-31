@@ -114,33 +114,10 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _glassButton(
-          icon: Icons.arrow_back_rounded,
-          label: 'Back'.tr(),
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Semantics(
-          header: true,
-          headingLevel: 1,
-          child: Text(
-            'Health Records'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const Spacer(),
-        CyraRefreshButton(
-          onRefresh: _load,
-          iconColor: Colors.white,
-          backgroundColor: Colors.white.withValues(alpha: 0.12),
-          visualSize: 36,
-        ),
-      ],
+    return CommandTopBar(
+      title: 'Health Records'.tr(),
+      onRefresh: _load,
+      darkTranslucentRefresh: true,
     );
   }
 
@@ -190,12 +167,12 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _infoChip(
+                    CommandInfoChip(
                       icon: Icons.verified_user_rounded,
                       label:
                           '${snapshot.dataConfidence}/100 ${snapshot.dataConfidenceLabel}',
                     ),
-                    _infoChip(
+                    CommandInfoChip(
                       icon: Icons.folder_copy_rounded,
                       label: '${snapshot.records.length} panels stored',
                     ),
@@ -564,73 +541,6 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _glassButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return CyraFocusableTap(
-      useMaterialInk: true,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
-            width: 0.5,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: Colors.white, size: 16),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _infoChip({required IconData icon, required String label}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.5,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white.withValues(alpha: 0.75), size: 13),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.82),
-              fontWeight: FontWeight.w600,
-              fontSize: 11.5,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

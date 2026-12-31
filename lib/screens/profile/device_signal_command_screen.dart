@@ -10,7 +10,6 @@ import '../../services/wellness/device_signal_command_service.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../widgets/space_command_surfaces.dart';
 import '../../localization/app_strings.dart';
-import '../../theme/app_theme.dart';
 
 class DeviceSignalCommandScreen extends StatefulWidget {
   const DeviceSignalCommandScreen({super.key, required this.onUpdated});
@@ -290,91 +289,23 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
   }
 
   Widget _buildMetrics(DeviceSignalSnapshot snapshot) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          'Operating signals',
+    return CommandMetricsSection(
+      title: 'Operating signals',
+      subtitle:
           'These signals make source quality visible, so the user can understand whether a recommendation is sharp or running with blind spots.',
-        ),
-        const SizedBox(height: 12),
-        ...snapshot.metrics.map(
-          (metric) => Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: metric.accent.withValues(alpha: 0.18)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        metric.label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        metric.status,
-                        maxLines: 2,
-                        textAlign: TextAlign.right,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: metric.accent,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${metric.value}${metric.unit.isEmpty ? '' : ' ${metric.unit}'}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 28,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: metric.progress.clamp(0.0, 1.0),
-                    minHeight: 8,
-                    color: metric.accent,
-                    backgroundColor: AppTheme.progressTrack,
-                    semanticsLabel: metric.label,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  metric.summary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
+      darkTranslucent: true,
+      items: [
+        for (final metric in snapshot.metrics)
+          CommandMetricItem(
+            label: metric.label,
+            status: metric.status,
+            formattedValue: metric.unit.isEmpty
+                ? metric.value
+                : '${metric.value} ${metric.unit}',
+            progress: metric.progress,
+            accent: metric.accent,
+            summary: metric.summary,
           ),
-        ),
       ],
     );
   }

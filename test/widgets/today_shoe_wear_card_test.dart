@@ -63,7 +63,7 @@ void main() {
       expect(find.text('Daily trainer'), findsOneWidget);
       expect(find.text('320 / 700 km'), findsOneWidget);
       expect(find.textContaining('380 km left'), findsOneWidget);
-      expect(find.text('TLUMENÍ'), findsOneWidget);
+      expect(find.text('CUSHIONING'), findsOneWidget);
     });
 
     testWidgets('Tap opens rotation bottom sheet', (tester) async {

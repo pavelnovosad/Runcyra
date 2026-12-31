@@ -17,12 +17,12 @@ void main() {
       await tester.pump();
 
       final textData = tester
-          .getSemantics(find.text('Tomuhle filtru nic neodpovídá'))
+          .getSemantics(find.text('Nothing matches this filter'))
           .getSemanticsData();
       expect(textData.flagsCollection.isLiveRegion, isTrue);
 
       final btnData = tester
-          .getSemantics(find.text('Zrušit filtry'))
+          .getSemantics(find.text('Clear filters'))
           .getSemanticsData();
       expect(btnData.flagsCollection.isButton, isTrue);
       expect(btnData.flagsCollection.isLiveRegion, isFalse);

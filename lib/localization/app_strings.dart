@@ -6530,7 +6530,7 @@ class AppStrings {
       'Lactate break': 'Laktátový zlom',
       'Metabolic acidosis (40-60 min)': 'Metabolická acidóza (40-60 min)',
       'FATMAX (PEAK FAT OXIDATION)': 'FATMAX (MAXIMÁLNÍ SPALOVÁNÍ TUKŮ)',
-      '{g} g fat/h': '{g} g tuku/h',
+      '{g} g fat/h': '{g} g tuků/h',
       'Optimal endurance base pace: {pace} ({hr} bpm).':
           'Optimální tempo pro objemové vytrvalostní běhy: {pace} ({hr} bpm).',
       'Nothing in this filter yet': 'V tomto filtru zatím nic není',
