@@ -1,4 +1,3 @@
-import '../../widgets/common/apple_metric_score_card.dart';
 import '../../widgets/command_center/command_screen_chrome.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
@@ -97,53 +96,12 @@ class _DayPlannerCommandScreenState extends State<DayPlannerCommandScreen> {
       CommandTopBar(title: 'Day Planner'.tr(), onRefresh: _load);
 
   Widget _buildHero(DayPlannerCommandSnapshot snapshot, Color accent) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.5,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'A day arranged around leverage, not around empty hours.'
-                      .tr(),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    height: 1.08,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  snapshot.plannerSummary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.76),
-                    height: 1.46,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          AppleScoreOrb(
-            score: snapshot.plannerScore,
-            label: snapshot.plannerLabel,
-            accent: accent,
-            size: 78,
-            strokeWidth: 5.5,
-          ),
-        ],
-      ),
+    return CommandHeroCard(
+      title: 'A day arranged around leverage, not around empty hours.'.tr(),
+      summary: snapshot.plannerSummary,
+      score: snapshot.plannerScore,
+      label: snapshot.plannerLabel,
+      accent: accent,
     );
   }
 

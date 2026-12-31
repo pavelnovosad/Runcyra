@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
+import '../common/apple_metric_score_card.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/cyra_refresh_scope.dart';
 
@@ -522,6 +523,89 @@ class CommandInfoChip extends StatelessWidget {
                   : null,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shared dark hero summary card with score orb used across command screens.
+class CommandHeroCard extends StatelessWidget {
+  const CommandHeroCard({
+    super.key,
+    required this.title,
+    required this.summary,
+    required this.score,
+    required this.label,
+    required this.accent,
+    this.summaryLineHeight = 1.46,
+    this.trailingFooter,
+  });
+
+  final String title;
+  final String summary;
+  final int score;
+  final String label;
+  final Color accent;
+  final double summaryLineHeight;
+  final Widget? trailingFooter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            height: 1.08,
+                          ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      summary,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.76),
+                        height: summaryLineHeight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              AppleScoreOrb(
+                score: score,
+                label: label,
+                accent: accent,
+                size: 78,
+                strokeWidth: 5.5,
+              ),
+            ],
+          ),
+          if (trailingFooter != null) ...[
+            const SizedBox(height: 14),
+            trailingFooter!,
+          ],
         ],
       ),
     );

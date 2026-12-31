@@ -1,4 +1,3 @@
-import '../../widgets/common/apple_metric_score_card.dart';
 import '../../widgets/command_center/command_screen_chrome.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
@@ -116,52 +115,12 @@ class _CoachWeeklyOrchestrationScreenState
   }
 
   Widget _buildHero(CoachWeeklyOrchestrationSnapshot snapshot, Color accent) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.5,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'A coach week should be staged, not merely survived.'.tr(),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    height: 1.08,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  snapshot.orchestrationSummary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.76),
-                    height: 1.46,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          AppleScoreOrb(
-            score: snapshot.orchestrationScore,
-            label: snapshot.orchestrationLabel,
-            accent: accent,
-            size: 78,
-            strokeWidth: 5.5,
-          ),
-        ],
-      ),
+    return CommandHeroCard(
+      title: 'A coach week should be staged, not merely survived.'.tr(),
+      summary: snapshot.orchestrationSummary,
+      score: snapshot.orchestrationScore,
+      label: snapshot.orchestrationLabel,
+      accent: accent,
     );
   }
 
