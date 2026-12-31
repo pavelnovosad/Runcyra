@@ -1,11 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/social/athlete_connection_models.dart';
 import '../aws/aws_backup_service.dart';
 import '../haptic_service.dart';
+import '../json_local_store.dart';
 
 /// Service managing athlete connections, discovery, QR code links and live training permissions.
 class AthleteConnectionService extends ChangeNotifier {
@@ -18,6 +17,13 @@ class AthleteConnectionService extends ChangeNotifier {
   }
 
   static const String _prefCacheKey = 'runcyra_cached_connections_v2';
+
+  final JsonLocalListStore<AthleteProfileSummary> _cacheStore =
+      JsonLocalListStore<AthleteProfileSummary>(
+        key: _prefCacheKey,
+        fromJson: AthleteProfileSummary.fromJson,
+        toJson: (a) => a.toJson(),
+      );
 
   final List<AthleteProfileSummary> _directory = [];
   final Map<String, AthleteConnection> _activeConnections = {};
@@ -313,61 +319,38 @@ class AthleteConnectionService extends ChangeNotifier {
       return;
     }
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final loaded = await _cacheStore.load();
       if (_cacheEpoch != epoch ||
           AwsBackupService.instance.wipeEpoch != wipeEpoch) {
         return;
       }
-      // Purge legacy v1 cache key that contained fake demo connections
-      await prefs.remove('runcyra_cached_connections_v1');
-      if (_cacheEpoch != epoch ||
-          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
-        return;
-      }
-
-      final list = prefs.getStringList(_prefCacheKey);
-      if (list != null && list.isNotEmpty) {
-        for (final item in list) {
-          if (_cacheEpoch != epoch ||
-              AwsBackupService.instance.wipeEpoch != wipeEpoch) {
-            return;
-          }
-          try {
-            if (item.startsWith('{')) {
-              final json = jsonDecode(item) as Map<String, dynamic>;
-              final summary = AthleteProfileSummary.fromJson(json);
-              // Filter out legacy default demo connections
-              if (summary.userId.startsWith('demo_') &&
-                  (summary.connectionId == 'conn_petr' ||
-                      summary.connectionId == 'conn_tereza' ||
-                      summary.connectionId == 'conn_jakub')) {
-                continue;
-              }
-              final index = _directory.indexWhere(
-                (a) => a.userId == summary.userId,
-              );
-              if (index != -1) {
-                _directory[index] = summary;
-              } else {
-                _directory.add(summary);
-              }
-              if (summary.connectionStatus != null &&
-                  summary.connectionId != null) {
-                _activeConnections[summary.userId] = AthleteConnection(
-                  id: summary.connectionId!,
-                  requesterId: 'current_user',
-                  targetId: summary.userId,
-                  status: summary.connectionStatus!,
-                  canViewLiveTraining: summary.canViewLiveTraining,
-                  createdAt: DateTime.now(),
-                );
-              }
-            }
-          } catch (e) {
-            debugPrint(
-              '[AthleteConnectionService] Error reading cached item: $e',
-            );
-          }
+      for (final summary in loaded) {
+        if (_cacheEpoch != epoch ||
+            AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+          return;
+        }
+        // Filter out legacy default demo connections
+        if (summary.userId.startsWith('demo_') &&
+            (summary.connectionId == 'conn_petr' ||
+                summary.connectionId == 'conn_tereza' ||
+                summary.connectionId == 'conn_jakub')) {
+          continue;
+        }
+        final index = _directory.indexWhere((a) => a.userId == summary.userId);
+        if (index != -1) {
+          _directory[index] = summary;
+        } else {
+          _directory.add(summary);
+        }
+        if (summary.connectionStatus != null && summary.connectionId != null) {
+          _activeConnections[summary.userId] = AthleteConnection(
+            id: summary.connectionId!,
+            requesterId: 'current_user',
+            targetId: summary.userId,
+            status: summary.connectionStatus!,
+            canViewLiveTraining: summary.canViewLiveTraining,
+            createdAt: DateTime.now(),
+          );
         }
       }
     } catch (e) {
@@ -388,14 +371,12 @@ class AthleteConnectionService extends ChangeNotifier {
     try {
       final list = _directory
           .where((a) => a.isFollowing || a.isFollower || a.isPending)
-          .map((a) => jsonEncode(a.toJson()))
-          .toList();
-      final prefs = await SharedPreferences.getInstance();
+          .toList(growable: false);
       if (_cacheEpoch != epoch ||
           AwsBackupService.instance.wipeEpoch != wipeEpoch) {
         return;
       }
-      await prefs.setStringList(_prefCacheKey, list);
+      await _cacheStore.save(list);
     } catch (e) {
       debugPrint('[AthleteConnectionService] Error writing cache: $e');
     }
@@ -404,6 +385,7 @@ class AthleteConnectionService extends ChangeNotifier {
   /// Clears cached social directory, active connections, and initialized flag on sign-out.
   void clearCache() {
     _cacheEpoch++;
+    _cacheStore.clearCache();
     _directory.clear();
     _activeConnections.clear();
     _initialized = false;
@@ -413,6 +395,7 @@ class AthleteConnectionService extends ChangeNotifier {
   @visibleForTesting
   void resetForTesting({bool withTestData = true}) {
     _cacheEpoch++;
+    _cacheStore.clearCache();
     _directory.clear();
     _activeConnections.clear();
     _initialized = false;

@@ -166,10 +166,8 @@ class _ResonanceSegment extends StatelessWidget {
         useMaterialInk: true,
         expand: true,
         semanticLabel: cyraJoinSemanticParts([
-          resonance.title,
+          '${resonance.title}, ${(fill.clamp(0.0, 1.0) * 100).round()}%${achieved ? ', achieved' : ''}',
           resonance.description,
-          '${(fill.clamp(0.0, 1.0) * 100).round()}%',
-          if (achieved) 'achieved',
         ]),
         excludeSemantics: true,
         onTap: onTap,

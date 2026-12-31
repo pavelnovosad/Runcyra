@@ -1,13 +1,10 @@
 import 'dart:async';
-import '../crash_reporting_service.dart';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/privacy_zone.dart';
-import '../security/secure_storage_service.dart';
+import '../json_local_store.dart';
 
 /// State of runner's privacy status during an active live broadcast.
 enum PrivacyBroadcastStatus {
@@ -38,6 +35,14 @@ class PrivacyGeofenceService extends ChangeNotifier {
 
   static const String _prefZonesKey = 'runcyra_privacy_zones_v1';
   static const int maxZonesLimit = 3;
+
+  final JsonLocalListStore<PrivacyZone> _zonesStore =
+      JsonLocalListStore<PrivacyZone>(
+        key: _prefZonesKey,
+        secure: true,
+        fromJson: PrivacyZone.fromJson,
+        toJson: (z) => z.toJson(),
+      );
 
   final List<VoidCallback> _zoneMutationListeners = <VoidCallback>[];
 
@@ -92,40 +97,10 @@ class PrivacyGeofenceService extends ChangeNotifier {
   Future<void> init() async {
     if (_isInitialized) return;
     try {
-      await SecureStorageService.instance.init();
-      List<String>? rawList = SecureStorageService.instance.getStringList(
-        _prefZonesKey,
-      );
-      if (rawList == null || rawList.isEmpty) {
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          final legacyList = prefs.getStringList(_prefZonesKey);
-          if (legacyList != null && legacyList.isNotEmpty) {
-            rawList = legacyList;
-            await SecureStorageService.instance.put(_prefZonesKey, legacyList);
-          }
-          await prefs.remove(_prefZonesKey);
-        } catch (e, st) {
-          unawaited(
-            CrashReportingService.instance.recordError(
-              e,
-              st,
-              reason: 'privacy_geofence_service_error',
-            ),
-          );
-        }
-      }
-      _zones.clear();
-      if (rawList != null && rawList.isNotEmpty) {
-        for (final item in rawList) {
-          try {
-            final json = jsonDecode(item) as Map<String, dynamic>;
-            _zones.add(PrivacyZone.fromJson(json));
-          } catch (e) {
-            debugPrint('[PrivacyGeofenceService] Error parsing zone: $e');
-          }
-        }
-      }
+      final loaded = await _zonesStore.load();
+      _zones
+        ..clear()
+        ..addAll(loaded);
       _isInitialized = true;
       notifyListeners();
     } catch (e) {
@@ -177,21 +152,7 @@ class PrivacyGeofenceService extends ChangeNotifier {
 
   Future<void> _persist() async {
     try {
-      await SecureStorageService.instance.init();
-      final stringList = _zones.map((z) => jsonEncode(z.toJson())).toList();
-      await SecureStorageService.instance.put(_prefZonesKey, stringList);
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove(_prefZonesKey);
-      } catch (e, st) {
-        unawaited(
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'privacy_geofence_service_error',
-          ),
-        );
-      }
+      await _zonesStore.save(List<PrivacyZone>.of(_zones));
     } catch (e) {
       debugPrint('[PrivacyGeofenceService] Error persisting zones: $e');
     }
@@ -470,6 +431,7 @@ class PrivacyGeofenceService extends ChangeNotifier {
 
   /// Clears cached privacy zones and live broadcast state in memory (used on sign-out).
   void resetInMemoryState() {
+    _zonesStore.clearCache();
     _zones.clear();
     _isInitialized = false;
     _broadcastStatus = PrivacyBroadcastStatus.outsideActive;

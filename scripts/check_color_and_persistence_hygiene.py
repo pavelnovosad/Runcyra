@@ -16,9 +16,9 @@ COLOR_RE = re.compile(r"\bColor\(0x[0-9A-Fa-f]{8}\)")
 
 # Ratchet-down ceilings (update downward only as migrations land).
 MAX_INLINE_COLOR_OUTSIDE_THEME = 6493
-MAX_SHARED_PREFS_IN_SERVICES = 99
-MAX_SP_JSON_SERVICES = 20
-MAX_SEC_JSON_SERVICES = 16
+MAX_SHARED_PREFS_IN_SERVICES = 95
+MAX_SP_JSON_SERVICES = 18
+MAX_SEC_JSON_SERVICES = 15
 
 
 def _check_base_ref_diff(base_ref: str) -> list[str]:

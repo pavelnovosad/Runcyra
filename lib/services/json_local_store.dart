@@ -205,7 +205,7 @@ class JsonLocalListStore<T> {
           storageEpoch != SecureStorageService.instance.clearEpoch) {
         return;
       }
-      await SecureStorageService.instance.put(
+      await SecureStorageService.instance.putAndPurgeLegacy(
         key,
         encoded,
         expectedEpoch: storageEpoch,
