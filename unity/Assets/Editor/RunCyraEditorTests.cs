@@ -67,7 +67,7 @@ public class RunCyraEditorTests
 
         for (var i = 0; i < 20; i++)
         {
-            var lane = RaceResultRulesService.DrawLane(state, discipline, i);
+            var lane = RaceResultRulesServiceV2.DrawLane(state, discipline, i);
             Assert.That(lane, Is.GreaterThanOrEqualTo(1).And.LessThanOrEqualTo(8));
         }
     }
@@ -81,9 +81,9 @@ public class RunCyraEditorTests
         discipline.windSensitive = true;
         discipline.supportsWindRecord = true;
 
-        Assert.IsFalse(RaceResultRulesService.IsWindLegal(discipline, 2.3f));
-        Assert.IsTrue(RaceResultRulesService.IsWindLegal(discipline, 1.9f));
-        Assert.AreEqual(3, RaceResultRulesService.CalculatePlace(10.30f, new List<float> { 10.10f, 10.35f, 10.22f }));
+        Assert.IsFalse(RaceResultRulesServiceV2.IsWindLegal(discipline, 2.3f));
+        Assert.IsTrue(RaceResultRulesServiceV2.IsWindLegal(discipline, 1.9f));
+        Assert.AreEqual(3, RaceResultRulesServiceV2.CalculatePlace(10.30f, new List<float> { 10.10f, 10.35f, 10.22f }));
     }
 
     [Test]
@@ -6837,7 +6837,6 @@ public class RunCyraEditorTests
         {
             "Assets/Art/RocketboxTex/m021_body_color.tga",
             "Assets/Art/RocketboxTex/m021_body_normal.tga",
-            "Assets/Art/RocketboxTex/m021_body_specular.tga",
             "Assets/Art/RocketboxTex/m021_head_color.tga",
             "Assets/Art/RocketboxTex/m021_head_normal.tga"
         };

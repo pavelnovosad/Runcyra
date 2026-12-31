@@ -161,7 +161,7 @@ public static partial class WorldRuntimeEnhancer
         var crown = new GameObject("StadiumLightCrown").transform;
         crown.SetParent(root, false);
 
-        var floodlightPrefab = Resources.Load<GameObject>("Models/Environment/MOD_Stadium_Floodlight_Tower");
+        var floodlightPrefab = Resources.Load<GameObject>("Models/StadiumArch/MOD_Stadium_Floodlight_Tower");
         if (floodlightPrefab != null)
         {
             Vector3[] towerPositions = new[]

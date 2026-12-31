@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:athletics_app/models/nutrition/race_fueling_strategy.dart';
 import 'package:athletics_app/theme/app_theme.dart';
 import 'package:athletics_app/widgets/calendar/activity_calendar.dart';
 import 'package:athletics_app/widgets/common/light_surface_accents.dart';
@@ -2597,6 +2598,231 @@ void main() {
         ).readAsStringSync();
         expect(gym, isNot(contains('color: Color(0xFFFF5E3A)')));
         expect(gym, contains('AppTheme.ensureContrastOnTint'));
+      },
+    );
+
+    test(
+      'Batch 913 (6c1e1b4a): WorkoutAnalysisWidget uses opaque light surfaces and contrast-resolved accents',
+      () {
+        final src = File(
+          'lib/widgets/activity/workout_analysis_widget.dart',
+        ).readAsStringSync();
+        expect(src, isNot(contains('Colors.orange.shade300')));
+        expect(src, isNot(contains('Colors.white.withValues(alpha:')));
+        expect(src, isNot(contains('.withValues(alpha: 0.45)')));
+        expect(src, contains('AppTheme.shellSurface'));
+        expect(src, contains('AppTheme.shellBackground'));
+        expect(src, contains('AppTheme.accessibleAmber'));
+        expect(src, contains('AppTheme.inputBorderColor'));
+        expect(src, contains('AppTheme.resolveLightForeground'));
+
+        // Metric chart bars & labels meet SC 1.4.3 (>= 4.5) and SC 1.4.11 (>= 3.0)
+        for (final color in const [
+          Colors.orange,
+          Colors.green,
+          Colors.blue,
+          Colors.red,
+          Colors.purple,
+        ]) {
+          final label = AppTheme.resolveLightForeground(
+            color,
+            AppTheme.shellBackground,
+            minRatio: 4.5,
+          );
+          final barBottom = AppTheme.resolveLightForeground(
+            color,
+            AppTheme.shellBackground,
+            minRatio: 3.0,
+          );
+          expect(
+            AppTheme.contrastRatio(label, AppTheme.shellBackground),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(
+            AppTheme.contrastRatio(barBottom, AppTheme.shellBackground),
+            greaterThanOrEqualTo(3.0),
+          );
+        }
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.accessibleAmber,
+            AppTheme.shellSurface,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(Colors.white, AppTheme.accessibleAmber),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.shellMuted, AppTheme.shellBackground),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.inputBorderColor,
+            AppTheme.shellSurface,
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+      },
+    );
+
+    test(
+      'Batch 914 (af3ca570): Equipment, Race Fueling (all 6 FuelingTypes), and MapScreen light controls meet WCAG 2.2 AA',
+      () {
+        // All 14 shoe/bike brand accents resolve to >= 4.5:1 text & >= 3.0:1 chip border
+        const brandAccents = <String, Color>{
+          'Nike': Color(0xFFE2E8F0),
+          'Adidas': Color(0xFF38BDF8),
+          'Asics': Color(0xFF818CF8),
+          'Hoka': Color(0xFF38BDF8),
+          'Saucony': Color(0xFFFB923C),
+          'NewBalance': Color(0xFFF87171),
+          'OnRunning': Color(0xFFE4E4E7),
+          'Brooks': Color(0xFF34D399),
+          'Puma': Color(0xFFFACC15),
+          'Mizuno': Color(0xFF60A5FA),
+          'Trek': Color(0xFFEF4444),
+          'Specialized': Color(0xFFEF4444),
+          'Canyon': Color(0xFFFB923C),
+          'Giant': Color(0xFF2DD4BF),
+        };
+        for (final entry in brandAccents.entries) {
+          for (final alpha in const [0.12, 0.18]) {
+            final bg = Color.alphaBlend(
+              entry.value.withValues(alpha: alpha),
+              AppTheme.shellSurface,
+            );
+            final fg = AppTheme.resolveLightForeground(
+              entry.value,
+              AppTheme.shellSurface,
+              tintAlpha: alpha,
+              minRatio: 4.5,
+            );
+            expect(
+              AppTheme.contrastRatio(fg, bg),
+              greaterThanOrEqualTo(4.5),
+              reason: '${entry.key} pill @ $alpha failed SC 1.4.3',
+            );
+          }
+          final border = AppTheme.accentBorderColor(
+            entry.value,
+            surface: AppTheme.shellSurface,
+          );
+          expect(
+            AppTheme.contrastRatio(border, AppTheme.shellSurface),
+            greaterThanOrEqualTo(3.0),
+            reason: '${entry.key} selected chip border failed SC 1.4.11',
+          );
+        }
+
+        // All 6 FuelingType colors meet SC 1.4.11 on 16% tinted #F2F2F7 & SC 1.4.3 on 15% tinted #FFFFFF
+        for (final type in FuelingType.values) {
+          final iconBg = Color.alphaBlend(
+            type.color.withValues(alpha: 0.16),
+            AppTheme.shellBackground,
+          );
+          final iconFg = AppTheme.resolveLightForeground(
+            type.color,
+            AppTheme.shellBackground,
+            tintAlpha: 0.16,
+            minRatio: 3.0,
+          );
+          expect(
+            AppTheme.contrastRatio(iconFg, iconBg),
+            greaterThanOrEqualTo(3.0),
+            reason: '$type checkpoint icon failed SC 1.4.11',
+          );
+
+          final pillBg = Color.alphaBlend(
+            type.color.withValues(alpha: 0.15),
+            AppTheme.shellSurface,
+          );
+          final pillFg = AppTheme.resolveLightForeground(
+            type.color,
+            AppTheme.shellSurface,
+            tintAlpha: 0.15,
+            minRatio: 4.5,
+          );
+          expect(
+            AppTheme.contrastRatio(pillFg, pillBg),
+            greaterThanOrEqualTo(4.5),
+            reason: '$type carbs pill failed SC 1.4.3',
+          );
+        }
+
+        // CTA & light-map glass tokens
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.onSurfaceForBackground(AppTheme.trackOrange),
+            AppTheme.trackOrange,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.accessibleAmber,
+            const Color(0xFFFEFEFF),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.resolveLightStatusTone(
+              AppTheme.trackOrange,
+              surface: const Color(0xFFFCFCFD),
+              isNonText: true,
+            ),
+            const Color(0xFFFCFCFD),
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.accessibleBlue,
+            const Color(0xFFFCFCFD),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // Source-level guards
+        final equipment = File(
+          'lib/widgets/profile/profile_equipment_section.dart',
+        ).readAsStringSync();
+        expect(equipment, isNot(contains('color: Color(0xFFAEAEB2)')));
+        expect(equipment, isNot(contains('color: Colors.amber')));
+        expect(equipment, isNot(contains('activeThumbColor: Colors.amber')));
+        expect(
+          equipment,
+          isNot(contains('style: const TextStyle(color: Color(0xFFEF4444))')),
+        );
+        expect(equipment, isNot(contains('color: Color(0xFFD97706)')));
+        expect(equipment, contains('AppTheme.accessibleBlue'));
+        expect(equipment, contains('AppTheme.accessibleAmber'));
+        expect(equipment, contains('AppTheme.accessibleGreen'));
+        expect(equipment, contains('AppTheme.inputBorderColor'));
+        expect(equipment, contains('AppTheme.resolveLightForeground'));
+
+        final fueling = File(
+          'lib/screens/nutrition/race_fueling_strategy_screen.dart',
+        ).readAsStringSync();
+        expect(fueling, isNot(contains('color: Color(0xFFD97706)')));
+        expect(fueling, isNot(contains('color: Color(0xFFD93B18)')));
+        expect(fueling, isNot(contains('color: Color(0xFF007AFF)')));
+        expect(fueling, contains('AppTheme.onSurfaceForBackground'));
+        expect(fueling, contains('AppTheme.resolveLightStatusTone'));
+        expect(fueling, contains('AppTheme.inputBorderColor'));
+
+        final mapSrc = File(
+          'lib/screens/map/map_screen.dart',
+        ).readAsStringSync();
+        expect(mapSrc, isNot(contains('color: AppTheme.blueAccent,')));
+        expect(mapSrc, isNot(contains('color: const Color(0xFFFF5E3A)')));
+        expect(mapSrc, contains('AppTheme.accessibleBlue'));
+        expect(mapSrc, contains('AppTheme.accessibleAmber'));
+        expect(mapSrc, contains('AppTheme.onSurfaceForBackground'));
+        expect(mapSrc, contains('AppTheme.inputBorderColor'));
       },
     );
   });

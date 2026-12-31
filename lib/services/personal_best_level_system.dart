@@ -787,10 +787,6 @@ class PersonalBestLevelSystem {
     ),
   };
 
-  static List<DisciplineProgressSnapshot> buildSnapshots(UserProfile profile) {
-    return buildSnapshotsWithActivities(profile, const <TrainingSession>[]);
-  }
-
   static List<DisciplineProgressSnapshot> buildSnapshotsWithActivities(
     UserProfile profile,
     List<TrainingSession> sessions,

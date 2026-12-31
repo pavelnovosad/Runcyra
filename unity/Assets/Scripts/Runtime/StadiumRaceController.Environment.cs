@@ -11,7 +11,7 @@ public partial class StadiumRaceController
         var state = _state ?? WorldGameStateStore.Load();
         var equipmentBonus = RaceProgressionService.ComputeEquipmentTimeBonus(state);
         var discipline = GetCurrentDisciplineData();
-        var laneBias = RaceResultRulesService.ComputeLaneBias(discipline, state.laneAssignment);
+        var laneBias = RaceResultRulesServiceV2.ComputeLaneBias(discipline, state.laneAssignment);
         float offset = RaceSimulationService.ComputeConditionOffset(state, _weatherLabel, _windMetersPerSecond, equipmentBonus) + laneBias;
 
         if (WeatherController.Instance != null)
@@ -77,7 +77,7 @@ public partial class StadiumRaceController
         _state.currentWeather = _weatherLabel;
         _state.currentWind = _windMetersPerSecond;
         _state.activeMeetId = string.IsNullOrEmpty(_state.activeMeetId) ? _state.nextMeetId : _state.activeMeetId;
-        _state.laneAssignment = RaceResultRulesService.DrawLane(_state, GetCurrentDisciplineData(), 0);
+        _state.laneAssignment = RaceResultRulesServiceV2.DrawLane(_state, GetCurrentDisciplineData(), 0);
         WorldGameStateStore.Save(_state);
         ApplyWeatherVisuals();
         BuildWeatherEffects();

@@ -24,6 +24,10 @@ const NON_FK_ERASURE_QUERIES = [
   { table: 'social_feed_activities', sql: 'DELETE FROM social_feed_activities WHERE user_id = $1' },
   { table: 'feature_usage', sql: 'DELETE FROM feature_usage WHERE user_id = $1' },
   { table: 'audit_logs', sql: 'DELETE FROM audit_logs WHERE user_id = $1' },
+  {
+    table: 'system_alerts',
+    sql: "DELETE FROM system_alerts WHERE details->>'user_id' = $1::text",
+  },
 ];
 const NON_FK_ERASURE_TABLE_NAMES = NON_FK_ERASURE_QUERIES.map((q) => q.table);
 

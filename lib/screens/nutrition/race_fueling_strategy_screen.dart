@@ -291,9 +291,14 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                   color: const Color(0xFFFF5E3A).withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.electric_meter_rounded,
-                  color: Color(0xFFFF5E3A),
+                  color: AppTheme.resolveLightStatusTone(
+                    const Color(0xFFFF5E3A),
+                    surface: AppTheme.shellSurface,
+                    tintAlpha: 0.14,
+                    isNonText: true,
+                  ),
                   size: 16,
                 ),
               ),
@@ -392,7 +397,15 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, color: accent, size: 14),
+              Icon(
+                icon,
+                color: AppTheme.resolveLightStatusTone(
+                  accent,
+                  surface: AppTheme.shellBackground,
+                  isNonText: true,
+                ),
+                size: 14,
+              ),
               const SizedBox(width: 5),
               Text(
                 title,
@@ -517,8 +530,13 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: active
-                ? const Color(0xFFFF5E3A)
-                : Colors.black.withValues(alpha: 0.08),
+                ? AppTheme.resolveLightStatusTone(
+                    AppTheme.trackOrange,
+                    surface: AppTheme.shellSurface,
+                    tintAlpha: 0.14,
+                    isNonText: true,
+                  )
+                : AppTheme.inputBorderColor,
             width: 0.8,
           ),
         ),
@@ -526,7 +544,14 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
           child: Text(
             label,
             style: TextStyle(
-              color: active ? const Color(0xFFD93B18) : const Color(0xFF48484A),
+              color: active
+                  ? AppTheme.resolveLightForeground(
+                      AppTheme.trackOrange,
+                      AppTheme.shellSurface,
+                      tintAlpha: 0.14,
+                      minRatio: 4.5,
+                    )
+                  : const Color(0xFF48484A),
               fontSize: 11.5,
               fontWeight: active ? FontWeight.w700 : FontWeight.w500,
             ),
@@ -569,7 +594,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 ),
                 child: const Icon(
                   Icons.restaurant_menu_rounded,
-                  color: Color(0xFFD97706),
+                  color: AppTheme.accessibleAmber,
                   size: 16,
                 ),
               ),
@@ -620,7 +645,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF5E3A),
+                    color: AppTheme.trackOrange,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -628,16 +653,20 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                     children: [
                       Text(
                         'Recipes'.tr(context),
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.onSurfaceForBackground(
+                            AppTheme.trackOrange,
+                          ),
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(width: 3),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_ios_rounded,
-                        color: Colors.white,
+                        color: AppTheme.onSurfaceForBackground(
+                          AppTheme.trackOrange,
+                        ),
                         size: 9,
                       ),
                     ],
@@ -686,7 +715,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                   children: [
                     const Icon(
                       Icons.check_circle_outline_rounded,
-                      color: Color(0xFFD97706),
+                      color: AppTheme.accessibleAmber,
                       size: 14,
                     ),
                     const SizedBox(width: 8),
@@ -734,7 +763,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
         Text(
           hint,
           style: const TextStyle(
-            color: Color(0xFFD97706),
+            color: AppTheme.accessibleAmber,
             fontSize: 9.5,
             fontWeight: FontWeight.w600,
           ),
@@ -793,9 +822,26 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 decoration: BoxDecoration(
                   color: cp.type.color.withValues(alpha: 0.16),
                   shape: BoxShape.circle,
-                  border: Border.all(color: cp.type.color, width: 1.5),
+                  border: Border.all(
+                    color: AppTheme.resolveLightForeground(
+                      cp.type.color,
+                      AppTheme.shellBackground,
+                      tintAlpha: 0.16,
+                      minRatio: 3.0,
+                    ),
+                    width: 1.5,
+                  ),
                 ),
-                child: Icon(cp.type.icon, color: cp.type.color, size: 12),
+                child: Icon(
+                  cp.type.icon,
+                  color: AppTheme.resolveLightForeground(
+                    cp.type.color,
+                    AppTheme.shellBackground,
+                    tintAlpha: 0.16,
+                    minRatio: 3.0,
+                  ),
+                  size: 12,
+                ),
               ),
               if (!isLast)
                 Expanded(
@@ -857,7 +903,12 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                             child: Text(
                               '+${cp.carbsGrams.round()}g',
                               style: TextStyle(
-                                color: cp.type.color,
+                                color: AppTheme.resolveLightForeground(
+                                  cp.type.color,
+                                  AppTheme.shellSurface,
+                                  tintAlpha: 0.15,
+                                  minRatio: 4.5,
+                                ),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 fontFeatures: const [
@@ -912,7 +963,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
             children: [
               const Icon(
                 Icons.lightbulb_outline_rounded,
-                color: Color(0xFF007AFF),
+                color: AppTheme.accessibleBlue,
                 size: 16,
               ),
               const SizedBox(width: 8),
@@ -940,7 +991,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                   children: [
                     const Text(
                       '• ',
-                      style: TextStyle(color: Color(0xFF007AFF)),
+                      style: TextStyle(color: AppTheme.accessibleBlue),
                     ),
                     Expanded(
                       child: Text(

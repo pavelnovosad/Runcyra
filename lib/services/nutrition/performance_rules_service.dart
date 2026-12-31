@@ -276,39 +276,6 @@ class PerformanceRulesService {
     ];
   }
 
-  static List<Map<String, dynamic>> getEliteProtocols() {
-    return [
-      {
-        'title': 'Gut Training',
-        'professional':
-            'Gradual increase from 30g to 90g+ CH/hr over 6-10 weeks.',
-        'simple':
-            'Train your gut like your legs: increase carbs during sessions gradually so you can fuel big days without GI issues.',
-      },
-      {
-        'title': 'Sleep Hygiene for Pros',
-        'professional':
-            'Maintain 8-10h sleep. Use 40g casein and magnesium bisglycinate.',
-        'simple':
-            'Aim for 8–10 hours. Sleep is the highest ROI recovery tool you have.',
-      },
-      {
-        'title': 'Iron Status Monitoring',
-        'professional':
-            'Check ferritin levels quarterly. Maintain >50ug/L for elite endurance.',
-        'simple':
-            'Low iron can crush endurance. If you feel unusually fatigued, consider checking ferritin with your clinician.',
-      },
-      {
-        'title': 'Hydration sweat-rate test',
-        'professional':
-            'Measure BW change pre/post training to calculate specific fluid loss.',
-        'simple':
-            'Weigh yourself before and after a session to estimate sweat loss and personalize your hydration plan.',
-      },
-    ];
-  }
-
   static Map<String, List<Map<String, String>>> getExtendedDecisionSupport() {
     return {
       'IF Fatigue (High Volume)': [

@@ -707,55 +707,55 @@ public class CharacterEquipmentManagerTests
     }
 
     [Test]
-    public void WorldAthleticsDecathlonScorer_CalculatesPoints_Accurately()
+    public void CombinedEventScoringService_CalculatesDecathlonPoints_Accurately()
     {
         // 100m: 10.35 s -> ~1011 pts
-        int p100 = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.Sprint_100m, 10.35f);
+        int p100 = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.M100, 10.35f);
         Assert.Greater(p100, 950);
         Assert.Less(p100, 1050);
 
-        // Long Jump: 8.00 m -> ~1060 pts
-        int pLj = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.LongJump, 8.00f);
+        // Long Jump: 8.00 m (800 cm) -> ~1060 pts
+        int pLj = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.LongJump, 800.0f);
         Assert.Greater(pLj, 1000);
         Assert.Less(pLj, 1100);
 
         // Shot Put: 16.00 m -> ~851 pts
-        int pSp = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.ShotPut, 16.00f);
+        int pSp = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.ShotPut, 16.00f);
         Assert.Greater(pSp, 800);
         Assert.Less(pSp, 900);
 
-        // High Jump: 2.10 m -> ~896 pts
-        int pHj = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.HighJump, 2.10f);
+        // High Jump: 2.10 m (210 cm) -> ~896 pts
+        int pHj = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.HighJump, 210.0f);
         Assert.Greater(pHj, 850);
         Assert.Less(pHj, 950);
 
         // 400m: 48.00 s -> ~909 pts
-        int p400 = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.Sprint_400m, 48.00f);
+        int p400 = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.M400, 48.00f);
         Assert.Greater(p400, 850);
         Assert.Less(p400, 950);
 
         // 110m Hurdles: 14.00 s -> ~975 pts
-        int pHurdles = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.Hurdles_110m, 14.00f);
+        int pHurdles = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.M110H, 14.00f);
         Assert.Greater(pHurdles, 920);
         Assert.Less(pHurdles, 1020);
 
         // Discus: 50.00 m -> ~870 pts
-        int pDt = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.DiscusThrow, 50.00f);
+        int pDt = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.Discus, 50.00f);
         Assert.Greater(pDt, 820);
         Assert.Less(pDt, 920);
 
-        // Pole Vault: 5.20 m -> ~972 pts
-        int pPv = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.PoleVault, 5.20f);
+        // Pole Vault: 5.20 m (520 cm) -> ~972 pts
+        int pPv = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.PoleVault, 520.0f);
         Assert.Greater(pPv, 920);
         Assert.Less(pPv, 1020);
 
         // Javelin: 68.00 m -> ~859 pts
-        int pJt = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.JavelinThrow, 68.00f);
+        int pJt = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.Javelin, 68.00f);
         Assert.Greater(pJt, 800);
         Assert.Less(pJt, 900);
 
         // 1500m: 260.0 s (4:20.00) -> ~812 pts
-        int p1500 = WorldAthleticsDecathlonScorer.CalculatePoints(WorldAthleticsDecathlonScorer.DecathlonEvent.Run_1500m, 260.0f);
+        int p1500 = CombinedEventScoringService.ScoreDecathlon(CombinedEventScoringService.DecathlonEvent.M1500, 260.0f);
         Assert.Greater(p1500, 750);
         Assert.Less(p1500, 850);
     }

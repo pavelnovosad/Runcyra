@@ -72,22 +72,6 @@ class SecureMemoryBlock {
       _isDisposed = true;
     }
   }
-
-  /// Executes an operation with the secure memory block and automatically scrubs
-  /// it when the callback completes, even if an exception is thrown.
-  static R useAndScrub<R>(
-    Uint8List source,
-    R Function(Uint8List secureBuffer) callback,
-  ) {
-    final block = SecureMemoryBlock(source);
-    try {
-      return callback(block.bytes);
-    } finally {
-      block.dispose();
-      // Also scrub original buffer if mutable
-      MemoryScrubber.wipe(source);
-    }
-  }
 }
 
 /// Manages application multitasking privacy shielding.

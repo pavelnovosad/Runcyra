@@ -76,120 +76,137 @@ class AppleScoreOrb extends StatelessWidget {
     final clampedScore = score.clamp(0, 100);
     final progress = clampedScore / 100.0;
     final tier = ScoreMotivationTier.fromScore(clampedScore, accent);
+    final trimmedLabel = label.trim();
+    final semanticLabel = trimmedLabel.isEmpty
+        ? '$clampedScore / 100 (${tier.stageBadge})'
+        : '$trimmedLabel: $clampedScore / 100 (${tier.stageBadge})';
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8);
+    final effectiveSize = size * scale;
 
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Background soft atmospheric glow
-          Container(
-            width: size * 0.90,
-            height: size * 0.90,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFF141416),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.12),
-                  blurRadius: 16,
-                  spreadRadius: -2,
-                ),
-              ],
-            ),
-          ),
-
-          // Custom Apple Progress Ring Painter
-          Semantics(
-            image: true,
-            label: '$label: $clampedScore / 100 (${tier.stageBadge})',
-            child: CustomPaint(
-              size: Size(size, size),
-              painter: _AppleRingPainter(
-                progress: progress,
-                accent: accent,
-                strokeWidth: strokeWidth,
-              ),
-            ),
-          ),
-
-          // Center Metric & Label
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      '$clampedScore',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: size > 100 ? 24 : 20,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    Text(
-                      '/100',
-                      style: TextStyle(
-                        color: AppTheme.textTertiary,
-                        fontSize: size > 100 ? 10.5 : 9,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
-                      ),
+    return Semantics(
+      image: true,
+      excludeSemantics: true,
+      label: semanticLabel,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: effectiveSize,
+          minHeight: effectiveSize,
+        ),
+        child: SizedBox(
+          width: effectiveSize,
+          height: effectiveSize,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Background soft atmospheric glow
+              Container(
+                width: effectiveSize * 0.90,
+                height: effectiveSize * 0.90,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF141416),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.12),
+                      blurRadius: 16,
+                      spreadRadius: -2,
                     ),
                   ],
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.70),
-                    fontSize: size > 100 ? 9.5 : 8.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                    height: 1.1,
-                  ),
+              ),
+
+              // Custom Apple Progress Ring Painter
+              CustomPaint(
+                size: Size(effectiveSize, effectiveSize),
+                painter: _AppleRingPainter(
+                  progress: progress,
+                  accent: accent,
+                  strokeWidth: strokeWidth,
                 ),
-                if (showMotivationBadge && size >= 105) ...[
-                  const SizedBox(height: 3),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 1.5,
+              ),
+
+              // Center Metric & Label
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '$clampedScore',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: size > 100 ? 24 : 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '/100',
+                          style: TextStyle(
+                            color: AppTheme.textTertiary,
+                            fontSize: size > 100 ? 10.5 : 9,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    decoration: BoxDecoration(
-                      color: tier.stageColor.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: tier.stageColor.withValues(alpha: 0.35),
-                        width: 0.5,
-                      ),
-                    ),
-                    child: Text(
-                      tier.stageBadge,
+                    const SizedBox(height: 1),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: tier.stageColor,
-                        fontSize: 7.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
+                        color: Colors.white.withValues(alpha: 0.70),
+                        fontSize: size > 100 ? 9.5 : 8.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                        height: 1.1,
                       ),
                     ),
-                  ),
-                ],
-              ],
-            ),
+                    if (showMotivationBadge && size >= 105) ...[
+                      const SizedBox(height: 3),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tier.stageColor.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: tier.stageColor.withValues(alpha: 0.35),
+                            width: 0.5,
+                          ),
+                        ),
+                        child: Text(
+                          tier.stageBadge,
+                          style: TextStyle(
+                            color: tier.stageColor,
+                            fontSize: 7.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -365,9 +382,9 @@ class _AppleRingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width - strokeWidth) / 2;
 
-    // 1. Background Track
+    // 1. Background Track (WCAG 2.2 SC 1.4.11 >= 3.0:1 against #141416)
     final trackPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
+      ..color = Colors.white.withValues(alpha: 0.34)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
 

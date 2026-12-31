@@ -553,21 +553,6 @@ class StravaService {
     }
   }
 
-  /// Get activity by Strava ID
-  Future<Map<String, dynamic>?> getActivityByStravaId(String stravaId) async {
-    if (!_authService.isConnected) return null;
-
-    try {
-      final response = await _apiClient.get(
-        Endpoints.activityByStrava(stravaId),
-      );
-      return response as Map<String, dynamic>?;
-    } catch (e) {
-      debugPrint('[StravaService] Failed to get activity by Strava ID: $e');
-      return null;
-    }
-  }
-
   /// Trigger a sync of all activities
   Future<bool> triggerSync() async {
     if (!_authService.isConnected) return false;
@@ -583,101 +568,6 @@ class StravaService {
       return false;
     }
   }
-
-  /// Get stats for the current user
-  Future<Map<String, dynamic>?> getStats({String period = 'week'}) async {
-    if (!_authService.isConnected || _authService.currentUserId == null) {
-      return null;
-    }
-
-    try {
-      final response = await _apiClient.get(
-        Endpoints.stats(_authService.currentUserId!),
-        queryParams: {'period': period},
-      );
-      return response as Map<String, dynamic>?;
-    } catch (e) {
-      debugPrint('[StravaService] Failed to get stats: $e');
-      return null;
-    }
-  }
-
-  /// Get weekly stats
-  Future<List<Map<String, dynamic>>?> getWeeklyStats() async {
-    if (!_authService.isConnected || _authService.currentUserId == null) {
-      return null;
-    }
-
-    try {
-      final response = await _apiClient.get(
-        Endpoints.weeklyStats(_authService.currentUserId!),
-      );
-      final weekly = response['weekly'] as List? ?? [];
-      return weekly.cast<Map<String, dynamic>>();
-    } catch (e) {
-      debugPrint('[StravaService] Failed to get weekly stats: $e');
-      return null;
-    }
-  }
-
-  /// Get daily stats
-  Future<List<Map<String, dynamic>>?> getDailyStats({int days = 30}) async {
-    if (!_authService.isConnected || _authService.currentUserId == null) {
-      return null;
-    }
-
-    try {
-      final response = await _apiClient.get(
-        Endpoints.dailyStats(_authService.currentUserId!),
-        queryParams: {'days': days.toString()},
-      );
-      final daily = response['daily'] as List? ?? [];
-      return daily.cast<Map<String, dynamic>>();
-    } catch (e) {
-      debugPrint('[StravaService] Failed to get daily stats: $e');
-      return null;
-    }
-  }
-
-  /// Get Strava stats for athlete (runs, rides, year-to-date, all-time totals)
-  Future<Map<String, dynamic>?> getAthleteStats(String athleteId) async {
-    if (!_authService.isConnected) return null;
-    final token = await _authService.getValidAuthToken();
-    if (token == null || token.isEmpty || _authService.isRateLimited) {
-      return null;
-    }
-
-    try {
-      final uri = Uri.parse(
-        '${ApiConfig.stravaApiUrl}/athletes/$athleteId/stats',
-      );
-      final response = await _httpClient
-          .get(
-            uri,
-            headers: {
-              'Authorization': 'Bearer $token',
-              'Accept': 'application/json',
-            },
-          )
-          .timeout(_stravaTimeout);
-      if (response.headers.isNotEmpty) {
-        _authService.updateRateLimitsFromHeaders(response.headers);
-      }
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return await compute(_decodeJsonMapIsolate, response.body);
-      }
-      if (response.statusCode == 429) {
-        _authService.markRateLimited();
-      }
-    } catch (e) {
-      debugPrint('[StravaService] Failed to fetch athlete stats: $e');
-    }
-    return null;
-  }
-}
-
-Map<String, dynamic>? _decodeJsonMapIsolate(String body) {
-  return jsonDecode(body) as Map<String, dynamic>?;
 }
 
 List<Map<String, dynamic>> _parseDirectActivityPageIsolate(String body) {

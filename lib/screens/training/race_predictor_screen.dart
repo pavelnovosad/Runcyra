@@ -799,11 +799,19 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
     required ValueChanged<double> onChanged,
   }) {
     return SliderTheme(
-      data: SliderThemeData(
+      data: SliderTheme.of(context).copyWith(
         trackHeight: 4,
-        activeTrackColor: activeColor,
+        activeTrackColor: AppTheme.resolveLightForeground(
+          activeColor,
+          AppTheme.shellSurface,
+          minRatio: 3.0,
+        ),
         inactiveTrackColor: AppTheme.shellSurfaceAlt,
-        thumbColor: Colors.white,
+        thumbColor: AppTheme.resolveLightForeground(
+          activeColor,
+          AppTheme.shellSurface,
+          minRatio: 3.0,
+        ),
         overlayColor: activeColor.withValues(alpha: 0.15),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),

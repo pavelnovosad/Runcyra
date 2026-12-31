@@ -438,11 +438,11 @@ public sealed class RaceSimulationEngine
             }
 
             // Analytic fallback (used when InitialiseOpponents was not called)
-            int   lane        = RaceResultRulesService.DrawLane(_state, _discipline, i + 1);
+            int   lane        = RaceResultRulesServiceV2.DrawLane(_state, _discipline, i + 1);
             if (lane == playerLane)
                 lane = Mathf.Clamp(lane == 8 ? lane - 1 : lane + 1, 1, 9);
 
-            float laneBias        = RaceResultRulesService.ComputeLaneBias(_discipline, lane);
+            float laneBias        = RaceResultRulesServiceV2.ComputeLaneBias(_discipline, lane);
             var   aiTuning        = _discipline?.aiTuning ?? new DisciplineAiTuning();
             float reactionDelta   = Mathf.Lerp(0.18f, -0.10f, profile.reactionSkill);
             float accelDelta      = Mathf.Lerp(0.15f, -0.08f, profile.accelerationSkill);

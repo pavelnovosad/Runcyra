@@ -25,7 +25,7 @@ namespace RunCyra.Editor
         // Each athlete avatar: FBX path, its texture dir, and a material-name prefix.
         private static readonly (string fbx, string tex, string prefix)[] Avatars =
         {
-            ("Assets/Resources/Models/CustomAthleteBody.fbx", "Assets/Art/RocketboxTex",   "RocketboxM"),
+            ("Assets/Resources/Models/CustomAthleteBody.fbx", "Assets/Art/RocketboxTex",   "Rocketbox"),
             ("Assets/Resources/Models/AthleteFemale.fbx",     "Assets/Art/RocketboxTex_F", "RocketboxF"),
         };
 

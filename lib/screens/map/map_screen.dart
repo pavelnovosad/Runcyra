@@ -456,7 +456,9 @@ class _MapScreenState extends State<MapScreen> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isKing
-                          ? const Color(0xFFF59E0B)
+                          ? ((isPlayer || _isDarkMap)
+                                ? const Color(0xFFF59E0B)
+                                : AppTheme.accessibleAmber)
                           : (isPlayer
                                 ? Colors.white.withValues(alpha: 0.85)
                                 : baseColor.withValues(alpha: 0.55)),
@@ -484,7 +486,9 @@ class _MapScreenState extends State<MapScreen> {
                         color: isKing
                             ? (isPlayer
                                   ? const Color(0xFFFEF08A)
-                                  : const Color(0xFFF59E0B))
+                                  : (_isDarkMap
+                                        ? const Color(0xFFF59E0B)
+                                        : AppTheme.accessibleAmber))
                             : (isPlayer ? Colors.white : baseColor),
                       ),
                       const SizedBox(width: 4),
@@ -991,7 +995,7 @@ class _MapScreenState extends State<MapScreen> {
                     Text(
                       'MAP LAYERS'.tr(context),
                       style: const TextStyle(
-                        color: AppTheme.blueAccent,
+                        color: AppTheme.accessibleBlue,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.4,
@@ -1171,10 +1175,14 @@ class _MapScreenState extends State<MapScreen> {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppTheme.blueAccent : AppTheme.shellBackground,
+            color: selected
+                ? AppTheme.accessibleBlue
+                : AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected ? AppTheme.blueAccent : AppTheme.shellBorder,
+              color: selected
+                  ? AppTheme.accessibleBlue
+                  : AppTheme.inputBorderColor,
             ),
           ),
           child: Center(
@@ -1520,7 +1528,9 @@ class _MapScreenState extends State<MapScreen> {
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   semanticsLabel: 'Loading'.tr(),
-                                  color: AppTheme.blueAccent,
+                                  color: _isDarkMap
+                                      ? AppTheme.blueAccent
+                                      : AppTheme.accessibleBlue,
                                 ),
                               ),
                             )
@@ -1654,9 +1664,11 @@ class _MapScreenState extends State<MapScreen> {
                                 1.3;
                             return ListTile(
                               dense: !largeText,
-                              leading: const Icon(
+                              leading: Icon(
                                 Icons.place_outlined,
-                                color: AppTheme.blueAccent,
+                                color: _isDarkMap
+                                    ? AppTheme.blueAccent
+                                    : AppTheme.accessibleBlue,
                                 size: 18,
                               ),
                               title: Text(
@@ -1722,7 +1734,13 @@ class _MapScreenState extends State<MapScreen> {
                     icon: Icons.explore_rounded,
                     tooltip: 'Align north'.tr(context),
                     onTap: _resetNorth,
-                    iconColor: AppTheme.trackOrange,
+                    iconColor: _isDarkMap
+                        ? AppTheme.trackOrange
+                        : AppTheme.resolveLightStatusTone(
+                            AppTheme.trackOrange,
+                            surface: const Color(0xFFFCFCFD),
+                            isNonText: true,
+                          ),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -1859,8 +1877,10 @@ class _MapScreenState extends State<MapScreen> {
                             onTap: () => _fitAllRoutes(filteredRoutes),
                             child: Text(
                               'Show all'.tr(context),
-                              style: const TextStyle(
-                                color: AppTheme.blueAccent,
+                              style: TextStyle(
+                                color: _isDarkMap
+                                    ? AppTheme.blueAccent
+                                    : AppTheme.accessibleBlue,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1899,7 +1919,7 @@ class _MapScreenState extends State<MapScreen> {
                                 border: Border.all(
                                   color: _isDarkMap
                                       ? Colors.white.withValues(alpha: 0.14)
-                                      : AppTheme.shellBorder,
+                                      : AppTheme.inputBorderColor,
                                 ),
                               ),
                               child: Row(
@@ -1949,15 +1969,17 @@ class _MapScreenState extends State<MapScreen> {
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFF5E3A),
+                                color: AppTheme.trackOrange,
                                 borderRadius: BorderRadius.circular(13),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.bolt_rounded,
-                                    color: Colors.white,
+                                    color: AppTheme.onSurfaceForBackground(
+                                      AppTheme.trackOrange,
+                                    ),
                                     size: 18,
                                   ),
                                   const SizedBox(width: 5),
@@ -1965,8 +1987,10 @@ class _MapScreenState extends State<MapScreen> {
                                     child: Text(
                                       'Start Run'.tr(context),
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: AppTheme.onSurfaceForBackground(
+                                          AppTheme.trackOrange,
+                                        ),
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
                                       ),

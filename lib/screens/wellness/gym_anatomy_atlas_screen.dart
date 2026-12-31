@@ -3837,7 +3837,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     ),
                     const SizedBox(height: 2),
                     SliderTheme(
-                      data: SliderThemeData(
+                      data: SliderTheme.of(context).copyWith(
                         trackHeight: 4,
                         thumbShape: const RoundSliderThumbShape(
                           enabledThumbRadius: 8,
@@ -3845,9 +3845,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         overlayShape: const RoundSliderOverlayShape(
                           overlayRadius: 16,
                         ),
-                        activeTrackColor: liveFatigueColor,
+                        activeTrackColor: AppTheme.resolveLightStatusTone(
+                          liveFatigueColor,
+                          surface: AppTheme.shellSurface,
+                          isNonText: true,
+                        ),
                         inactiveTrackColor: AppTheme.shellSurfaceAlt,
-                        thumbColor: Colors.white,
+                        thumbColor: AppTheme.resolveLightStatusTone(
+                          liveFatigueColor,
+                          surface: AppTheme.shellSurface,
+                          isNonText: true,
+                        ),
                         overlayColor: liveFatigueColor.withValues(alpha: 0.2),
                       ),
                       child: Semantics(

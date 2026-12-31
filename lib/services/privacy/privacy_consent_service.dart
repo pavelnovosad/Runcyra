@@ -1,6 +1,5 @@
 import 'dart:async';
 import '../aws/aws_backup_service.dart';
-import '../crash_reporting_service.dart';
 import '../health/health_records_service.dart';
 import '../native_surface_export_service.dart';
 import '../sync/health_sync_worker.dart';
@@ -46,8 +45,6 @@ class PrivacyConsentService {
   );
 
   static const String _consentVersionKey = 'privacy_consent_version';
-  // Increment this whenever the privacy policy or data categories change.
-  static const int _currentConsentVersion = 1;
 
   String _consentKey(DataCategory cat) => 'privacy_consent_${cat.name}';
   String _consentTimestampKey(DataCategory cat) =>
@@ -151,36 +148,6 @@ class PrivacyConsentService {
       result[DataCategory.values[i]] = values[i];
     }
     return result;
-  }
-
-  // ─── Consent version / freshness ──────────────────────────────────────────
-
-  /// Returns true when consent has been given for the current policy version.
-  Future<bool> isConsentUpToDate() async {
-    try {
-      final raw = await _secureStorage.read(key: _consentVersionKey);
-      if (raw == null) return false;
-      return int.tryParse(raw) == _currentConsentVersion;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<void> markConsentVersionAccepted() async {
-    try {
-      await _secureStorage.write(
-        key: _consentVersionKey,
-        value: _currentConsentVersion.toString(),
-      );
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'privacy_consent_service_error',
-        ),
-      );
-    }
   }
 
   // ─── Right to erasure (GDPR Art. 17) ──────────────────────────────────────

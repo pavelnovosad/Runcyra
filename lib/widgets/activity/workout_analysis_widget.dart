@@ -80,21 +80,14 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.05),
-            Colors.orange.withValues(alpha: 0.06),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.orange.withValues(alpha: 0.18)),
+        border: Border.all(color: AppTheme.shellBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.32),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -165,9 +158,14 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
             color: Colors.orange.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.auto_graph_rounded,
-            color: Colors.orange,
+            color: AppTheme.resolveLightForeground(
+              Colors.orange,
+              AppTheme.shellSurface,
+              tintAlpha: 0.12,
+              minRatio: 3.0,
+            ),
             size: 24,
           ),
         ),
@@ -197,7 +195,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
+            color: AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
@@ -293,14 +291,14 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : AppTheme.shellMuted,
+                color: selected ? Colors.white : AppTheme.shellText,
               ),
-              selectedColor: Colors.orange,
-              backgroundColor: Colors.white.withValues(alpha: 0.06),
+              selectedColor: AppTheme.accessibleAmber,
+              backgroundColor: AppTheme.shellBackground,
               side: BorderSide(
                 color: selected
-                    ? Colors.orange
-                    : Colors.white.withValues(alpha: 0.12),
+                    ? AppTheme.accessibleAmber
+                    : AppTheme.inputBorderColor,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(999),
@@ -333,9 +331,9 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,16 +396,18 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            AnimatedOpacity(
-                              duration: const Duration(milliseconds: 180),
-                              opacity: isSelected ? 1 : 0.72,
-                              child: Text(
-                                _formatMetricValue(metric, value),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: color,
+                            Text(
+                              _formatMetricValue(metric, value),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: isSelected
+                                    ? FontWeight.w900
+                                    : FontWeight.w700,
+                                color: AppTheme.resolveLightForeground(
+                                  color,
+                                  AppTheme.shellBackground,
+                                  minRatio: 4.5,
                                 ),
                               ),
                             ),
@@ -419,10 +419,16 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    color.withValues(
-                                      alpha: isSelected ? 0.95 : 0.80,
+                                    AppTheme.resolveLightForeground(
+                                      color,
+                                      AppTheme.shellBackground,
+                                      minRatio: 4.5,
                                     ),
-                                    color.withValues(alpha: 0.45),
+                                    AppTheme.resolveLightForeground(
+                                      color,
+                                      AppTheme.shellBackground,
+                                      minRatio: 3.0,
+                                    ),
                                   ],
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
@@ -437,9 +443,9 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                                 ],
                                 border: Border.all(
                                   color: isSelected
-                                      ? Colors.white
+                                      ? AppTheme.shellText
                                       : Colors.transparent,
-                                  width: 1.5,
+                                  width: 2.0,
                                 ),
                               ),
                             ),
@@ -461,7 +467,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: isSelected
-                                      ? Colors.orange.shade300
+                                      ? AppTheme.accessibleAmber
                                       : AppTheme.shellMuted,
                                 ),
                               ),
@@ -495,9 +501,9 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
       key: ValueKey('${split.number}-${metric.name}'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -515,9 +521,14 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                 ),
                 child: Text(
                   _splitLabel(split),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w900,
-                    color: Colors.orange,
+                    color: AppTheme.resolveLightForeground(
+                      Colors.orange,
+                      AppTheme.shellBackground,
+                      tintAlpha: 0.14,
+                      minRatio: 4.5,
+                    ),
                   ),
                 ),
               ),
@@ -620,13 +631,13 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
           decoration: BoxDecoration(
             color: selected
                 ? Colors.orange.withValues(alpha: 0.10)
-                : Colors.white.withValues(alpha: 0.04),
+                : AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected
-                  ? Colors.orange.withValues(alpha: 0.45)
-                  : Colors.white.withValues(alpha: 0.08),
-              width: selected ? 1.4 : 1,
+                  ? AppTheme.accessibleAmber
+                  : AppTheme.inputBorderColor,
+              width: selected ? 1.5 : 1,
             ),
           ),
           child: Column(
@@ -647,7 +658,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
                           color: color == Colors.orange
-                              ? Colors.orange.shade300
+                              ? AppTheme.accessibleAmber
                               : AppTheme.shellText,
                         ),
                       ),
@@ -743,7 +754,12 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w900,
-          color: color,
+          color: AppTheme.resolveLightForeground(
+            color,
+            AppTheme.shellBackground,
+            tintAlpha: 0.12,
+            minRatio: 4.5,
+          ),
         ),
       ),
     );
@@ -779,8 +795,9 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Text.rich(
         TextSpan(
@@ -817,7 +834,15 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
       ),
       child: Text.rich(
         TextSpan(
-          style: TextStyle(fontSize: 12, color: color),
+          style: TextStyle(
+            fontSize: 12,
+            color: AppTheme.resolveLightForeground(
+              color,
+              AppTheme.shellSurface,
+              tintAlpha: 0.10,
+              minRatio: 4.5,
+            ),
+          ),
           children: [
             TextSpan(
               text: '$label: ',

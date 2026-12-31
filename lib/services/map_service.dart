@@ -417,16 +417,6 @@ class MapService {
     return areas;
   }
 
-  HexTerritory buildHexTerritory(
-    List<GpsRoute> routes, {
-    List<double> levelSizesMeters = const [60, 300, 1500],
-  }) {
-    return HexGridUtils.buildTerritory(
-      routes,
-      levelSizesMeters: levelSizesMeters,
-    );
-  }
-
   List<ll.LatLng> _getConvexHull(List<ll.LatLng> points) {
     if (points.length < 3) return points;
 

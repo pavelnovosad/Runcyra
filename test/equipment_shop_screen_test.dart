@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:athletics_app/localization/app_locale_controller.dart';
 import 'package:athletics_app/models/athlete_wardrobe_catalog.dart';
+import 'fixtures/athlete_wardrobe_blender_metadata.dart';
 import 'package:athletics_app/models/equipment_catalog.dart';
 import 'package:athletics_app/models/shop_browsing.dart';
 import 'package:athletics_app/services/game_mode/shop_controller.dart';

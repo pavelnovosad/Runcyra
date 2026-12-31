@@ -551,7 +551,7 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                         ),
                         Expanded(
                           child: SliderTheme(
-                            data: SliderThemeData(
+                            data: SliderTheme.of(context).copyWith(
                               trackHeight: 2.5,
                               thumbShape: const RoundSliderThumbShape(
                                 enabledThumbRadius: 6,
@@ -602,7 +602,7 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                         ),
                         Expanded(
                           child: SliderTheme(
-                            data: SliderThemeData(
+                            data: SliderTheme.of(context).copyWith(
                               trackHeight: 2.5,
                               thumbShape: const RoundSliderThumbShape(
                                 enabledThumbRadius: 6,

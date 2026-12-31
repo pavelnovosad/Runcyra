@@ -131,15 +131,6 @@ class RecommendationService {
     return base + adjustment;
   }
 
-  /// Provides research-based ranges for display
-  Map<String, List<double>> getScienceBasedRanges(double weightKg) {
-    return {
-      'Protein (g/kg)': [1.6, 2.4],
-      'Carbohydrates (g/kg)': [3.0, 7.0],
-      'Fat (g/kg)': [0.5, 1.5],
-    };
-  }
-
   /// Dynamically scales daily calories, carbs, protein, and hydration based on
   /// today's planned/completed training, race countdown, and gym lower-body fatigue.
   DynamicNutritionDirective calculateDynamicTrainingTargets(

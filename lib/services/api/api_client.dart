@@ -266,16 +266,6 @@ class ApiClient {
     skipOfflineCheck: skipOfflineCheck,
   );
 
-  /// Check if backend is healthy
-  Future<bool> checkHealth() async {
-    try {
-      await get(ApiConfig.healthEndpoint, requiresAuth: false);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
   void dispose() {
     if (_ownsClient) {
       _client.close();

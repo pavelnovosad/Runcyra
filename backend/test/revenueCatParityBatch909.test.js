@@ -84,7 +84,7 @@ test('Batch 909 (21253964): Lambda RevenueCat handler enforces local-dev sandbox
   assert.match(src, /elif is_plus:\s+tier_index = 1/);
 });
 
-test('Batch 909 (52d256ca): overtrainingDetectionJob writes to existing system_alerts table', async () => {
+test('Batch 909 (52d256ca, 3e8e4c33): overtrainingDetectionJob writes redacted aggregate alert to system_alerts', async () => {
   let executedSql = '';
   await overtrainingDetectionJob({
     query: async (sql) => {
@@ -94,4 +94,13 @@ test('Batch 909 (52d256ca): overtrainingDetectionJob writes to existing system_a
   });
   assert.match(executedSql, /INSERT INTO system_alerts/);
   assert.doesNotMatch(executedSql, /INSERT INTO notifications/);
+  assert.doesNotMatch(executedSql, /'user_id'/);
+  assert.match(executedSql, /'flagged_count'/);
+});
+
+test('Batch 915 (GDPR Art. 17): privacy erasure deletes system_alerts scoped by details user_id', () => {
+  const privacyPath = path.resolve(__dirname, '../src/routes/privacy.js');
+  const src = fs.readFileSync(privacyPath, 'utf8');
+  assert.match(src, /table:\s*'system_alerts'/);
+  assert.match(src, /DELETE FROM system_alerts WHERE details->>'user_id' = \$1::text/);
 });

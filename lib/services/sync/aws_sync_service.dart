@@ -885,17 +885,6 @@ class AwsSyncService {
   }
 
   /// Restores the entire user application preferences from AWS DynamoDB.
-  ///
-  /// Returns null both when the athlete genuinely has no backup and when the
-  /// fetch failed, which callers must not confuse: uploading local state after
-  /// a failed read replaces a good cloud record with whatever this device
-  /// happens to hold. Use [restoreCloudDataDetailed] where that distinction
-  /// matters.
-  Future<Map<String, dynamic>?> restoreCloudData() async {
-    final result = await restoreCloudDataDetailed();
-    return result.payload;
-  }
-
   /// Restore that reports whether the read itself failed.
   ///
   /// `fetchFailed` is true for a timeout, an offline device, a non-200 or a

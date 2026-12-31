@@ -152,22 +152,27 @@ const overtrainingDetectionJob = async (pool) => {
     console.log('[CRON] Running overtraining detection...');
 
     const flagged = await pool.query(`
+      WITH candidates AS (
+        SELECT acute_load_ratio, fatigue_score
+        FROM user_metrics
+        WHERE acute_load_ratio > 1.5
+          AND fatigue_score > 70
+          AND updated_at > NOW() - INTERVAL '6 hours'
+        LIMIT 500
+      )
       INSERT INTO system_alerts (alert_type, severity, message, details, created_at)
       SELECT
         'overtraining_warning',
         'high',
-        'Overtraining Warning: training load increasing rapidly.',
+        'Overtraining Warning: elevated training load detected.',
         jsonb_build_object(
-          'user_id', user_id,
-          'acute_load_ratio', acute_load_ratio,
-          'fatigue_score', fatigue_score
+          'flagged_count', COUNT(*),
+          'max_acute_load_ratio', MAX(acute_load_ratio),
+          'max_fatigue_score', MAX(fatigue_score)
         ),
         NOW()
-      FROM user_metrics
-      WHERE acute_load_ratio > 1.5
-      AND fatigue_score > 70
-      AND updated_at > NOW() - INTERVAL '6 hours'
-      LIMIT 500
+      FROM candidates
+      HAVING COUNT(*) > 0
       RETURNING id
     `);
 

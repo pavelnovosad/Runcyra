@@ -49,10 +49,6 @@ class PrivacyGeofenceService extends ChangeNotifier {
     }
   }
 
-  void removeZoneMutationListener(VoidCallback listener) {
-    _zoneMutationListeners.remove(listener);
-  }
-
   void _notifyZoneMutationListeners() {
     for (final listener in List<VoidCallback>.of(_zoneMutationListeners)) {
       try {

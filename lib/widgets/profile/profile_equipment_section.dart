@@ -902,9 +902,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.black.withValues(alpha: 0.06),
-                  ),
+                  border: Border.all(color: AppTheme.inputBorderColor),
                 ),
                 child: TextField(
                   controller: _searchController,
@@ -967,13 +965,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.black.withValues(alpha: 0.06),
-                  ),
+                  border: Border.all(color: AppTheme.inputBorderColor),
                 ),
                 child: const Icon(
                   Icons.sort_rounded,
-                  color: Color(0xFF007AFF),
+                  color: AppTheme.accessibleBlue,
                   size: 20,
                 ),
               ),
@@ -1046,7 +1042,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           border: Border.all(
             color: isSelected
                 ? AppTheme.accessibleBlue
-                : Colors.black.withValues(alpha: 0.06),
+                : AppTheme.inputBorderColor,
             width: isSelected ? 1.2 : 0.8,
           ),
         ),
@@ -1080,16 +1076,25 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     final remainingKm = math.max(0.0, maxDist - displayKm);
 
     // Progress bar color based on wear
-    final Color progressColor;
+    final Color rawProgressColor;
     if (wearRatio >= 1.0) {
-      progressColor = const Color(0xFFFF3B30);
+      rawProgressColor = const Color(0xFFFF3B30);
     } else if (wearRatio >= 0.80) {
-      progressColor = const Color(0xFFFF9500);
+      rawProgressColor = const Color(0xFFFF9500);
     } else if (wearRatio >= 0.50) {
-      progressColor = const Color(0xFF007AFF);
+      rawProgressColor = const Color(0xFF007AFF);
     } else {
-      progressColor = const Color(0xFF34C759);
+      rawProgressColor = const Color(0xFF34C759);
     }
+    final Color progressColor = AppTheme.resolveLightStatusTone(
+      rawProgressColor,
+      surface: AppTheme.shellBackground,
+      isNonText: true,
+    );
+    final Color progressTextColor = AppTheme.resolveLightStatusTone(
+      rawProgressColor,
+      surface: AppTheme.shellBackground,
+    );
 
     final isPlated = item.isCarbonPlated == true || stats.isCarbonPlated;
 
@@ -1201,8 +1206,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: item.isDefault
-                                        ? const Color(0xFFFF9500)
-                                        : Colors.black.withValues(alpha: 0.08),
+                                        ? AppTheme.accessibleAmber
+                                        : AppTheme.inputBorderColor,
                                     width: item.isDefault ? 1.0 : 0.8,
                                   ),
                                 ),
@@ -1214,7 +1219,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                           ? Icons.star_rounded
                                           : Icons.star_border_rounded,
                                       size: 13,
-                                      color: const Color(0xFFFF9500),
+                                      color: AppTheme.accessibleAmber,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
@@ -1222,7 +1227,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                           ? 'Default'.tr()
                                           : 'Set default'.tr(),
                                       style: const TextStyle(
-                                        color: Color(0xFFD97706),
+                                        color: AppTheme.accessibleAmber,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -1292,7 +1297,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           const Icon(
                             Icons.add_road_rounded,
                             size: 18,
-                            color: Color(0xFF007AFF),
+                            color: AppTheme.accessibleBlue,
                           ),
                           const SizedBox(width: 10),
                           Text(
@@ -1325,7 +1330,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   ? Icons.star_border_rounded
                                   : Icons.star_rounded,
                               size: 18,
-                              color: Colors.amber,
+                              color: AppTheme.accessibleAmber,
                             ),
                             const SizedBox(width: 10),
                             Text(
@@ -1344,7 +1349,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             const Icon(
                               Icons.archive_outlined,
                               size: 18,
-                              color: Colors.orange,
+                              color: AppTheme.accessibleAmber,
                             ),
                             const SizedBox(width: 10),
                             Text('Retire to archive'.tr()),
@@ -1359,7 +1364,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             const Icon(
                               Icons.unarchive_rounded,
                               size: 18,
-                              color: Color(0xFF10B981),
+                              color: AppTheme.accessibleGreen,
                             ),
                             const SizedBox(width: 10),
                             Text('Restore to active'.tr()),
@@ -1371,15 +1376,24 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       value: 'delete',
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.delete_outline_rounded,
                             size: 18,
-                            color: Color(0xFFEF4444),
+                            color: AppTheme.resolveLightStatusTone(
+                              const Color(0xFFEF4444),
+                              surface: AppTheme.shellSurface,
+                              isNonText: true,
+                            ),
                           ),
                           const SizedBox(width: 10),
                           Text(
                             'Delete gear'.tr(),
-                            style: const TextStyle(color: Color(0xFFEF4444)),
+                            style: TextStyle(
+                              color: AppTheme.resolveLightStatusTone(
+                                const Color(0xFFEF4444),
+                                surface: AppTheme.shellSurface,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -1425,7 +1439,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             }),
                       style: TextStyle(
                         color: wearRatio >= 1.0
-                            ? const Color(0xFFFF3B30)
+                            ? AppTheme.resolveLightStatusTone(
+                                const Color(0xFFFF3B30),
+                                surface: AppTheme.shellSurface,
+                              )
                             : const Color(0xFF6C6C70),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
@@ -1502,7 +1519,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               Text(
                                 '${(stats.cushioningIntegrity * 100).toStringAsFixed(0)}%',
                                 style: TextStyle(
-                                  color: progressColor,
+                                  color: progressTextColor,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -1535,7 +1552,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 const Icon(
                                   Icons.bolt_rounded,
                                   size: 13,
-                                  color: Color(0xFF007AFF),
+                                  color: AppTheme.accessibleBlue,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -1545,7 +1562,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   }),
                                   style: const TextStyle(
                                     fontSize: 11,
-                                    color: Color(0xFF007AFF),
+                                    color: AppTheme.accessibleBlue,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1666,7 +1683,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 TextButton.icon(
                   onPressed: () => _showQuickAddDistanceSheet(item),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF007AFF),
+                    foregroundColor: AppTheme.accessibleBlue,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 6,
@@ -1696,7 +1713,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       },
                       style: TextButton.styleFrom(
                         foregroundColor: item.isDefault
-                            ? const Color(0xFFD97706)
+                            ? AppTheme.accessibleAmber
                             : const Color(0xFF6C6C70),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -1808,13 +1825,20 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     IconData? icon,
     bool isSubtle = false,
   }) {
+    final tintAlpha = isSubtle ? 0.12 : 0.18;
+    final foreground = AppTheme.resolveLightForeground(
+      color,
+      AppTheme.shellSurface,
+      tintAlpha: tintAlpha,
+      minRatio: 4.5,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isSubtle ? 0.12 : 0.18),
+        color: color.withValues(alpha: tintAlpha),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: color.withValues(alpha: isSubtle ? 0.25 : 0.40),
+          color: foreground.withValues(alpha: isSubtle ? 0.40 : 0.50),
           width: 0.6,
         ),
       ),
@@ -1822,13 +1846,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
+            Icon(icon, size: 12, color: foreground),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: TextStyle(
-              color: color,
+              color: foreground,
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
             ),
@@ -1914,6 +1938,17 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     bool isActive,
     Color color,
   ) {
+    final activeTextColor = AppTheme.resolveLightStatusTone(
+      color,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.14,
+    );
+    final activeBorderColor = AppTheme.resolveLightStatusTone(
+      color,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.14,
+      isNonText: true,
+    );
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1923,7 +1958,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               : const Color(0xFFF2F2F7),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isActive ? color : Colors.black.withValues(alpha: 0.05),
+            color: isActive
+                ? activeBorderColor
+                : Colors.black.withValues(alpha: 0.05),
             width: isActive ? 1.0 : 0.5,
           ),
         ),
@@ -1932,7 +1969,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             Text(
               label,
               style: TextStyle(
-                color: isActive ? color : const Color(0xFF6C6C70),
+                color: isActive ? activeTextColor : const Color(0xFF6C6C70),
                 fontSize: 9.5,
                 fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
               ),
@@ -1968,7 +2005,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
         children: [
           const Icon(
             Icons.search_off_rounded,
-            color: Color(0xFFAEAEB2),
+            color: AppTheme.shellMuted,
             size: 36,
           ),
           const SizedBox(height: 10),
@@ -2028,7 +2065,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+            color: AppTheme.accentBorderColor(
+              AppTheme.accessibleBlue,
+              surface: AppTheme.shellSurface,
+            ),
             style: BorderStyle.solid,
           ),
         ),
@@ -2037,14 +2077,14 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           children: [
             const Icon(
               Icons.add_circle_outline_rounded,
-              color: Color(0xFF007AFF),
+              color: AppTheme.accessibleBlue,
               size: 20,
             ),
             const SizedBox(width: 8),
             Text(
               'Add more shoes or gear'.tr(),
               style: const TextStyle(
-                color: Color(0xFF007AFF),
+                color: AppTheme.accessibleBlue,
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
               ),
@@ -2649,8 +2689,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   ),
                                   side: BorderSide(
                                     color: isBrandSelected
-                                        ? design.accentColor
-                                        : Colors.black.withValues(alpha: 0.10),
+                                        ? AppTheme.accentBorderColor(
+                                            design.accentColor,
+                                            surface: AppTheme.shellSurface,
+                                          )
+                                        : AppTheme.inputBorderColor,
                                   ),
                                 ),
                               );
@@ -2683,16 +2726,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               return ActionChip(
                                 label: Text(model),
                                 onPressed: () => applyPresetModel(model),
-                                backgroundColor: const Color(
-                                  0xFF007AFF,
-                                ).withValues(alpha: 0.10),
+                                backgroundColor: AppTheme.accessibleBlue
+                                    .withValues(alpha: 0.10),
                                 side: BorderSide(
-                                  color: const Color(
-                                    0xFF007AFF,
-                                  ).withValues(alpha: 0.25),
+                                  color: AppTheme.accentBorderColor(
+                                    AppTheme.accessibleBlue,
+                                    surface: AppTheme.shellSurface,
+                                  ),
                                 ),
                                 labelStyle: const TextStyle(
-                                  color: Color(0xFF007AFF),
+                                  color: AppTheme.accessibleBlue,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -3199,8 +3242,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: setAsDefault
-                                  ? Colors.amber.withValues(alpha: 0.5)
-                                  : Colors.black.withValues(alpha: 0.08),
+                                  ? AppTheme.accessibleAmber
+                                  : AppTheme.inputBorderColor,
                             ),
                           ),
                           child: SwitchListTile(
@@ -3208,7 +3251,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               children: [
                                 const Icon(
                                   Icons.star_rounded,
-                                  color: Colors.amber,
+                                  color: AppTheme.accessibleAmber,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
@@ -3231,7 +3274,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               ),
                             ),
                             value: setAsDefault,
-                            activeThumbColor: Colors.amber,
+                            activeThumbColor: AppTheme.accessibleAmber,
                             contentPadding: EdgeInsets.zero,
                             onChanged: (val) =>
                                 setModalState(() => setAsDefault = val),
@@ -3513,12 +3556,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF007AFF) : Colors.white,
+            color: isSelected ? AppTheme.accessibleBlue : Colors.white,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected
-                  ? const Color(0xFF007AFF)
-                  : Colors.black.withValues(alpha: 0.08),
+                  ? AppTheme.accessibleBlue
+                  : AppTheme.inputBorderColor,
               width: isSelected ? 1.2 : 0.8,
             ),
           ),
@@ -3556,17 +3599,15 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
       label: Text(label),
       selected: isSelected,
       onSelected: (val) => onSelected(roleId),
-      selectedColor: const Color(0xFF007AFF).withValues(alpha: 0.14),
+      selectedColor: AppTheme.accessibleBlue.withValues(alpha: 0.14),
       backgroundColor: Colors.white,
       labelStyle: TextStyle(
-        color: isSelected ? const Color(0xFF007AFF) : const Color(0xFF48484A),
+        color: isSelected ? AppTheme.accessibleBlue : const Color(0xFF48484A),
         fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
         fontSize: 11.5,
       ),
       side: BorderSide(
-        color: isSelected
-            ? const Color(0xFF007AFF)
-            : Colors.black.withValues(alpha: 0.10),
+        color: isSelected ? AppTheme.accessibleBlue : AppTheme.inputBorderColor,
       ),
     );
   }
@@ -3658,10 +3699,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       ),
                       backgroundColor: Colors.white,
                       side: BorderSide(
-                        color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+                        color: AppTheme.accentBorderColor(
+                          AppTheme.accessibleBlue,
+                          surface: AppTheme.shellSurface,
+                        ),
                       ),
                       labelStyle: const TextStyle(
-                        color: Color(0xFF007AFF),
+                        color: AppTheme.accessibleBlue,
                         fontWeight: FontWeight.w700,
                       ),
                       onPressed: () async {

@@ -711,38 +711,6 @@ class WearableWorkoutSyncService {
         respectUnitPreference: false,
       );
 
-  /// Builds a [WearableStructuredWorkout] from a CoachWorkout model
-  WearableStructuredWorkout buildFromCoachWorkout(
-    CoachWorkout workout, {
-    DateTime? date,
-  }) {
-    final workoutDate = date ?? DateTime.now();
-    final structureText = workout.structure;
-    final parsed = _parseStructureString(
-      structureText,
-      workout.distanceKm ?? 5.0,
-    );
-
-    if (parsed.isNotEmpty) {
-      return WearableStructuredWorkout(
-        id: workout.id,
-        title: workout.title,
-        description: '${workout.objective}. ${workout.executionCue}',
-        sportType: workout.type,
-        scheduledDate: workoutDate,
-        steps: parsed,
-      );
-    }
-
-    return buildFromPlannedSession(
-      title: workout.title,
-      type: workout.type,
-      date: workoutDate,
-      distanceKm: workout.distanceKm ?? 5.0,
-      targetPaceSecondsPerKm: 270.0,
-    );
-  }
-
   /// Builds a [WearableStructuredWorkout] from an existing TrainingSession
   WearableStructuredWorkout buildFromTrainingSession(TrainingSession session) {
     final speed = session.avgSpeed ?? 0.0;
@@ -929,94 +897,6 @@ class WearableWorkoutSyncService {
       scheduledDate: date,
       steps: steps,
     );
-  }
-
-  /// Attempts to parse structured instructions from text (e.g. "6x 400m @ 3:45 meziklus 200m")
-  List<StructuredWorkoutStep> _parseStructureString(
-    String structure,
-    double defaultTotalKm,
-  ) {
-    final lower = structure.toLowerCase();
-    final List<StructuredWorkoutStep> parsedSteps = [];
-
-    // Regex for repeat patterns: e.g. "6x 400m" or "5x1000m" or "8 x 200 m"
-    final repeatRegex = RegExp(
-      r'(\d+)\s*[x×]\s*(\d+)\s*(m|km)?(?:\s*@\s*(\d+:\d{2}))?',
-      caseSensitive: false,
-    );
-
-    final match = repeatRegex.firstMatch(lower);
-    if (match != null) {
-      final reps = int.tryParse(match.group(1) ?? '') ?? 6;
-      final distRaw = double.tryParse(match.group(2) ?? '') ?? 400.0;
-      final unit = match.group(3) ?? 'm';
-      final distanceM = unit == 'km' ? distRaw * 1000 : distRaw;
-
-      double targetPace = 240.0;
-      final paceStr = match.group(4);
-      if (paceStr != null && paceStr.contains(':')) {
-        final parts = paceStr.split(':');
-        final m = int.tryParse(parts[0]) ?? 4;
-        final s = int.tryParse(parts[1]) ?? 0;
-        targetPace = (m * 60 + s).toDouble();
-      }
-
-      // Warm-up
-      parsedSteps.add(
-        const StructuredWorkoutStep(
-          id: 'step_warmup',
-          stepType: WorkoutStepType.warmup,
-          name: 'Rozklus',
-          distanceMeters: 1500,
-          targetType: TargetType.heartRateZone,
-          targetLow: 120,
-          targetHigh: 145,
-        ),
-      );
-
-      // Work step
-      parsedSteps.add(
-        StructuredWorkoutStep(
-          id: 'step_interval_work',
-          stepType: WorkoutStepType.interval,
-          name: 'Rychlý úsek (${distanceM.round()}m)',
-          distanceMeters: distanceM,
-          targetType: TargetType.pace,
-          targetLow: targetPace - 6,
-          targetHigh: targetPace + 6,
-          repeatCount: reps,
-        ),
-      );
-
-      // Recovery step
-      parsedSteps.add(
-        const StructuredWorkoutStep(
-          id: 'step_interval_rec',
-          stepType: WorkoutStepType.recovery,
-          name: 'Meziklus regenerace',
-          distanceMeters: 200,
-          targetType: TargetType.heartRateZone,
-          targetLow: 110,
-          targetHigh: 135,
-          repeatCount: 1,
-        ),
-      );
-
-      // Cool-down
-      parsedSteps.add(
-        const StructuredWorkoutStep(
-          id: 'step_cooldown',
-          stepType: WorkoutStepType.cooldown,
-          name: 'Výklus',
-          distanceMeters: 1500,
-          targetType: TargetType.heartRateZone,
-          targetLow: 115,
-          targetHigh: 135,
-        ),
-      );
-    }
-
-    return parsedSteps;
   }
 
   /// Exports the workout as a binary Garmin `.fit` file to the device's temporary folder

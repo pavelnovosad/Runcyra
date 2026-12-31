@@ -779,7 +779,7 @@ public partial class StadiumRaceController : MonoBehaviour
         UpdateDisciplineButtons();
 
         runDurationSeconds = Mathf.Max(4.4f, _baseRunDurationSeconds + ComputeConditionOffset());
-        _state.laneAssignment = RaceResultRulesService.DrawLane(_state, GetCurrentDisciplineData(), 0);
+        _state.laneAssignment = RaceResultRulesServiceV2.DrawLane(_state, GetCurrentDisciplineData(), 0);
         _state.activeMeetId = string.IsNullOrEmpty(_state.activeMeetId) ? _state.nextMeetId : _state.activeMeetId;
         WorldGameStateStore.Save(_state);
 
@@ -1914,7 +1914,7 @@ public partial class StadiumRaceController : MonoBehaviour
         var result = new RaceProgressionResult();
         result.FinishTime = finishTime; // stored so CareerNarrativeService can reference the actual time
         // _discNmUpper and _isFieldEvent are declared above the opponentFinishTimes loop.
-        result.Place = RaceResultRulesService.CalculatePlace(finishTime, opponentFinishTimes, _isFieldEvent);
+        result.Place = RaceResultRulesServiceV2.CalculatePlace(finishTime, opponentFinishTimes, _isFieldEvent);
         result.Medal = RaceProgressionService.MedalForPlace(result.Place);
         // For field events use the same inverted-factor transform applied to opponentFinishTimes
         // so that RivalLeftTime / RivalRightTime represent realistic jump distances (metres).
@@ -1957,7 +1957,7 @@ public partial class StadiumRaceController : MonoBehaviour
             : _baseRunDurationSeconds;
         bool _isMiddleDistanceTip = _discNmUpper == "800M" || _discNmUpper == "1500M";
         result.CoachTip = RaceSimulationService.BuildCoachTip(_reactionTime, _tapQuality, _weatherLabel, _windMetersPerSecond, finishTime, coachBaselineForTip, _isFieldEvent, _isMiddleDistanceTip);
-        result.WindLegalForRecord = RaceResultRulesService.IsWindLegal(disciplineData, _windMetersPerSecond);
+        result.WindLegalForRecord = RaceResultRulesServiceV2.IsWindLegal(disciplineData, _windMetersPerSecond);
         var record = GetOrCreateRecord(_state, _currentDiscipline?.Name ?? _state.focusEvent);
         result.PreviousBest = record.bestTime;
         // _isFieldEvent is the canonical field-event flag declared at the top of this method.
@@ -2782,7 +2782,7 @@ public partial class StadiumRaceController : MonoBehaviour
 
     private bool IsCurrentRunWindLegal()
     {
-        return RaceResultRulesService.IsWindLegal(GetCurrentDisciplineData(), _windMetersPerSecond);
+        return RaceResultRulesServiceV2.IsWindLegal(GetCurrentDisciplineData(), _windMetersPerSecond);
     }
 
     /// <summary>
