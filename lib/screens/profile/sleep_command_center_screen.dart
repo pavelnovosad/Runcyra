@@ -6,8 +6,11 @@ import '../../widgets/cyra/cyra_refresh_scope.dart';
 import '../../models/sleep_command_models.dart';
 import '../../services/wellness/sleep_command_service.dart';
 import '../../widgets/space_command_surfaces.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
+import '../../widgets/wellness/morning_recovery_check_in_sheet.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
+import 'device_signal_command_screen.dart';
 
 class SleepCommandCenterScreen extends StatefulWidget {
   const SleepCommandCenterScreen({super.key});
@@ -83,6 +86,11 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                         const SizedBox(height: 16),
                         if (snapshot != null && _settings != null) ...[
                           _buildHero(snapshot, accent),
+                          if (snapshot.isUncalibrated ||
+                              snapshot.isSubjectiveOnly) ...[
+                            const SizedBox(height: 12),
+                            _buildCheckInBanner(snapshot),
+                          ],
                           const SizedBox(height: 18),
                           _buildWakeAnchorControls(_settings!),
                           const SizedBox(height: 18),
@@ -97,6 +105,46 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                   ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCheckInBanner(SleepCommandSnapshot snapshot) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: spacePanelDecoration(radius: 16),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          FilledButton.icon(
+            onPressed: () async {
+              final saved = await MorningRecoveryCheckInSheet.show(context);
+              if (saved && mounted) {
+                await _load(forceRefresh: true);
+              }
+            },
+            icon: const Icon(Icons.edit_note_rounded, size: 18),
+            label: Text('Log morning check-in'.tr(context)),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              cyraPageRoute(
+                routeName: '/device_signal_command_screen',
+                title: 'Signal Sources',
+                builder: (_) => DeviceSignalCommandScreen(
+                  onUpdated: () async {
+                    if (mounted) {
+                      await _load(forceRefresh: true);
+                    }
+                  },
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.watch_rounded, size: 18),
+            label: Text('Connect health source'.tr(context)),
+          ),
+        ],
       ),
     );
   }

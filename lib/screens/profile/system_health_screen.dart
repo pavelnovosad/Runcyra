@@ -306,13 +306,15 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
                   color: success ? _neonGreen : _neonPink,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'REPLAY RESULT: {code}'.trWith({'code': code}),
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    letterSpacing: 0.8,
+                Expanded(
+                  child: Text(
+                    'REPLAY RESULT: {code}'.trWith({'code': code}),
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
               ],

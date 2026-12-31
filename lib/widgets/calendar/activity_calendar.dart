@@ -360,6 +360,16 @@ class StravaActivityBubble extends StatelessWidget {
     final scaledDiameter =
         minDiameter + (maxDiameter - minDiameter) * math.sqrt(ratio);
     final sportColor = StravaSportPalette.colorFor(session.activityType);
+    final bubbleFill = AppTheme.resolveLightForeground(
+      sportColor,
+      AppTheme.shellSurface,
+      minRatio: 4.5,
+    );
+    final bubbleEdge = Color.alphaBlend(
+      bubbleFill.withValues(alpha: 0.78),
+      AppTheme.shellSurface,
+    );
+    final bubbleFg = AppTheme.onSurfaceForBackground(bubbleEdge, minRatio: 4.5);
     final sportIcon = StravaSportPalette.iconFor(session.activityType);
     final formatted = metric.formatValue(session, compact: true);
     final isRace = session.isRace;
@@ -378,8 +388,8 @@ class StravaActivityBubble extends StatelessWidget {
             center: const Alignment(-0.25, -0.35),
             radius: 0.85,
             colors: [
-              sportColor.withValues(alpha: 0.98),
-              sportColor.withValues(alpha: 0.78),
+              bubbleFill.withValues(alpha: 0.98),
+              bubbleFill.withValues(alpha: 0.78),
             ],
           ),
           border: Border.all(
@@ -406,7 +416,7 @@ class StravaActivityBubble extends StatelessWidget {
               Icon(
                 sportIcon,
                 size: scaledDiameter >= 42 ? 13 : 11,
-                color: Colors.white.withValues(alpha: 0.95),
+                color: bubbleFg,
               ),
               const SizedBox(height: 1),
             ],
@@ -417,7 +427,7 @@ class StravaActivityBubble extends StatelessWidget {
                     ? 10.5
                     : (scaledDiameter >= 34 ? 9.2 : 8.0),
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: bubbleFg,
                 letterSpacing: -0.2,
                 fontFeatures: const [ui.FontFeature.tabularFigures()],
               ),
@@ -782,7 +792,18 @@ class StravaWeeklyLogView extends StatelessWidget {
                             ? (isSelected || hasTraining
                                   ? const Color(0xFF1C1C1E)
                                   : const Color(0xFF6C6C70))
-                            : const Color(0xFFAEAEB2)),
+                            : AppTheme.resolveLightForeground(
+                                AppTheme.shellMuted,
+                                isSelected
+                                    ? Color.alphaBlend(
+                                        const Color(
+                                          0xFF007AFF,
+                                        ).withValues(alpha: 0.10),
+                                        AppTheme.shellSurface,
+                                      )
+                                    : AppTheme.shellSurface,
+                                minRatio: 4.5,
+                              )),
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
                 ),
               ),
@@ -923,12 +944,13 @@ class StravaWeeklyLogView extends StatelessWidget {
     final color = isCompleted
         ? const Color(0xFF34C759)
         : StravaSportPalette.runOrange;
+    final fillAlpha = isCurrentMonth ? 0.14 : 0.08;
     return Container(
       width: 24,
       height: 24,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withValues(alpha: isCurrentMonth ? 0.14 : 0.08),
+        color: color.withValues(alpha: fillAlpha),
         border: Border.all(
           color: color.withValues(alpha: isCurrentMonth ? 0.72 : 0.38),
           width: 1.4,
@@ -937,7 +959,12 @@ class StravaWeeklyLogView extends StatelessWidget {
       child: Icon(
         isCompleted ? Icons.check_rounded : Icons.event_note_rounded,
         size: 13,
-        color: color.withValues(alpha: isCurrentMonth ? 1.0 : 0.55),
+        color: AppTheme.resolveLightForeground(
+          color,
+          AppTheme.shellSurface,
+          tintAlpha: fillAlpha,
+          minRatio: 3.0,
+        ),
       ),
     );
   }
@@ -1332,7 +1359,16 @@ class ActivityMonthCalendar extends StatelessWidget {
                         color: color.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(icon, color: color, size: 14),
+                      child: Icon(
+                        icon,
+                        color: AppTheme.resolveLightForeground(
+                          color,
+                          AppTheme.shellBackground,
+                          tintAlpha: 0.15,
+                          minRatio: 3.0,
+                        ),
+                        size: 14,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1386,7 +1422,7 @@ class ActivityMonthCalendar extends StatelessWidget {
                     const Icon(
                       Icons.restaurant_rounded,
                       size: 12,
-                      color: Color(0xFFF59E0B),
+                      color: AppTheme.accessibleAmber,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -1610,9 +1646,14 @@ class ActivityMonthCalendar extends StatelessWidget {
                                     ? Icons.check_rounded
                                     : Icons.event_note_rounded,
                                 size: 10,
-                                color: allPlannedDone
-                                    ? const Color(0xFF34C759)
-                                    : StravaSportPalette.runOrange,
+                                color: AppTheme.resolveLightForeground(
+                                  allPlannedDone
+                                      ? const Color(0xFF34C759)
+                                      : StravaSportPalette.runOrange,
+                                  AppTheme.shellSurface,
+                                  tintAlpha: 0.14,
+                                  minRatio: 3.0,
+                                ),
                               ),
                             )
                           : Container(
@@ -1669,36 +1710,40 @@ class ActivityMonthCalendar extends StatelessWidget {
   }
 
   Widget _buildMiniBubbleCluster(List<TrainingSession> sessions) {
+    final firstFill = AppTheme.resolveLightForeground(
+      StravaSportPalette.colorFor(sessions[0].activityType),
+      AppTheme.shellSurface,
+      minRatio: 3.0,
+    );
+    final secondFill = AppTheme.resolveLightForeground(
+      StravaSportPalette.colorFor(sessions[1].activityType),
+      AppTheme.shellSurface,
+      minRatio: 3.0,
+    );
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
           width: 18,
           height: 18,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: StravaSportPalette.colorFor(sessions[0].activityType),
-          ),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: firstFill),
           alignment: Alignment.center,
           child: Icon(
             StravaSportPalette.iconFor(sessions[0].activityType),
             size: 10,
-            color: Colors.white,
+            color: AppTheme.onSurfaceForBackground(firstFill, minRatio: 3.0),
           ),
         ),
         const SizedBox(width: 2),
         Container(
           width: 18,
           height: 18,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: StravaSportPalette.colorFor(sessions[1].activityType),
-          ),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: secondFill),
           alignment: Alignment.center,
           child: Icon(
             StravaSportPalette.iconFor(sessions[1].activityType),
             size: 10,
-            color: Colors.white,
+            color: AppTheme.onSurfaceForBackground(secondFill, minRatio: 3.0),
           ),
         ),
       ],
@@ -1873,7 +1918,11 @@ class _MicroDot extends StatelessWidget {
     return ExcludeSemantics(
       child: VisualGlyphBadge(
         shape: shape,
-        color: color,
+        color: AppTheme.resolveLightForeground(
+          color,
+          AppTheme.shellBackground,
+          minRatio: 3.0,
+        ),
         size: 5.5,
         strokeWidth: 1.2,
       ),
@@ -1897,7 +1946,11 @@ class _LegendDot extends StatelessWidget {
     return AccessibleLegendItem(
       swatch: VisualGlyphBadge(
         shape: shape,
-        color: color,
+        color: AppTheme.resolveLightForeground(
+          color,
+          AppTheme.shellSurface,
+          minRatio: 3.0,
+        ),
         size: 9.0,
         strokeWidth: 1.4,
       ),
@@ -1927,7 +1980,15 @@ class _LegendPill extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 12, color: color),
+        Icon(
+          icon,
+          size: 12,
+          color: AppTheme.resolveLightForeground(
+            color,
+            AppTheme.shellSurface,
+            minRatio: 3.0,
+          ),
+        ),
         const SizedBox(width: 4),
         Text(
           label,
@@ -2343,7 +2404,12 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
               workout.isCompleted
                   ? Icons.check_circle_rounded
                   : (isRest ? Icons.hotel_rounded : Icons.event_note_rounded),
-              color: accent,
+              color: AppTheme.resolveLightForeground(
+                accent,
+                AppTheme.shellSurface,
+                tintAlpha: 0.14,
+                minRatio: 3.0,
+              ),
               size: 19,
             ),
           ),
@@ -2430,14 +2496,28 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(sportIcon, size: 13, color: sportColor),
+                      Icon(
+                        sportIcon,
+                        size: 13,
+                        color: AppTheme.resolveLightForeground(
+                          sportColor,
+                          AppTheme.shellSurface,
+                          tintAlpha: 0.14,
+                          minRatio: 4.5,
+                        ),
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         sportName.toUpperCase(),
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
-                          color: sportColor,
+                          color: AppTheme.resolveLightForeground(
+                            sportColor,
+                            AppTheme.shellSurface,
+                            tintAlpha: 0.14,
+                            minRatio: 4.5,
+                          ),
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -2459,21 +2539,33 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                         width: 0.8,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.emoji_events_rounded,
                           size: 12,
-                          color: Color(0xFFD97706),
+                          color: AppTheme.ensureContrastOnTint(
+                            const Color(0xFFD97706),
+                            const Color(0xFFF59E0B),
+                            AppTheme.shellSurface,
+                            alpha: 0.14,
+                            minRatio: 4.5,
+                          ),
                         ),
-                        SizedBox(width: 3),
+                        const SizedBox(width: 3),
                         Text(
                           'ZÁVOD',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFFD97706),
+                            color: AppTheme.ensureContrastOnTint(
+                              const Color(0xFFD97706),
+                              const Color(0xFFF59E0B),
+                              AppTheme.shellSurface,
+                              alpha: 0.14,
+                              minRatio: 4.5,
+                            ),
                           ),
                         ),
                       ],
@@ -2555,7 +2647,11 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                   Icon(
                     Icons.favorite_rounded,
                     size: 13,
-                    color: _getZoneColor(session.heartRateZone),
+                    color: AppTheme.resolveLightForeground(
+                      _getZoneColor(session.heartRateZone),
+                      AppTheme.shellSurface,
+                      minRatio: 3.0,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -2584,7 +2680,12 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: _getZoneColor(session.heartRateZone),
+                        color: AppTheme.resolveLightForeground(
+                          _getZoneColor(session.heartRateZone),
+                          AppTheme.shellSurface,
+                          tintAlpha: 0.14,
+                          minRatio: 4.5,
+                        ),
                       ),
                     ),
                   ),
@@ -2698,7 +2799,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                       Icon(
                         mealType.icon,
                         size: 16,
-                        color: const Color(0xFFF59E0B),
+                        color: AppTheme.accessibleAmber,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -2894,8 +2995,8 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                               : Icons.radio_button_unchecked_rounded,
                           size: 16,
                           color: entry.isTaken
-                              ? const Color(0xFF34C759)
-                              : const Color(0xFFAEAEB2),
+                              ? AppTheme.accessibleGreen
+                              : AppTheme.shellMuted,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -2990,7 +3091,13 @@ class _StravaMetricColumn extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
-              color: accentColor ?? const Color(0xFF1C1C1E),
+              color: accentColor == null
+                  ? const Color(0xFF1C1C1E)
+                  : AppTheme.resolveLightForeground(
+                      accentColor!,
+                      AppTheme.shellBackground,
+                      minRatio: 4.5,
+                    ),
               fontFeatures: const [ui.FontFeature.tabularFigures()],
             ),
             maxLines: 1,
@@ -3017,6 +3124,12 @@ class _QuickActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = AppTheme.resolveLightForeground(
+      color,
+      AppTheme.shellBackground,
+      tintAlpha: 0.14,
+      minRatio: 4.5,
+    );
     return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
@@ -3032,12 +3145,12 @@ class _QuickActionPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: 14, color: fg),
             const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
-                color: color,
+                color: fg,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
               ),
@@ -3081,7 +3194,11 @@ class _DayMetricCell extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
-              color: accent,
+              color: AppTheme.resolveLightForeground(
+                accent,
+                AppTheme.shellSurface,
+                minRatio: 4.5,
+              ),
               fontFeatures: const [ui.FontFeature.tabularFigures()],
             ),
             maxLines: 1,
@@ -3152,7 +3269,11 @@ class _PillTabButton extends StatelessWidget {
                 fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                 color: isActive
                     ? const Color(0xFF1C1C1E)
-                    : const Color(0xFF6C6C70),
+                    : AppTheme.ensureContrast(
+                        AppTheme.shellMuted,
+                        AppTheme.shellSurfaceAlt,
+                        minRatio: 4.5,
+                      ),
               ),
             ),
             if (count > 0) ...[
@@ -3171,8 +3292,20 @@ class _PillTabButton extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     color: isActive
-                        ? const Color(0xFF007AFF)
-                        : const Color(0xFF6C6C70),
+                        ? AppTheme.resolveLightForeground(
+                            const Color(0xFF007AFF),
+                            AppTheme.shellSurface,
+                            tintAlpha: 0.12,
+                            minRatio: 4.5,
+                          )
+                        : AppTheme.ensureContrast(
+                            AppTheme.shellMuted,
+                            Color.alphaBlend(
+                              Colors.black.withValues(alpha: 0.06),
+                              AppTheme.shellSurfaceAlt,
+                            ),
+                            minRatio: 4.5,
+                          ),
                     fontFeatures: const [ui.FontFeature.tabularFigures()],
                   ),
                 ),

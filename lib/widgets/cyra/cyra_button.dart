@@ -163,13 +163,17 @@ class _CyraButtonState extends State<CyraButton> {
                 const SizedBox(width: 8),
               ],
               if (!widget.loading)
-                Text(
-                  widget.label,
-                  style: TextStyle(
-                    color: fg,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                    fontSize: fontSize,
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    softWrap: true,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                      fontSize: fontSize,
+                    ),
                   ),
                 ),
             ],

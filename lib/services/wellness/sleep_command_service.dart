@@ -80,6 +80,213 @@ class SleepCommandService {
       targetWakeMinutes: settings.targetWakeMinutes,
       recommendedSleepMinutes: snapshot.sleepNeed.recommendedMinutes,
     );
+    final hasWearableSleep = snapshot.dailySummaries.any(
+      (summary) => summary.sleepMinutes > 0,
+    );
+
+    // Never fabricate 75/100 sleep, 100/100 bedtime precision, or 91/100
+    // protection scores from zero defaults when no sleep data exists.
+    if (!hasWearableSleep && latestCheckIn == null) {
+      return SleepCommandSnapshot(
+        sleepScore: 0,
+        sleepLabel: 'No sleep data yet',
+        sleepSummary:
+            'Log a quick morning check-in or connect a health source to unlock nightly sleep protection and bedtime precision.',
+        targetBedtimeMinutes: targetBedtimeMinutes,
+        targetWakeMinutes: settings.targetWakeMinutes,
+        flexibilityMinutes: settings.flexibilityMinutes,
+        nextDayProtectionScore: 0,
+        isUncalibrated: true,
+        metrics: <SleepCommandMetric>[
+          const SleepCommandMetric(
+            label: 'Bedtime precision',
+            value: '—',
+            unit: '',
+            status: 'Unavailable',
+            summary:
+                'Requires wearable sleep timing history before regularity can be scored.',
+            progress: 0.0,
+            accent: Color(0xFF38BDF8),
+          ),
+          const SleepCommandMetric(
+            label: 'Sleep debt pressure',
+            value: '—',
+            unit: '',
+            status: 'Unavailable',
+            summary:
+                'Connect a health source or log sleep duration to estimate recent sleep debt.',
+            progress: 0.0,
+            accent: Color(0xFFF97316),
+          ),
+          SleepCommandMetric(
+            label: 'Wake anchor',
+            value: _formatMinutesOfDay(settings.targetWakeMinutes),
+            unit: '',
+            status: '${settings.flexibilityMinutes} min window',
+            summary:
+                'Your chosen wake anchor coordinates bedtime, flexibility, and next-day protection.',
+            progress: 0.82,
+            accent: const Color(0xFF14B8A6),
+          ),
+          const SleepCommandMetric(
+            label: 'Next-day protection',
+            value: '—',
+            unit: '',
+            status: 'Pending',
+            summary:
+                'Complete a morning check-in or connect a wearable to assess tomorrow\'s protection.',
+            progress: 0.0,
+            accent: Color(0xFFA855F7),
+          ),
+        ],
+        scheduleCards: <SleepScheduleCard>[
+          SleepScheduleCard(
+            title: 'Ideal bedtime',
+            primaryValue: _formatMinutesOfDay(targetBedtimeMinutes),
+            secondaryValue:
+                'Wake ${_formatMinutesOfDay(settings.targetWakeMinutes)}',
+            summary:
+                'Derived from your chosen wake anchor and baseline sleep target.',
+            accent: const Color(0xFF38BDF8),
+          ),
+          SleepScheduleCard(
+            title: 'Smart wake window',
+            primaryValue:
+                '${_formatMinutesOfDay(settings.targetWakeMinutes - settings.flexibilityMinutes)} - ${_formatMinutesOfDay(settings.targetWakeMinutes + settings.flexibilityMinutes)}',
+            secondaryValue: '${settings.flexibilityMinutes} min flexibility',
+            summary:
+                'A consistent wake window helps stabilize circadian timing even before wearable sync.',
+            accent: const Color(0xFF14B8A6),
+          ),
+        ],
+        protectionCards: const <SleepProtectionCard>[
+          SleepProtectionCard(
+            title: 'No sleep signal yet',
+            summary:
+                'Log a quick morning check-in or connect Apple Health / Health Connect so recommendations reflect your real recovery.',
+            accent: Color(0xFF64748B),
+            positive: false,
+          ),
+        ],
+      );
+    }
+
+    if (!hasWearableSleep && latestCheckIn != null) {
+      final subjectiveScore = latestCheckIn.readinessSignal;
+      final durationMinutes = latestCheckIn.sleepMinutes;
+      final durationFactor = durationMinutes == null
+          ? null
+          : ((durationMinutes / snapshot.sleepNeed.recommendedMinutes) * 100)
+                .round()
+                .clamp(0, 100);
+      final protectionScore = durationFactor == null
+          ? subjectiveScore
+          : ((subjectiveScore * 0.6) + (durationFactor * 0.4)).round().clamp(
+              0,
+              100,
+            );
+      final debtMinutes = durationMinutes == null
+          ? null
+          : math.max(
+              0,
+              (snapshot.sleepNeed.recommendedMinutes - durationMinutes).round(),
+            );
+      return SleepCommandSnapshot(
+        sleepScore: protectionScore,
+        sleepLabel: 'Subjective Estimate',
+        sleepSummary:
+            'Based on your morning check-in (no wearable sleep timing connected). Connect a health source for bedtime precision.',
+        targetBedtimeMinutes: targetBedtimeMinutes,
+        targetWakeMinutes: settings.targetWakeMinutes,
+        flexibilityMinutes: settings.flexibilityMinutes,
+        nextDayProtectionScore: protectionScore,
+        isSubjectiveOnly: true,
+        metrics: <SleepCommandMetric>[
+          const SleepCommandMetric(
+            label: 'Bedtime precision',
+            value: '—',
+            unit: '',
+            status: 'Unavailable',
+            summary:
+                'Requires wearable sleep timing history; subjective check-ins do not estimate bedtime drift.',
+            progress: 0.0,
+            accent: Color(0xFF38BDF8),
+          ),
+          SleepCommandMetric(
+            label: 'Sleep debt pressure',
+            value: debtMinutes == null ? '—' : '$debtMinutes',
+            unit: debtMinutes == null ? '' : 'min',
+            status: debtMinutes == null
+                ? 'Unavailable'
+                : (debtMinutes <= 45
+                      ? 'Light'
+                      : (debtMinutes <= 110 ? 'Building' : 'Heavy')),
+            summary: debtMinutes == null
+                ? 'Add sleep duration to your morning check-in to track nightly shortfall.'
+                : 'Estimated from your logged sleep duration vs your nightly target.',
+            progress: debtMinutes == null
+                ? 0.0
+                : (1 - (debtMinutes / 180).clamp(0.0, 1.0)),
+            accent: const Color(0xFFF97316),
+          ),
+          SleepCommandMetric(
+            label: 'Wake anchor',
+            value: _formatMinutesOfDay(settings.targetWakeMinutes),
+            unit: '',
+            status: '${settings.flexibilityMinutes} min window',
+            summary:
+                'Your chosen wake anchor coordinates bedtime, flexibility, and next-day protection.',
+            progress: 0.82,
+            accent: const Color(0xFF14B8A6),
+          ),
+          SleepCommandMetric(
+            label: 'Next-day protection',
+            value: '$protectionScore',
+            unit: '/100',
+            status: 'Subjective',
+            summary:
+                'Computed from your latest morning check-in while no wearable is connected.',
+            progress: protectionScore / 100,
+            accent: const Color(0xFFA855F7),
+          ),
+        ],
+        scheduleCards: <SleepScheduleCard>[
+          SleepScheduleCard(
+            title: 'Ideal bedtime',
+            primaryValue: _formatMinutesOfDay(targetBedtimeMinutes),
+            secondaryValue:
+                'Wake ${_formatMinutesOfDay(settings.targetWakeMinutes)}',
+            summary:
+                'Derived from your chosen wake anchor and tonight\'s recovery target.',
+            accent: const Color(0xFF38BDF8),
+          ),
+          SleepScheduleCard(
+            title: 'Smart wake window',
+            primaryValue:
+                '${_formatMinutesOfDay(settings.targetWakeMinutes - settings.flexibilityMinutes)} - ${_formatMinutesOfDay(settings.targetWakeMinutes + settings.flexibilityMinutes)}',
+            secondaryValue: '${settings.flexibilityMinutes} min flexibility',
+            summary:
+                'A consistent wake window helps stabilize circadian timing.',
+            accent: const Color(0xFF14B8A6),
+          ),
+        ],
+        protectionCards: <SleepProtectionCard>[
+          SleepProtectionCard(
+            title: 'Subjective recovery pressure',
+            summary:
+                latestCheckIn.sleepQuality >= 4 && latestCheckIn.stress <= 2
+                ? 'Your check-in suggests you can convert a good night into a sharper tomorrow.'
+                : 'Your check-in shows stress or lower sleep quality may blunt tomorrow. Protect the evening harder.',
+            accent: latestCheckIn.sleepQuality >= 4 && latestCheckIn.stress <= 2
+                ? const Color(0xFF22C55E)
+                : const Color(0xFFA855F7),
+            positive:
+                latestCheckIn.sleepQuality >= 4 && latestCheckIn.stress <= 2,
+          ),
+        ],
+      );
+    }
+
     final protectionScore = _nextDayProtectionScore(
       snapshot: snapshot,
       checkIn: latestCheckIn,

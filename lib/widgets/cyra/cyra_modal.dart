@@ -439,57 +439,61 @@ class _CyraDialog extends StatelessWidget {
                 ),
               ],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Semantics(
-                  header: true,
-                  headingLevel: 1,
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.shellText,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  message,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppTheme.shellMuted,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: Text(
-                        cancelLabel,
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontWeight: FontWeight.w600,
-                        ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Semantics(
+                    header: true,
+                    headingLevel: 1,
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.shellText,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    CyraButton(
-                      label: confirmLabel,
-                      variant: isDanger
-                          ? CyraButtonVariant.danger
-                          : CyraButtonVariant.primary,
-                      accent: accent,
-                      onPressed: () => Navigator.of(context).pop(true),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    message,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppTheme.shellMuted,
+                      height: 1.45,
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: Text(
+                          cancelLabel,
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      CyraButton(
+                        label: confirmLabel,
+                        variant: isDanger
+                            ? CyraButtonVariant.danger
+                            : CyraButtonVariant.primary,
+                        accent: accent,
+                        onPressed: () => Navigator.of(context).pop(true),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

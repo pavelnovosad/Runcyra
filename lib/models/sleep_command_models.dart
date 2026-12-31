@@ -72,6 +72,8 @@ class SleepCommandSnapshot {
     required this.metrics,
     required this.scheduleCards,
     required this.protectionCards,
+    this.isUncalibrated = false,
+    this.isSubjectiveOnly = false,
   });
 
   final int sleepScore;
@@ -84,4 +86,6 @@ class SleepCommandSnapshot {
   final List<SleepCommandMetric> metrics;
   final List<SleepScheduleCard> scheduleCards;
   final List<SleepProtectionCard> protectionCards;
+  final bool isUncalibrated;
+  final bool isSubjectiveOnly;
 }

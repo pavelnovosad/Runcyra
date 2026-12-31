@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../models/habit_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/performance_center_snapshot.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../models/wellness_functional_age.dart';
 import '../../models/wellness_snapshot.dart';
+import '../habits/habit_service.dart';
 import '../nutrition/nutrition_service.dart';
 import '../training/training_load_model.dart';
 import '../training/training_service.dart';
@@ -54,14 +56,17 @@ class PerformanceCenterService {
     WellnessService? wellnessService,
     TrainingService? trainingService,
     WellnessFunctionalAgeService? functionalAgeService,
+    HabitService? habitService,
   }) : _wellnessService = wellnessService ?? WellnessService.instance,
        _trainingService = trainingService ?? TrainingService(),
        _functionalAgeService =
-           functionalAgeService ?? const WellnessFunctionalAgeService();
+           functionalAgeService ?? const WellnessFunctionalAgeService(),
+       _habitService = habitService ?? HabitService();
 
   final WellnessService _wellnessService;
   final TrainingService _trainingService;
   final WellnessFunctionalAgeService _functionalAgeService;
+  final HabitService _habitService;
   final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
 
   static PerformanceCenterSnapshot? _cachedSnapshot;
@@ -123,11 +128,13 @@ class PerformanceCenterService {
       _wellnessService.getSnapshot(),
       _wellnessService.getSources(),
       _trainingService.getAllTrainingSessions(),
+      _habitService.getDashboardSnapshot(),
     ]);
     final prefs = stage1[0] as SharedPreferences;
-    final wellnessSnapshot = stage1[1] as WellnessSnapshot;
+    final rawWellnessSnapshot = stage1[1] as WellnessSnapshot;
     final wellnessSources = stage1[2] as List<WellnessSourceInfo>;
     final sessions = stage1[3] as List<TrainingSession>;
+    final habitsSnapshot = stage1[4] as HabitsDashboardSnapshot;
     final nutritionService = NutritionService(prefs);
 
     final now = DateTime.now();
@@ -138,7 +145,7 @@ class PerformanceCenterService {
       nutritionService.getGoals(),
       _buildJournalPulses(
         referenceDate: today,
-        summaries: wellnessSnapshot.dailySummaries,
+        summaries: rawWellnessSnapshot.dailySummaries,
       ),
     ]);
     final mealEntries = stage2[0] as List<FoodEntry>;
@@ -146,6 +153,13 @@ class PerformanceCenterService {
     final goals = stage2[2] as List<NutritionGoal>;
     final recentJournalPulses =
         stage2[3] as List<PerformanceCenterJournalPulse>;
+
+    final wellnessSnapshot = _applySubjectiveAndAnnotationContext(
+      rawWellnessSnapshot,
+      latestCheckIn: habitsSnapshot.latestCheckIn,
+      journalPulses: recentJournalPulses,
+      today: today,
+    );
 
     final todayMeals = mealEntries
         .where((entry) => _isSameDay(entry.timestamp, today))
@@ -340,6 +354,111 @@ class PerformanceCenterService {
       wellnessSnapshot: wellnessSnapshot,
       functionalAgeInsight: functionalAgeInsight,
     );
+  }
+
+  WellnessSnapshot _applySubjectiveAndAnnotationContext(
+    WellnessSnapshot snapshot, {
+    required RecoveryCheckIn? latestCheckIn,
+    required List<PerformanceCenterJournalPulse> journalPulses,
+    required DateTime today,
+  }) {
+    final todayPulse = journalPulses
+        .where((pulse) => _isSameDay(pulse.date, today))
+        .firstOrNull;
+    final tagDelta = _annotationTagAdjustment(todayPulse?.tags ?? const []);
+    final hasLiveWearable =
+        snapshot.isLive && snapshot.dailySummaries.isNotEmpty;
+
+    if (!hasLiveWearable && latestCheckIn != null) {
+      final adjustedScore = (latestCheckIn.readinessSignal + tagDelta).clamp(
+        0,
+        100,
+      );
+      final tagNote = todayPulse != null && todayPulse.tags.isNotEmpty
+          ? ' Daily tags (${todayPulse.tags.take(3).join(', ')}) adjusted readiness by ${tagDelta >= 0 ? '+$tagDelta' : '$tagDelta'}.'
+          : '';
+      return WellnessSnapshot(
+        readinessTitle: 'Subjective Readiness',
+        readinessScore: adjustedScore,
+        recoverySummary:
+            'Estimated from your morning check-in (no wearable connected). Connect a health source for live biometrics.$tagNote',
+        morningBrief:
+            'Subjective readiness is $adjustedScore/100 based on your self-reported energy, mood, soreness, stress, and sleep quality.$tagNote',
+        refreshedAt: snapshot.refreshedAt,
+        metrics: snapshot.metrics,
+        insights: snapshot.insights,
+        highlights: snapshot.highlights,
+        breakdown: snapshot.breakdown,
+        dailySummaries: snapshot.dailySummaries,
+        actionPlan: snapshot.actionPlan,
+        confidence: WellnessConfidence(
+          score: math.min(snapshot.confidence.score, 45),
+          label: 'Subjective',
+          summary:
+              'Subjective check-in only — connect Apple Health or Health Connect for wearable HRV and sleep stages.',
+          missingSignals: const ['Wearable HRV', 'Sleep timing'],
+        ),
+        alerts: snapshot.alerts,
+        scoreDrivers: snapshot.scoreDrivers,
+        weeklyReview: snapshot.weeklyReview,
+        sleepCoach: snapshot.sleepCoach,
+        sleepNeed: snapshot.sleepNeed,
+        strainTarget: snapshot.strainTarget,
+        isLive: false,
+        recoveryDebt: snapshot.recoveryDebt,
+      );
+    }
+
+    if (tagDelta == 0) {
+      return snapshot;
+    }
+
+    final adjustedScore = (snapshot.readinessScore + tagDelta).clamp(0, 100);
+    return WellnessSnapshot(
+      readinessTitle: snapshot.readinessTitle,
+      readinessScore: adjustedScore,
+      recoverySummary:
+          '${snapshot.recoverySummary} Today\'s tags (${todayPulse!.tags.take(3).join(', ')}) applied a ${tagDelta >= 0 ? '+$tagDelta' : '$tagDelta'} adjustment.',
+      morningBrief: snapshot.morningBrief,
+      refreshedAt: snapshot.refreshedAt,
+      metrics: snapshot.metrics,
+      insights: snapshot.insights,
+      highlights: snapshot.highlights,
+      breakdown: snapshot.breakdown,
+      dailySummaries: snapshot.dailySummaries,
+      actionPlan: snapshot.actionPlan,
+      confidence: snapshot.confidence,
+      alerts: snapshot.alerts,
+      scoreDrivers: snapshot.scoreDrivers,
+      weeklyReview: snapshot.weeklyReview,
+      sleepCoach: snapshot.sleepCoach,
+      sleepNeed: snapshot.sleepNeed,
+      strainTarget: snapshot.strainTarget,
+      isLive: snapshot.isLive,
+      recoveryDebt: snapshot.recoveryDebt,
+    );
+  }
+
+  int _annotationTagAdjustment(List<String> tags) {
+    var delta = 0;
+    for (final raw in tags) {
+      final tag = raw.toLowerCase();
+      if (tag.contains('ill') ||
+          tag.contains('sick') ||
+          tag.contains('injury') ||
+          tag.contains('alcohol') ||
+          tag.contains('poor sleep') ||
+          tag.contains('travel')) {
+        delta -= 3;
+      } else if (tag.contains('great sleep') ||
+          tag.contains('fresh') ||
+          tag.contains('rest day') ||
+          tag.contains('nap') ||
+          tag.contains('hydration')) {
+        delta += 2;
+      }
+    }
+    return delta.clamp(-5, 5);
   }
 
   Future<List<PerformanceCenterJournalPulse>> _buildJournalPulses({

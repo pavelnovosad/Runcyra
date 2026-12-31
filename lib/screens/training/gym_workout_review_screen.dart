@@ -1023,6 +1023,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          scrollable: true,
           backgroundColor: AppTheme.shellSurface,
           title: Text(
             'Edit workout title'.tr(ctx),

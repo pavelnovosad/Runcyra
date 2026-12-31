@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 
+import '../../models/habit_models.dart';
+import '../../models/wellness_snapshot.dart';
 import '../../theme/app_theme.dart';
 import '../security/secure_storage_service.dart';
 
@@ -198,6 +200,41 @@ class HabitImpactService {
     }
   }
 
+  /// Builds a date-keyed biometrics map from wearable daily summaries, falling
+  /// back to subjective `RecoveryCheckIn` entries for non-wearable dates.
+  /// When HRV is absent (`0`), callers should omit HRV delta claims.
+  Map<String, ({int recovery, double hrv, double rhr})>
+  buildExternalDailyBiometrics({
+    required List<WellnessDailySummary> summaries,
+    required List<RecoveryCheckIn> checkIns,
+  }) {
+    final map = <String, ({int recovery, double hrv, double rhr})>{};
+    for (final summary in summaries) {
+      if (summary.readinessScore <= 0 &&
+          summary.hrv == null &&
+          summary.restingHr == null) {
+        continue;
+      }
+      map[_formatDateKey(summary.date)] = (
+        recovery: summary.readinessScore,
+        hrv: summary.hrv ?? 0,
+        rhr: summary.restingHr ?? 0,
+      );
+    }
+    for (final checkIn in checkIns) {
+      final key = _formatDateKey(checkIn.date);
+      map.putIfAbsent(
+        key,
+        () => (
+          recovery: checkIn.readinessSignal,
+          hrv: 0,
+          rhr: checkIn.restingHr ?? 0,
+        ),
+      );
+    }
+    return map;
+  }
+
   /// Calculates correlation impact reports across the 5 habits based on logged check-ins
   /// and associated daily biometric measurements.
   Future<List<HabitImpactReport>> computeImpactReports({
@@ -309,21 +346,31 @@ class HabitImpactService {
         withoutHabit.map((e) => e.recovery).reduce((a, b) => a + b) /
         withoutHabit.length;
 
-    final double avgHrvWith =
-        withHabit.map((e) => e.hrv).reduce((a, b) => a + b) / withHabit.length;
-    final double avgHrvWithout =
-        withoutHabit.map((e) => e.hrv).reduce((a, b) => a + b) /
-        withoutHabit.length;
+    final hrvWithSamples = withHabit.where((e) => e.hrv > 0).toList();
+    final hrvWithoutSamples = withoutHabit.where((e) => e.hrv > 0).toList();
+    final hasHrvData =
+        hrvWithSamples.isNotEmpty && hrvWithoutSamples.isNotEmpty;
+    final int hrvDelta = hasHrvData
+        ? ((hrvWithSamples.map((e) => e.hrv).reduce((a, b) => a + b) /
+                      hrvWithSamples.length) -
+                  (hrvWithoutSamples.map((e) => e.hrv).reduce((a, b) => a + b) /
+                      hrvWithoutSamples.length))
+              .round()
+        : 0;
 
-    final double avgRhrWith =
-        withHabit.map((e) => e.rhr).reduce((a, b) => a + b) / withHabit.length;
-    final double avgRhrWithout =
-        withoutHabit.map((e) => e.rhr).reduce((a, b) => a + b) /
-        withoutHabit.length;
+    final rhrWithSamples = withHabit.where((e) => e.rhr > 0).toList();
+    final rhrWithoutSamples = withoutHabit.where((e) => e.rhr > 0).toList();
+    final hasRhrData =
+        rhrWithSamples.isNotEmpty && rhrWithoutSamples.isNotEmpty;
+    final int rhrDelta = hasRhrData
+        ? ((rhrWithSamples.map((e) => e.rhr).reduce((a, b) => a + b) /
+                      rhrWithSamples.length) -
+                  (rhrWithoutSamples.map((e) => e.rhr).reduce((a, b) => a + b) /
+                      rhrWithoutSamples.length))
+              .round()
+        : 0;
 
     final int recDelta = (avgRecWith - avgRecWithout).round();
-    final int hrvDelta = (avgHrvWith - avgHrvWithout).round();
-    final int rhrDelta = (avgRhrWith - avgRhrWithout).round();
 
     final bool isPositive = recDelta > 0;
     final prefix = recDelta > 0 ? '+' : '';
@@ -332,12 +379,14 @@ class HabitImpactService {
     final dotEmoji = isPositive ? '🟢' : '🔴';
 
     final String headline;
-    if (isPositive) {
+    if (isPositive && hasHrvData) {
       headline =
           '$title: $dotEmoji $prefix$recDelta % k regeneraci ($hrvPrefix$hrvDelta ms HRV)';
-    } else {
+    } else if (!isPositive && hasRhrData) {
       headline =
           '$title: $dotEmoji $prefix$recDelta % k regeneraci ($rhrPrefix$rhrDelta bpm klidový tep)';
+    } else {
+      headline = '$title: $dotEmoji $prefix$recDelta % k regeneraci';
     }
 
     return HabitImpactReport(

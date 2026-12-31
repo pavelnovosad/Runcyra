@@ -5,6 +5,7 @@ import 'package:athletics_app/services/ai/ai_chat_service.dart';
 import 'package:athletics_app/services/api/api_client.dart';
 import 'package:athletics_app/services/crash_reporting_service.dart';
 import 'package:athletics_app/services/native/metrickit_telemetry_service.dart';
+import 'package:athletics_app/services/offline/offline_mode_service.dart';
 import 'package:athletics_app/services/offline/offline_mutation_queue.dart';
 import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
@@ -294,6 +295,8 @@ void main() {
     test(
       'CrashReportingService HTTP transport blocks outbound POST when revoked and sends when granted',
       () async {
+        await OfflineModeService.instance.setOfflineMode(false);
+        addTearDown(() => OfflineModeService.instance.resetForTesting());
         final sentBodies = <String>[];
         final mockClient = MockClient((request) async {
           sentBodies.add(request.body);
@@ -332,6 +335,8 @@ void main() {
     test(
       'MetricKitTelemetryService does not forward or advance watermark when revoked',
       () async {
+        await OfflineModeService.instance.setOfflineMode(false);
+        addTearDown(() => OfflineModeService.instance.resetForTesting());
         const channel = MethodChannel('runcyra/metrickit_gdpr_test');
         var channelCalls = 0;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

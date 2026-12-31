@@ -162,6 +162,9 @@ class TrainingService {
 
   static int get cacheEpoch => _cacheEpoch;
 
+  /// Session IDs awaiting dismiss-committed deletion via an active Undo snackbar.
+  static final Set<String> pendingDeleteSessionIds = <String>{};
+
   @visibleForTesting
   static Future<void>? get pendingPostSaveFuture => _pendingPostSaveFuture;
 
@@ -170,6 +173,7 @@ class TrainingService {
 
   static void clearCache() {
     _cacheEpoch++;
+    pendingDeleteSessionIds.clear();
     _sessionsCache = null;
     _sessionsCacheSynced = false;
     _sessionsCacheVersion++;

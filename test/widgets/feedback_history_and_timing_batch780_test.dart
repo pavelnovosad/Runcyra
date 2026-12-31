@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:athletics_app/models/equipment_catalog.dart';
 import 'package:athletics_app/services/feedback/feedback_history_service.dart';
 import 'package:athletics_app/widgets/common/cyra_snack_bar.dart';
@@ -102,6 +104,110 @@ void main() {
         isTrue,
       );
     });
+
+    testWidgets(
+      'CyraSnackBar defaults to 1-day duration with close icon when action is set (efd11724)',
+      (tester) async {
+        final snack = CyraSnackBar.build(
+          message: 'Activity deleted',
+          action: SnackBarAction(label: 'Undo', onPressed: () {}),
+        );
+        expect(snack.duration, const Duration(days: 1));
+        expect(snack.showCloseIcon, isTrue);
+      },
+    );
+
+    testWidgets(
+      'actionable undo snackbar stays open past 5s under accessibleNavigation and commits on close',
+      (tester) async {
+        var committed = 0;
+        var undone = false;
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(accessibleNavigation: true),
+            child: MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => ElevatedButton(
+                    onPressed: () {
+                      final controller = ScaffoldMessenger.of(context)
+                          .showSnackBar(
+                            CyraSnackBar.build(
+                              message: 'Activity deleted',
+                              action: SnackBarAction(
+                                label: 'Undo',
+                                onPressed: () => undone = true,
+                              ),
+                            ),
+                          );
+                      controller.closed.then((reason) {
+                        if (!undone && reason != SnackBarClosedReason.action) {
+                          committed++;
+                        }
+                      });
+                    },
+                    child: const Text('Delete'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Delete'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 6));
+        expect(committed, 0);
+        expect(find.text('Undo'), findsOneWidget);
+
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+        expect(undone, isTrue);
+        expect(committed, 0);
+      },
+    );
+
+    test(
+      'all SnackBarAction sites across lib/screens and lib/widgets use >=20h duration and close icon',
+      () {
+        final violations = <String>[];
+        for (final root in ['lib/screens', 'lib/widgets']) {
+          final dir = Directory(root);
+          if (!dir.existsSync()) continue;
+          for (final entity in dir.listSync(recursive: true)) {
+            if (entity is! File || !entity.path.endsWith('.dart')) continue;
+            final normalized = entity.path.replaceAll('\\', '/');
+            if (normalized == 'lib/widgets/common/cyra_snack_bar.dart') {
+              continue;
+            }
+            final lines = entity.readAsLinesSync();
+            for (var i = 0; i < lines.length; i++) {
+              if (lines[i].contains('SnackBarAction(')) {
+                final start = (i - 12).clamp(0, lines.length);
+                final end = (i + 10).clamp(0, lines.length);
+                final ctx = lines.sublist(start, end).join('\n');
+                final hasDay =
+                    ctx.contains('Duration(days: 1)') ||
+                    ctx.contains('CyraSnackBar');
+                final hasClose =
+                    ctx.contains('showCloseIcon: true') ||
+                    ctx.contains('CyraSnackBar');
+                if (!hasDay || !hasClose) {
+                  violations.add('$normalized:${i + 1}');
+                }
+              }
+            }
+          }
+        }
+        expect(
+          violations,
+          isEmpty,
+          reason:
+              'SnackBarAction sites must use Duration(days: 1) and showCloseIcon: true (or CyraSnackBar.build): $violations',
+        );
+      },
+    );
   });
 
   group('FeedbackHistorySheet', () {

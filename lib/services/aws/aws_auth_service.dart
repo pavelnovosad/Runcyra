@@ -916,7 +916,7 @@ class AwsAuthService {
             (backendToken == null ||
                 backendToken.isEmpty ||
                 !_isHs256Jwt(backendToken))) {
-          await ensureBackendUserUuid(allowOfflineOverride: false);
+          await ensureBackendUserUuid(allowOfflineOverride: true);
           backendToken =
               ApiClient.globalAuthToken ??
               SecureStorageService.instance.getString('auth_token') ??

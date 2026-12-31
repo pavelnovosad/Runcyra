@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../crash_reporting_service.dart';
+import '../offline/offline_mode_service.dart';
 import '../privacy/privacy_consent_service.dart';
 
 @immutable
@@ -118,6 +119,9 @@ class MetricKitTelemetryService {
     Future<bool> Function()? hasAnalyticsConsent,
   }) async {
     try {
+      if (OfflineModeService.instance.isOfflineMode) {
+        return false;
+      }
       final consentCheck =
           hasAnalyticsConsent ??
           (() => PrivacyConsentService.instance.canSendAnalytics);

@@ -39,12 +39,13 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context) || _isProcessing) {
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context) || _isProcessing) {
       _laserController.stop();
     } else if (!_laserController.isAnimating) {
       _laserController.repeat(reverse: true);
@@ -52,7 +53,15 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.removeListener(_syncContinuousMotion);
     _laserController.dispose();
     _scannerController.dispose();
     super.dispose();
@@ -89,7 +98,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
           Future.delayed(const Duration(seconds: 2), () {
             if (mounted) {
               setState(() => _isProcessing = false);
-              if (!AppMotion.reduced(context)) {
+              if (!AppMotion.shouldPauseContinuous(context)) {
                 _laserController.repeat(reverse: true);
               }
             }

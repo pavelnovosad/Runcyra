@@ -681,6 +681,32 @@ class AppStrings {
       // is what a screen reader announces. Without these entries every one
       // of them stays English.
       'Back': 'Zpět',
+      'Console distance': 'Vzdálenost na pásu',
+      'Please enter a comment before sending.':
+          'Před odesláním napište komentář.',
+      'Quick Fuel': 'Rychlé palivo',
+      'Log Meal': 'Zapsat jídlo',
+      'Log food': 'Zapsat položku',
+      'Logged {name}': 'Zapsáno: {name}',
+      'Run Setup': 'Nastavení běhu',
+      'Shoes, cadence, and interval options':
+          'Boty, kadence a nastavení intervalů',
+      'Log morning check-in': 'Zapsat ranní check-in',
+      'Connect health source': 'Připojit zdroj zdraví',
+      'Subjective Readiness': 'Subjektivní připravenost',
+      'Sleep quality': 'Kvalita spánku',
+      'Include sleep duration': 'Zahrnout délku spánku',
+      'Sleep duration': 'Délka spánku',
+      'Resting HR (optional, bpm)': 'Klidový tep (volitelně, tep/min)',
+      'Not enough paired days yet': 'Zatím málo spárovaných dnů',
+      'Log at least 3 daily check-ins paired with wearable or subjective readiness to unlock real habit correlations ({count}/3).':
+          'Zapište alespoň 3 denní check-iny spárované s nositelným zařízením nebo subjektivní připraveností pro skutečné korelace návyků ({count}/3).',
+      'Requires 3D Arena (iOS)': 'Vyžaduje 3D arénu (iOS)',
+      '3D Arena unavailable': '3D aréna není dostupná',
+      '3D Arena connection unavailable. Please retry or go back.':
+          'Připojení k 3D aréně není dostupné. Zkuste to znovu nebo se vraťte zpět.',
+      '3D Arena did not respond in time. Please retry or go back.':
+          '3D aréna neodpověděla včas. Zkuste to znovu nebo se vraťte zpět.',
       'Forward': 'Vpřed',
       'Send': 'Odeslat',
       'More information': 'Více informací',
@@ -5543,6 +5569,12 @@ class AppStrings {
       'Activity deleted': 'Aktivita smazána',
       'Distance recalculated from GPS.': 'Vzdálenost přepočítána z GPS.',
       'Activity trimmed.': 'Aktivita oříznuta.',
+      'Trim values must be non-negative.':
+          'Hodnoty oříznutí musí být nezáporné.',
+      'Trimmed activity must retain at least {seconds} seconds.':
+          'Oříznutá aktivita musí mít alespoň {seconds} sekund.',
+      'Trimmed route must retain at least {points} GPS points.':
+          'Oříznutá trasa musí obsahovat alespoň {points} GPS bodů.',
       'Treadmill': 'Běžecký pás',
       'Record Live Activity': 'Zaznamenat živou aktivitu',
       'Belt speed': 'Rychlost pásu',
@@ -5873,6 +5905,32 @@ class AppStrings {
       // is what a screen reader announces. Without these entries every one
       // of them stays English.
       'Back': 'Zurück',
+      'Console distance': 'Laufbanddistanz',
+      'Please enter a comment before sending.':
+          'Bitte gib vor dem Senden einen Kommentar ein.',
+      'Quick Fuel': 'Schnelle Energie',
+      'Log Meal': 'Mahlzeit erfassen',
+      'Log food': 'Essen erfassen',
+      'Logged {name}': 'Erfasst: {name}',
+      'Run Setup': 'Lauf-Setup',
+      'Shoes, cadence, and interval options':
+          'Schuhe, Kadenz und Intervalloptionen',
+      'Log morning check-in': 'Morgen-Check-in erfassen',
+      'Connect health source': 'Gesundheitsquelle verbinden',
+      'Subjective Readiness': 'Subjektive Bereitschaft',
+      'Sleep quality': 'Schlafqualität',
+      'Include sleep duration': 'Schlafdauer einbeziehen',
+      'Sleep duration': 'Schlafdauer',
+      'Resting HR (optional, bpm)': 'Ruhepuls (optional, bpm)',
+      'Not enough paired days yet': 'Noch nicht genügend gepaarte Tage',
+      'Log at least 3 daily check-ins paired with wearable or subjective readiness to unlock real habit correlations ({count}/3).':
+          'Erfasse mindestens 3 tägliche Check-ins mit Wearable- oder subjektiver Bereitschaft, um echte Gewohnheitskorrelationen freizuschalten ({count}/3).',
+      'Requires 3D Arena (iOS)': 'Erfordert 3D-Arena (iOS)',
+      '3D Arena unavailable': '3D-Arena nicht verfügbar',
+      '3D Arena connection unavailable. Please retry or go back.':
+          'Verbindung zur 3D-Arena nicht verfügbar. Bitte erneut versuchen oder zurückgehen.',
+      '3D Arena did not respond in time. Please retry or go back.':
+          'Die 3D-Arena hat nicht rechtzeitig geantwortet. Bitte erneut versuchen oder zurückgehen.',
       'Forward': 'Vorwärts',
       'Send': 'Senden',
       'More information': 'Mehr Informationen',
@@ -11066,6 +11124,12 @@ class AppStrings {
       'Activity deleted': 'Aktivität gelöscht',
       'Distance recalculated from GPS.': 'Distanz aus GPS neu berechnet.',
       'Activity trimmed.': 'Aktivität zugeschnitten.',
+      'Trim values must be non-negative.':
+          'Zuschnittswerte müssen nicht-negativ sein.',
+      'Trimmed activity must retain at least {seconds} seconds.':
+          'Die zugeschnittene Aktivität muss mindestens {seconds} Sekunden behalten.',
+      'Trimmed route must retain at least {points} GPS points.':
+          'Die zugeschnittene Route muss mindestens {points} GPS-Punkte behalten.',
       'Treadmill': 'Laufband',
       'Record Live Activity': 'Live-Aktivität aufzeichnen',
       'Belt speed': 'Bandgeschwindigkeit',
@@ -11295,6 +11359,32 @@ class AppStrings {
       // is what a screen reader announces. Without these entries every one
       // of them stays English.
       'Back': 'Atrás',
+      'Console distance': 'Distancia en cinta',
+      'Please enter a comment before sending.':
+          'Escribe un comentario antes de enviar.',
+      'Quick Fuel': 'Energía rápida',
+      'Log Meal': 'Registrar comida',
+      'Log food': 'Registrar alimento',
+      'Logged {name}': 'Registrado: {name}',
+      'Run Setup': 'Ajustes de carrera',
+      'Shoes, cadence, and interval options':
+          'Zapatillas, cadencia e intervalos',
+      'Log morning check-in': 'Registrar check-in matutino',
+      'Connect health source': 'Conectar fuente de salud',
+      'Subjective Readiness': 'Preparación subjetiva',
+      'Sleep quality': 'Calidad del sueño',
+      'Include sleep duration': 'Incluir duración del sueño',
+      'Sleep duration': 'Duración del sueño',
+      'Resting HR (optional, bpm)': 'FC en reposo (opcional, lpm)',
+      'Not enough paired days yet': 'Aún no hay suficientes días emparejados',
+      'Log at least 3 daily check-ins paired with wearable or subjective readiness to unlock real habit correlations ({count}/3).':
+          'Registra al menos 3 check-ins diarios emparejados con wearable o preparación subjetiva para desbloquear correlaciones reales ({count}/3).',
+      'Requires 3D Arena (iOS)': 'Requiere Arena 3D (iOS)',
+      '3D Arena unavailable': 'Arena 3D no disponible',
+      '3D Arena connection unavailable. Please retry or go back.':
+          'La conexión con Arena 3D no está disponible. Reintenta o vuelve atrás.',
+      '3D Arena did not respond in time. Please retry or go back.':
+          'Arena 3D no respondió a tiempo. Reintenta o vuelve atrás.',
       'Forward': 'Adelante',
       'Send': 'Enviar',
       'More information': 'Más información',
@@ -16608,6 +16698,12 @@ class AppStrings {
       'Trim start (s)': 'Recortar inicio (s)',
       'Trim end (s)': 'Recortar fin (s)',
       'Apply trim': 'Aplicar recorte',
+      'Trim values must be non-negative.':
+          'Los valores de recorte deben ser no negativos.',
+      'Trimmed activity must retain at least {seconds} seconds.':
+          'La actividad recortada debe conservar al menos {seconds} segundos.',
+      'Trimmed route must retain at least {points} GPS points.':
+          'La ruta recortada debe conservar al menos {points} puntos GPS.',
       'Activity deleted': 'Actividad eliminada',
       'Distance recalculated from GPS.': 'Distancia recalculada desde GPS.',
       'Activity trimmed.': 'Actividad recortada.',

@@ -1292,7 +1292,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
               borderRadius: BorderRadius.circular(16),
               side: BorderSide(color: _gold.withValues(alpha: 0.4)),
             ),
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1301,16 +1301,18 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Semantics(
-                        header: true,
-                        headingLevel: 3,
-                        child: const Text(
-                          '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
-                          style: TextStyle(
-                            color: _gold,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          headingLevel: 3,
+                          child: const Text(
+                            '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
+                            style: TextStyle(
+                              color: _gold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ),

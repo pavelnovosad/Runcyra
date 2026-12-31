@@ -100,6 +100,7 @@ class ActivityRecordingScreen extends StatefulWidget {
   final String? plannedPlanId;
   final String? plannedWorkoutId;
   final IntervalWorkoutPreset? initialIntervalPreset;
+  final bool autoStart;
 
   const ActivityRecordingScreen({
     super.key,
@@ -116,6 +117,7 @@ class ActivityRecordingScreen extends StatefulWidget {
     this.plannedPlanId,
     this.plannedWorkoutId,
     this.initialIntervalPreset,
+    this.autoStart = false,
   });
 
   @override
@@ -497,6 +499,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !_recordingService.isRecording) {
           _showIntervalPresetSheet();
+        }
+      });
+    }
+    if (widget.autoStart && !_recordingService.isRecording) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_recordingService.isRecording) {
+          unawaited(_startRecording());
         }
       });
     }
@@ -1670,88 +1679,122 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             .distanceInPreferredUnit(_recordingService.distanceKm)
             .toStringAsFixed(2),
       );
+      final focusNode = FocusNode();
+      String? errorText;
       double? calibratedKm;
       try {
         calibratedKm = await showModalBottomSheet<double>(
           context: context,
           isScrollControlled: true,
+          barrierLabel: MaterialLocalizations.of(
+            context,
+          ).modalBarrierDismissLabel,
           backgroundColor: const Color(0xFFF2F2F7),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
-          builder: (ctx) => ModalSemanticsScope(
-            label: 'Calibrate & Save'.tr(ctx),
-            child: SafeArea(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  16,
-                  20,
-                  20 + MediaQuery.viewInsetsOf(ctx).bottom,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Calibrate & Save'.tr(ctx),
-                      style: const TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
+          builder: (ctx) => StatefulBuilder(
+            builder: (ctx, setModalState) => ModalSemanticsScope(
+              label: 'Calibrate & Save'.tr(ctx),
+              child: SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Enter the exact distance shown on your treadmill console.'
-                          .tr(ctx),
-                      style: const TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 13.5,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: controller,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: 'Console distance ({unit})'.trWith({
-                          'unit': units.distanceUnit,
-                        }, ctx),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          final raw = double.tryParse(
-                            controller.text.trim().replaceAll(',', '.'),
-                          );
-                          final km = raw != null && raw > 0
-                              ? units.distanceToKm(raw)
-                              : _recordingService.distanceKm;
-                          Navigator.pop(ctx, km);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1C1C1E),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Calibrate & Save'.tr(ctx),
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        child: Text('Save'.tr(ctx)),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Enter the exact distance shown on your treadmill console.'
+                                .tr(ctx),
+                            style: const TextStyle(
+                              color: Color(0xFF6C6C70),
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: controller,
+                            focusNode: focusNode,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            onChanged: (_) {
+                              if (errorText != null) {
+                                setModalState(() => errorText = null);
+                              }
+                            },
+                            decoration: InputDecoration(
+                              labelText: 'Console distance ({unit})'.trWith({
+                                'unit': units.distanceUnit,
+                              }, ctx),
+                              errorText: errorText,
+                              errorMaxLines: 3,
+                              filled: true,
+                              fillColor: Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                final err =
+                                    NumericFormValidators.positiveDecimal(
+                                      controller.text,
+                                      fieldLabel: 'Console distance'.tr(ctx),
+                                      unit: units.distanceUnit,
+                                      context: ctx,
+                                    );
+                                if (err != null) {
+                                  setModalState(() => errorText = err);
+                                  NumericFormValidators.reportError(
+                                    ctx,
+                                    err,
+                                    focusNode: focusNode,
+                                  );
+                                  return;
+                                }
+                                final raw = NumericFormValidators.parseDecimal(
+                                  controller.text,
+                                );
+                                if (raw == null || raw <= 0) return;
+                                Navigator.pop(ctx, units.distanceToKm(raw));
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF1C1C1E),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: Text('Save'.tr(ctx)),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -1759,6 +1802,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         );
       } finally {
         controller.dispose();
+        focusNode.dispose();
       }
       if (calibratedKm == null || !mounted) return;
       await _finishRecording(calibratedDistanceKm: calibratedKm);
@@ -1769,6 +1813,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         _recordingService.elapsed.inSeconds > 30) {
       final shouldFinish = await showModalBottomSheet<bool>(
         context: context,
+        isScrollControlled: true,
         barrierLabel: MaterialLocalizations.of(
           context,
         ).modalBarrierDismissLabel,
@@ -1779,94 +1824,99 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         builder: (ctx) => ModalSemanticsScope(
           label: 'Finish recording',
           child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Semantics(
-                    header: true,
-                    headingLevel: 2,
-                    child: Text(
-                      'Finish workout?'.tr(ctx),
-                      style: const TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Stops GPS recording and saves the workout to your journal ({dist}, {duration}).'
-                        .trWith({
-                          'dist': UnitPreferencesService.instance
-                              .formatDistance(_recordingService.distanceKm),
-                          'duration': _formatDuration(
-                            _recordingService.elapsed,
-                          ),
-                        }, ctx),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF6C6C70),
-                      fontSize: 14,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: double.infinity,
-                      minHeight: 52,
-                    ),
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(ctx, true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFB91C1C),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
+                    const SizedBox(height: 20),
+                    Semantics(
+                      header: true,
+                      headingLevel: 2,
                       child: Text(
-                        'Yes, finish & save'.tr(ctx),
+                        'Finish workout?'.tr(ctx),
                         style: const TextStyle(
-                          fontSize: 16,
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 20,
                           fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: double.infinity,
-                      minHeight: 48,
+                    const SizedBox(height: 8),
+                    Text(
+                      'Stops GPS recording and saves the workout to your journal ({dist}, {duration}).'
+                          .trWith({
+                            'dist': UnitPreferencesService.instance
+                                .formatDistance(_recordingService.distanceKm),
+                            'duration': _formatDuration(
+                              _recordingService.elapsed,
+                            ),
+                          }, ctx),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 14,
+                        height: 1.4,
+                      ),
                     ),
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: Text(
-                        'Back to workout'.tr(ctx),
-                        style: const TextStyle(
-                          color: Color(0xFF6C6C70),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                    const SizedBox(height: 24),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 52,
+                      ),
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFB91C1C),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          'Yes, finish & save'.tr(ctx),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 48,
+                      ),
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(
+                          'Back to workout'.tr(ctx),
+                          style: const TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1922,6 +1972,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     HapticService.selection();
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       backgroundColor: const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(
@@ -1931,124 +1982,131 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         return ModalSemanticsScope(
           label: 'Activity options',
           child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  margin: const EdgeInsets.only(top: 8, bottom: 12),
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Semantics(
-                      header: true,
-                      headingLevel: 2,
-                      child: Text(
-                        'Options'.tr(ctx),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(top: 8, bottom: 12),
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          header: true,
+                          headingLevel: 2,
+                          child: Text(
+                            'Options'.tr(ctx),
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.water_drop_outlined,
+                        color: Color(0xFF007AFF),
+                      ),
+                      title: Text(
+                        'Hydration & climate strategy'.tr(ctx),
                         style: const TextStyle(
                           color: Color(0xFF1C1C1E),
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
                         ),
                       ),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _openHydrationAdvisor();
+                      },
                     ),
-                  ),
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.water_drop_outlined,
-                    color: Color(0xFF007AFF),
-                  ),
-                  title: Text(
-                    'Hydration & climate strategy'.tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 16,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _openHydrationAdvisor();
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.flag_rounded,
-                    color: Color(0xFF248A3D),
-                  ),
-                  title: Text(
-                    'Tactical race plan'.tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 16,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    Navigator.push(
-                      context,
-                      cyraPageRoute(
-                        routeName: '/tactical_race_pacing_screen',
-                        title: 'Tactical Race Pacing',
-                        builder: (_) => const TacticalRacePacingScreen(),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.flag_rounded,
+                        color: Color(0xFF248A3D),
                       ),
-                    );
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.auto_graph_rounded,
-                    color: Color(0xFFFF5E3A),
-                  ),
-                  title: Text(
-                    'Race pace strategy'.tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 16,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _openRacePacingStrategizer();
-                  },
-                ),
-                if (_recordingService.isRecording) ...[
-                  Divider(color: Colors.black.withValues(alpha: 0.08)),
-                  ListTile(
-                    leading: Icon(
-                      Icons.delete_outline_rounded,
-                      color: AppTheme.ensureContrast(
-                        const Color(0xFFFF3B30),
-                        Colors.white,
-                        minRatio: 4.5,
-                      ),
-                    ),
-                    title: Text(
-                      'Discard workout recording'.tr(ctx),
-                      style: TextStyle(
-                        color: AppTheme.ensureContrast(
-                          const Color(0xFFFF3B30),
-                          Colors.white,
-                          minRatio: 4.5,
+                      title: Text(
+                        'Tactical race plan'.tr(ctx),
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 16,
                         ),
-                        fontSize: 16,
                       ),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        Navigator.push(
+                          context,
+                          cyraPageRoute(
+                            routeName: '/tactical_race_pacing_screen',
+                            title: 'Tactical Race Pacing',
+                            builder: (_) => const TacticalRacePacingScreen(),
+                          ),
+                        );
+                      },
                     ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _discardRecording();
-                    },
-                  ),
-                ],
-                const SizedBox(height: 8),
-              ],
+                    ListTile(
+                      leading: const Icon(
+                        Icons.auto_graph_rounded,
+                        color: Color(0xFFFF5E3A),
+                      ),
+                      title: Text(
+                        'Race pace strategy'.tr(ctx),
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 16,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _openRacePacingStrategizer();
+                      },
+                    ),
+                    if (_recordingService.isRecording) ...[
+                      Divider(color: Colors.black.withValues(alpha: 0.08)),
+                      ListTile(
+                        leading: Icon(
+                          Icons.delete_outline_rounded,
+                          color: AppTheme.ensureContrast(
+                            const Color(0xFFFF3B30),
+                            Colors.white,
+                            minRatio: 4.5,
+                          ),
+                        ),
+                        title: Text(
+                          'Discard workout recording'.tr(ctx),
+                          style: TextStyle(
+                            color: AppTheme.ensureContrast(
+                              const Color(0xFFFF3B30),
+                              Colors.white,
+                              minRatio: 4.5,
+                            ),
+                            fontSize: 16,
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _discardRecording();
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -2294,6 +2352,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                         .tr(context);
                                     await showModalBottomSheet<void>(
                                       context: context,
+                                      isScrollControlled: true,
                                       barrierLabel: MaterialLocalizations.of(
                                         context,
                                       ).modalBarrierDismissLabel,
@@ -2306,117 +2365,132 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                       builder: (sheetCtx) => ModalSemanticsScope(
                                         label: 'Live Beacon',
                                         child: SafeArea(
-                                          child: Padding(
-                                            padding: const EdgeInsets.fromLTRB(
-                                              20,
-                                              16,
-                                              20,
-                                              20,
+                                          child: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              maxHeight:
+                                                  MediaQuery.sizeOf(
+                                                    sheetCtx,
+                                                  ).height *
+                                                  0.85,
                                             ),
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                Semantics(
-                                                  header: true,
-                                                  headingLevel: 2,
-                                                  child: const Text(
-                                                    'Live Safety Beacon',
-                                                    style: TextStyle(
-                                                      color: Color(0xFF1C1C1E),
-                                                      fontSize: 18,
-                                                      fontWeight:
-                                                          FontWeight.w700,
+                                            child: SingleChildScrollView(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    20,
+                                                    16,
+                                                    20,
+                                                    20,
+                                                  ),
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  Semantics(
+                                                    header: true,
+                                                    headingLevel: 2,
+                                                    child: const Text(
+                                                      'Live Safety Beacon',
+                                                      style: TextStyle(
+                                                        color: Color(
+                                                          0xFF1C1C1E,
+                                                        ),
+                                                        fontSize: 18,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
                                                     ),
                                                   ),
-                                                ),
-                                                const SizedBox(height: 6),
-                                                Semantics(
-                                                  liveRegion: true,
-                                                  child: Text(
-                                                    statusText,
-                                                    style: TextStyle(
-                                                      color: iconColor,
-                                                      fontSize: 14,
-                                                      fontWeight:
-                                                          FontWeight.w600,
+                                                  const SizedBox(height: 6),
+                                                  Semantics(
+                                                    liveRegion: true,
+                                                    child: Text(
+                                                      statusText,
+                                                      style: TextStyle(
+                                                        color: iconColor,
+                                                        fontSize: 14,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
                                                     ),
                                                   ),
-                                                ),
-                                                const SizedBox(height: 16),
-                                                FilledButton.icon(
-                                                  onPressed: () async {
-                                                    Navigator.pop(sheetCtx);
-                                                    final shared =
-                                                        await LiveBeaconService
-                                                            .instance
-                                                            .shareBeaconLink();
-                                                    if (!shared &&
-                                                        context.mounted) {
+                                                  const SizedBox(height: 16),
+                                                  FilledButton.icon(
+                                                    onPressed: () async {
+                                                      Navigator.pop(sheetCtx);
+                                                      final shared =
+                                                          await LiveBeaconService
+                                                              .instance
+                                                              .shareBeaconLink();
+                                                      if (!shared &&
+                                                          context.mounted) {
+                                                        messenger.showSnackBar(
+                                                          SnackBar(
+                                                            content: Text(
+                                                              LiveBeaconService
+                                                                      .instance
+                                                                      .lastSyncError
+                                                                      .value ??
+                                                                  'Failed to publish Live Beacon to server. Link was not shared.'
+                                                                      .tr(
+                                                                        context,
+                                                                      ),
+                                                            ),
+                                                            backgroundColor:
+                                                                Color(
+                                                                  0xFFB91C1C,
+                                                                ),
+                                                          ),
+                                                        );
+                                                      }
+                                                    },
+                                                    icon: const Icon(
+                                                      Icons.ios_share_rounded,
+                                                    ),
+                                                    label: Text(
+                                                      'Share Live Beacon link'
+                                                          .tr(sheetCtx),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  OutlinedButton.icon(
+                                                    onPressed: () {
+                                                      LiveBeaconService.instance
+                                                          .stopBeacon();
+                                                      Navigator.pop(sheetCtx);
                                                       messenger.showSnackBar(
                                                         SnackBar(
                                                           content: Text(
-                                                            LiveBeaconService
-                                                                    .instance
-                                                                    .lastSyncError
-                                                                    .value ??
-                                                                'Failed to publish Live Beacon to server. Link was not shared.'
-                                                                    .tr(
-                                                                      context,
-                                                                    ),
+                                                            stoppedMsg,
                                                           ),
-                                                          backgroundColor:
-                                                              Color(0xFFB91C1C),
                                                         ),
                                                       );
-                                                    }
-                                                  },
-                                                  icon: const Icon(
-                                                    Icons.ios_share_rounded,
-                                                  ),
-                                                  label: Text(
-                                                    'Share Live Beacon link'.tr(
-                                                      sheetCtx,
+                                                    },
+                                                    style:
+                                                        OutlinedButton.styleFrom(
+                                                          foregroundColor:
+                                                              const Color(
+                                                                0xFFB91C1C,
+                                                              ),
+                                                          side:
+                                                              const BorderSide(
+                                                                color: Color(
+                                                                  0xFFB91C1C,
+                                                                ),
+                                                              ),
+                                                        ),
+                                                    icon: const Icon(
+                                                      Icons
+                                                          .stop_circle_outlined,
+                                                    ),
+                                                    label: Text(
+                                                      'Stop Live Beacon'.tr(
+                                                        sheetCtx,
+                                                      ),
                                                     ),
                                                   ),
-                                                ),
-                                                const SizedBox(height: 8),
-                                                OutlinedButton.icon(
-                                                  onPressed: () {
-                                                    LiveBeaconService.instance
-                                                        .stopBeacon();
-                                                    Navigator.pop(sheetCtx);
-                                                    messenger.showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          stoppedMsg,
-                                                        ),
-                                                      ),
-                                                    );
-                                                  },
-                                                  style:
-                                                      OutlinedButton.styleFrom(
-                                                        foregroundColor:
-                                                            const Color(
-                                                              0xFFB91C1C,
-                                                            ),
-                                                        side: const BorderSide(
-                                                          color: Color(
-                                                            0xFFB91C1C,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                  icon: const Icon(
-                                                    Icons.stop_circle_outlined,
-                                                  ),
-                                                  label: Text(
-                                                    'Stop Live Beacon'.tr(
-                                                      sheetCtx,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
+                                                ],
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -3825,6 +3899,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         context: context,
         builder: (dialogCtx) => StatefulBuilder(
           builder: (dialogCtx, setDialogState) => AlertDialog(
+            scrollable: true,
             backgroundColor: Colors.white,
             title: Text(
               'Rename route'.tr(dialogCtx),
@@ -4598,13 +4673,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      speedDisplay,
-                      style: const TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                    Semantics(
+                      liveRegion: true,
+                      label: '${'Belt speed'.tr(context)}: $speedDisplay',
+                      excludeSemantics: true,
+                      child: Text(
+                        speedDisplay,
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -4645,13 +4725,19 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${incline.toStringAsFixed(1)} %',
-                      style: const TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                    Semantics(
+                      liveRegion: true,
+                      label:
+                          '${'Incline'.tr(context)}: ${incline.toStringAsFixed(1)} %',
+                      excludeSemantics: true,
+                      child: Text(
+                        '${incline.toStringAsFixed(1)} %',
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),

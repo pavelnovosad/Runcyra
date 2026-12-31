@@ -74,13 +74,14 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
       duration: const Duration(seconds: 1),
     );
 
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.addListener(_syncContinuousMotion);
     _startRaidSimulation();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
       _bossGlowController.stop();
       _ekgWaveController.stop();
     } else {
@@ -94,7 +95,15 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.removeListener(_syncContinuousMotion);
     _raidTimer?.cancel();
     _raidTickNotifier.dispose();
     _bossGlowController.dispose();

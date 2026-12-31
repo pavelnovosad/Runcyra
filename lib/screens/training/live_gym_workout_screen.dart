@@ -732,6 +732,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: AppTheme.primaryLightGray,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(

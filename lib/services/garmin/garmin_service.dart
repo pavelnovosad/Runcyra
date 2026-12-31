@@ -8,6 +8,7 @@ import '../../models/wellness_snapshot.dart';
 import '../sync/wearable_workout_sync_service.dart';
 import 'garmin_auth_service.dart';
 import '../aws/aws_backup_service.dart';
+import '../offline/offline_mode_service.dart';
 
 DateTime _garminDateFromEpochSeconds(Object? value, {Object? offsetSeconds}) {
   final seconds = value is num
@@ -89,6 +90,7 @@ class GarminService {
 
   /// Trigger sync of FIT activities and wellness data
   Future<int> triggerSync() async {
+    if (OfflineModeService.instance.isOfflineMode) return 0;
     if (!isConnected) return 0;
 
     final trainingEpoch = TrainingService.cacheEpoch;

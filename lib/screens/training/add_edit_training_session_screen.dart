@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'dart:async';
+import 'dart:math' as math;
 import '../../services/crash_reporting_service.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/common/cyra_snack_bar.dart';
@@ -111,6 +112,14 @@ class _AddEditTrainingSessionScreenState
   late TextEditingController _elevationController;
   late TextEditingController _durationDisplayController;
   late TextEditingController _trainingTagController;
+  final ExpansibleController _advancedMetricsController =
+      ExpansibleController();
+  final FocusNode _distanceFocusNode = FocusNode();
+  final FocusNode _durationFocusNode = FocusNode();
+  final FocusNode _avgHrFocusNode = FocusNode();
+  final FocusNode _maxHrFocusNode = FocusNode();
+  final FocusNode _avgPaceFocusNode = FocusNode();
+  final FocusNode _elevationFocusNode = FocusNode();
 
   @override
   void initState() {
@@ -246,6 +255,13 @@ class _AddEditTrainingSessionScreenState
     _elevationController.dispose();
     _durationDisplayController.dispose();
     _trainingTagController.dispose();
+    _advancedMetricsController.dispose();
+    _distanceFocusNode.dispose();
+    _durationFocusNode.dispose();
+    _avgHrFocusNode.dispose();
+    _maxHrFocusNode.dispose();
+    _avgPaceFocusNode.dispose();
+    _elevationFocusNode.dispose();
     _routePreviewMapController.dispose();
     super.dispose();
   }
@@ -305,43 +321,80 @@ class _AddEditTrainingSessionScreenState
     _formKey.currentState?.save();
 
     if (!_formKey.currentState!.validate()) {
-      final hasMetricsError =
-          NumericFormValidators.optionalBoundedInt(
-                _avgHeartRateController.text,
-                fieldLabel: 'Average Heart Rate (bpm)'.tr(),
-                min: 30,
-                max: 240,
-                unit: 'bpm',
-                context: context,
-              ) !=
-              null ||
-          NumericFormValidators.optionalBoundedInt(
-                _maxHeartRateController.text,
-                fieldLabel: 'Max Heart Rate (bpm)'.tr(),
-                min: 30,
-                max: 250,
-                unit: 'bpm',
-                context: context,
-              ) !=
-              null ||
-          NumericFormValidators.optionalPositiveDecimal(
-                _avgPaceController.text,
-                fieldLabel: UnitPreferencesService.instance.isImperial
-                    ? 'Average Pace (min/mi)'.tr()
-                    : 'Average Pace (min/km)'.tr(),
-                context: context,
-              ) !=
-              null ||
-          NumericFormValidators.optionalNonNegativeDecimal(
-                _elevationController.text,
-                fieldLabel: UnitPreferencesService.instance.isImperial
-                    ? 'Elevation Gain (ft)'.tr()
-                    : 'Elevation Gain (m)'.tr(),
-                context: context,
-              ) !=
-              null;
-      if (hasMetricsError && !_advancedMetricsExpanded) {
-        setState(() => _advancedMetricsExpanded = true);
+      final distanceErr = (() {
+        final v = _distanceController.text;
+        if (v.isEmpty) return 'Please enter distance'.tr(context);
+        final parsed = double.tryParse(v);
+        if (parsed == null || parsed <= 0) {
+          return 'Please enter a valid distance'.tr(context);
+        }
+        return null;
+      })();
+      final durationErr = _durationDisplayController.text.isEmpty
+          ? 'Please enter duration'.tr(context)
+          : null;
+      final avgHrErr = NumericFormValidators.optionalBoundedInt(
+        _avgHeartRateController.text,
+        fieldLabel: 'Average Heart Rate (bpm)'.tr(context),
+        min: 30,
+        max: 240,
+        unit: 'bpm',
+        context: context,
+      );
+      final maxHrErr = (() {
+        final err = NumericFormValidators.optionalBoundedInt(
+          _maxHeartRateController.text,
+          fieldLabel: 'Max Heart Rate (bpm)'.tr(context),
+          min: 30,
+          max: 250,
+          unit: 'bpm',
+          context: context,
+        );
+        if (err != null) return err;
+        final maxHr = NumericFormValidators.parseInt(
+          _maxHeartRateController.text,
+        );
+        final avgHr = NumericFormValidators.parseInt(
+          _avgHeartRateController.text,
+        );
+        if (maxHr != null && avgHr != null && maxHr < avgHr) {
+          return 'Max heart rate must be greater than or equal to average heart rate.'
+              .tr(context);
+        }
+        return null;
+      })();
+      final avgPaceErr = NumericFormValidators.optionalPositiveDecimal(
+        _avgPaceController.text,
+        fieldLabel: UnitPreferencesService.instance.isImperial
+            ? 'Average Pace (min/mi)'.tr(context)
+            : 'Average Pace (min/km)'.tr(context),
+        context: context,
+      );
+      final elevationErr = NumericFormValidators.optionalNonNegativeDecimal(
+        _elevationController.text,
+        fieldLabel: UnitPreferencesService.instance.isImperial
+            ? 'Elevation Gain (ft)'.tr(context)
+            : 'Elevation Gain (m)'.tr(context),
+        context: context,
+      );
+
+      final orderedChecks = <(String?, FocusNode, bool)>[
+        (distanceErr, _distanceFocusNode, false),
+        (durationErr, _durationFocusNode, false),
+        (avgHrErr, _avgHrFocusNode, true),
+        (maxHrErr, _maxHrFocusNode, true),
+        (avgPaceErr, _avgPaceFocusNode, true),
+        (elevationErr, _elevationFocusNode, true),
+      ];
+      for (final (err, node, inAdvanced) in orderedChecks) {
+        if (err != null) {
+          if (inAdvanced && !_advancedMetricsExpanded) {
+            setState(() => _advancedMetricsExpanded = true);
+            _advancedMetricsController.expand();
+          }
+          NumericFormValidators.reportError(context, err, focusNode: node);
+          break;
+        }
       }
       return;
     }
@@ -2164,6 +2217,7 @@ class _AddEditTrainingSessionScreenState
                   // Distance
                   TextFormField(
                     controller: _distanceController,
+                    focusNode: _distanceFocusNode,
                     style: const TextStyle(
                       color: AppTheme.shellText,
                       fontSize: 15,
@@ -2194,6 +2248,7 @@ class _AddEditTrainingSessionScreenState
                   // Duration
                   TextFormField(
                     controller: _durationDisplayController,
+                    focusNode: _durationFocusNode,
                     style: const TextStyle(
                       color: AppTheme.shellText,
                       fontSize: 15,
@@ -2310,9 +2365,11 @@ class _AddEditTrainingSessionScreenState
                         context,
                       ).copyWith(dividerColor: Colors.transparent),
                       child: ExpansionTile(
-                        key: ValueKey(
-                          'advanced_metrics_$_advancedMetricsExpanded',
+                        key: const PageStorageKey<String>(
+                          'advanced_metrics_tile',
                         ),
+                        controller: _advancedMetricsController,
+                        maintainState: true,
                         initiallyExpanded: _advancedMetricsExpanded,
                         onExpansionChanged: (expanded) =>
                             _advancedMetricsExpanded = expanded,
@@ -2338,6 +2395,7 @@ class _AddEditTrainingSessionScreenState
                               children: [
                                 TextFormField(
                                   controller: _avgHeartRateController,
+                                  focusNode: _avgHrFocusNode,
                                   validator: (v) =>
                                       NumericFormValidators.optionalBoundedInt(
                                         v,
@@ -2363,6 +2421,7 @@ class _AddEditTrainingSessionScreenState
                                 const SizedBox(height: 10),
                                 TextFormField(
                                   controller: _maxHeartRateController,
+                                  focusNode: _maxHrFocusNode,
                                   validator: (v) {
                                     final err =
                                         NumericFormValidators.optionalBoundedInt(
@@ -2404,6 +2463,7 @@ class _AddEditTrainingSessionScreenState
                                 const SizedBox(height: 10),
                                 TextFormField(
                                   controller: _avgPaceController,
+                                  focusNode: _avgPaceFocusNode,
                                   validator: (v) =>
                                       NumericFormValidators.optionalPositiveDecimal(
                                         v,
@@ -2438,6 +2498,7 @@ class _AddEditTrainingSessionScreenState
                                 const SizedBox(height: 10),
                                 TextFormField(
                                   controller: _elevationController,
+                                  focusNode: _elevationFocusNode,
                                   validator: (v) =>
                                       NumericFormValidators.optionalNonNegativeDecimal(
                                         v,
@@ -2553,38 +2614,69 @@ class _AddEditTrainingSessionScreenState
     if (base == null) return;
     final startCtrl = TextEditingController(text: '0');
     final endCtrl = TextEditingController(text: '0');
+    String? startFieldError;
+    String? endFieldError;
     String? errorText;
+    final errorColor = AppTheme.resolveLightForeground(
+      Colors.redAccent,
+      AppTheme.shellSurface,
+      minRatio: 4.5,
+    );
     try {
       final applied = await showDialog<TrainingSession>(
         context: context,
         builder: (dialogCtx) => StatefulBuilder(
           builder: (ctx, setDialogState) => AlertDialog(
+            scrollable: true,
             title: Text('Trim start / end'.tr(ctx)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
                   controller: startCtrl,
                   keyboardType: TextInputType.number,
+                  onChanged: (_) {
+                    if (startFieldError != null || errorText != null) {
+                      setDialogState(() {
+                        startFieldError = null;
+                        errorText = null;
+                      });
+                    }
+                  },
                   decoration: InputDecoration(
                     labelText: 'Trim start (s)'.tr(ctx),
+                    errorText: startFieldError,
+                    errorStyle: TextStyle(color: errorColor, fontSize: 12),
+                    errorMaxLines: 3,
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: endCtrl,
                   keyboardType: TextInputType.number,
+                  onChanged: (_) {
+                    if (endFieldError != null || errorText != null) {
+                      setDialogState(() {
+                        endFieldError = null;
+                        errorText = null;
+                      });
+                    }
+                  },
                   decoration: InputDecoration(
                     labelText: 'Trim end (s)'.tr(ctx),
+                    errorText: endFieldError,
+                    errorStyle: TextStyle(color: errorColor, fontSize: 12),
+                    errorMaxLines: 3,
                   ),
                 ),
                 if (errorText != null) ...[
                   const SizedBox(height: 8),
-                  Text(
-                    errorText!,
-                    style: const TextStyle(
-                      color: Colors.redAccent,
-                      fontSize: 12,
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      errorText!,
+                      style: TextStyle(color: errorColor, fontSize: 12),
                     ),
                   ),
                 ],
@@ -2597,15 +2689,47 @@ class _AddEditTrainingSessionScreenState
               ),
               FilledButton(
                 onPressed: () {
-                  final startSec = int.tryParse(startCtrl.text.trim()) ?? -1;
-                  final endSec = int.tryParse(endCtrl.text.trim()) ?? -1;
+                  final parsedStart = int.tryParse(startCtrl.text.trim());
+                  final parsedEnd = int.tryParse(endCtrl.text.trim());
+                  final nextStartErr = (parsedStart == null || parsedStart < 0)
+                      ? 'Trim values must be non-negative.'.tr(ctx)
+                      : null;
+                  final nextEndErr = (parsedEnd == null || parsedEnd < 0)
+                      ? 'Trim values must be non-negative.'.tr(ctx)
+                      : null;
+                  if (nextStartErr != null || nextEndErr != null) {
+                    setDialogState(() {
+                      startFieldError = nextStartErr;
+                      endFieldError = nextEndErr;
+                      errorText = null;
+                    });
+                    return;
+                  }
                   try {
                     final next = const ActivityTrimService().trimSession(
                       base,
-                      trimStartSeconds: startSec,
-                      trimEndSeconds: endSec,
+                      trimStartSeconds: parsedStart!,
+                      trimEndSeconds: parsedEnd!,
                     );
                     Navigator.of(ctx).pop(next);
+                  } on ActivityTrimValidationException catch (e) {
+                    final localized = switch (e.code) {
+                      ActivityTrimErrorCode.negativeTrim =>
+                        'Trim values must be non-negative.'.tr(ctx),
+                      ActivityTrimErrorCode.durationTooShort =>
+                        'Trimmed activity must retain at least {seconds} seconds.'
+                            .trWith({
+                              'seconds':
+                                  '${e.minimumValue ?? ActivityTrimService.minRemainingSeconds}',
+                            }, ctx),
+                      ActivityTrimErrorCode.routeTooShort =>
+                        'Trimmed route must retain at least {points} GPS points.'
+                            .trWith({
+                              'points':
+                                  '${e.minimumValue ?? ActivityTrimService.minRemainingRoutePoints}',
+                            }, ctx),
+                    };
+                    setDialogState(() => errorText = localized);
                   } on ArgumentError catch (e) {
                     setDialogState(() => errorText = '${e.message}');
                   }
@@ -2701,10 +2825,21 @@ class _AddEditTrainingSessionScreenState
                 }
               }
 
+              final textScaler = MediaQuery.textScalerOf(context);
+              final wheelItemExtent = math.max(
+                40.0,
+                textScaler.scale(24.0) * 1.5,
+              );
+              final wheelContainerHeight = math.min(
+                MediaQuery.sizeOf(context).height * 0.55,
+                math.max(248.0, wheelItemExtent * 4.5 + 68.0),
+              );
+
               return AlertDialog(
+                scrollable: true,
                 title: Text('Select Duration'.tr()),
                 content: SizedBox(
-                  height: 248,
+                  height: wheelContainerHeight,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -2804,7 +2939,7 @@ class _AddEditTrainingSessionScreenState
                                     ),
                                     Expanded(
                                       child: ListWheelScrollView.useDelegate(
-                                        itemExtent: 40,
+                                        itemExtent: wheelItemExtent,
                                         perspective: 0.003,
                                         diameterRatio: 1.5,
                                         controller: hoursController,
@@ -2835,7 +2970,7 @@ class _AddEditTrainingSessionScreenState
                                                           ? Theme.of(context)
                                                                 .colorScheme
                                                                 .primary
-                                                          : Colors.grey,
+                                                          : AppTheme.shellMuted,
                                                     ),
                                                   ),
                                                 );
@@ -2951,7 +3086,7 @@ class _AddEditTrainingSessionScreenState
                                     ),
                                     Expanded(
                                       child: ListWheelScrollView.useDelegate(
-                                        itemExtent: 40,
+                                        itemExtent: wheelItemExtent,
                                         perspective: 0.003,
                                         diameterRatio: 1.5,
                                         controller: minutesController,
@@ -2987,7 +3122,7 @@ class _AddEditTrainingSessionScreenState
                                                           ? Theme.of(context)
                                                                 .colorScheme
                                                                 .primary
-                                                          : Colors.grey,
+                                                          : AppTheme.shellMuted,
                                                     ),
                                                   ),
                                                 );
@@ -3068,7 +3203,7 @@ class _AddEditTrainingSessionScreenState
                                     ),
                                     Expanded(
                                       child: ListWheelScrollView.useDelegate(
-                                        itemExtent: 40,
+                                        itemExtent: wheelItemExtent,
                                         perspective: 0.003,
                                         diameterRatio: 1.5,
                                         controller: secondsController,
@@ -3104,7 +3239,7 @@ class _AddEditTrainingSessionScreenState
                                                           ? Theme.of(context)
                                                                 .colorScheme
                                                                 .primary
-                                                          : Colors.grey,
+                                                          : AppTheme.shellMuted,
                                                     ),
                                                   ),
                                                 );

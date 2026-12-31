@@ -271,6 +271,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: AppTheme.shellSurface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(

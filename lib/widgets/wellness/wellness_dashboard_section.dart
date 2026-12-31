@@ -15,6 +15,7 @@ import '../../models/wellness_snapshot.dart';
 import '../../theme/app_motion.dart';
 import '../common/accessible_chart_scope.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import 'morning_recovery_check_in_sheet.dart';
 import '../../theme/app_theme.dart';
 
 // Apple OLED & Modern Telemetry Design Tokens
@@ -1347,6 +1348,12 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                 const SizedBox(width: 10),
                 Expanded(child: _buildPlaceholderTile()),
               ],
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => MorningRecoveryCheckInSheet.show(context),
+              icon: const Icon(Icons.edit_note_rounded, size: 18),
+              label: Text('Log morning check-in'.tr(context)),
             ),
           ],
         ),

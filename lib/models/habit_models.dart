@@ -175,6 +175,8 @@ class RecoveryCheckIn {
     required this.stress,
     required this.sleepQuality,
     required this.note,
+    this.sleepMinutes,
+    this.restingHr,
   });
 
   final DateTime date;
@@ -184,6 +186,8 @@ class RecoveryCheckIn {
   final int stress;
   final int sleepQuality;
   final String note;
+  final double? sleepMinutes;
+  final double? restingHr;
 
   int get readinessSignal =>
       (((energy + mood + sleepQuality) - (stress + soreness)) * 10 + 50).clamp(
@@ -200,6 +204,8 @@ class RecoveryCheckIn {
       'stress': stress,
       'sleepQuality': sleepQuality,
       'note': note,
+      if (sleepMinutes != null) 'sleepMinutes': sleepMinutes,
+      if (restingHr != null) 'restingHr': restingHr,
     };
   }
 
@@ -212,6 +218,8 @@ class RecoveryCheckIn {
       stress: (json['stress'] as num?)?.toInt() ?? 3,
       sleepQuality: (json['sleepQuality'] as num?)?.toInt() ?? 3,
       note: json['note']?.toString() ?? '',
+      sleepMinutes: (json['sleepMinutes'] as num?)?.toDouble(),
+      restingHr: (json['restingHr'] as num?)?.toDouble(),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:athletics_app/services/crash_reporting_service.dart';
 import 'package:athletics_app/services/network/connectivity_service.dart';
 import 'package:athletics_app/services/notifications/local_notification_service.dart';
+import 'package:athletics_app/services/offline/offline_mode_service.dart';
 import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -55,8 +56,9 @@ void main() {
   });
 
   group('CrashReportingService transport', () {
-    setUp(() {
+    setUp(() async {
       SharedPreferences.setMockInitialValues({});
+      await OfflineModeService.instance.setOfflineMode(false);
       CrashReportingService.instance.resetForTesting();
       PrivacyConsentService.instance.testConsentOverrides = {
         DataCategory.analytics: true,
@@ -65,6 +67,7 @@ void main() {
 
     tearDown(() {
       PrivacyConsentService.instance.clearTestConsentOverrides();
+      OfflineModeService.instance.resetForTesting();
     });
 
     test(

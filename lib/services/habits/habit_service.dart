@@ -248,6 +248,8 @@ class HabitService {
       stress: checkIn.stress,
       sleepQuality: checkIn.sleepQuality,
       note: checkIn.note,
+      sleepMinutes: checkIn.sleepMinutes,
+      restingHr: checkIn.restingHr,
     );
 
     if (index >= 0) {

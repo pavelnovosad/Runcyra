@@ -4,19 +4,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_unity_widget_2/flutter_unity_widget_2.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../localization/app_strings.dart';
 import '../models/equipment_catalog.dart';
 import '../models/game_mode_athlete.dart';
 import '../services/unity_world_message.dart';
 import '../services/game_mode/unity_bridge.dart';
+import '../services/game_mode/unity_runtime_availability_service.dart';
 import '../services/game_mode/unity_sync_manager.dart';
 import '../services/weather/weather_service.dart';
 import '../services/game_mode_service.dart';
 import 'game_mode/talent_tree_screen.dart';
 import 'game_world_safe_screen.dart';
+import 'social/combined_events_screen.dart';
+import 'social/relay_race_screen.dart';
 import '../services/game_mode/shop_preferences.dart';
 import '../services/haptic_service.dart';
 import '../services/performance/graphics_quality_service.dart';
@@ -25,6 +28,8 @@ import '../widgets/game/stadium_guide_dialog.dart';
 import '../theme/app_motion.dart';
 import '../widgets/cyra/cyra_route_title.dart';
 
+enum UnityHostedMinigame { relayRace, combinedEvents }
+
 class UnityWorldScreen extends StatefulWidget {
   const UnityWorldScreen({
     super.key,
@@ -32,12 +37,14 @@ class UnityWorldScreen extends StatefulWidget {
     required this.initialAtmosphereKey,
     this.isTab = false,
     this.initialZone = 'campus',
+    this.initialMinigame,
   });
 
   final GameModeAthlete athlete;
   final String initialAtmosphereKey;
   final bool isTab;
   final String initialZone;
+  final UnityHostedMinigame? initialMinigame;
 
   @override
   State<UnityWorldScreen> createState() => _UnityWorldScreenState();
@@ -45,15 +52,14 @@ class UnityWorldScreen extends StatefulWidget {
 
 class _UnityWorldScreenState extends State<UnityWorldScreen>
     with WidgetsBindingObserver, TickerProviderStateMixin {
-  static const MethodChannel _unityRuntimeChannel = MethodChannel(
-    'runcyra/unity_runtime',
-  );
-
   late GameModeAthlete _currentAthlete;
   UnityWidgetController? _unityController;
-  bool _showFallback = !_shouldUseUnityRuntime;
-  bool _checkingRuntime = _shouldUseUnityRuntime;
+  late bool _showFallback =
+      !UnityRuntimeAvailabilityService.instance.isPlatformSupported;
+  late bool _checkingRuntime =
+      UnityRuntimeAvailabilityService.instance.isPlatformSupported;
   bool _unityReady = false;
+  UnityHostedMinigame? _activeMinigame;
   Timer? _bootstrapRetryTimer;
   Timer? _unityStartTimer;
   Timer? _unityLoadTimeoutTimer;
@@ -72,21 +78,11 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
   bool _isRouteActive = true;
   bool _global3DEnabled = true;
 
-  static const bool _unityRuntimeDisabled = bool.fromEnvironment(
-    'DISABLE_UNITY_RUNTIME',
-    defaultValue: false,
-  );
-
-  static bool get _shouldUseUnityRuntime =>
-      !_unityRuntimeDisabled &&
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.android);
-
   @override
   void initState() {
     super.initState();
     _currentAthlete = widget.athlete;
+    _activeMinigame = widget.initialMinigame;
     WidgetsBinding.instance.addObserver(this);
     _checkUnityRuntime();
     _loadActiveSkills();
@@ -201,7 +197,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     final modalRoute = ModalRoute.of(context);
     if (modalRoute != null) {
       final isCurrent = modalRoute.isCurrent;
-      if (isCurrent != _isRouteActive) {
+      if (isCurrent != _isRouteActive && _activeMinigame == null) {
         _isRouteActive = isCurrent;
         _updateUnityPauseState();
       }
@@ -216,7 +212,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     final isAppResumed =
         lifecycle == null || lifecycle == AppLifecycleState.resumed;
 
-    if (_isRouteActive && isAppResumed) {
+    if ((_isRouteActive || _activeMinigame != null) && isAppResumed) {
       controller.resume();
       _sendBootstrap();
     } else {
@@ -231,20 +227,25 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isHostedMinigame = _activeMinigame != null;
     if (!_global3DEnabled) {
-      return GameWorldSafeScreen(
-        athlete: _currentAthlete,
-        initialAtmosphereKey: widget.initialAtmosphereKey,
-        isTab: widget.isTab,
-      );
+      return isHostedMinigame
+          ? _buildMinigameUnavailableFallback()
+          : GameWorldSafeScreen(
+              athlete: _currentAthlete,
+              initialAtmosphereKey: widget.initialAtmosphereKey,
+              isTab: widget.isTab,
+            );
     }
 
-    if (!_shouldUseUnityRuntime) {
-      return GameWorldSafeScreen(
-        athlete: _currentAthlete,
-        initialAtmosphereKey: widget.initialAtmosphereKey,
-        isTab: widget.isTab,
-      );
+    if (!UnityRuntimeAvailabilityService.instance.isPlatformSupported) {
+      return isHostedMinigame
+          ? _buildMinigameUnavailableFallback()
+          : GameWorldSafeScreen(
+              athlete: _currentAthlete,
+              initialAtmosphereKey: widget.initialAtmosphereKey,
+              isTab: widget.isTab,
+            );
     }
 
     if (_checkingRuntime) {
@@ -258,11 +259,13 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     }
 
     if (_showFallback) {
-      return GameWorldSafeScreen(
-        athlete: _currentAthlete,
-        initialAtmosphereKey: widget.initialAtmosphereKey,
-        isTab: widget.isTab,
-      );
+      return isHostedMinigame
+          ? _buildMinigameUnavailableFallback()
+          : GameWorldSafeScreen(
+              athlete: _currentAthlete,
+              initialAtmosphereKey: widget.initialAtmosphereKey,
+              isTab: widget.isTab,
+            );
     }
 
     return Scaffold(
@@ -325,7 +328,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
                 ),
               ),
             ),
-          if (!_isRacing)
+          if (!_isRacing && !(_activeMinigame != null && _unityReady))
             Positioned(
               top: MediaQuery.of(context).padding.top + 10,
               left: 16,
@@ -364,7 +367,89 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
                 ],
               ),
             ),
+          if (_activeMinigame != null && _unityReady)
+            Positioned.fill(
+              child: _activeMinigame == UnityHostedMinigame.relayRace
+                  ? const RelayRaceScreen()
+                  : CombinedEventsScreen(athlete: _currentAthlete),
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMinigameUnavailableFallback() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF2F2F7),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF2F2F7),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Color(0xFF1C1C1E),
+          ),
+          tooltip: 'Back'.tr(context),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.sports_esports_outlined,
+                size: 48,
+                color: Color(0xFF6C6C70),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '3D Arena unavailable'.tr(context),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF1C1C1E),
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '3D Arena connection unavailable. Please retry or go back.'.tr(
+                  context,
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF6C6C70),
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: Text('Back'.tr(context)),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton(
+                    onPressed: () {
+                      setState(() {
+                        _checkingRuntime = true;
+                        _showFallback = false;
+                      });
+                      _checkUnityRuntime();
+                    },
+                    child: Text('Retry'.tr(context)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -708,24 +793,12 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
       return;
     }
 
-    var isAvailable = false;
-    try {
-      await UnitySyncManager.instance.provisionNativeBridgeKey();
-      isAvailable =
-          await _unityRuntimeChannel.invokeMethod<bool>(
-            'isUnityRuntimeAvailable',
-          ) ??
-          false;
-      if (!isAvailable) {
-        debugPrint(
-          '[UnityWorldScreen] isUnityRuntimeAvailable returned false — falling back to GameWorldSafeScreen.',
-        );
-      }
-    } catch (e) {
+    final isAvailable = await UnityRuntimeAvailabilityService.instance
+        .isAvailable(forceRefresh: true);
+    if (!isAvailable) {
       debugPrint(
-        '[UnityWorldScreen] isUnityRuntimeAvailable threw $e — falling back to GameWorldSafeScreen.',
+        '[UnityWorldScreen] Unity runtime unavailable — falling back.',
       );
-      isAvailable = false;
     }
 
     if (!mounted) {

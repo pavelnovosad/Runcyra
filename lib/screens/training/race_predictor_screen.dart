@@ -1262,14 +1262,13 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                           onPressed: () {
                             HapticService.success();
                             Navigator.of(context).pop();
-                            final targetPaceMinPerKm =
-                                plan.averagePaceSecondsPerKm / 60.0;
                             Navigator.of(context).push(
                               cyraPageRoute(
                                 routeName: '/activity_recording_screen',
                                 title: 'Activity Recording',
                                 builder: (_) => ActivityRecordingScreen(
-                                  initialTargetPace: targetPaceMinPerKm,
+                                  initialTargetPace:
+                                      plan.averagePaceSecondsPerKm,
                                 ),
                               ),
                             );

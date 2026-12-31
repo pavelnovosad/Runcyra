@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:athletics_app/theme/app_theme.dart';
+import 'package:athletics_app/widgets/calendar/activity_calendar.dart';
 import 'package:athletics_app/widgets/common/light_surface_accents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1746,6 +1747,375 @@ void main() {
           isEmpty,
           reason:
               'Use AppTheme.resolveLightStatusTone() on light surfaces: $statusViolations',
+        );
+      },
+    );
+  });
+
+  group('Batch 843 ActivityCalendar 96 contrast pairings (6e9910c1)', () {
+    test(
+      'all sport bubbles, mini bubbles, micro dots, badges, and DayActivitySheet controls pass WCAG 2.2 AA',
+      () {
+        const white = AppTheme.shellSurface;
+        const bg = AppTheme.shellBackground;
+        const alt = AppTheme.shellSurfaceAlt;
+        const sportColors = <Color>[
+          StravaSportPalette.runOrange,
+          StravaSportPalette.rideCyan,
+          StravaSportPalette.swimTeal,
+          StravaSportPalette.strengthAmber,
+          StravaSportPalette.walkGreen,
+          StravaSportPalette.otherViolet,
+        ];
+        const zoneColors = <Color>[
+          Color(0xFF60A5FA),
+          Color(0xFF34D399),
+          Color(0xFFFBBF24),
+          Color(0xFFF97316),
+          Color(0xFFEF4444),
+          Color(0xFF94A3B8),
+        ];
+
+        for (final sport in sportColors) {
+          final bubbleFill = AppTheme.resolveLightForeground(
+            sport,
+            white,
+            minRatio: 4.5,
+          );
+          final bubbleEdge = Color.alphaBlend(
+            bubbleFill.withValues(alpha: 0.78),
+            white,
+          );
+          final bubbleFg = AppTheme.onSurfaceForBackground(
+            bubbleEdge,
+            minRatio: 4.5,
+          );
+          expect(
+            AppTheme.contrastRatio(bubbleFg, bubbleEdge),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(
+            AppTheme.contrastRatio(bubbleFg, bubbleFill),
+            greaterThanOrEqualTo(3.0),
+          );
+
+          final miniFill = AppTheme.resolveLightForeground(
+            sport,
+            white,
+            minRatio: 3.0,
+          );
+          final miniFg = AppTheme.onSurfaceForBackground(
+            miniFill,
+            minRatio: 3.0,
+          );
+          expect(
+            AppTheme.contrastRatio(miniFg, miniFill),
+            greaterThanOrEqualTo(3.0),
+          );
+
+          final badgeTint = Color.alphaBlend(
+            sport.withValues(alpha: 0.14),
+            white,
+          );
+          final badgeFg = AppTheme.resolveLightForeground(
+            sport,
+            white,
+            tintAlpha: 0.14,
+            minRatio: 4.5,
+          );
+          expect(
+            AppTheme.contrastRatio(badgeFg, badgeTint),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+
+        for (final z in zoneColors) {
+          final heartFg = AppTheme.resolveLightForeground(
+            z,
+            white,
+            minRatio: 3.0,
+          );
+          expect(
+            AppTheme.contrastRatio(heartFg, white),
+            greaterThanOrEqualTo(3.0),
+          );
+          final pillTint = Color.alphaBlend(z.withValues(alpha: 0.14), white);
+          final pillFg = AppTheme.resolveLightForeground(
+            z,
+            white,
+            tintAlpha: 0.14,
+            minRatio: 4.5,
+          );
+          expect(
+            AppTheme.contrastRatio(pillFg, pillTint),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+
+        final raceTint = Color.alphaBlend(
+          const Color(0xFFF59E0B).withValues(alpha: 0.14),
+          white,
+        );
+        final raceFg = AppTheme.ensureContrastOnTint(
+          const Color(0xFFD97706),
+          const Color(0xFFF59E0B),
+          white,
+          alpha: 0.14,
+          minRatio: 4.5,
+        );
+        expect(
+          AppTheme.contrastRatio(raceFg, raceTint),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        final inactiveTabFg = AppTheme.ensureContrast(
+          AppTheme.shellMuted,
+          alt,
+          minRatio: 4.5,
+        );
+        expect(
+          AppTheme.contrastRatio(inactiveTabFg, alt),
+          greaterThanOrEqualTo(4.5),
+        );
+        final inactiveBadgeBg = Color.alphaBlend(
+          Colors.black.withValues(alpha: 0.06),
+          alt,
+        );
+        final inactiveBadgeFg = AppTheme.ensureContrast(
+          AppTheme.shellMuted,
+          inactiveBadgeBg,
+          minRatio: 4.5,
+        );
+        expect(
+          AppTheme.contrastRatio(inactiveBadgeFg, inactiveBadgeBg),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleAmber, white),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleGreen, white),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.shellMuted, white),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.resolveLightForeground(
+              const Color(0xFF34C759),
+              bg,
+              minRatio: 3.0,
+            ),
+            bg,
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+      },
+    );
+
+    test('activity_calendar.dart drops raw low-contrast literals', () {
+      final cal = File(
+        'lib/widgets/calendar/activity_calendar.dart',
+      ).readAsStringSync();
+      expect(cal, isNot(contains(': const Color(0xFFAEAEB2)),')));
+      expect(cal, isNot(contains('color: Color(0xFFD97706)')));
+      expect(cal, isNot(contains('color: isCurrentMonth ? 1.0 : 0.55')));
+      expect(cal, contains('AppTheme.accessibleAmber'));
+      expect(cal, contains('AppTheme.accessibleGreen'));
+      expect(cal, contains('AppTheme.shellMuted'));
+      expect(cal, contains('AppTheme.ensureContrastOnTint('));
+    });
+  });
+
+  group('Batch 850 WHOOP readiness card & habit sheets contrast (e5001c72)', () {
+    const white = AppTheme.shellSurface;
+    const bg = AppTheme.shellBackground;
+
+    test(
+      'WHOOP resolved light foregrounds meet 4.5:1 text & 3.0:1 non-text AA',
+      () {
+        final textPairs = <(String, Color, Color, double?)>[
+          (
+            'Today Deník návyků link',
+            AppTheme.resolveLightForeground(
+              const Color(0xFFFF5E3A),
+              white,
+              minRatio: 4.5,
+            ),
+            white,
+            null,
+          ),
+          (
+            'Today delta emerald',
+            AppTheme.resolveLightForeground(
+              SovereignColors.recoveryEmerald,
+              white,
+              minRatio: 4.5,
+            ),
+            white,
+            null,
+          ),
+          (
+            'Today delta amber',
+            AppTheme.resolveLightForeground(
+              SovereignColors.warningAmber,
+              white,
+              minRatio: 4.5,
+            ),
+            white,
+            null,
+          ),
+          (
+            'Today delta coral',
+            AppTheme.resolveLightForeground(
+              SovereignColors.alertCoral,
+              white,
+              minRatio: 4.5,
+            ),
+            white,
+            null,
+          ),
+          (
+            'HabitJournal 30denní graf link',
+            AppTheme.resolveLightForeground(
+              SovereignColors.strainCyan,
+              bg,
+              minRatio: 4.5,
+            ),
+            bg,
+            null,
+          ),
+          (
+            'HabitJournal pill cyan on 0.10 tint',
+            AppTheme.resolveLightForeground(
+              SovereignColors.strainCyan,
+              bg,
+              tintAlpha: 0.10,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              SovereignColors.strainCyan.withValues(alpha: 0.10),
+              bg,
+            ),
+            null,
+          ),
+          (
+            'HabitJournal badge cyan on 0.14 tint',
+            AppTheme.resolveLightForeground(
+              SovereignColors.strainCyan,
+              bg,
+              tintAlpha: 0.14,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              SovereignColors.strainCyan.withValues(alpha: 0.14),
+              bg,
+            ),
+            null,
+          ),
+          (
+            'HabitAnalytics recovery emerald on 0.12 tint',
+            AppTheme.resolveLightForeground(
+              SovereignColors.recoveryEmerald,
+              white,
+              tintAlpha: 0.12,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              SovereignColors.recoveryEmerald.withValues(alpha: 0.12),
+              white,
+            ),
+            null,
+          ),
+          (
+            'HabitAnalytics alert coral on 0.12 tint',
+            AppTheme.resolveLightForeground(
+              SovereignColors.alertCoral,
+              white,
+              tintAlpha: 0.12,
+              minRatio: 4.5,
+            ),
+            Color.alphaBlend(
+              SovereignColors.alertCoral.withValues(alpha: 0.12),
+              white,
+            ),
+            null,
+          ),
+        ];
+        for (final (name, fg, surface, _) in textPairs) {
+          expect(
+            AppTheme.contrastRatio(fg, surface),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name failed WCAG 2.2 SC 1.4.3',
+          );
+        }
+
+        expect(
+          AppTheme.contrastRatio(AppTheme.lightDisclosureChevronColor, white),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.sliderTrackBorderColor, white),
+          greaterThanOrEqualTo(3.0),
+        );
+        for (final accent in [
+          SovereignColors.warningAmber,
+          SovereignColors.alertCoral,
+          SovereignColors.recoveryEmerald,
+          SovereignColors.strainCyan,
+          SovereignColors.cardioPink,
+        ]) {
+          final tintedBg = Color.alphaBlend(
+            accent.withValues(alpha: 0.12),
+            white,
+          );
+          final resolved = AppTheme.resolveLightForeground(
+            accent,
+            white,
+            tintAlpha: 0.12,
+            minRatio: 3.0,
+          );
+          expect(
+            AppTheme.contrastRatio(resolved, tintedBg),
+            greaterThanOrEqualTo(3.0),
+          );
+        }
+      },
+    );
+
+    test(
+      'WHOOP widgets use AppTheme contrast resolvers and accessible switch colors',
+      () {
+        final today = File(
+          'lib/widgets/whoop/today_whoop_dashboard_card.dart',
+        ).readAsStringSync();
+        expect(today, contains('AppTheme.lightDisclosureChevronColor'));
+        expect(today, contains('AppTheme.resolveLightForeground('));
+        expect(today, isNot(contains('color: Color(0xFFAEAEB2)')));
+
+        final journal = File(
+          'lib/widgets/whoop/habit_impact_journal_sheet.dart',
+        ).readAsStringSync();
+        expect(journal, contains('AppTheme.sliderTrackBorderColor'));
+        expect(journal, contains('activeThumbColor: Colors.white'));
+        expect(
+          journal,
+          isNot(contains('inactiveTrackColor: const Color(0xFFE5E5EA)')),
+        );
+
+        final analytics = File(
+          'lib/widgets/whoop/habit_impact_analytics_sheet.dart',
+        ).readAsStringSync();
+        expect(
+          analytics,
+          isNot(contains('color: item.color.withValues(alpha: 0.95)')),
+        );
+        expect(
+          analytics,
+          isNot(contains('color: item.accentColor.withValues(alpha: 0.85)')),
         );
       },
     );

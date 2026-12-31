@@ -206,8 +206,12 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       setState(() => _isLoading = true);
     }
 
-    final sessions = await _loadLocalSessionsForView();
-    final allSessions = await _trainingService.getAllTrainingSessions();
+    final sessions = (await _loadLocalSessionsForView())
+        .where((s) => !TrainingService.pendingDeleteSessionIds.contains(s.id))
+        .toList();
+    final allSessions = (await _trainingService.getAllTrainingSessions())
+        .where((s) => !TrainingService.pendingDeleteSessionIds.contains(s.id))
+        .toList();
 
     final totalDist = sessions.fold<double>(0, (sum, s) => sum + s.distance);
     final totalDur = sessions.fold<Duration>(
@@ -336,15 +340,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     }
   }
 
-  final Map<String, Timer> _pendingDeleteTimers = {};
-
   @override
   void dispose() {
-    for (final entry in _pendingDeleteTimers.entries) {
-      entry.value.cancel();
-      unawaited(_trainingService.deleteTrainingSession(entry.key));
-    }
-    _pendingDeleteTimers.clear();
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
       _onUnitPreferenceChanged,
     );
@@ -2408,33 +2405,46 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
       setState(() {
         _sessions.removeWhere((s) => s.id == sessionId);
+        _allSessions.removeWhere((s) => s.id == sessionId);
       });
-      _pendingDeleteTimers.remove(sessionId)?.cancel();
-      _pendingDeleteTimers[sessionId] = Timer(const Duration(seconds: 5), () {
-        _pendingDeleteTimers.remove(sessionId);
-        unawaited(_trainingService.deleteTrainingSession(sessionId));
-      });
-
-      messenger.showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 5),
-          content: Text(deletedMsg),
+      TrainingService.pendingDeleteSessionIds.add(sessionId);
+      var undone = false;
+      messenger.hideCurrentSnackBar();
+      final controller = messenger.showSnackBar(
+        CyraSnackBar.build(
+          message: deletedMsg,
+          duration: const Duration(days: 1),
+          showCloseIcon: true,
           action: SnackBarAction(
             label: undoLabel,
             onPressed: () {
-              final timer = _pendingDeleteTimers.remove(sessionId);
-              if (timer != null) {
-                timer.cancel();
-                if (mounted) {
-                  setState(() {
+              undone = true;
+              TrainingService.pendingDeleteSessionIds.remove(sessionId);
+              if (mounted) {
+                setState(() {
+                  if (!_sessions.any((s) => s.id == sessionId)) {
                     _sessions.add(session);
                     _sessions.sort((a, b) => b.dateTime.compareTo(a.dateTime));
-                  });
-                }
+                  }
+                  if (!_allSessions.any((s) => s.id == sessionId)) {
+                    _allSessions.add(session);
+                    _allSessions.sort(
+                      (a, b) => b.dateTime.compareTo(a.dateTime),
+                    );
+                  }
+                });
               }
             },
           ),
         ),
+      );
+      unawaited(
+        controller.closed.then((reason) {
+          TrainingService.pendingDeleteSessionIds.remove(sessionId);
+          if (!undone && reason != SnackBarClosedReason.action) {
+            unawaited(_trainingService.deleteTrainingSession(sessionId));
+          }
+        }),
       );
     }
   }

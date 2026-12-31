@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../utils/safe_url_launcher.dart';
-import 'package:app_links/app_links.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
@@ -24,6 +23,7 @@ import '../../services/wellness/platform_health_reader.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/offline/offline_mode_service.dart';
+import '../../services/security/guarded_oauth_link_bus.dart';
 import '../../services/security/app_security_service.dart';
 import '../../services/offline/offline_mutation_queue.dart';
 import '../../services/payment/payment_service.dart';
@@ -62,7 +62,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final ActivitySyncService _activitySyncService;
   final AwsAuthService _authService = AwsAuthService.instance;
   final AwsBackupService _backupService = AwsBackupService.instance;
-  final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _deepLinkSubscription;
   bool _isLoading = true;
   bool _isConnecting = false;
@@ -477,7 +476,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   };
 
   void _setupDeepLinkListener() {
-    _deepLinkSubscription = _appLinks.uriLinkStream.listen((uri) {
+    _deepLinkSubscription = GuardedOAuthLinkBus.instance.stream.listen((uri) {
+      if (OfflineModeService.instance.isOfflineMode) return;
       if (uri.scheme == 'https' &&
           uri.host == 'runcyra.com' &&
           uri.path.startsWith('/auth/')) {
@@ -704,6 +704,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _handleStravaCallback(Uri uri) async {
+    if (OfflineModeService.instance.isOfflineMode) return;
     setState(() => _isLoading = true);
 
     try {
@@ -771,6 +772,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _handleAwsOAuthCallback(Uri uri) async {
+    if (OfflineModeService.instance.isOfflineMode) return;
     setState(() => _isLoading = true);
 
     try {
@@ -872,11 +874,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Row(
           children: [
             const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309)),
             const SizedBox(width: 8),
-            Text('Strava authorization'.tr(context)),
+            Expanded(child: Text('Strava authorization'.tr(context))),
           ],
         ),
         content: Column(
@@ -969,6 +972,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _handleGarminCallback(Uri uri) async {
+    if (OfflineModeService.instance.isOfflineMode) return;
     setState(() => _isLoading = true);
 
     try {
@@ -1058,6 +1062,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text('Garmin Connect Authorization'.tr(context)),
         content: Column(
           mainAxisSize: MainAxisSize.min,

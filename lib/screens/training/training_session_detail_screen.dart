@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Split;
 import '../../widgets/common/accessible_chart_scope.dart';
 import '../../widgets/common/accessible_visual_encoding.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -314,8 +315,6 @@ class _TrainingSessionDetailScreenState
     if (mounted) setState(() {});
   }
 
-  static final Map<String, Timer> _pendingDeleteTimers = {};
-
   @override
   void dispose() {
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
@@ -594,23 +593,30 @@ class _TrainingSessionDetailScreenState
       final sessionId = widget.session.id;
 
       final trainingService = _trainingService;
-      _pendingDeleteTimers.remove(sessionId)?.cancel();
-      _pendingDeleteTimers[sessionId] = Timer(const Duration(seconds: 5), () {
-        _pendingDeleteTimers.remove(sessionId);
-        unawaited(trainingService.deleteTrainingSession(sessionId));
-      });
-
-      messenger.showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 5),
-          content: Text(deletedMsg),
+      TrainingService.pendingDeleteSessionIds.add(sessionId);
+      var undone = false;
+      messenger.hideCurrentSnackBar();
+      final controller = messenger.showSnackBar(
+        CyraSnackBar.build(
+          message: deletedMsg,
+          duration: const Duration(days: 1),
+          showCloseIcon: true,
           action: SnackBarAction(
             label: undoLabel,
             onPressed: () {
-              _pendingDeleteTimers.remove(sessionId)?.cancel();
+              undone = true;
+              TrainingService.pendingDeleteSessionIds.remove(sessionId);
             },
           ),
         ),
+      );
+      unawaited(
+        controller.closed.then((reason) {
+          TrainingService.pendingDeleteSessionIds.remove(sessionId);
+          if (!undone && reason != SnackBarClosedReason.action) {
+            unawaited(trainingService.deleteTrainingSession(sessionId));
+          }
+        }),
       );
       if (mounted) {
         navigator.pop(true);

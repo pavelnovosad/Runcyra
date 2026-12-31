@@ -1272,6 +1272,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          scrollable: true,
           title: Text('Edit Name'.tr()),
           content: TextField(
             controller: controller,
@@ -1383,6 +1384,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          scrollable: true,
           title: Text(
             'Add {discipline} Record'.trWith({'discipline': discipline}),
           ),
@@ -1486,6 +1488,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          scrollable: true,
           title: Text(
             'Edit {discipline} Record'.trWith({'discipline': discipline}),
           ),

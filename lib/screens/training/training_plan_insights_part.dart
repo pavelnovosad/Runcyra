@@ -7141,6 +7141,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          scrollable: true,
           title: Text(
             existing == null
                 ? 'Add target event'.tr()

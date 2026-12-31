@@ -175,6 +175,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   // Active explosion type for loops/high-combos
   CelebrationType? _activeCelebration;
   bool _rewardApplied = false;
+  bool _isPaused = false;
 
   @override
   void initState() {
@@ -189,20 +190,38 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         )..addListener(() {
           _updateBeats();
         });
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context) && !_isPlaying) {
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (!_isPlaying || _isPaused || AppMotion.shouldPauseContinuous(context)) {
       _gameController.stop();
     } else if (!_gameController.isAnimating) {
       _gameController.repeat();
     }
   }
 
+  void _togglePause() {
+    if (!_isPlaying) return;
+    HapticService.selection();
+    setState(() {
+      _isPaused = !_isPaused;
+    });
+    _syncContinuousMotion();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
   @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.removeListener(_syncContinuousMotion);
     _audioTimer?.cancel();
     _metronomePulseTimer?.cancel();
     _chaseProgressTimer?.cancel();
@@ -219,17 +238,20 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
     _metronomePulseTimer?.cancel();
     setState(() {
       _isPlaying = true;
+      _isPaused = false;
     });
-    if (!_gameController.isAnimating) {
-      _gameController.repeat();
-    }
+    _syncContinuousMotion();
 
     _audioTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (ModalRoute.of(context)?.isCurrent == false ||
+          _isPaused ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       if (_secondsRemaining > 0) {
         _secondsRemaining--;
         _secondsNotifier.value = _secondsRemaining;
@@ -254,7 +276,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (ModalRoute.of(context)?.isCurrent == false ||
+          _isPaused ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       _isMetronomePulse = !_isMetronomePulse;
       _metronomePulseNotifier.value = _isMetronomePulse;
       if (_isMetronomePulse) {
@@ -351,7 +377,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (ModalRoute.of(context)?.isCurrent == false ||
+          _isPaused ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
 
       // Player speed is determined by accuracy & combo
       final speedMultiplier = 1.0 + (_combo * 0.01).clamp(0.0, 0.5);
@@ -429,7 +459,12 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   }
 
   void _updateBeats() {
-    if (!_isPlaying || !mounted) return;
+    if (!_isPlaying ||
+        _isPaused ||
+        AppMotion.pauseLiveUpdates.value ||
+        !mounted) {
+      return;
+    }
     final route = ModalRoute.of(context);
     if (route != null && !route.isCurrent) return;
 
@@ -958,6 +993,49 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           const SizedBox(height: 14),
           Row(
             children: [
+              if (_isPlaying) ...[
+                Expanded(
+                  child: CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
+                    onTap: _togglePause,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF334155), Color(0xFF475569)],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _isPaused
+                                ? Icons.play_arrow_rounded
+                                : Icons.pause_rounded,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _isPaused
+                                ? 'RESUME'.tr(context)
+                                : 'PAUSE'.tr(context),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: CyraFocusableTap(
                   useMaterialInk: true,

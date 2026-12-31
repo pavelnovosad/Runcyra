@@ -214,18 +214,6 @@ class AwsSyncService {
         return backupResult.success;
       case 'send_telemetry':
         final fence = _captureUploadFence();
-        if (OfflineModeService.instance.isOfflineMode ||
-            (!AwsConfig.isConfigured && !allowUnconfiguredForTesting) ||
-            (AwsConfig.isConfigured && !(await hasDynamicSessionKey()))) {
-          return false;
-        }
-        if (_isUploadFenced(fence) ||
-            OfflineModeService.instance.isOfflineMode ||
-            !(await _hasAnalyticsConsent()) ||
-            _isUploadFenced(fence) ||
-            OfflineModeService.instance.isOfflineMode) {
-          return false;
-        }
         final payload = Map<String, dynamic>.from(mutation.payload);
         final userId = payload['user_id']?.toString() ?? '';
         if (activeUserId != null && activeUserId.isNotEmpty) {
@@ -239,6 +227,20 @@ class AwsSyncService {
             );
             return true;
           }
+        }
+        if (OfflineModeService.instance.isOfflineMode ||
+            (!AwsConfig.isConfigured && !allowUnconfiguredForTesting) ||
+            (AwsConfig.isConfigured &&
+                !allowUnconfiguredForTesting &&
+                !(await hasDynamicSessionKey()))) {
+          return false;
+        }
+        if (_isUploadFenced(fence) ||
+            OfflineModeService.instance.isOfflineMode ||
+            !(await _hasAnalyticsConsent()) ||
+            _isUploadFenced(fence) ||
+            OfflineModeService.instance.isOfflineMode) {
+          return false;
         }
         final deviceSignatureId =
             payload['device_signature_id']?.toString() ?? '';

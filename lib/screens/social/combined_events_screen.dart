@@ -42,6 +42,9 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   List<Map<String, dynamic>> _standings = [];
 
   bool _waitingForBridgeResponse = false;
+  Timer? _bridgeResponseTimeoutTimer;
+  String? _bridgeError;
+  VoidCallback? _lastBridgeRetry;
 
   // Lobby Config state
   final ValueNotifier<int> _rivalCountNotifier = ValueNotifier<int>(7);
@@ -107,6 +110,8 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
             }).toList();
           }
 
+          _bridgeResponseTimeoutTimer?.cancel();
+          _bridgeError = null;
           _waitingForBridgeResponse = false;
         });
 
@@ -150,16 +155,49 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   @override
   void dispose() {
     _submitTimer?.cancel();
+    _bridgeResponseTimeoutTimer?.cancel();
     _rivalCountNotifier.dispose();
     _bridgeSubscription?.cancel();
     _timingController.dispose();
     super.dispose();
   }
 
-  // ── Actions ────────────────────────────────────────────────────────────────
-  void _startEvent() async {
+  bool _beginBridgeWait({required VoidCallback retry}) {
+    _bridgeResponseTimeoutTimer?.cancel();
+    if (!UnityBridge.instance.hasController) {
+      setState(() {
+        _waitingForBridgeResponse = false;
+        _bridgeError =
+            '3D Arena connection unavailable. Please retry or go back.'.tr(
+              context,
+            );
+        _lastBridgeRetry = retry;
+      });
+      return false;
+    }
+
     setState(() {
       _waitingForBridgeResponse = true;
+      _bridgeError = null;
+      _lastBridgeRetry = retry;
+    });
+    _bridgeResponseTimeoutTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted || !_waitingForBridgeResponse) return;
+      setState(() {
+        _waitingForBridgeResponse = false;
+        _bridgeError =
+            '3D Arena did not respond in time. Please retry or go back.'.tr(
+              context,
+            );
+      });
+    });
+    return true;
+  }
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+  void _startEvent() async {
+    if (!_beginBridgeWait(retry: _startEvent)) return;
+    setState(() {
       _timingFeedback = '';
     });
     HapticService.heavy();
@@ -229,9 +267,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
     _submitTimer?.cancel();
     _submitTimer = Timer(const Duration(milliseconds: 1000), () async {
       if (!mounted) return;
-      setState(() {
-        _waitingForBridgeResponse = true;
-      });
+      if (!_beginBridgeWait(retry: _startEvent)) return;
 
       // Check if it's Long Jump or a Track Event vs a standard Field Event
       final isLongJump = _eventLabel.toLowerCase() == 'long jump';
@@ -382,7 +418,64 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   Widget build(BuildContext context) {
     Widget content;
 
-    if (_waitingForBridgeResponse) {
+    if (_bridgeError != null) {
+      content = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppTheme.shellSurface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppTheme.shellBorder),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.wifi_off_rounded,
+                  size: 40,
+                  color: AppTheme.shellMuted,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '3D Arena unavailable'.tr(context),
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _bridgeError!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: Text('Back'.tr(context)),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton(
+                      onPressed: () => _lastBridgeRetry?.call(),
+                      child: Text('Retry'.tr(context)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else if (_waitingForBridgeResponse) {
       content = Center(
         child: Semantics(
           liveRegion: true,

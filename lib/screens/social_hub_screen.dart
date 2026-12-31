@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../localization/app_strings.dart';
 import '../models/challenge_hub_models.dart';
 import '../models/social_engagement_models.dart';
+import '../models/user_profile.dart';
+import '../services/game_mode/unity_runtime_availability_service.dart';
+import '../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
 import 'social/feed_screen.dart';
-import 'social/relay_race_screen.dart';
-import 'social/combined_events_screen.dart';
+import 'unity_world_screen.dart';
 import '../widgets/cyra/cyra_route_title.dart';
 import '../widgets/cyra/semantic_heading.dart';
 import '../theme/app_theme.dart';
@@ -113,32 +115,7 @@ class SocialHubScreen extends StatelessWidget {
                     ],
                     _ClubCard(club: social.club, battle: social.weeklyBattle),
                     const SizedBox(height: 12),
-                    _RelayRaceCard(
-                      onTap: () {
-                        HapticService.selection();
-                        Navigator.of(context).push<void>(
-                          cyraPageRoute<void>(
-                            routeName: '/relay_race_screen',
-                            title: 'Relay Race',
-                            builder: (context) => const RelayRaceScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _CombinedEventsCard(
-                      onTap: () {
-                        HapticService.selection();
-                        Navigator.of(context).push<void>(
-                          cyraPageRoute<void>(
-                            routeName: '/combined_events_screen_loader',
-                            title: 'Combined Events Screen Loader',
-                            builder: (context) =>
-                                const CombinedEventsScreenLoader(),
-                          ),
-                        );
-                      },
-                    ),
+                    _UnityMinigameSection(userName: userName),
                     const SizedBox(height: 12),
                     _MissionCard(
                       mission: social.sharedMission,
@@ -865,16 +842,96 @@ TextStyle _bodyStyle({double alpha = 1.0, double size = 13.5}) {
   );
 }
 
-class _RelayRaceCard extends StatelessWidget {
-  const _RelayRaceCard({required this.onTap});
+class _UnityMinigameSection extends StatefulWidget {
+  const _UnityMinigameSection({required this.userName});
 
+  final String userName;
+
+  @override
+  State<_UnityMinigameSection> createState() => _UnityMinigameSectionState();
+}
+
+class _UnityMinigameSectionState extends State<_UnityMinigameSection> {
+  bool _unityAvailable = false;
+  bool _launching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAvailability();
+  }
+
+  Future<void> _checkAvailability() async {
+    final available = await UnityRuntimeAvailabilityService.instance
+        .isAvailable();
+    if (!mounted) return;
+    setState(() => _unityAvailable = available);
+  }
+
+  Future<void> _launchMinigame(UnityHostedMinigame minigame) async {
+    if (!_unityAvailable || _launching) return;
+    HapticService.selection();
+    setState(() => _launching = true);
+    try {
+      final profile = await UserProfileService().getProfile();
+      final name = profile.name.trim().isNotEmpty
+          ? profile.name
+          : widget.userName;
+      final athlete = await GameModeService().getAthlete(profileName: name);
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        cyraPageRoute<void>(
+          routeName: minigame == UnityHostedMinigame.relayRace
+              ? '/relay_race_screen'
+              : '/combined_events_screen_loader',
+          title: minigame == UnityHostedMinigame.relayRace
+              ? 'Relay Race'
+              : 'Combined Events Screen Loader',
+          builder: (context) => UnityWorldScreen(
+            athlete: athlete,
+            initialAtmosphereKey: 'day',
+            initialMinigame: minigame,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _launching = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = _unityAvailable && !_launching;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _RelayRaceCard(
+          enabled: enabled,
+          onTap: () => _launchMinigame(UnityHostedMinigame.relayRace),
+        ),
+        const SizedBox(height: 12),
+        _CombinedEventsCard(
+          enabled: enabled,
+          onTap: () => _launchMinigame(UnityHostedMinigame.combinedEvents),
+        ),
+      ],
+    );
+  }
+}
+
+class _RelayRaceCard extends StatelessWidget {
+  const _RelayRaceCard({required this.enabled, required this.onTap});
+
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return _Panel(
       title: 'Štafetový Závod 4x100m',
-      badge: 'RELAY RACE',
+      badge: enabled ? 'RELAY RACE' : 'Requires 3D Arena (iOS)'.tr(context),
       accent: _trackOrange,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -883,9 +940,20 @@ class _RelayRaceCard extends StatelessWidget {
             'Běhejte štafety se svými kolegy. Otestujte své reakce a přesnost při předávce kolíku v pravý okamžik a porážejte soupeře!',
             style: TextStyle(color: _inkSecondary, fontSize: 13, height: 1.45),
           ),
+          if (!enabled) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Requires 3D Arena (iOS)'.tr(context),
+              style: const TextStyle(
+                color: _inkSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           ElevatedButton.icon(
-            onPressed: onTap,
+            onPressed: enabled ? onTap : null,
             icon: const Icon(Icons.groups_rounded),
             label: const Text('SPUSTIT ŠTAFETU'),
             style: ElevatedButton.styleFrom(
@@ -905,15 +973,18 @@ class _RelayRaceCard extends StatelessWidget {
 }
 
 class _CombinedEventsCard extends StatelessWidget {
-  const _CombinedEventsCard({required this.onTap});
+  const _CombinedEventsCard({required this.enabled, required this.onTap});
 
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return _Panel(
       title: 'Víceboje (Desetiboj / Sedmiboj)',
-      badge: 'COMBINED EVENTS',
+      badge: enabled
+          ? 'COMBINED EVENTS'
+          : 'Requires 3D Arena (iOS)'.tr(context),
       accent: _accentAmber,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -922,9 +993,20 @@ class _CombinedEventsCard extends StatelessWidget {
             'Ukažte svou všestrannost v deseti nebo sedmi atletických disciplínách. Otestujte své reakce, rychlost a techniku a porážejte soupeře!',
             style: TextStyle(color: _inkSecondary, fontSize: 13, height: 1.45),
           ),
+          if (!enabled) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Requires 3D Arena (iOS)'.tr(context),
+              style: const TextStyle(
+                color: _inkSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           ElevatedButton.icon(
-            onPressed: onTap,
+            onPressed: enabled ? onTap : null,
             icon: const Icon(Icons.emoji_events_rounded),
             label: const Text('SPUSTIT VÍCEBOJ'),
             style: ElevatedButton.styleFrom(

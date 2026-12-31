@@ -170,7 +170,11 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     semanticsLabel: 'Loading'.tr(),
-                    color: SovereignColors.recoveryEmerald,
+                    color: AppTheme.resolveLightForeground(
+                      SovereignColors.recoveryEmerald,
+                      AppTheme.shellSurface,
+                      minRatio: 4.5,
+                    ),
                   ),
                 ),
               ),
@@ -211,12 +215,16 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 HabitImpactJournalSheet.show(context, onSaved: _loadSnapshot);
               },
               borderRadius: BorderRadius.circular(8),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(
                   'Deník návyků',
                   style: TextStyle(
-                    color: Color(0xFFFF5E3A),
+                    color: AppTheme.resolveLightForeground(
+                      const Color(0xFFFF5E3A),
+                      AppTheme.shellSurface,
+                      minRatio: 4.5,
+                    ),
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -243,9 +251,14 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.warning_amber_rounded,
-                  color: SovereignColors.alertCoral,
+                  color: AppTheme.resolveLightForeground(
+                    SovereignColors.alertCoral,
+                    AppTheme.shellSurface,
+                    tintAlpha: 0.12,
+                    minRatio: 3.0,
+                  ),
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -588,7 +601,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 ),
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: Color(0xFFAEAEB2),
+                  color: AppTheme.lightDisclosureChevronColor,
                   size: 18,
                 ),
               ],
@@ -647,7 +660,11 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 TextSpan(
                   text: deltaText,
                   style: TextStyle(
-                    color: deltaColor,
+                    color: AppTheme.resolveLightForeground(
+                      deltaColor,
+                      AppTheme.shellSurface,
+                      minRatio: 4.5,
+                    ),
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),

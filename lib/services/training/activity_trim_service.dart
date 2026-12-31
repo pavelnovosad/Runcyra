@@ -5,6 +5,22 @@ import 'activity_recording_service.dart';
 import 'split_derivation_service.dart';
 
 /// Pure post-run GPS distance recalculation and numeric start/end trimming.
+/// Validation error codes thrown by [ActivityTrimService.trimSession].
+enum ActivityTrimErrorCode { negativeTrim, durationTooShort, routeTooShort }
+
+/// Localized-friendly validation error that still satisfies [ArgumentError]
+/// contracts for existing callers and tests.
+class ActivityTrimValidationException extends ArgumentError {
+  ActivityTrimValidationException({
+    required this.code,
+    required String message,
+    this.minimumValue,
+  }) : super(message);
+
+  final ActivityTrimErrorCode code;
+  final int? minimumValue;
+}
+
 class ActivityTrimService {
   const ActivityTrimService();
 
@@ -50,13 +66,19 @@ class ActivityTrimService {
     bool? isImperial,
   }) {
     if (trimStartSeconds < 0 || trimEndSeconds < 0) {
-      throw ArgumentError('Trim values must be non-negative.');
+      throw ActivityTrimValidationException(
+        code: ActivityTrimErrorCode.negativeTrim,
+        message: 'Trim values must be non-negative.',
+      );
     }
     final totalSec = session.duration.inSeconds;
     final remainingSec = totalSec - trimStartSeconds - trimEndSeconds;
     if (remainingSec < minRemainingSeconds) {
-      throw ArgumentError(
-        'Trimmed activity must retain at least $minRemainingSeconds seconds.',
+      throw ActivityTrimValidationException(
+        code: ActivityTrimErrorCode.durationTooShort,
+        message:
+            'Trimmed activity must retain at least $minRemainingSeconds seconds.',
+        minimumValue: minRemainingSeconds,
       );
     }
     if (trimStartSeconds == 0 && trimEndSeconds == 0) {
@@ -79,8 +101,11 @@ class ActivityTrimService {
       );
       final sliced = route.sublist(startIdx, endIdx);
       if (sliced.length < minRemainingRoutePoints) {
-        throw ArgumentError(
-          'Trimmed route must retain at least $minRemainingRoutePoints GPS points.',
+        throw ActivityTrimValidationException(
+          code: ActivityTrimErrorCode.routeTooShort,
+          message:
+              'Trimmed route must retain at least $minRemainingRoutePoints GPS points.',
+          minimumValue: minRemainingRoutePoints,
         );
       }
       nextRoute = sliced;

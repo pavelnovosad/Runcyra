@@ -61,12 +61,13 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
       vsync: this,
       duration: const Duration(seconds: 3),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
       _hudController.stop();
     } else if (!_hudController.isAnimating) {
       _hudController.repeat();
@@ -74,7 +75,15 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.removeListener(_syncContinuousMotion);
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
       _onUnitsChanged,
     );

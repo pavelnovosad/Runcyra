@@ -1522,6 +1522,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     showModalBottomSheet(
       context: context,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1529,120 +1530,127 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         return ModalSemanticsScope(
           label: 'Map layers',
           child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: Semantics(
-                    header: true,
-                    headingLevel: 2,
-                    child: Text(
-                      'Map layers'.tr(context),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: Semantics(
+                        header: true,
+                        headingLevel: 2,
+                        child: Text(
+                          'Map layers'.tr(context),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.terrain_rounded,
+                        color: Color(0xFF00A300),
+                      ),
+                      title: Text(
+                        'Outdoor'.tr(context),
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      trailing: _activeMapLayer == 'outdoor'
+                          ? const Icon(
+                              Icons.check_rounded,
+                              color: Color(0xFF00A300),
+                            )
+                          : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() => _activeMapLayer = 'outdoor');
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.map_rounded,
+                        color: Color(0xFF5C6BC0),
+                      ),
+                      title: Text(
+                        'Basic'.tr(context),
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      trailing: _activeMapLayer == 'basic'
+                          ? const Icon(
+                              Icons.check_rounded,
+                              color: Color(0xFF00A300),
+                            )
+                          : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() => _activeMapLayer = 'basic');
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.satellite_alt_rounded,
+                        color: Color(0xFF0066FF),
+                      ),
+                      title: Text(
+                        'Aerial'.tr(context),
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      trailing: _activeMapLayer == 'aerial'
+                          ? const Icon(
+                              Icons.check_rounded,
+                              color: Color(0xFF00A300),
+                            )
+                          : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() => _activeMapLayer = 'aerial');
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.ac_unit_rounded,
+                        color: Color(0xFF64D2FF),
+                      ),
+                      title: Text(
+                        'Winter'.tr(context),
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      trailing: _activeMapLayer == 'winter'
+                          ? const Icon(
+                              Icons.check_rounded,
+                              color: Color(0xFF00A300),
+                            )
+                          : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() => _activeMapLayer = 'winter');
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(
-                    Icons.terrain_rounded,
-                    color: Color(0xFF00A300),
-                  ),
-                  title: Text(
-                    'Outdoor'.tr(context),
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  trailing: _activeMapLayer == 'outdoor'
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: Color(0xFF00A300),
-                        )
-                      : null,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    setState(() => _activeMapLayer = 'outdoor');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.map_rounded,
-                    color: Color(0xFF5C6BC0),
-                  ),
-                  title: Text(
-                    'Basic'.tr(context),
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  trailing: _activeMapLayer == 'basic'
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: Color(0xFF00A300),
-                        )
-                      : null,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    setState(() => _activeMapLayer = 'basic');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.satellite_alt_rounded,
-                    color: Color(0xFF0066FF),
-                  ),
-                  title: Text(
-                    'Aerial'.tr(context),
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  trailing: _activeMapLayer == 'aerial'
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: Color(0xFF00A300),
-                        )
-                      : null,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    setState(() => _activeMapLayer = 'aerial');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.ac_unit_rounded,
-                    color: Color(0xFF64D2FF),
-                  ),
-                  title: Text(
-                    'Winter'.tr(context),
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  trailing: _activeMapLayer == 'winter'
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: Color(0xFF00A300),
-                        )
-                      : null,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    setState(() => _activeMapLayer = 'winter');
-                  },
-                ),
-                const SizedBox(height: 12),
-              ],
+              ),
             ),
           ),
         );
@@ -1665,164 +1673,183 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         return ModalSemanticsScope(
           label: 'Route menu',
           child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Drag handle
-                  Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                  const SizedBox(height: 16),
-
-                  // User profile card
-                  Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: const Color(0xFF0066FF),
-                        child: Text(
-                          _userProfile?.name.isNotEmpty == true
-                              ? _userProfile!.name.substring(0, 1).toUpperCase()
-                              : 'R',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                          ),
+                      // Drag handle
+                      Container(
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Semantics(
-                              header: true,
-                              headingLevel: 2,
-                              child: Text(
-                                _userProfile?.name ??
-                                    'Runcyra Runner'.tr(context),
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.black87,
-                                ),
+                      const SizedBox(height: 16),
+
+                      // User profile card
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundColor: const Color(0xFF0066FF),
+                            child: Text(
+                              _userProfile?.name.isNotEmpty == true
+                                  ? _userProfile!.name
+                                        .substring(0, 1)
+                                        .toUpperCase()
+                                  : 'R',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Connected to Mapy.com'.tr(context),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  headingLevel: 2,
+                                  child: Text(
+                                    _userProfile?.name ??
+                                        'Runcyra Runner'.tr(context),
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Connected to Mapy.com'.tr(context),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Green Pro card (IMG_8077.PNG)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00A300),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            const ExcludeSemantics(
+                              child: Text('👑', style: TextStyle(fontSize: 18)),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Runcyra Pro: All premium features unlocked'.tr(
+                                  context,
+                                ),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(height: 14),
+
+                      // Options list (IMG_8077.PNG)
+                      _buildMenuItem(
+                        icon: Icons.flag_outlined,
+                        iconColor: const Color(0xFFE53935),
+                        title: 'Moje Mapy',
+                        subtitle: 'Places, routes, and workouts'.tr(context),
+                        onTap: () => Navigator.pop(ctx),
+                      ),
+                      _buildMenuItem(
+                        icon: Icons.alt_route_rounded,
+                        iconColor: const Color(0xFF0066FF),
+                        title: 'Trasa',
+                        subtitle: 'Plan running and cycling routes'.tr(context),
+                        onTap: () => Navigator.pop(ctx),
+                      ),
+                      _buildMenuItem(
+                        icon: Icons.loop_rounded,
+                        iconColor: const Color(0xFFEF5350),
+                        title: 'Nearby loop'.tr(context),
+                        subtitle: 'Loop generator by target distance'.tr(
+                          context,
+                        ),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showLoopGeneratorModal();
+                        },
+                      ),
+                      _buildMenuItem(
+                        icon: Icons.download_for_offline_rounded,
+                        iconColor: const Color(0xFF5C6BC0),
+                        title: 'Offline mapy',
+                        subtitle: 'Manage and download offline map corridors'
+                            .tr(context),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showOfflineDownloadModal();
+                        },
+                      ),
+                      _buildMenuItem(
+                        icon: Icons.share_location_rounded,
+                        iconColor: const Color(0xFF00ACC1),
+                        title: 'Location sharing'.tr(context),
+                        subtitle: 'Share your live route with family'.tr(
+                          context,
+                        ),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showLiveTrackingModal();
+                        },
+                      ),
+                      _buildMenuItem(
+                        icon: Icons.timer_outlined,
+                        iconColor: const Color(0xFF00A300),
+                        title: 'Start tracker'.tr(context),
+                        subtitle: 'Record workout with GPS telemetry'.tr(
+                          context,
+                        ),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          Navigator.pop(
+                            context,
+                          ); // returns to main run recorder
+                        },
+                      ),
+                      const SizedBox(height: 8),
                     ],
                   ),
-                  const SizedBox(height: 14),
-
-                  // Green Pro card (IMG_8077.PNG)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF00A300),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        const ExcludeSemantics(
-                          child: Text('👑', style: TextStyle(fontSize: 18)),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Runcyra Pro: All premium features unlocked'.tr(
-                              context,
-                            ),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Options list (IMG_8077.PNG)
-                  _buildMenuItem(
-                    icon: Icons.flag_outlined,
-                    iconColor: const Color(0xFFE53935),
-                    title: 'Moje Mapy',
-                    subtitle: 'Places, routes, and workouts'.tr(context),
-                    onTap: () => Navigator.pop(ctx),
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.alt_route_rounded,
-                    iconColor: const Color(0xFF0066FF),
-                    title: 'Trasa',
-                    subtitle: 'Plan running and cycling routes'.tr(context),
-                    onTap: () => Navigator.pop(ctx),
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.loop_rounded,
-                    iconColor: const Color(0xFFEF5350),
-                    title: 'Nearby loop'.tr(context),
-                    subtitle: 'Loop generator by target distance'.tr(context),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _showLoopGeneratorModal();
-                    },
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.download_for_offline_rounded,
-                    iconColor: const Color(0xFF5C6BC0),
-                    title: 'Offline mapy',
-                    subtitle: 'Manage and download offline map corridors'.tr(
-                      context,
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _showOfflineDownloadModal();
-                    },
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.share_location_rounded,
-                    iconColor: const Color(0xFF00ACC1),
-                    title: 'Location sharing'.tr(context),
-                    subtitle: 'Share your live route with family'.tr(context),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _showLiveTrackingModal();
-                    },
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.timer_outlined,
-                    iconColor: const Color(0xFF00A300),
-                    title: 'Start tracker'.tr(context),
-                    subtitle: 'Record workout with GPS telemetry'.tr(context),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.pop(context); // returns to main run recorder
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                ],
+                ),
               ),
             ),
           ),
@@ -2398,6 +2425,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     showModalBottomSheet(
       context: context,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -2405,73 +2433,80 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         return ModalSemanticsScope(
           label: 'Activity subtype',
           child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: Semantics(
-                    header: true,
-                    headingLevel: 2,
-                    child: const Text(
-                      'Typ sportu a kola',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                const Divider(),
-                ...BikeSubtype.values.map((subtype) {
-                  final isSelected = subtype == _selectedBikeSubtype;
-                  return ListTile(
-                    leading: Icon(
-                      subtype.icon,
-                      color: isSelected
-                          ? const Color(0xFF00A300)
-                          : Colors.black87,
-                    ),
-                    title: Text(
-                      subtype.label,
-                      style: TextStyle(
-                        fontWeight: isSelected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                        color: isSelected
-                            ? const Color(0xFF00A300)
-                            : Colors.black87,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: Semantics(
+                        header: true,
+                        headingLevel: 2,
+                        child: const Text(
+                          'Typ sportu a kola',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
-                    trailing: isSelected
-                        ? const Icon(
-                            Icons.check_rounded,
-                            color: Color(0xFF00A300),
-                          )
-                        : null,
-                    onTap: () {
-                      HapticService.selection();
-                      Navigator.pop(ctx);
-                      setState(() => _selectedBikeSubtype = subtype);
-                    },
-                  );
-                }),
-                const SizedBox(height: 12),
-              ],
+                    const Divider(),
+                    ...BikeSubtype.values.map((subtype) {
+                      final isSelected = subtype == _selectedBikeSubtype;
+                      return ListTile(
+                        leading: Icon(
+                          subtype.icon,
+                          color: isSelected
+                              ? const Color(0xFF00A300)
+                              : Colors.black87,
+                        ),
+                        title: Text(
+                          subtype.label,
+                          style: TextStyle(
+                            fontWeight: isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? const Color(0xFF00A300)
+                                : Colors.black87,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? const Icon(
+                                Icons.check_rounded,
+                                color: Color(0xFF00A300),
+                              )
+                            : null,
+                        onTap: () {
+                          HapticService.selection();
+                          Navigator.pop(ctx);
+                          setState(() => _selectedBikeSubtype = subtype);
+                        },
+                      );
+                    }),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -2490,6 +2525,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     showModalBottomSheet(
       context: context,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -2497,67 +2533,74 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         return ModalSemanticsScope(
           label: 'Departure time',
           child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: Semantics(
-                    header: true,
-                    headingLevel: 2,
-                    child: Text(
-                      'Departure time'.tr(context),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                const Divider(),
-                ...times.map((t) {
-                  final isSelected = t == _selectedDepartureTime;
-                  return ListTile(
-                    title: Text(
-                      t,
-                      style: TextStyle(
-                        fontWeight: isSelected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                        color: isSelected
-                            ? const Color(0xFF00A300)
-                            : Colors.black87,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: Semantics(
+                        header: true,
+                        headingLevel: 2,
+                        child: Text(
+                          'Departure time'.tr(context),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
-                    trailing: isSelected
-                        ? const Icon(
-                            Icons.check_rounded,
-                            color: Color(0xFF00A300),
-                          )
-                        : null,
-                    onTap: () {
-                      HapticService.selection();
-                      Navigator.pop(ctx);
-                      setState(() => _selectedDepartureTime = t);
-                    },
-                  );
-                }),
-                const SizedBox(height: 12),
-              ],
+                    const Divider(),
+                    ...times.map((t) {
+                      final isSelected = t == _selectedDepartureTime;
+                      return ListTile(
+                        title: Text(
+                          t,
+                          style: TextStyle(
+                            fontWeight: isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? const Color(0xFF00A300)
+                                : Colors.black87,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? const Icon(
+                                Icons.check_rounded,
+                                color: Color(0xFF00A300),
+                              )
+                            : null,
+                        onTap: () {
+                          HapticService.selection();
+                          Navigator.pop(ctx);
+                          setState(() => _selectedDepartureTime = t);
+                        },
+                      );
+                    }),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -3999,112 +4042,127 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     showModalBottomSheet(
       context: context,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => ModalSemanticsScope(
         label: 'Shoe advisor',
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.directions_run_rounded,
-                    color: Color(0xFFAB47BC),
-                    size: 24,
-                  ),
-                  const SizedBox(width: 8),
-                  Semantics(
-                    header: true,
-                    headingLevel: 2,
-                    child: Text(
-                      'Shoe wear forecast'.tr(context),
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+            ),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.directions_run_rounded,
+                          color: Color(0xFFAB47BC),
+                          size: 24,
+                        ),
+                        const SizedBox(width: 8),
+                        Semantics(
+                          header: true,
+                          headingLevel: 2,
+                          child: Text(
+                            'Shoe wear forecast'.tr(context),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF00A300,
+                            ).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'Shoda ${shoe.matchScorePercent.round()}%',
+                            style: const TextStyle(
+                              color: Color(0xFF00A300),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF00A300).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      'Shoda ${shoe.matchScorePercent.round()}%',
+                    const SizedBox(height: 14),
+                    Text(
+                      shoe.shoeName,
                       style: const TextStyle(
-                        color: Color(0xFF00A300),
-                        fontWeight: FontWeight.w900,
-                        fontSize: 11,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                shoe.shoeName,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                'Brand: {brand} | Carbon plate: {plate}'.trWith({
-                  'brand': shoe.brand,
-                  'plate': plateLabel,
-                }, context),
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F8FA),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Text(
-                  shoe.advice,
-                  style: const TextStyle(fontSize: 13, height: 1.4),
-                ),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF1C1C1E),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                    Text(
+                      'Brand: {brand} | Carbon plate: {plate}'.trWith({
+                        'brand': shoe.brand,
+                        'plate': plateLabel,
+                      }, context),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
-                  ),
-                  child: Text('Got it'.tr(context)),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF7F8FA),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: Text(
+                        shoe.advice,
+                        style: const TextStyle(fontSize: 13, height: 1.4),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF1C1C1E),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text('Got it'.tr(context)),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -4119,6 +4177,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     showModalBottomSheet(
       context: context,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -4127,131 +4186,151 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         label: 'Offline maps',
         child: StatefulBuilder(
           builder: (modalCtx, setModalState) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.download_for_offline_rounded,
-                        color: Color(0xFF5C6BC0),
-                        size: 24,
-                      ),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        header: true,
-                        headingLevel: 2,
-                        child: Text(
-                          'Offline corridor download'.tr(context),
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+                ),
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 38,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade300,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Saves Outdoor map tiles within {corridor} along the route ({dist}) for offline navigation without signal.'
-                        .trWith({
-                          'corridor': UnitPreferencesService.instance
-                              .formatDistance(2, decimals: 0),
-                          'dist': _currentRoute!.formattedDistance,
-                        }, context),
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade700,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF7F8FA),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.storage_rounded,
-                          size: 20,
-                          color: Colors.black54,
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.download_for_offline_rounded,
+                              color: Color(0xFF5C6BC0),
+                              size: 24,
+                            ),
+                            const SizedBox(width: 8),
+                            Semantics(
+                              header: true,
+                              headingLevel: 2,
+                              child: Text(
+                                'Offline corridor download'.tr(context),
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(height: 10),
                         Text(
-                          'Estimated size: ~18.4 MB (64 tiles)'.tr(context),
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                          'Saves Outdoor map tiles within {corridor} along the route ({dist}) for offline navigation without signal.'
+                              .trWith({
+                                'corridor': UnitPreferencesService.instance
+                                    .formatDistance(2, decimals: 0),
+                                'dist': _currentRoute!.formattedDistance,
+                              }, context),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade700,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F8FA),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.storage_rounded,
+                                size: 20,
+                                color: Colors.black54,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Estimated size: ~18.4 MB (64 tiles)'.tr(
+                                  context,
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () {
+                              HapticService.heavy();
+                              setModalState(() => downloaded = true);
+                              final navigator = Navigator.of(ctx);
+                              Future.delayed(
+                                const Duration(milliseconds: 700),
+                                () {
+                                  if (navigator.canPop()) {
+                                    navigator.pop();
+                                    messenger.showSnackBar(
+                                      CyraSnackBar.build(
+                                        message:
+                                            'Route corridor downloaded for offline use!'
+                                                .tr(),
+                                        icon: Icons.check_circle_rounded,
+                                        backgroundColor: const Color(
+                                          0xFF00A300,
+                                        ),
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                              );
+                            },
+                            style: AppTheme.filledButtonStyleFor(
+                              downloaded
+                                  ? const Color(0xFF00A300)
+                                  : const Color(0xFF5C6BC0),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: downloaded
+                                ? const Icon(Icons.check_rounded)
+                                : const Icon(Icons.download_rounded),
+                            label: Text(
+                              downloaded
+                                  ? 'Done!'.tr(context)
+                                  : 'Download to device'.tr(context),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        HapticService.heavy();
-                        setModalState(() => downloaded = true);
-                        final navigator = Navigator.of(ctx);
-                        Future.delayed(const Duration(milliseconds: 700), () {
-                          if (navigator.canPop()) {
-                            navigator.pop();
-                            messenger.showSnackBar(
-                              CyraSnackBar.build(
-                                message:
-                                    'Route corridor downloaded for offline use!'
-                                        .tr(),
-                                icon: Icons.check_circle_rounded,
-                                backgroundColor: const Color(0xFF00A300),
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            );
-                          }
-                        });
-                      },
-                      style: AppTheme.filledButtonStyleFor(
-                        downloaded
-                            ? const Color(0xFF00A300)
-                            : const Color(0xFF5C6BC0),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: downloaded
-                          ? const Icon(Icons.check_rounded)
-                          : const Icon(Icons.download_rounded),
-                      label: Text(
-                        downloaded
-                            ? 'Done!'.tr(context)
-                            : 'Download to device'.tr(context),
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             );
           },
@@ -4267,6 +4346,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     showModalBottomSheet(
       context: context,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -4275,141 +4355,148 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         label: 'Loop generator',
         child: StatefulBuilder(
           builder: (modalCtx, setModalState) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.loop_rounded,
-                        color: Color(0xFFEF5350),
-                        size: 24,
-                      ),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        header: true,
-                        headingLevel: 2,
-                        child: Text(
-                          'Loop generator (Nearby loop)'.tr(context),
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+                ),
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 38,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade300,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Target distance: {dist}'.trWith({
-                      'dist': UnitPreferencesService.instance.formatDistance(
-                        loopDist,
-                        decimals: 0,
-                      ),
-                    }, context),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Semantics(
-                    label: 'Loop route distance',
-                    child: Slider(
-                      semanticFormatterCallback: (double v) =>
-                          UnitPreferencesService.instance.formatDistance(
-                            v,
-                            decimals: 1,
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.loop_rounded,
+                              color: Color(0xFFEF5350),
+                              size: 24,
+                            ),
+                            const SizedBox(width: 8),
+                            Semantics(
+                              header: true,
+                              headingLevel: 2,
+                              child: Text(
+                                'Loop generator (Nearby loop)'.tr(context),
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Target distance: {dist}'.trWith({
+                            'dist': UnitPreferencesService.instance
+                                .formatDistance(loopDist, decimals: 0),
+                          }, context),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
-                      value: loopDist,
-                      min: 3.0,
-                      max: 35.0,
-                      divisions: 32,
-                      activeColor: const Color(0xFFEF5350),
-                      onChanged: (val) {
-                        setModalState(() => loopDist = val);
-                      },
-                    ),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      'Prefer soft surfaces'.tr(context),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Forest trails, parks, and bike paths instead of roads'
-                          .tr(context),
-                      style: TextStyle(fontSize: 11),
-                    ),
-                    value: trailPreference,
-                    activeTrackColor: const Color(0xFF00A300),
-                    onChanged: (val) {
-                      setModalState(() => trailPreference = val);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        HapticService.heavy();
-                        final center = _userLatLng;
+                        ),
+                        Semantics(
+                          label: 'Loop route distance',
+                          child: Slider(
+                            semanticFormatterCallback: (double v) =>
+                                UnitPreferencesService.instance.formatDistance(
+                                  v,
+                                  decimals: 1,
+                                ),
+                            value: loopDist,
+                            min: 3.0,
+                            max: 35.0,
+                            divisions: 32,
+                            activeColor: const Color(0xFFEF5350),
+                            onChanged: (val) {
+                              setModalState(() => loopDist = val);
+                            },
+                          ),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'Prefer soft surfaces'.tr(context),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Forest trails, parks, and bike paths instead of roads'
+                                .tr(context),
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          value: trailPreference,
+                          activeTrackColor: const Color(0xFF00A300),
+                          onChanged: (val) {
+                            setModalState(() => trailPreference = val);
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              HapticService.heavy();
+                              final center = _userLatLng;
 
-                        final loopRoute = _plannerService.generateLoop(
-                          center: center,
-                          targetDistanceKm: loopDist,
-                          preferTrail: trailPreference,
-                          profile: _userProfile,
-                        );
+                              final loopRoute = _plannerService.generateLoop(
+                                center: center,
+                                targetDistanceKm: loopDist,
+                                preferTrail: trailPreference,
+                                profile: _userProfile,
+                              );
 
-                        setState(() {
-                          _currentRoute = loopRoute;
-                          _interactiveTappedPoint = null;
-                          _sheetMode = PlannerSheetMode.collapsed;
-                        });
-                        _fitRouteBounds();
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF00A300),
-                        foregroundColor: AppTheme.onSurfaceForBackground(
-                          const Color(0xFF00A300),
+                              setState(() {
+                                _currentRoute = loopRoute;
+                                _interactiveTappedPoint = null;
+                                _sheetMode = PlannerSheetMode.collapsed;
+                              });
+                              _fitRouteBounds();
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF00A300),
+                              foregroundColor: AppTheme.onSurfaceForBackground(
+                                const Color(0xFF00A300),
+                              ),
+                              iconColor: AppTheme.onSurfaceForBackground(
+                                const Color(0xFF00A300),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: const Text(
+                              'Vygenerovat okruh',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
                         ),
-                        iconColor: AppTheme.onSurfaceForBackground(
-                          const Color(0xFF00A300),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Vygenerovat okruh',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
-                        ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             );
           },
@@ -4423,58 +4510,66 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     showCyraModalBottomSheet<void>(
       context: context,
       semanticLabel: 'Runcyra Live Tracking'.tr(context),
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Runcyra Live Tracking'.tr(ctx),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1C1C1E),
-                ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Runcyra Live Tracking'.tr(ctx),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1C1C1E),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildMenuItem(
+                    icon: Icons.timer_outlined,
+                    iconColor: const Color(0xFF00A300),
+                    title: 'Start tracker'.tr(ctx),
+                    subtitle: 'Record workout with GPS telemetry'.tr(ctx),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      if (_currentRoute != null) {
+                        _startTurnByTurnNavigation();
+                      } else {
+                        Navigator.of(context).push(
+                          cyraPageRoute<void>(
+                            routeName: '/activity_recording_screen',
+                            title: 'Activity Recording',
+                            builder: (_) => const ActivityRecordingScreen(),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  if (_currentRoute != null)
+                    _buildMenuItem(
+                      icon: Icons.share_rounded,
+                      iconColor: const Color(0xFF00ACC1),
+                      title: 'Share'.tr(ctx),
+                      subtitle: _currentRoute!.formattedDistance,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _shareRouteSummary();
+                      },
+                    ),
+                ],
               ),
-              const SizedBox(height: 12),
-              _buildMenuItem(
-                icon: Icons.timer_outlined,
-                iconColor: const Color(0xFF00A300),
-                title: 'Start tracker'.tr(ctx),
-                subtitle: 'Record workout with GPS telemetry'.tr(ctx),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  if (_currentRoute != null) {
-                    _startTurnByTurnNavigation();
-                  } else {
-                    Navigator.of(context).push(
-                      cyraPageRoute<void>(
-                        routeName: '/activity_recording_screen',
-                        title: 'Activity Recording',
-                        builder: (_) => const ActivityRecordingScreen(),
-                      ),
-                    );
-                  }
-                },
-              ),
-              if (_currentRoute != null)
-                _buildMenuItem(
-                  icon: Icons.share_rounded,
-                  iconColor: const Color(0xFF00ACC1),
-                  title: 'Share'.tr(ctx),
-                  subtitle: _currentRoute!.formattedDistance,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _shareRouteSummary();
-                  },
-                ),
-            ],
+            ),
           ),
         ),
       ),

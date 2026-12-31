@@ -1979,6 +1979,7 @@ class _EditHeartRateDialogState extends State<_EditHeartRateDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text('Edit Heart Rate Settings'.tr(context)),
       content: Column(
         mainAxisSize: MainAxisSize.min,

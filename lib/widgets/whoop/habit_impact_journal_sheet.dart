@@ -4,7 +4,11 @@ import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
+import '../../models/habit_models.dart';
+import '../../models/wellness_snapshot.dart';
 import '../../services/habits/habit_impact_service.dart';
+import '../../services/habits/habit_service.dart';
+import '../../services/wellness/wellness_service.dart';
 import 'habit_impact_analytics_sheet.dart';
 import '../../theme/app_theme.dart';
 
@@ -49,10 +53,19 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
     setState(() => _isLoading = true);
     final results = await Future.wait([
       _service.getCheckInForDate(DateTime.now()),
-      _service.computeImpactReports(),
+      WellnessService.instance.getSnapshot(),
+      HabitService().getRecoveryCheckIns(),
     ]);
     final today = results[0] as HabitCheckInEntry;
-    final reports = results[1] as List<HabitImpactReport>;
+    final wellness = results[1] as WellnessSnapshot;
+    final recoveryCheckIns = results[2] as List<RecoveryCheckIn>;
+    final biometrics = _service.buildExternalDailyBiometrics(
+      summaries: wellness.dailySummaries,
+      checkIns: recoveryCheckIns,
+    );
+    final reports = await _service.computeImpactReports(
+      externalDailyBiometrics: biometrics,
+    );
 
     if (mounted) {
       setState(() {
@@ -86,7 +99,15 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
     HapticFeedback.mediumImpact();
 
     await _service.saveCheckIn(_todayEntry!);
-    final refreshedReports = await _service.computeImpactReports();
+    final wellness = await WellnessService.instance.getSnapshot();
+    final recoveryCheckIns = await HabitService().getRecoveryCheckIns();
+    final biometrics = _service.buildExternalDailyBiometrics(
+      summaries: wellness.dailySummaries,
+      checkIns: recoveryCheckIns,
+    );
+    final refreshedReports = await _service.computeImpactReports(
+      externalDailyBiometrics: biometrics,
+    );
 
     if (mounted) {
       setState(() {
@@ -380,12 +401,16 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: const [
+                            children: [
                               Text(
                                 '30denní graf →',
                                 style: TextStyle(
                                   fontFamily: 'SF Pro Text',
-                                  color: SovereignColors.strainCyan,
+                                  color: AppTheme.resolveLightForeground(
+                                    SovereignColors.strainCyan,
+                                    AppTheme.shellBackground,
+                                    minRatio: 4.5,
+                                  ),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -482,17 +507,27 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
-                        color: SovereignColors.strainCyan,
+                      decoration: BoxDecoration(
+                        color: AppTheme.resolveLightForeground(
+                          SovereignColors.strainCyan,
+                          AppTheme.shellBackground,
+                          tintAlpha: 0.10,
+                          minRatio: 4.5,
+                        ),
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    const Text(
+                    Text(
                       'CYRA PULSE • DENÍK NÁVYKŮ',
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
-                        color: SovereignColors.strainCyan,
+                        color: AppTheme.resolveLightForeground(
+                          SovereignColors.strainCyan,
+                          AppTheme.shellBackground,
+                          tintAlpha: 0.10,
+                          minRatio: 4.5,
+                        ),
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
@@ -543,9 +578,14 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                       ),
                       child: Text(
                         '$_activeCount/5',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'SF Pro Text',
-                          color: SovereignColors.strainCyan,
+                          color: AppTheme.resolveLightForeground(
+                            SovereignColors.strainCyan,
+                            AppTheme.shellBackground,
+                            tintAlpha: 0.14,
+                            minRatio: 4.5,
+                          ),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -619,7 +659,18 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                 width: 0.5,
               ),
             ),
-            child: Center(child: Icon(icon, color: iconColor, size: 18)),
+            child: Center(
+              child: Icon(
+                icon,
+                color: AppTheme.resolveLightForeground(
+                  iconColor,
+                  AppTheme.shellSurface,
+                  tintAlpha: 0.12,
+                  minRatio: 3.0,
+                ),
+                size: 18,
+              ),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -654,10 +705,14 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
             child: Switch.adaptive(
               value: value,
               onChanged: onChanged,
-              activeThumbColor: iconColor,
-              activeTrackColor: iconColor.withValues(alpha: 0.35),
+              activeThumbColor: Colors.white,
+              activeTrackColor: AppTheme.resolveLightForeground(
+                iconColor,
+                AppTheme.shellSurface,
+                minRatio: 4.5,
+              ),
               inactiveThumbColor: Colors.white,
-              inactiveTrackColor: const Color(0xFFE5E5EA),
+              inactiveTrackColor: AppTheme.sliderTrackBorderColor,
             ),
           ),
         ],
@@ -715,7 +770,16 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                   ),
                 ),
                 child: Center(
-                  child: Icon(report.icon, color: badgeColor, size: 18),
+                  child: Icon(
+                    report.icon,
+                    color: AppTheme.resolveLightForeground(
+                      badgeColor,
+                      AppTheme.shellSurface,
+                      tintAlpha: 0.12,
+                      minRatio: 3.0,
+                    ),
+                    size: 18,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -749,7 +813,12 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                             '${report.isPositive ? '+' : ''}${report.recoveryDeltaPercent} % Recovery',
                             style: TextStyle(
                               fontFamily: 'SF Pro Text',
-                              color: badgeColor,
+                              color: AppTheme.resolveLightForeground(
+                                badgeColor,
+                                AppTheme.shellSurface,
+                                tintAlpha: 0.14,
+                                minRatio: 4.5,
+                              ),
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               fontFeatures: const [

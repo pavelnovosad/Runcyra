@@ -71,7 +71,11 @@ class CyraSnackBar {
       content: content,
       backgroundColor: bg,
       action: resolvedAction,
-      duration: duration ?? const Duration(seconds: 5),
+      duration:
+          duration ??
+          (action != null
+              ? const Duration(days: 1)
+              : const Duration(seconds: 5)),
       behavior: behavior,
       shape: shape,
       margin: margin,

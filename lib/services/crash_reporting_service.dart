@@ -219,6 +219,9 @@ class CrashReportingService {
 
     _transport = (CrashReportEntry entry) async {
       try {
+        if (ApiConfig.isOfflineMode) {
+          return false;
+        }
         if (!(await _hasAnalyticsConsent())) {
           return false;
         }
@@ -234,7 +237,6 @@ class CrashReportingService {
             extraHeaders: resolvedKey.isNotEmpty
                 ? {'x-api-key': resolvedKey}
                 : null,
-            skipOfflineCheck: true,
           );
           return true;
         }

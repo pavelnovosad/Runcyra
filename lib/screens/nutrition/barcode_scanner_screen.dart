@@ -1,8 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/nutrition_models.dart';
+import '../../models/user_profile.dart';
+import '../../services/app_refresh_service.dart';
 import '../../services/nutrition/food_api_service.dart';
+import '../../services/nutrition/nutrition_service.dart';
+import '../../services/training/training_service.dart';
+import '../../services/xp_service.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra.dart';
 
@@ -56,8 +64,13 @@ Food? buildBarcodeFoodFromInput({
 
 class BarcodeScannerScreen extends StatefulWidget {
   final NutritionCategory? category;
+  final bool enableInlineLog;
 
-  const BarcodeScannerScreen({super.key, this.category});
+  const BarcodeScannerScreen({
+    super.key,
+    this.category,
+    this.enableInlineLog = false,
+  });
 
   @override
   State<BarcodeScannerScreen> createState() => _BarcodeScannerScreenState();
@@ -88,12 +101,13 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
       _scanController.stop();
     } else if (!_scanController.isAnimating) {
       _scanController.repeat(reverse: true);
@@ -101,11 +115,15 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_scanController.isAnimating && !AppMotion.reduced(context)) {
-        _scanController.repeat(reverse: true);
-      }
+      _syncContinuousMotion();
     } else {
       if (_scanController.isAnimating) {
         _scanController.stop();
@@ -115,6 +133,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
 
   @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.removeListener(_syncContinuousMotion);
     WidgetsBinding.instance.removeObserver(this);
     _scannerController.dispose();
     _scanController.dispose();
@@ -162,10 +182,124 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
     final food = await apiService.getFoodByBarcode(code);
 
     if (food != null) {
-      if (mounted) Navigator.pop(context, food);
+      if (!mounted) return;
+      if (widget.enableInlineLog) {
+        final logged = await _showInlineLogConfirmSheet(food);
+        if (!mounted) return;
+        if (logged == true) {
+          Navigator.pop(context, true);
+        } else {
+          setState(() {
+            _isProcessing = false;
+            _isScanning = true;
+          });
+        }
+        return;
+      }
+      Navigator.pop(context, food);
     } else {
       await _handleUnknownBarcode(code, apiService);
     }
+  }
+
+  Future<bool?> _showInlineLogConfirmSheet(Food food) {
+    final defaultAmount = (food.servingSize != null && food.servingSize! > 0)
+        ? food.servingSize!
+        : 100.0;
+    final amountController = TextEditingController(
+      text: defaultAmount.toStringAsFixed(0),
+    );
+    return showCyraModalBottomSheet<bool>(
+      context: context,
+      semanticLabel: food.name,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    food.name,
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${food.calories.round()} kcal / 100 ${food.servingUnit}',
+                    style: const TextStyle(
+                      color: Color(0xFF6C6C70),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: amountController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: '${'Amount'.tr(ctx)} (${food.servingUnit})',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () async {
+                      final amount =
+                          double.tryParse(
+                            amountController.text.trim().replaceAll(',', '.'),
+                          ) ??
+                          defaultAmount;
+                      if (amount <= 0) return;
+                      final prefs = await SharedPreferences.getInstance();
+                      final nutrition = NutritionService(prefs);
+                      final entry = FoodEntry(
+                        id: 'scan_${DateTime.now().microsecondsSinceEpoch}',
+                        food: food,
+                        amount: amount,
+                        timestamp: DateTime.now(),
+                        mealType: MealType.snack,
+                      );
+                      await nutrition.saveMealEntry(entry);
+                      AppRefreshService.instance.bump(
+                        domains: const {RefreshDomain.nutrition},
+                      );
+                      unawaited(
+                        XpService(
+                          UserProfileService(),
+                          TrainingService(),
+                        ).updateGlobalChallenges(includeNutrition: true),
+                      );
+                      if (ctx.mounted) {
+                        Navigator.pop(ctx, true);
+                      }
+                    },
+                    child: Text('Log food'.tr(ctx)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ).whenComplete(amountController.dispose);
   }
 
   Future<void> _promptManualBarcode() async {
@@ -176,6 +310,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          scrollable: true,
           title: Text('Enter barcode manually'.tr(ctx)),
           content: TextField(
             controller: controller,

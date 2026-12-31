@@ -2,14 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_strings.dart';
+import '../../models/nutrition_models.dart';
 import '../../models/training/exercise_models.dart';
 import '../../models/training_plan.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
+import '../../services/app_refresh_service.dart';
 import '../../services/native/widgetkit_sync_service.dart';
+import '../../services/nutrition/nutrition_service.dart';
 import '../../services/nutrition/race_fueling_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../services/xp_service.dart';
 import '../../services/training/adaptive_plan_companion_service.dart';
 import '../../services/training/gym_workout_service.dart';
 import '../../services/training/live_interval_controller.dart';
@@ -41,6 +46,8 @@ import '../training/training_plan_screen.dart';
 import '../training/training_session_detail_screen.dart';
 import '../onboarding/apple_runner_onboarding_screen.dart';
 import '../map/mapy_route_planner_screen.dart';
+import '../nutrition/add_food_screen.dart';
+import '../nutrition/barcode_scanner_screen.dart';
 import '../profile/recovery_center_screen.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
 
@@ -86,6 +93,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
   double? _weeklyGoalKm;
   int _todayIntensityMode = 0;
   double? _todayTargetKm;
+  List<Food> _recentFoods = const [];
   final ValueNotifier<double?> _todayTargetKmDraftNotifier =
       ValueNotifier<double?>(null);
 
@@ -260,6 +268,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
             weeklyGoalKm: volumeGoals.weeklyGoalKm,
           ),
         );
+        unawaited(_loadRecentFoodsAsync());
       }
     } catch (e, st) {
       debugPrint('[AppleTodayScreen] Error loading real dashboard data: $e');
@@ -537,6 +546,79 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
         ),
       );
     }
+  }
+
+  String? _defaultShoeId() {
+    final activeShoes =
+        _profile?.equipment
+            .where(
+              (e) =>
+                  !e.isRetired &&
+                  (e.category == EquipmentCategory.runningShoes ||
+                      e.category == EquipmentCategory.spikes),
+            )
+            .toList() ??
+        const <EquipmentItem>[];
+    if (activeShoes.isEmpty) return null;
+    return activeShoes
+        .firstWhere((e) => e.isDefault, orElse: () => activeShoes.first)
+        .id;
+  }
+
+  Future<void> _loadRecentFoodsAsync() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final foods = await NutritionService(
+        prefs,
+      ).getRecentFoods(category: NutritionCategory.meal);
+      if (!mounted) return;
+      setState(() {
+        _recentFoods = foods.take(3).toList(growable: false);
+      });
+    } catch (e) {
+      debugPrint('[AppleTodayScreen] Failed to load recent foods: $e');
+    }
+  }
+
+  Future<void> _quickLogFoodFromToday(Food food) async {
+    HapticService.selection();
+    final prefs = await SharedPreferences.getInstance();
+    final nutrition = NutritionService(prefs);
+    final amount = (food.servingSize != null && food.servingSize! > 0)
+        ? food.servingSize!
+        : 100.0;
+    final entry = FoodEntry(
+      id: 'quick_${DateTime.now().microsecondsSinceEpoch}',
+      food: food,
+      amount: amount,
+      timestamp: DateTime.now(),
+      mealType: MealType.snack,
+    );
+    await nutrition.saveMealEntry(entry);
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.nutrition});
+    unawaited(
+      XpService(
+        _profileService,
+        _trainingService,
+      ).updateGlobalChallenges(includeNutrition: true),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(days: 1),
+        showCloseIcon: true,
+        content: Text('Logged {name}'.trWith({'name': food.name}, context)),
+        action: SnackBarAction(
+          label: 'Undo'.tr(context),
+          onPressed: () async {
+            await nutrition.removeMealEntry(entry.id);
+            AppRefreshService.instance.bump(
+              domains: const {RefreshDomain.nutrition},
+            );
+          },
+        ),
+      ),
+    );
   }
 
   void _showQuickRunLauncherSheet(BuildContext context) {
@@ -1627,6 +1709,12 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     HapticFeedback.selectionClick();
     final tools = [
       (
+        icon: Icons.directions_run_rounded,
+        title: 'Run Setup'.tr(context),
+        subtitle: 'Shoes, cadence, and interval options'.tr(context),
+        onTap: () => _showQuickRunLauncherSheet(context),
+      ),
+      (
         icon: Icons.speed_rounded,
         title: 'Pacer & split calculator'.tr(context),
         subtitle: 'Convert splits and target race times'.tr(context),
@@ -2048,14 +2136,65 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                           final isDesktopBento = constraints.maxWidth >= 960;
                           final leftColumnChildren = <Widget>[
                             _TodayPrimaryActionBar(
-                              onStartRun: () =>
-                                  _showQuickRunLauncherSheet(context),
+                              onStartRun: () {
+                                HapticFeedback.lightImpact();
+                                Navigator.push(
+                                  context,
+                                  cyraPageRoute(
+                                    routeName: '/activity_recording_screen',
+                                    title: 'Activity Recording',
+                                    builder: (_) => ActivityRecordingScreen(
+                                      autoStart: true,
+                                      initialActivityType: ActivityType.running,
+                                      initialEquipmentId: _defaultShoeId(),
+                                    ),
+                                  ),
+                                ).then((_) => _loadDashboardData());
+                              },
                               onOpenTools: () => _showQuickToolsSheet(context),
                             ),
                             const SizedBox(height: 16),
                             CyraPulseDashboardCard(
                               initialSnapshot: _biometricsSnapshot,
                               skipInitialFetch: true,
+                            ),
+                            const SizedBox(height: 14),
+                            _TodayQuickFuelCard(
+                              recentFoods: _recentFoods,
+                              onQuickLog: _quickLogFoodFromToday,
+                              onScanBarcode: () async {
+                                final result = await Navigator.push<Object?>(
+                                  context,
+                                  cyraPageRoute(
+                                    routeName: '/barcode_scanner_screen',
+                                    title: 'Barcode Scanner',
+                                    builder: (_) => const BarcodeScannerScreen(
+                                      category: NutritionCategory.meal,
+                                      enableInlineLog: true,
+                                    ),
+                                  ),
+                                );
+                                if (result == true && mounted) {
+                                  unawaited(_loadRecentFoodsAsync());
+                                }
+                              },
+                              onOpenMore: () async {
+                                await Navigator.push(
+                                  context,
+                                  cyraPageRoute(
+                                    routeName: '/add_food_screen',
+                                    title: 'Add Food',
+                                    builder: (_) => AddFoodScreen(
+                                      selectedDate: DateTime.now(),
+                                      category: NutritionCategory.meal,
+                                      initialTabIndex: 1,
+                                    ),
+                                  ),
+                                );
+                                if (mounted) {
+                                  unawaited(_loadRecentFoodsAsync());
+                                }
+                              },
                             ),
                             const SizedBox(height: 14),
                             if (_closedLoopDirective != null &&
@@ -4043,6 +4182,122 @@ class _TouchScaleState extends State<_TouchScale> {
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
         child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Compact Quick Fuel bento card for 1-tap recent food logging & 2-tap barcode scan.
+class _TodayQuickFuelCard extends StatelessWidget {
+  final List<Food> recentFoods;
+  final ValueChanged<Food> onQuickLog;
+  final VoidCallback onScanBarcode;
+  final VoidCallback onOpenMore;
+
+  const _TodayQuickFuelCard({
+    required this.recentFoods,
+    required this.onQuickLog,
+    required this.onScanBarcode,
+    required this.onOpenMore,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (recentFoods.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.shellSurface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppTheme.shellBorder),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextButton.icon(
+                onPressed: onOpenMore,
+                icon: const Icon(Icons.restaurant_rounded, size: 18),
+                label: Text('Log Meal'.tr(context)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: onScanBarcode,
+              icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+              label: Text('Scan'.tr(context)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.shellBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Quick Fuel'.tr(context),
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: onScanBarcode,
+                icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                label: Text('Scan'.tr(context)),
+              ),
+              TextButton(
+                onPressed: onOpenMore,
+                child: Text('More'.tr(context)),
+              ),
+            ],
+          ),
+          for (final food in recentFoods)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      food.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${((food.calories * ((food.servingSize != null && food.servingSize! > 0) ? food.servingSize! : 100.0)) / 100).round()} kcal',
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    icon: const Icon(Icons.add_circle_rounded),
+                    color: AppTheme.trackOrange,
+                    tooltip: 'Log food'.tr(context),
+                    onPressed: () => onQuickLog(food),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

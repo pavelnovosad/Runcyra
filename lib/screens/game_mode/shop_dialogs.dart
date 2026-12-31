@@ -26,6 +26,7 @@ Future<bool?> confirmPurchaseDialog(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.65),
     builder: (context) => AlertDialog(
+      scrollable: true,
       backgroundColor: const Color(0xFF0B111B),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
@@ -128,6 +129,7 @@ Future<bool?> confirmBundleDialog(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.65),
     builder: (context) => AlertDialog(
+      scrollable: true,
       backgroundColor: const Color(0xFF0B111B),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),

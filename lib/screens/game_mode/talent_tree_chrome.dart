@@ -262,6 +262,7 @@ Future<String?> _askPresetName(
     builder: (BuildContext dialogContext) => StatefulBuilder(
       builder: (BuildContext dialogContext, StateSetter setDialogState) =>
           AlertDialog(
+            scrollable: true,
             backgroundColor: const Color(0xFF0A1120),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),

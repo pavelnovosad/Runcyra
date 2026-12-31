@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../api/api_client.dart';
+import '../offline/offline_mode_service.dart';
 import 'garmin_service.dart';
 
 class GarminAuthService {
@@ -240,6 +241,12 @@ class GarminAuthService {
 
   Future<bool> handleDeepLink(Uri uri) async {
     try {
+      if (OfflineModeService.instance.isOfflineMode) {
+        debugPrint(
+          '[GarminAuth] Offline Mode active — ignoring Garmin callback without consuming state.',
+        );
+        return false;
+      }
       final params = uri.queryParameters;
       final code =
           params['code'] ?? params['oauth_verifier'] ?? params['token'];
@@ -329,6 +336,12 @@ class GarminAuthService {
   }
 
   Future<bool> exchangeCodeDirect(String code) async {
+    if (OfflineModeService.instance.isOfflineMode) {
+      debugPrint(
+        '[GarminAuth] Offline Mode active — skipping direct Garmin token exchange.',
+      );
+      return false;
+    }
     if (!isDirectOAuthConfigured) {
       debugPrint(
         '[GarminAuth] Direct client-side Garmin token exchange is disabled; server-side OAuth exchange required.',
@@ -447,6 +460,9 @@ class GarminAuthService {
     required String refreshToken,
     required int epoch,
   }) async {
+    if (OfflineModeService.instance.isOfflineMode) {
+      return currentToken;
+    }
     try {
       final response = await _oauthHttpClient
           .post(

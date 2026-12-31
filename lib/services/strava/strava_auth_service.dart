@@ -11,6 +11,7 @@ import '../api/endpoints.dart';
 import '../aws/aws_auth_service.dart';
 import '../crash_reporting_service.dart';
 import '../monetization/monetization_service.dart';
+import '../offline/offline_mode_service.dart';
 
 /// Service for handling Strava authentication with automatic deep link handling
 class StravaAuthService {
@@ -455,6 +456,10 @@ class StravaAuthService {
     String? code,
   ) async {
     try {
+      if (OfflineModeService.instance.isOfflineMode) {
+        _lastError = 'Offline Mode is active. Connect online to link Strava.';
+        return false;
+      }
       final state = params['state'];
       final error = params['error'];
       final exchangeCodeValue = params['exchangeCode'];
@@ -764,6 +769,10 @@ class StravaAuthService {
   }
 
   Future<bool> exchangeCodeDirect(String code) async {
+    if (OfflineModeService.instance.isOfflineMode) {
+      _lastError = 'Offline Mode is active. Connect online to link Strava.';
+      return false;
+    }
     final secret = await getClientSecret();
     if (isPlaceholderSecret(secret)) {
       _lastError =
@@ -925,6 +934,9 @@ class StravaAuthService {
     required String refreshToken,
     required int epoch,
   }) async {
+    if (OfflineModeService.instance.isOfflineMode) {
+      return currentToken;
+    }
     final secret = await getClientSecret();
     if (epoch != _authEpoch) return null;
     if (isPlaceholderSecret(secret)) {

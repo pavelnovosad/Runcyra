@@ -21,6 +21,7 @@ import 'sleep_command_center_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/semantic_heading.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
+import '../../widgets/wellness/morning_recovery_check_in_sheet.dart';
 
 /// Clean Apple Human Interface Guidelines (HIG) Recovery Center.
 /// Minimalist modern athletic telemetry standard — zero AI clichés, zero glow clutter.
@@ -127,6 +128,29 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
                         _buildHero(snapshot, accent),
                         const SizedBox(height: 16),
                         _buildReadinessCard(snapshot),
+                        if (!(_performance?.wellnessSnapshot.isLive ??
+                            false)) ...[
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: FilledButton.icon(
+                              onPressed: () async {
+                                final saved =
+                                    await MorningRecoveryCheckInSheet.show(
+                                      context,
+                                    );
+                                if (saved && mounted) {
+                                  await _load(forceRefresh: true);
+                                }
+                              },
+                              icon: const Icon(
+                                Icons.edit_note_rounded,
+                                size: 18,
+                              ),
+                              label: Text('Log morning check-in'.tr(context)),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         _buildMetricsGrid(snapshot),
                         const SizedBox(height: 16),

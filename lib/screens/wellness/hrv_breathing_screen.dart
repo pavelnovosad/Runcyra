@@ -61,22 +61,34 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
       duration: const Duration(seconds: 4),
     );
 
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.addListener(_syncContinuousMotion);
     _startBreathingCycle();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
       _waveController.stop();
       _waveController.value = 0.0;
+      if (AppMotion.pauseLiveUpdates.value) {
+        _bubbleController.stop();
+      }
     } else if (!_waveController.isAnimating) {
       _waveController.repeat();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
+    AppMotion.reduceMotionOverride.removeListener(_syncContinuousMotion);
     _timer?.cancel();
     _tickNotifier.dispose();
     _bubbleController.dispose();

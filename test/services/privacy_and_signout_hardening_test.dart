@@ -869,6 +869,8 @@ void main() {
 
           AwsSyncService.instance.allowUnconfiguredForTesting = true;
           AwsSyncService.instance.currentUserIdOverride = () => 'user-a';
+          AwsSyncService.instance.analyticsConsentCheckerOverride = () async =>
+              true;
           AwsSyncService.instance.setClientForTesting(
             MockClient((_) async {
               calls++;

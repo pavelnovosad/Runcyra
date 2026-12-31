@@ -28,6 +28,7 @@ import 'services/sync/health_sync_worker.dart';
 import 'dart:io';
 import 'services/security/secure_storage_service.dart';
 import 'services/security/app_security_service.dart';
+import 'services/security/guarded_oauth_link_bus.dart';
 import 'services/security/runtime_anti_cheat_service.dart';
 import 'services/security/spki_pinning_service.dart';
 import 'services/aws/aws_config.dart';
@@ -607,22 +608,6 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         uri.scheme == 'runcyra' || (kDebugMode && uri.scheme == 'athletics');
     if (!isHttpsOAuthCallback && !isSupportedAppScheme) return;
 
-    if (isHttpsOAuthCallback) {
-      if (uri.path == '/auth/strava/callback') {
-        final success = await StravaAuthService.instance.handleDeepLink(uri);
-        if (success) {
-          unawaited(ActivitySyncService.instance.autoSyncSilently(force: true));
-        }
-      } else if (uri.path == '/auth/garmin/callback') {
-        await GarminAuthService.instance.handleDeepLink(uri);
-      } else if (uri.path == '/auth/aws/callback') {
-        if (!OfflineModeService.instance.isOfflineMode) {
-          await AwsAuthService.instance.handleOAuthCallback(uri);
-        }
-      }
-      return;
-    }
-
     if (kDebugMode && uri.host == 'debug-nav') {
       final tab = int.tryParse(uri.queryParameters['tab'] ?? '') ?? 0;
       final sub = int.tryParse(uri.queryParameters['sub'] ?? '');
@@ -634,12 +619,33 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       return;
     }
 
-    if (uri.host == 'athlete') {
-      // Fail-closed: never queue or replay external athlete links received
-      // while the device is compromised or the privacy shield is active.
-      if (_isDeviceCompromised || _isPrivacyShieldActive) {
+    // Fail-closed: never process, queue, or replay external deep links while
+    // the device is compromised or the privacy shield is active.
+    if (_isDeviceCompromised || _isPrivacyShieldActive) {
+      return;
+    }
+
+    if (isHttpsOAuthCallback) {
+      if (OfflineModeService.instance.isOfflineMode) {
         return;
       }
+      if (uri.path == '/auth/strava/callback') {
+        GuardedOAuthLinkBus.instance.emit(uri);
+        final success = await StravaAuthService.instance.handleDeepLink(uri);
+        if (success && !OfflineModeService.instance.isOfflineMode) {
+          unawaited(ActivitySyncService.instance.autoSyncSilently(force: true));
+        }
+      } else if (uri.path == '/auth/garmin/callback') {
+        GuardedOAuthLinkBus.instance.emit(uri);
+        await GarminAuthService.instance.handleDeepLink(uri);
+      } else if (uri.path == '/auth/aws/callback') {
+        GuardedOAuthLinkBus.instance.emit(uri);
+        await AwsAuthService.instance.handleOAuthCallback(uri);
+      }
+      return;
+    }
+
+    if (uri.host == 'athlete') {
       void runConnect() {
         if (_isDeviceCompromised || _isPrivacyShieldActive) return;
         unawaited(_connectAthleteFromDeepLink(uri));
@@ -660,6 +666,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         uri.host == 'quick_start' ||
         uri.host == 'quick-start') {
       void pushRecording() {
+        if (_isDeviceCompromised || _isPrivacyShieldActive) return;
         _navigatorKey.currentState?.push(
           cyraPageRoute<void>(
             routeName: '/activity_recording_screen',
@@ -681,20 +688,24 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         (uri.host == 'strava-auth' ||
             uri.host == 'strava-callback' ||
             uri.host == 'oauth-callback')) {
+      if (OfflineModeService.instance.isOfflineMode) return;
+      GuardedOAuthLinkBus.instance.emit(uri);
       final success = await StravaAuthService.instance.handleDeepLink(uri);
-      if (success) {
+      if (success && !OfflineModeService.instance.isOfflineMode) {
         unawaited(ActivitySyncService.instance.autoSyncSilently(force: true));
       }
       return;
     }
     if (kDebugMode && uri.host == 'garmin-auth') {
+      if (OfflineModeService.instance.isOfflineMode) return;
+      GuardedOAuthLinkBus.instance.emit(uri);
       await GarminAuthService.instance.handleDeepLink(uri);
       return;
     }
     if (kDebugMode && uri.host == 'aws-auth') {
-      if (!OfflineModeService.instance.isOfflineMode) {
-        await AwsAuthService.instance.handleOAuthCallback(uri);
-      }
+      if (OfflineModeService.instance.isOfflineMode) return;
+      GuardedOAuthLinkBus.instance.emit(uri);
+      await AwsAuthService.instance.handleOAuthCallback(uri);
       return;
     }
   }
@@ -760,6 +771,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         context: dialogCtx,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setDialogState) => AlertDialog(
+            scrollable: true,
             title: Text('Connect with athlete'.tr(ctx)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -861,9 +873,12 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
             .createHttpOverrides();
       }
       CrashReportingService.instance.configureHttpTransport();
-      unawaited(
-        MetricKitTelemetryService.instance.forwardDiagnosticsToCrashReporting(),
-      );
+      if (!OfflineModeService.instance.isOfflineMode) {
+        unawaited(
+          MetricKitTelemetryService.instance
+              .forwardDiagnosticsToCrashReporting(),
+        );
+      }
       // Validate HMAC key and run auth init, deep-link handling, and device integrity checks concurrently
       AppSecurityService.validateHmacKey(AwsConfig.hmacSecretKey);
       final bootstrapResults = await Future.wait([

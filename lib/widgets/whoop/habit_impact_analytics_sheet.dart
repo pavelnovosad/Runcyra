@@ -4,7 +4,12 @@ import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
 import 'habit_impact_journal_sheet.dart';
+import '../../models/habit_models.dart';
+import '../../models/wellness_snapshot.dart';
+import '../../services/habits/habit_impact_service.dart';
+import '../../services/habits/habit_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../services/wellness/wellness_service.dart';
 import '../../theme/app_theme.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
@@ -71,6 +76,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
     );
   }
 
+  @visibleForTesting
   static const List<HabitCorrelationData> defaultCorrelations = [
     HabitCorrelationData(
       key: 'alcohol',
@@ -164,20 +170,77 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
 }
 
 class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
+  final HabitImpactService _impactService = HabitImpactService.instance;
   int _selectedFilterIndex = 0; // 0 = Vše, 1 = Pozitivní, 2 = Negativní
+  bool _isLoading = true;
+  int _pairedCheckInCount = 0;
+  List<HabitCorrelationData> _liveCorrelations = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLiveCorrelations();
+  }
+
+  Future<void> _loadLiveCorrelations() async {
+    setState(() => _isLoading = true);
+    final results = await Future.wait([
+      _impactService.getCheckIns(),
+      WellnessService.instance.getSnapshot(),
+      HabitService().getRecoveryCheckIns(),
+    ]);
+    final habitCheckIns = results[0] as List<HabitCheckInEntry>;
+    final wellness = results[1] as WellnessSnapshot;
+    final recoveryCheckIns = results[2] as List<RecoveryCheckIn>;
+    final biometrics = _impactService.buildExternalDailyBiometrics(
+      summaries: wellness.dailySummaries,
+      checkIns: recoveryCheckIns,
+    );
+    final reports = await _impactService.computeImpactReports(
+      externalDailyBiometrics: biometrics,
+    );
+    final mapped = reports.map(_reportToCorrelation).toList(growable: false);
+    if (!mounted) return;
+    setState(() {
+      _pairedCheckInCount = habitCheckIns.length;
+      _liveCorrelations = mapped;
+      _isLoading = false;
+    });
+  }
+
+  HabitCorrelationData _reportToCorrelation(HabitImpactReport report) {
+    final parts = <String>[
+      if (report.rhrDeltaBpm != 0)
+        'RHR: ${report.rhrDeltaBpm > 0 ? '+' : ''}${report.rhrDeltaBpm} bpm',
+      if (report.hrvDeltaMs != 0)
+        'HRV: ${report.hrvDeltaMs > 0 ? '+' : ''}${report.hrvDeltaMs} ms',
+    ];
+    return HabitCorrelationData(
+      key: report.habitKey,
+      title: report.title,
+      icon: report.icon,
+      recoveryDeltaPercent: report.recoveryDeltaPercent,
+      impactHeadline: report.headline,
+      metricDetail: parts.isEmpty
+          ? 'Subjective check-in paired days: ${report.loggedDaysCount}'
+          : parts.join(' • '),
+      physiologicalExplanation: report.detail,
+      loggedDays30: report.loggedDaysCount,
+      accentColor: report.isPositive
+          ? SovereignColors.recoveryEmerald
+          : SovereignColors.alertCoral,
+      category: report.isPositive ? 'Positive' : 'Watch',
+    );
+  }
 
   List<HabitCorrelationData> get _filteredCorrelations {
     switch (_selectedFilterIndex) {
       case 1:
-        return HabitImpactAnalyticsSheet.defaultCorrelations
-            .where((item) => item.isPositive)
-            .toList();
+        return _liveCorrelations.where((item) => item.isPositive).toList();
       case 2:
-        return HabitImpactAnalyticsSheet.defaultCorrelations
-            .where((item) => !item.isPositive)
-            .toList();
+        return _liveCorrelations.where((item) => !item.isPositive).toList();
       default:
-        return HabitImpactAnalyticsSheet.defaultCorrelations;
+        return _liveCorrelations;
     }
   }
 
@@ -231,37 +294,88 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                 const SizedBox(height: 18),
 
                 // Minimalist Bidirectional Bar Chart Card
-                _buildMinimalistBarChart(list),
-                const SizedBox(height: 24),
-
-                // Section Title
-                Row(
-                  children: [
-                    Container(
-                      width: 3,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: SovereignColors.strainCyan,
-                        borderRadius: BorderRadius.circular(1.5),
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_liveCorrelations.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.06),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'FYZIOLOGICKÝ DETAIL ZÁZNAMŮ',
-                      style: TextStyle(
-                        fontFamily: 'SF Pro Text',
-                        color: Color(0xFF6C6C70),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.0,
-                      ),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.insights_rounded,
+                          size: 32,
+                          color: Color(0xFF6C6C70),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Not enough paired days yet'.tr(context),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Log at least 3 daily check-ins paired with wearable or subjective readiness to unlock real habit correlations ({count}/3).'
+                              .trWith({
+                                'count': '$_pairedCheckInCount',
+                              }, context),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                  )
+                else ...[
+                  _buildMinimalistBarChart(list),
+                  const SizedBox(height: 24),
 
-                // Detailed Evidence Cards
-                ...list.map(_buildHabitDetailCard),
+                  // Section Title
+                  Row(
+                    children: [
+                      Container(
+                        width: 3,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: SovereignColors.strainCyan,
+                          borderRadius: BorderRadius.circular(1.5),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'FYZIOLOGICKÝ DETAIL ZÁZNAMŮ',
+                        style: TextStyle(
+                          fontFamily: 'SF Pro Text',
+                          color: Color(0xFF6C6C70),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Detailed Evidence Cards
+                  ...list.map(_buildHabitDetailCard),
+                ],
 
                 const SizedBox(height: 20),
 
@@ -300,17 +414,27 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
-                        color: SovereignColors.strainCyan,
+                      decoration: BoxDecoration(
+                        color: AppTheme.resolveLightForeground(
+                          SovereignColors.strainCyan,
+                          AppTheme.shellBackground,
+                          tintAlpha: 0.10,
+                          minRatio: 4.5,
+                        ),
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    const Text(
+                    Text(
                       'CYRA PULSE • BIOMETRICKÝ VLIV NÁVYKŮ',
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
-                        color: SovereignColors.strainCyan,
+                        color: AppTheme.resolveLightForeground(
+                          SovereignColors.strainCyan,
+                          AppTheme.shellBackground,
+                          tintAlpha: 0.10,
+                          minRatio: 4.5,
+                        ),
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
@@ -387,13 +511,27 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
   }
 
   Widget _buildExecutiveSummary() {
+    HabitCorrelationData? best;
+    HabitCorrelationData? worst;
+    for (final item in _liveCorrelations) {
+      if (item.recoveryDeltaPercent > 0 &&
+          (best == null ||
+              item.recoveryDeltaPercent > best.recoveryDeltaPercent)) {
+        best = item;
+      }
+      if (item.recoveryDeltaPercent < 0 &&
+          (worst == null ||
+              item.recoveryDeltaPercent < worst.recoveryDeltaPercent)) {
+        worst = item;
+      }
+    }
     return Row(
       children: [
         Expanded(
           child: _buildSummaryMetricTile(
             label: 'MAX PŘÍNOS',
-            value: '+11 %',
-            sublabel: 'Hořčík / Melatonin',
+            value: best == null ? '—' : '+${best.recoveryDeltaPercent} %',
+            sublabel: best?.title ?? '—',
             color: SovereignColors.recoveryEmerald,
             icon: Icons.trending_up_rounded,
           ),
@@ -402,8 +540,8 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
         Expanded(
           child: _buildSummaryMetricTile(
             label: 'MAX PROPAD',
-            value: '-22 %',
-            sublabel: 'Alkohol večer',
+            value: worst == null ? '—' : '${worst.recoveryDeltaPercent} %',
+            sublabel: worst?.title ?? '—',
             color: SovereignColors.alertCoral,
             icon: Icons.trending_down_rounded,
           ),
@@ -412,8 +550,8 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
         Expanded(
           child: _buildSummaryMetricTile(
             label: 'HORIZONT',
-            value: '30 dní',
-            sublabel: '6 návyků v datech',
+            value: '$_pairedCheckInCount d',
+            sublabel: '${_liveCorrelations.length} live',
             color: SovereignColors.strainCyan,
             icon: Icons.query_stats_rounded,
           ),
@@ -451,7 +589,15 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 13),
+              Icon(
+                icon,
+                color: AppTheme.resolveLightForeground(
+                  color,
+                  AppTheme.shellSurface,
+                  minRatio: 4.5,
+                ),
+                size: 13,
+              ),
               const SizedBox(width: 5),
               Text(
                 label,
@@ -470,7 +616,11 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
             value,
             style: TextStyle(
               fontFamily: 'SF Pro Display',
-              color: color,
+              color: AppTheme.resolveLightForeground(
+                color,
+                AppTheme.shellSurface,
+                minRatio: 4.5,
+              ),
               fontSize: 17,
               fontWeight: FontWeight.w800,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -495,10 +645,12 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
   }
 
   Widget _buildSegmentedFilter() {
+    final positiveCount = _liveCorrelations.where((i) => i.isPositive).length;
+    final negativeCount = _liveCorrelations.where((i) => !i.isPositive).length;
     final filters = [
-      ('Všechny (${HabitImpactAnalyticsSheet.defaultCorrelations.length})', 0),
-      ('Pozitivní (2)', 1),
-      ('Negativní (4)', 2),
+      ('Všechny (${_liveCorrelations.length})', 0),
+      ('Pozitivní ($positiveCount)', 1),
+      ('Negativní ($negativeCount)', 2),
     ];
 
     final activeFilterLabel = filters
@@ -735,7 +887,16 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                       borderRadius: BorderRadius.circular(7),
                     ),
                     child: Center(
-                      child: Icon(item.icon, size: 13, color: item.accentColor),
+                      child: Icon(
+                        item.icon,
+                        size: 13,
+                        color: AppTheme.resolveLightForeground(
+                          item.accentColor,
+                          AppTheme.shellSurface,
+                          tintAlpha: 0.12,
+                          minRatio: 3.0,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -772,7 +933,12 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                   '${item.isPositive ? '+' : ''}${item.recoveryDeltaPercent} %',
                   style: TextStyle(
                     fontFamily: 'SF Pro Display',
-                    color: item.color,
+                    color: AppTheme.resolveLightForeground(
+                      item.color,
+                      AppTheme.shellSurface,
+                      tintAlpha: 0.12,
+                      minRatio: 4.5,
+                    ),
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -912,7 +1078,16 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                   ),
                 ),
                 child: Center(
-                  child: Icon(item.icon, color: item.accentColor, size: 19),
+                  child: Icon(
+                    item.icon,
+                    color: AppTheme.resolveLightForeground(
+                      item.accentColor,
+                      AppTheme.shellSurface,
+                      tintAlpha: 0.12,
+                      minRatio: 3.0,
+                    ),
+                    size: 19,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -954,7 +1129,12 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                                 item.isPositive
                                     ? Icons.arrow_upward_rounded
                                     : Icons.arrow_downward_rounded,
-                                color: item.color,
+                                color: AppTheme.resolveLightForeground(
+                                  item.color,
+                                  AppTheme.shellSurface,
+                                  tintAlpha: 0.12,
+                                  minRatio: 4.5,
+                                ),
                                 size: 11,
                               ),
                               const SizedBox(width: 3),
@@ -962,7 +1142,12 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                                 '${item.isPositive ? '+' : ''}${item.recoveryDeltaPercent} %',
                                 style: TextStyle(
                                   fontFamily: 'SF Pro Text',
-                                  color: item.color,
+                                  color: AppTheme.resolveLightForeground(
+                                    item.color,
+                                    AppTheme.shellSurface,
+                                    tintAlpha: 0.12,
+                                    minRatio: 4.5,
+                                  ),
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
                                   fontFeatures: const [
@@ -980,7 +1165,11 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                       item.impactHeadline,
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
-                        color: item.color.withValues(alpha: 0.95),
+                        color: AppTheme.resolveLightForeground(
+                          item.color,
+                          AppTheme.shellSurface,
+                          minRatio: 4.5,
+                        ),
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -992,7 +1181,11 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                           item.category,
                           style: TextStyle(
                             fontFamily: 'SF Pro Text',
-                            color: item.accentColor.withValues(alpha: 0.85),
+                            color: AppTheme.resolveLightForeground(
+                              item.accentColor,
+                              AppTheme.shellSurface,
+                              minRatio: 4.5,
+                            ),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                           ),

@@ -3762,11 +3762,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: Color(0xFFEF4444), width: 1.0),
         ),
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
             SizedBox(width: 10),
-            Text('Smazat výbavu?', style: TextStyle(color: Colors.white)),
+            Expanded(
+              child: Text(
+                'Smazat výbavu?',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
           ],
         ),
         content: Text(

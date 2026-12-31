@@ -13,6 +13,7 @@ import '../../widgets/effects/tactile_spring_card.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/formatters.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 
@@ -437,6 +438,103 @@ class _FeedScreenState extends State<FeedScreen> {
         ),
         body: _buildFeedBody(context),
       ),
+    );
+  }
+}
+
+class _AccessibleCommentComposer extends StatefulWidget {
+  const _AccessibleCommentComposer({
+    required this.controller,
+    required this.onSubmit,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onSubmit;
+
+  @override
+  State<_AccessibleCommentComposer> createState() =>
+      _AccessibleCommentComposerState();
+}
+
+class _AccessibleCommentComposerState
+    extends State<_AccessibleCommentComposer> {
+  final FocusNode _focusNode = FocusNode();
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _trySend() {
+    if (widget.controller.text.trim().isEmpty) {
+      final err = 'Please enter a comment before sending.'.tr(context);
+      setState(() => _errorText = err);
+      NumericFormValidators.reportError(context, err, focusNode: _focusNode);
+      return;
+    }
+    if (_errorText != null) {
+      setState(() => _errorText = null);
+    }
+    widget.onSubmit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: TextField(
+            controller: widget.controller,
+            focusNode: _focusNode,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => _trySend(),
+            onChanged: (value) {
+              if (_errorText != null && value.trim().isNotEmpty) {
+                setState(() => _errorText = null);
+              }
+            },
+            style: const TextStyle(color: AppTheme.shellText, fontSize: 13),
+            decoration: InputDecoration(
+              labelText: 'Write a comment...'.tr(context),
+              hintText: 'Write a comment...'.tr(context),
+              errorText: _errorText,
+              errorMaxLines: 2,
+              hintStyle: const TextStyle(
+                color: AppTheme.primaryGray,
+                fontSize: 13,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
+              ),
+              filled: true,
+              fillColor: AppTheme.shellSurface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: AppTheme.inputBorderColor),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: AppTheme.inputBorderColor),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: 'Send'.tr(context),
+          onPressed: _trySend,
+          icon: const Icon(Icons.send_rounded, color: _feedAccent),
+          style: IconButton.styleFrom(
+            backgroundColor: AppTheme.shellSurface,
+            padding: const EdgeInsets.all(10),
+          ),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        ),
+      ],
     );
   }
 }
@@ -867,66 +965,12 @@ class _ActivityCard extends StatelessWidget {
                     ),
                     if (isActiveComment) ...[
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: commentController,
-                              style: const TextStyle(
-                                color: AppTheme.shellText,
-                                fontSize: 13,
-                              ),
-                              decoration: InputDecoration(
-                                labelText: 'Write a comment...'.tr(),
-                                hintText: 'Write a comment...'.tr(),
-                                hintStyle: const TextStyle(
-                                  color: AppTheme.primaryGray,
-                                  fontSize: 13,
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 10,
-                                ),
-                                filled: true,
-                                fillColor: AppTheme.shellSurface,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: AppTheme.inputBorderColor,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: AppTheme.inputBorderColor,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            tooltip: 'Send'.tr(),
-                            onPressed: () {
-                              if (commentController.text.trim().isNotEmpty) {
-                                HapticService.success();
-                                onSendComment(commentController.text);
-                              }
-                            },
-                            icon: const Icon(
-                              Icons.send_rounded,
-                              color: _feedAccent,
-                            ),
-                            style: IconButton.styleFrom(
-                              backgroundColor: AppTheme.shellSurface,
-                              padding: const EdgeInsets.all(10),
-                            ),
-                            constraints: const BoxConstraints(
-                              minWidth: 44,
-                              minHeight: 44,
-                            ),
-                          ),
-                        ],
+                      _AccessibleCommentComposer(
+                        controller: commentController,
+                        onSubmit: () {
+                          HapticService.success();
+                          onSendComment(commentController.text);
+                        },
                       ),
                     ],
                   ],

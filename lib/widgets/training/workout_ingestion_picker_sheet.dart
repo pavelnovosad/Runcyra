@@ -169,6 +169,7 @@ class _WorkoutIngestionPickerSheetState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          scrollable: true,
           backgroundColor: AppTheme.shellSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),

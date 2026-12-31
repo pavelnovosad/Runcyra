@@ -55,6 +55,9 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   bool _worldRecord = false;
 
   bool _waitingForBridgeResponse = false;
+  Timer? _bridgeResponseTimeoutTimer;
+  String? _bridgeError;
+  VoidCallback? _lastBridgeRetry;
 
   // Lobby Config state
   final ValueNotifier<int> _rivalTeamsNotifier = ValueNotifier<int>(3);
@@ -150,6 +153,8 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
           _teamRecord = msg['teamRecord'] as bool? ?? false;
           _worldRecord = msg['worldRecord'] as bool? ?? false;
 
+          _bridgeResponseTimeoutTimer?.cancel();
+          _bridgeError = null;
           _waitingForBridgeResponse = false;
         });
 
@@ -208,16 +213,49 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   @override
   void dispose() {
     _submitTimer?.cancel();
+    _bridgeResponseTimeoutTimer?.cancel();
     _rivalTeamsNotifier.dispose();
     _bridgeSubscription?.cancel();
     _timingController.dispose();
     super.dispose();
   }
 
-  // ── Actions ────────────────────────────────────────────────────────────────
-  void _startRelay() async {
+  bool _beginBridgeWait({required VoidCallback retry}) {
+    _bridgeResponseTimeoutTimer?.cancel();
+    if (!UnityBridge.instance.hasController) {
+      setState(() {
+        _waitingForBridgeResponse = false;
+        _bridgeError =
+            '3D Arena connection unavailable. Please retry or go back.'.tr(
+              context,
+            );
+        _lastBridgeRetry = retry;
+      });
+      return false;
+    }
+
     setState(() {
       _waitingForBridgeResponse = true;
+      _bridgeError = null;
+      _lastBridgeRetry = retry;
+    });
+    _bridgeResponseTimeoutTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted || !_waitingForBridgeResponse) return;
+      setState(() {
+        _waitingForBridgeResponse = false;
+        _bridgeError =
+            '3D Arena did not respond in time. Please retry or go back.'.tr(
+              context,
+            );
+      });
+    });
+    return true;
+  }
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+  void _startRelay() async {
+    if (!_beginBridgeWait(retry: _startRelay)) return;
+    setState(() {
       _timingFeedback = '';
     });
     HapticService.heavy();
@@ -289,10 +327,19 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
     _submitTimer?.cancel();
     _submitTimer = Timer(const Duration(milliseconds: 1200), () async {
       if (!mounted) return;
-      setState(() {
-        _waitingForBridgeResponse = true;
-      });
       final payload = {'quality': quality};
+      if (!_beginBridgeWait(
+        retry: () {
+          if (!_beginBridgeWait(retry: _startRelay)) return;
+          UnityBridge.instance.postToGameObject(
+            'WorldBridge',
+            'SubmitRelayExchange',
+            jsonEncode(payload),
+          );
+        },
+      )) {
+        return;
+      }
       await UnityBridge.instance.postToGameObject(
         'WorldBridge',
         'SubmitRelayExchange',
@@ -322,7 +369,51 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   Widget build(BuildContext context) {
     Widget content;
 
-    if (_waitingForBridgeResponse) {
+    if (_bridgeError != null) {
+      content = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: _appleCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.wifi_off_rounded, size: 40, color: _muted),
+                const SizedBox(height: 12),
+                Text(
+                  '3D Arena unavailable'.tr(context),
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _bridgeError!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: _muted, fontSize: 14),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: Text('Back'.tr(context)),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton(
+                      onPressed: () => _lastBridgeRetry?.call(),
+                      child: Text('Retry'.tr(context)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else if (_waitingForBridgeResponse) {
       content = Center(
         child: Semantics(
           liveRegion: true,

@@ -150,6 +150,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 : Colors.redAccent;
 
             return AlertDialog(
+              scrollable: true,
               backgroundColor: AppTheme.shellSurface,
               surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
