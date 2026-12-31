@@ -101,38 +101,37 @@ void main() {
         await tester.pumpAndSettle();
 
         // Check header title and subtitle
-        expect(find.text('Vliv návyků na regeneraci'), findsOneWidget);
+        expect(find.text('Habit impact on recovery'), findsOneWidget);
         expect(
-          find.text('CYRA PULSE • BIOMETRICKÝ VLIV NÁVYKŮ'),
+          find.text('CYRA PULSE • BIOMETRIC HABIT IMPACT'),
           findsOneWidget,
         );
         expect(
-          find.text('30denní statistická korelace s Recovery Score a HRV'),
+          find.text(
+            '30-day statistical correlation with Recovery Score and HRV',
+          ),
           findsOneWidget,
         );
 
         // Check executive summary cards
-        expect(find.text('MAX PŘÍNOS'), findsOneWidget);
-        expect(find.text('MAX PROPAD'), findsOneWidget);
-        expect(find.text('HORIZONT'), findsOneWidget);
+        expect(find.text('MAX GAIN'), findsOneWidget);
+        expect(find.text('MAX DROP'), findsOneWidget);
+        expect(find.text('HORIZON'), findsOneWidget);
 
         // Check honest zero-paired-day state (no fabricated mock deltas)
-        expect(find.text('Všechny (0)'), findsOneWidget);
-        expect(find.text('Pozitivní (0)'), findsOneWidget);
-        expect(find.text('Negativní (0)'), findsOneWidget);
+        expect(find.text('All (0)'), findsOneWidget);
+        expect(find.text('Positive (0)'), findsOneWidget);
+        expect(find.text('Negative (0)'), findsOneWidget);
         expect(find.text('Not enough paired days yet'), findsOneWidget);
 
         // Tap through filter tabs without crashing
-        await tester.tap(find.text('Pozitivní (0)'));
+        await tester.tap(find.text('Positive (0)'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Negativní (0)'));
+        await tester.tap(find.text('Negative (0)'));
         await tester.pumpAndSettle();
 
         // Bottom action button exists
-        expect(
-          find.text('Zaznamenat dnešní check-in návyků →'),
-          findsOneWidget,
-        );
+        expect(find.text('Log today\'s habit check-in →'), findsOneWidget);
       },
     );
 
@@ -214,11 +213,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // Check habit journal launcher button in header
-        expect(find.text('Deník návyků'), findsOneWidget);
+        expect(find.text('Habit journal'), findsOneWidget);
 
         // Check 30-day habit impact preview banner
-        expect(find.text('Vliv návyků na regeneraci'), findsOneWidget);
-        expect(find.text('30denní přehled'), findsOneWidget);
+        expect(find.text('Habit impact on recovery'), findsOneWidget);
+        expect(find.text('30-day overview'), findsOneWidget);
       },
     );
   });

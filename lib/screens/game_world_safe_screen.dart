@@ -118,9 +118,9 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
             athlete: _athlete,
             event: _athlete.focusEvent,
             strategy: _athlete.raceStrategy,
-            meetName: 'Olympijský stadion',
-            meetLocation: 'Athletics Arena',
-            meetSpotlight: 'Závod v aréně',
+            meetName: 'Olympic Stadium'.tr(context),
+            meetLocation: 'Athletics Arena'.tr(context),
+            meetSpotlight: 'Arena Race'.tr(context),
             meetDifficulty: 3,
             prestigeBase: 15,
             fansBase: 45,
@@ -310,9 +310,9 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
         title: Semantics(
           header: true,
           headingLevel: 1,
-          child: const Text(
-            'Herní svět',
-            style: TextStyle(
+          child: Text(
+            'Game World'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellText,
               fontSize: 17,
               fontWeight: FontWeight.w800,
@@ -324,7 +324,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
           Container(
             margin: const EdgeInsets.only(right: 8),
             child: IconButton(
-              tooltip: 'Průvodce arénou',
+              tooltip: 'Arena Guide'.tr(context),
               icon: const Icon(
                 Icons.help_outline_rounded,
                 color: AppTheme.shellText,
@@ -354,14 +354,14 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
             const SizedBox(height: 24),
 
             // Section Header
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'KAMPUSOVÉ ZÓNY',
-                    style: TextStyle(
+                    'CAMPUS ZONES'.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFF6C6C70),
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -369,8 +369,13 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                     ),
                   ),
                   Text(
-                    '10 zón',
-                    style: TextStyle(
+                    '{count} zones'
+                        .tr(context)
+                        .replaceAll(
+                          '{count}',
+                          '${GameWorldZone.values.length}',
+                        ),
+                    style: const TextStyle(
                       color: Color(0xFF6C6C70),
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -423,7 +428,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
   }
 
   Widget _buildAthleteCard(BuildContext context, Color accent) {
-    final atmosphereLabel = _atmosphereLabel(_atmosphereKey);
+    final atmosphereLabel = _atmosphereLabel(context, _atmosphereKey);
     return Semantics(
       container: true,
       child: Container(
@@ -459,7 +464,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '${_athlete.focusEvent} • Taktika: ${_czechStrategyLabel(_athlete.raceStrategy)}',
+                          '${_athlete.focusEvent} • ${'Tactic: {strategy}'.tr(context).replaceAll('{strategy}', _localizedStrategyLabel(context, _athlete.raceStrategy))}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -536,7 +541,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                     behavior: HitTestBehavior.opaque,
                     onTap: _triggerCryoRecoveryBoost,
                     child: _metricItem(
-                      'Energie',
+                      'Energy'.tr(context),
                       '${_athlete.energy}%',
                       const Color(0xFF111111),
                     ),
@@ -548,7 +553,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                     behavior: HitTestBehavior.opaque,
                     onTap: _triggerWarmupActivation,
                     child: _metricItem(
-                      'Forma',
+                      'Form'.tr(context),
                       '${_athlete.form}%',
                       const Color(0xFF111111),
                     ),
@@ -557,7 +562,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                 _divider(),
                 Expanded(
                   child: _metricItem(
-                    'Prestiž',
+                    'Prestige'.tr(context),
                     '${_athlete.prestige}',
                     const Color(0xFF111111),
                   ),
@@ -565,7 +570,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                 _divider(),
                 Expanded(
                   child: _metricItem(
-                    'Vítězství',
+                    'Wins'.tr(context),
                     '${_athlete.wins}',
                     const Color(0xFF111111),
                   ),
@@ -583,8 +588,8 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
       button: true,
       container: true,
       label: cyraJoinSemanticParts([
-        'Spustit závod v aréně',
-        'Závodní simulátor',
+        'Launch Arena Race'.tr(context),
+        'Race Simulator'.tr(context),
       ]),
       onTap: _openArenaRace,
       child: Material(
@@ -605,23 +610,23 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                     size: 22,
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Spustit závod v aréně',
-                          style: TextStyle(
+                          'Launch Arena Race'.tr(context),
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.2,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Závodní simulátor',
-                          style: TextStyle(
+                          'Race Simulator'.tr(context),
+                          style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -644,23 +649,23 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     );
   }
 
-  String _czechStrategyLabel(String strategy) {
+  String _localizedStrategyLabel(BuildContext context, String strategy) {
     switch (strategy.trim().toLowerCase()) {
       case 'balanced':
-        return 'Vyvážená';
+        return 'Balanced'.tr(context);
       case 'aggressive':
-        return 'Útočná';
+        return 'Aggressive'.tr(context);
       case 'conservative':
-        return 'Opatrná';
+        return 'Conservative'.tr(context);
       case 'negative split':
-        return 'Zrychlující závěr';
+        return 'Negative split'.tr(context);
       case 'front runner':
-        return 'Od startu naplno';
+        return 'Front runner'.tr(context);
       case 'kick':
       case 'finisher':
-        return 'Drivový finiš';
+        return 'Kick finish'.tr(context);
       default:
-        return strategy.tr();
+        return strategy.tr(context);
     }
   }
 
@@ -707,14 +712,14 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     };
   }
 
-  static String _atmosphereLabel(String key) {
+  static String _atmosphereLabel(BuildContext context, String key) {
     return switch (key.toLowerCase()) {
-      'dawn' => 'ÚSVIT',
-      'day' => 'DEN',
-      'dusk' => 'SOUMRAK',
-      'night' => 'NOC',
-      'rain' => 'DÉŠŤ',
-      _ => key.toUpperCase().tr(),
+      'dawn' => 'DAWN'.tr(context),
+      'day' => 'DAY'.tr(context),
+      'dusk' => 'DUSK'.tr(context),
+      'night' => 'NIGHT'.tr(context),
+      'rain' => 'RAIN'.tr(context),
+      _ => key.toUpperCase().tr(context),
     };
   }
 
@@ -760,33 +765,45 @@ class _ZoneTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = switch (zone) {
-      GameWorldZone.stadium => 'Olympijský stadion',
-      GameWorldZone.lab => 'Laboratoř talentů',
-      GameWorldZone.shop => 'Boutique & Tretry'.tr(),
-      GameWorldZone.museum => 'Síň rekordů a trofejí',
-      GameWorldZone.clinic => 'Regenerační klinika',
-      GameWorldZone.kitchen => 'Výživová kuchyně',
-      GameWorldZone.tunnel => 'Rytmický tunel',
-      GameWorldZone.vault => 'Výšková komora & Trezor',
-      GameWorldZone.temple => 'Dechové & HRV studio',
-      GameWorldZone.guild => 'Cechovní pevnost',
+      GameWorldZone.stadium => 'Olympic Stadium'.tr(context),
+      GameWorldZone.lab => 'Talent Lab'.tr(context),
+      GameWorldZone.shop => 'Boutique & Spikes'.tr(context),
+      GameWorldZone.museum => 'Hall of Records & Trophies'.tr(context),
+      GameWorldZone.clinic => 'Recovery Clinic'.tr(context),
+      GameWorldZone.kitchen => 'Nutrition Kitchen'.tr(context),
+      GameWorldZone.tunnel => 'Rhythm Tunnel'.tr(context),
+      GameWorldZone.vault => 'Altitude Chamber & Vault'.tr(context),
+      GameWorldZone.temple => 'Breath & HRV Studio'.tr(context),
+      GameWorldZone.guild => 'Guild Fortress'.tr(context),
     };
 
     final body = switch (zone) {
       GameWorldZone.stadium =>
-        'Sprinty, skoky a vrhy s certifikovanými pravidly.',
+        'Sprints, jumps, and throws with certified rules.'.tr(context),
       GameWorldZone.lab =>
-        'Tréninkový strom atributů a fyziologických schopností.',
-      GameWorldZone.shop => 'Exkluzivní výbava, aerodynamické dresy a tretry.',
-      GameWorldZone.museum => 'Osobní rekordy, medaile a sezónní ocenění.',
-      GameWorldZone.clinic => 'Uvolnění svalového napětí a dechová cvičení.',
+        'Training tree for attributes and physiological skills.'.tr(context),
+      GameWorldZone.shop => 'Exclusive gear, aero kits, and racing spikes.'.tr(
+        context,
+      ),
+      GameWorldZone.museum => 'Personal bests, medals, and seasonal awards.'.tr(
+        context,
+      ),
+      GameWorldZone.clinic =>
+        'Muscle tension relief and breathing exercises.'.tr(context),
       GameWorldZone.kitchen =>
-        'Palivové plány, glykémie a sportovní suplementace.',
-      GameWorldZone.tunnel => 'Trénink kadence a frekvence kroků s metronomem.',
+        'Fueling plans, glucose tracking, and sports supplementation.'.tr(
+          context,
+        ),
+      GameWorldZone.tunnel =>
+        'Cadence and stride frequency training with a metronome.'.tr(context),
       GameWorldZone.vault =>
-        'Hypoxický trénink pro stimulaci tvorby erytropoetinu.',
-      GameWorldZone.temple => 'Hluboké soustředění a dechová rezonance (HRV).',
-      GameWorldZone.guild => 'Týmové souboje, sdílení zkušeností a podpora.',
+        'Hypoxic training to stimulate erythropoietin production.'.tr(context),
+      GameWorldZone.temple => 'Deep focus and resonant breathing (HRV).'.tr(
+        context,
+      ),
+      GameWorldZone.guild => 'Team battles, shared experience, and support.'.tr(
+        context,
+      ),
     };
 
     final (IconlyGlyph glyph, VoidCallback onTap) = switch (zone) {

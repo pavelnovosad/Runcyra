@@ -205,21 +205,24 @@ void main() {
           await tester.pump(const Duration(milliseconds: 350));
 
           expect(tester.takeException(), isNull);
-          expect(find.text('TERITORIÁLNÍ MAPA'), findsOneWidget);
-          expect(find.text('MOJE CELKOVÁ PLOCHA'), findsOneWidget);
-          expect(find.text('Liga: Běh'), findsOneWidget);
-          expect(find.text('Liga: Kolo'), findsOneWidget);
-          expect(find.text('ŽEBŘÍČEK OKOLÍ (KRÁL ČTVRTI)'), findsOneWidget);
+          expect(find.text('TERRITORY MAP'), findsOneWidget);
+          expect(find.text('MY TOTAL AREA'), findsOneWidget);
+          expect(find.text('League: Run'), findsOneWidget);
+          expect(find.text('League: Bike'), findsOneWidget);
+          expect(
+            find.text('NEIGHBORHOOD LEADERBOARD (DISTRICT KING)'),
+            findsOneWidget,
+          );
 
-          await tester.tap(find.text('Liga: Kolo'));
+          await tester.tap(find.text('League: Bike'));
           await tester.pump(const Duration(milliseconds: 200));
           expect(tester.takeException(), isNull);
 
-          await tester.tap(find.text('Moje území'));
+          await tester.tap(find.text('My territories'));
           await tester.pump(const Duration(milliseconds: 200));
           expect(tester.takeException(), isNull);
 
-          await tester.tap(find.text('Boje'));
+          await tester.tap(find.text('Battles'));
           await tester.pump(const Duration(milliseconds: 200));
           expect(tester.takeException(), isNull);
 
@@ -324,8 +327,8 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('Stromovka'), findsOneWidget);
-        expect(find.text('Obrana Lv. 4/5'), findsOneWidget);
-        expect(find.text('Čerstvost • Silná'), findsOneWidget);
+        expect(find.text('Defense Lv. 4/5'), findsOneWidget);
+        expect(find.text('Freshness • Strong'), findsOneWidget);
       },
     );
   });

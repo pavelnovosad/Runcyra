@@ -298,12 +298,12 @@ class _PersonalBestsProgressionHubState
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Běžecké milníky',
+                  'Running milestones'.tr(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Color(0xFF1C1C1E),
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -315,7 +315,7 @@ class _PersonalBestsProgressionHubState
               TextButton.icon(
                 onPressed: widget.onAddRecord,
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Přidat'),
+                label: Text('Add'.tr(context)),
                 style: TextButton.styleFrom(
                   foregroundColor: AppTheme.resolveLightForeground(
                     const Color(0xFFFF5E3A),
@@ -335,25 +335,51 @@ class _PersonalBestsProgressionHubState
           _buildMilestoneRow(
             UnitPreferencesService.instance.isImperial ? '3.1 mi' : '5 km',
             '--:--',
-            'Cílové tempo ~ ${UnitPreferencesService.instance.formatPaceSecondsPerKm(270)}',
+            'Target pace ~ {pace}'
+                .tr(context)
+                .replaceAll(
+                  '{pace}',
+                  UnitPreferencesService.instance.formatPaceSecondsPerKm(270),
+                ),
           ),
           const Divider(height: 20, color: Color(0xFFE5E5EA)),
           _buildMilestoneRow(
             UnitPreferencesService.instance.isImperial ? '6.2 mi' : '10 km',
             '--:--',
-            'Cílové tempo ~ ${UnitPreferencesService.instance.formatPaceSecondsPerKm(285)}',
+            'Target pace ~ {pace}'
+                .tr(context)
+                .replaceAll(
+                  '{pace}',
+                  UnitPreferencesService.instance.formatPaceSecondsPerKm(285),
+                ),
           ),
           const Divider(height: 20, color: Color(0xFFE5E5EA)),
           _buildMilestoneRow(
-            'Půlmaraton',
+            'Half Marathon'.tr(context),
             '--:--',
-            '${UnitPreferencesService.instance.formatDistance(21.1, decimals: 1)} vytrvalost',
+            '{dist} endurance'
+                .tr(context)
+                .replaceAll(
+                  '{dist}',
+                  UnitPreferencesService.instance.formatDistance(
+                    21.1,
+                    decimals: 1,
+                  ),
+                ),
           ),
           const Divider(height: 20, color: Color(0xFFE5E5EA)),
           _buildMilestoneRow(
-            'Maraton',
+            'Marathon'.tr(context),
             '--:--',
-            '${UnitPreferencesService.instance.formatDistance(42.2, decimals: 1)} královská trať',
+            '{dist} classic distance'
+                .tr(context)
+                .replaceAll(
+                  '{dist}',
+                  UnitPreferencesService.instance.formatDistance(
+                    42.2,
+                    decimals: 1,
+                  ),
+                ),
           ),
         ],
       ),
@@ -432,9 +458,9 @@ class _PersonalBestsProgressionHubState
                           Semantics(
                             header: true,
                             headingLevel: 2,
-                            child: const Text(
-                              'Osobní rekordy',
-                              style: TextStyle(
+                            child: Text(
+                              'Personal Bests'.tr(context),
+                              style: const TextStyle(
                                 color: Color(0xFF111111),
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
@@ -444,8 +470,20 @@ class _PersonalBestsProgressionHubState
                           const SizedBox(height: 4),
                           Text(
                             strongest == null
-                                ? 'Sleduj své rekordy podle disciplín a posouvej limity.'
-                                : '$trackedCount sledovaných · nejlepší ${strongest.record.discipline} · další cíl ${closestUpgrade?.record.discipline ?? '--'}',
+                                ? 'Track your records by discipline and push your limits.'
+                                      .tr(context)
+                                : '{count} tracked · best {best} · next goal {next}'
+                                      .tr(context)
+                                      .replaceAll('{count}', '$trackedCount')
+                                      .replaceAll(
+                                        '{best}',
+                                        strongest.record.discipline,
+                                      )
+                                      .replaceAll(
+                                        '{next}',
+                                        closestUpgrade?.record.discipline ??
+                                            '--',
+                                      ),
                             style: const TextStyle(
                               color: Color(0xFF6C6C70),
                               fontSize: 12.5,
@@ -496,13 +534,20 @@ class _PersonalBestsProgressionHubState
             runSpacing: 10,
             children: [
               _Pill(
-                label: 'Průměr ${summary.averageScore} b.',
+                label: 'Average {score} pts'
+                    .tr(context)
+                    .replaceAll('{score}', '${summary.averageScore}'),
                 backgroundColor: Colors.white,
                 foregroundColor: const Color(0xFF1C1C1E),
               ),
               if (closestUpgrade != null)
                 _Pill(
-                  label: 'Další: ${closestUpgrade.record.discipline}',
+                  label: 'Next: {discipline}'
+                      .tr(context)
+                      .replaceAll(
+                        '{discipline}',
+                        closestUpgrade.record.discipline,
+                      ),
                   backgroundColor: const Color(
                     0xFFFF5E3A,
                   ).withValues(alpha: 0.14),
@@ -515,7 +560,9 @@ class _PersonalBestsProgressionHubState
                 ),
               if (strongest != null)
                 _Pill(
-                  label: 'Nejlepší: ${strongest.record.discipline}',
+                  label: 'Best: {discipline}'
+                      .tr(context)
+                      .replaceAll('{discipline}', strongest.record.discipline),
                   backgroundColor: const Color(
                     0xFF34C759,
                   ).withValues(alpha: 0.14),
@@ -530,17 +577,30 @@ class _PersonalBestsProgressionHubState
           ),
           const SizedBox(height: 14),
           _CollapsedLine(
-            label: 'Nejbližší posun',
+            label: 'Closest upgrade'.tr(context),
             body: closestUpgrade == null
-                ? 'Všechny viditelné disciplíny jsou už na nejvyšší úrovni.'
-                : '${closestUpgrade.record.discipline} je nejblíž posunu s cílem ${closestUpgrade.formattedNextTarget ?? '--'}.',
+                ? 'All visible disciplines are already at the top tier.'.tr(
+                    context,
+                  )
+                : '{discipline} is closest to upgrading with target {target}.'
+                      .tr(context)
+                      .replaceAll(
+                        '{discipline}',
+                        closestUpgrade.record.discipline,
+                      )
+                      .replaceAll(
+                        '{target}',
+                        closestUpgrade.formattedNextTarget ?? '--',
+                      ),
           ),
           const SizedBox(height: 8),
           _CollapsedLine(
-            label: 'Nezapomenout',
+            label: 'Do not forget'.tr(context),
             body: neglected == null
-                ? 'Zapisuj časy pro přesné predikce zlepšení.'
-                : '${neglected.record.discipline} čeká nejdéle na nový rekord.',
+                ? 'Log times for accurate improvement predictions.'.tr(context)
+                : '{discipline} has been waiting longest for a new record.'
+                      .tr(context)
+                      .replaceAll('{discipline}', neglected.record.discipline),
           ),
         ],
       ),
@@ -628,9 +688,10 @@ class _PersonalBestsProgressionHubState
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Vytvoř share kartu pro Instagram Story nebo ji ulož jako PNG.',
-                      style: TextStyle(
+                    Text(
+                      'Create a share card for Instagram Story or save it as a PNG.'
+                          .tr(context),
+                      style: const TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 13.5,
                         height: 1.45,
@@ -660,7 +721,7 @@ class _PersonalBestsProgressionHubState
                                     summary: summary,
                                   ),
                             icon: const Icon(Icons.download_rounded),
-                            label: const Text('Uložit PNG'),
+                            label: Text('Save PNG'.tr(context)),
                             style:
                                 OutlinedButton.styleFrom(
                                   foregroundColor: const Color(0xFF1C1C1E),
@@ -685,7 +746,7 @@ class _PersonalBestsProgressionHubState
                                     summary: summary,
                                   ),
                             icon: const Icon(Icons.send_rounded),
-                            label: const Text('Sdílet'),
+                            label: Text('Share'.tr(context)),
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFF007AFF),
                               foregroundColor: AppTheme.onSurfaceForBackground(
@@ -701,9 +762,10 @@ class _PersonalBestsProgressionHubState
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Tip: po kliknutí na Sdílet můžeš v telefonu vybrat Instagram a použít to jako Story obrázek.',
-                      style: TextStyle(
+                    Text(
+                      'Tip: after tapping Share you can choose Instagram on your phone to post it as a Story image.'
+                          .tr(context),
+                      style: const TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 12,
                         height: 1.45,
@@ -745,8 +807,8 @@ class _PersonalBestsProgressionHubState
       SnackBar(
         content: Text(
           path == null
-              ? 'Uložení story bylo zrušeno.'
-              : 'Story obrázek uložen do $path',
+              ? 'Story save was cancelled.'.tr()
+              : 'Story image saved to {path}'.tr().replaceAll('{path}', path),
         ),
       ),
     );

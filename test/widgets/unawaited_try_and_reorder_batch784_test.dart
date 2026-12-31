@@ -127,10 +127,10 @@ void main() {
         expect(stops[0].isStart, isTrue);
         expect(stops[0].isDestination, isFalse);
         expect(stops[0].title, 'Start');
-        expect(stops[1].title, 'Bod 2');
+        expect(stops[1].title, 'Stop 2');
         expect(stops[2].isDestination, isTrue);
         expect(stops[2].isStart, isFalse);
-        expect(stops[2].title, 'Cíl');
+        expect(stops[2].title, 'Destination');
 
         // Upward reorder: move index 2 ('s1') back to index 0.
         stops = reorderPlannerStops(stops, 2, 0);

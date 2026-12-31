@@ -29,8 +29,8 @@ class SendWorkoutToWatchSheet extends StatefulWidget {
     HapticService.selection();
     return CyraModal.showBottomSheet<void>(
       context: context,
-      title: 'Odeslat do hodinek'.tr(),
-      subtitle: 'Garmin FIT v2 & Apple WorkoutKit'.tr(),
+      title: 'Send to Watch'.tr(context),
+      subtitle: 'Garmin FIT v2 & Apple WorkoutKit'.tr(context),
       child: SendWorkoutToWatchSheet(workout: workout),
     );
   }
@@ -178,19 +178,21 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                   widget.workout.totalDistanceKm,
                   decimals: 1,
                 ),
-                sublabel: 'Vzdálenost',
+                sublabel: 'Distance'.tr(context),
               ),
               const SizedBox(width: 10),
               _buildStatChip(
                 icon: Icons.timer_outlined,
                 label: '${widget.workout.totalEstimatedDuration.inMinutes} min',
-                sublabel: 'Odhad času',
+                sublabel: 'Estimated time'.tr(context),
               ),
               const SizedBox(width: 10),
               _buildStatChip(
                 icon: Icons.format_list_numbered_rounded,
-                label: '${widget.workout.steps.length} fází',
-                sublabel: 'Kroků tréninku',
+                label: '{count} phases'
+                    .tr(context)
+                    .replaceAll('{count}', '${widget.workout.steps.length}'),
+                sublabel: 'Workout steps'.tr(context),
               ),
             ],
           ),
@@ -269,7 +271,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             ),
             _buildDeviceTab(
               type: WearableDeviceType.corosApp,
-              label: 'COROS / Jiné',
+              label: 'COROS / Other'.tr(context),
               icon: Icons.sports_score_rounded,
             ),
           ],
@@ -349,7 +351,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'FÁZE PRO DISPLEJ HODINEK',
+                'PHASES FOR WATCH DISPLAY'.tr(context),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.6),
                   fontSize: 11,
@@ -358,7 +360,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                 ),
               ),
               Text(
-                'Cílové zóny & alerty',
+                'Target zones & alerts'.tr(context),
                 style: TextStyle(
                   color: AppTheme.cyanAccent.withValues(alpha: 0.9),
                   fontSize: 11,
@@ -548,9 +550,11 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
         children: [
           // Primary Cloud Sync to Garmin Connect
           CyraButton(
-            label: _garminAuth.isConnected
-                ? 'Odeslat přímo do Garmin Connect'
-                : 'Odeslat & Připojit Garmin Connect',
+            label:
+                (_garminAuth.isConnected
+                        ? 'Send directly to Garmin Connect'
+                        : 'Send & Connect Garmin Connect')
+                    .tr(context),
             icon: Icons.cloud_upload_rounded,
             onPressed: _handleDirectGarminSync,
             expand: true,
@@ -563,9 +567,12 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                 child: OutlinedButton.icon(
                   onPressed: _handleShareFitFile,
                   icon: const Icon(Icons.share_rounded, size: 16),
-                  label: const Text(
-                    'Sdílet .FIT',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  label: Text(
+                    'Share .FIT'.tr(context),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
@@ -583,9 +590,12 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                 child: OutlinedButton.icon(
                   onPressed: _handleSaveFitFile,
                   icon: const Icon(Icons.download_rounded, size: 16),
-                  label: const Text(
-                    'Uložit .FIT',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  label: Text(
+                    'Save .FIT'.tr(context),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                   style:
                       OutlinedButton.styleFrom(
@@ -609,7 +619,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
       return Column(
         children: [
           CyraButton(
-            label: 'Odeslat do Apple Watch (WorkoutKit)'.tr(),
+            label: 'Send to Apple Watch (WorkoutKit)'.tr(context),
             icon: Icons.apple_rounded,
             onPressed: _handleAppleWatchExport,
             expand: true,
@@ -618,7 +628,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
           OutlinedButton.icon(
             onPressed: _handleShareFitFile,
             icon: const Icon(Icons.share_rounded, size: 16),
-            label: const Text('Sdílet univerzální .FIT soubor'),
+            label: Text('Share universal .FIT file'.tr(context)),
             style:
                 OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
@@ -641,7 +651,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
         children: [
           Expanded(
             child: CyraButton(
-              label: 'Sdílet .FIT soubor',
+              label: 'Share .FIT file'.tr(context),
               icon: Icons.share_rounded,
               onPressed: _handleShareFitFile,
               expand: true,
@@ -652,9 +662,12 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             child: OutlinedButton.icon(
               onPressed: _handleShareTcxFile,
               icon: const Icon(Icons.file_copy_rounded, size: 16),
-              label: const Text(
-                'Exportovat TCX',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              label: Text(
+                'Export TCX'.tr(context),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
               ),
               style:
                   OutlinedButton.styleFrom(
@@ -689,9 +702,10 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             color: Colors.white54,
           ),
           label: Text(
-            _showRawJson
-                ? 'Skrýt technickou specifikaci'
-                : 'Zobrazit Garmin Connect JSON & FIT specifikaci',
+            (_showRawJson
+                    ? 'Hide technical spec'
+                    : 'Show Garmin Connect JSON & FIT spec')
+                .tr(context),
             style: const TextStyle(color: Colors.white54, fontSize: 11),
           ),
         ),
@@ -732,20 +746,29 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: jsonStr));
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Garmin JSON zkopírován do schránky!'),
-                      duration: Duration(seconds: 5),
+                    SnackBar(
+                      content: Text(
+                        'Garmin JSON copied to clipboard!'.tr(context),
+                      ),
+                      duration: const Duration(seconds: 5),
                       showCloseIcon: true,
                     ),
                   );
                 },
                 child: Row(
-                  children: const [
-                    Icon(Icons.copy_rounded, size: 12, color: Colors.white70),
-                    SizedBox(width: 4),
+                  children: [
+                    const Icon(
+                      Icons.copy_rounded,
+                      size: 12,
+                      color: Colors.white70,
+                    ),
+                    const SizedBox(width: 4),
                     Text(
-                      'Kopírovat',
-                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                      'Copy'.tr(context),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10,
+                      ),
                     ),
                   ],
                 ),
@@ -793,13 +816,13 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
           _isSuccess = success;
           if (success) {
             _statusMessage =
-                '✅ Trénink byl úspěšně synchronizován do Garmin Connect! '
-                'Otevřete hodinky Garmin a v menu Trénink > Kalendář tréninků '
-                'zvolte "${widget.workout.title}".';
+                '✅ Workout synced to Garmin Connect! Open your Garmin watch and select "{title}" under Training > Training Calendar.'
+                    .tr()
+                    .replaceAll('{title}', widget.workout.title);
           } else {
             _statusMessage =
-                '⚠️ Cloudová synchronizace vyžaduje přihlášení k účtu Garmin Connect. '
-                'Použijte tlačítko "Sdílet .FIT" pro okamžité odeslání do aplikace Garmin.';
+                '⚠️ Cloud sync requires signing in to Garmin Connect. Use "Share .FIT" to send directly to the Garmin app.'
+                    .tr();
           }
         });
       }
@@ -808,7 +831,10 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
         setState(() {
           _isExporting = false;
           _isSuccess = false;
-          _statusMessage = 'Chyba synchronizace: $e';
+          _statusMessage = 'Sync error: {error}'.tr().replaceAll(
+            '{error}',
+            '$e',
+          );
         });
       }
     }
@@ -836,8 +862,8 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
           _isExporting = false;
           _isSuccess = true;
           _statusMessage =
-              '🚀 V systémovém okně vyberte "Garmin Connect". '
-              'Trénink se ihned nahraje do hodinek.';
+              '🚀 Choose "Garmin Connect" in the system share sheet. The workout will upload straight to your watch.'
+                  .tr();
         });
       }
     } catch (e) {
@@ -845,7 +871,10 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
         setState(() {
           _isExporting = false;
           _isSuccess = false;
-          _statusMessage = 'Chyba při sdílení .FIT souboru: $e';
+          _statusMessage = 'Error sharing .FIT file: {error}'.tr().replaceAll(
+            '{error}',
+            '$e',
+          );
         });
       }
     }
@@ -864,8 +893,9 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
           _isExporting = false;
           _isSuccess = true;
           _statusMessage =
-              '💾 Soubor uložen: ${file.path.split('/').last}\n'
-              'Můžete jej nahrát přes USB do hodinek do složky "GARMIN/WORKOUTS" nebo "GARMIN/NEWFILES".';
+              '💾 File saved: {file}\nCopy it over USB to "GARMIN/WORKOUTS" or "GARMIN/NEWFILES" on your watch.'
+                  .tr()
+                  .replaceAll('{file}', file.path.split('/').last);
         });
       }
     } catch (e) {
@@ -873,7 +903,10 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
         setState(() {
           _isExporting = false;
           _isSuccess = false;
-          _statusMessage = 'Chyba při ukládání: $e';
+          _statusMessage = 'Save error: {error}'.tr().replaceAll(
+            '{error}',
+            '$e',
+          );
         });
       }
     }
@@ -900,7 +933,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
         setState(() {
           _isExporting = false;
           _isSuccess = true;
-          _statusMessage = 'TCX trénink připraven ke sdílení.';
+          _statusMessage = 'TCX workout ready to share.'.tr();
         });
       }
     } catch (e) {
@@ -908,7 +941,10 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
         setState(() {
           _isExporting = false;
           _isSuccess = false;
-          _statusMessage = 'Chyba při exportu TCX: $e';
+          _statusMessage = 'TCX export error: {error}'.tr().replaceAll(
+            '{error}',
+            '$e',
+          );
         });
       }
     }
@@ -935,10 +971,11 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
       setState(() {
         _isExporting = false;
         _isSuccess = success;
-        _statusMessage = success
-            ? '🍏 Strukturovaný trénink byl odeslán přes Apple WorkoutKit do hodinek Apple Watch.'
-            : '⚠️ Přímé odeslání přes Apple WorkoutKit není na tomto zařízení k dispozici. '
-                  'Použijte prosím export .FIT nebo .TCX výše.';
+        _statusMessage =
+            (success
+                    ? '🍏 Structured workout sent to Apple Watch via Apple WorkoutKit.'
+                    : '⚠️ Direct Apple WorkoutKit export is unavailable on this device. Please use .FIT or .TCX export above.')
+                .tr();
       });
     }
   }
@@ -967,7 +1004,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
       if (secs == 0) return '$mins min';
       return '$mins min $secs s';
     }
-    return 'Stisk tlačítka Lap';
+    return 'Lap Button Press'.tr(context);
   }
 
   Color _stepColor(WorkoutStepType type) {

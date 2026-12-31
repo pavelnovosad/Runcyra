@@ -83,8 +83,8 @@ void main() {
           "'CARB LOADING'",
         ],
         'lib/screens/game_world_safe_screen.dart': [
-          "'Spustit závod v aréně'",
-          "'Závodní simulátor'",
+          "'Launch Arena Race'.tr(context)",
+          "'Race Simulator'.tr(context)",
           'cyraJoinSemanticParts([title, body])',
         ],
         'lib/screens/command_deck_screen.dart': [

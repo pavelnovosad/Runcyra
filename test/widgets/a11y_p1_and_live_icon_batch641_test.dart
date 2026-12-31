@@ -99,7 +99,7 @@ void main() {
       expect(
         equipSrc,
         contains(
-          "liveRegion: true,\n            container: true,\n            child: const Text(\n              'Žádná výbava neodpovídá filtru'",
+          "liveRegion: true,\n            container: true,\n            child: Text(\n              'No gear matches your filter'.tr()",
         ),
       );
 

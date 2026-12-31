@@ -189,16 +189,16 @@ void main() {
       );
 
       // Verify days of week headers
-      expect(find.text('Po'), findsOneWidget);
-      expect(find.text('Út'), findsOneWidget);
-      expect(find.text('Ne'), findsOneWidget);
+      expect(find.text('Mon'), findsOneWidget);
+      expect(find.text('Tue'), findsOneWidget);
+      expect(find.text('Sun'), findsOneWidget);
 
       // Verify week total
       expect(find.text('15.0 km'), findsOneWidget);
 
       // Verify legend
-      expect(find.text('Běh'), findsOneWidget);
-      expect(find.text('Kolo'), findsOneWidget);
+      expect(find.text('Run'), findsOneWidget);
+      expect(find.text('Ride'), findsOneWidget);
     });
 
     testWidgets('DayActivitySheet renders Strava 4-metric workout card', (
@@ -237,7 +237,7 @@ void main() {
       expect(find.text('Ranní intervalový běh'), findsOneWidget);
 
       // Verify Strava sport badge
-      expect(find.text('BĚH'), findsOneWidget);
+      expect(find.text('RUN'), findsOneWidget);
 
       // Verify Strava 4 metrics
       expect(find.text('10.42 km'), findsOneWidget);
@@ -248,7 +248,7 @@ void main() {
       // Verify HR & Exertion
       expect(find.text('156 bpm'), findsOneWidget);
       expect(find.text('Z3'), findsOneWidget);
-      expect(find.text('Úsilí: 8/10'), findsOneWidget);
+      expect(find.text('Effort: 8/10'), findsOneWidget);
     });
 
     testWidgets('TrainingCalendarScreen renders with Strava controls deck', (

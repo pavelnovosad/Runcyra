@@ -50,12 +50,18 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
     }
   }
 
-  List<({String label, int count, Color color})> get _categoryTabs {
+  List<({String label, int count, Color color})> _categoryTabs(
+    BuildContext context,
+  ) {
     final total = widget.allCards.length;
     return [
-      (label: 'Všechny moduly', count: total, color: const Color(0xFF1C1C1E)),
       (
-        label: 'Trénink & Výkon',
+        label: 'All modules'.tr(context),
+        count: total,
+        color: const Color(0xFF1C1C1E),
+      ),
+      (
+        label: 'Training & Performance'.tr(context),
         count: _countIn(const [
           '_openTrainingPlan',
           '_openRecordActivity',
@@ -71,7 +77,7 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
         color: const Color(0xFFFF9F0A),
       ),
       (
-        label: 'Výživa & Metabolismus',
+        label: 'Nutrition & Metabolism'.tr(context),
         count: _countIn(const [
           '_openNutritionAutopilot',
           '_openFoodLog',
@@ -85,7 +91,7 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
         color: const Color(0xFF30D158),
       ),
       (
-        label: 'Zdraví & Wellness',
+        label: 'Health & Wellness'.tr(context),
         count: _countIn(const [
           '_openWellnessDetail',
           '_openGymAnatomyAtlas',
@@ -94,7 +100,7 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
         color: const Color(0xFF0A84FF),
       ),
       (
-        label: 'Hra & Kariéra',
+        label: 'Game & Career'.tr(context),
         count: _countIn(const [
           '_openGameWorld',
           '_openCareerHub',
@@ -116,7 +122,7 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
         color: const Color(0xFFFFD60A),
       ),
       (
-        label: 'Sdílení',
+        label: 'Sharing'.tr(context),
         count: _countIn(const ['_openWeeklyAuraShare']),
         color: const Color(0xFF5856D6),
       ),
@@ -128,6 +134,7 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
 
   @override
   Widget build(BuildContext context) {
+    final categoryTabs = _categoryTabs(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -139,9 +146,9 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
             children: [
               Row(
                 children: [
-                  const Text(
-                    'Sjednocené centrum modulů',
-                    style: TextStyle(
+                  Text(
+                    'Unified module hub'.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFF1C1C1E),
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -166,18 +173,22 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
                       liveRegion: true,
                       container: true,
                       label: 'Category {category}: {count} shown'.trWith({
-                        'category':
-                            _categoryTabs[_selectedCategoryFilter].label,
+                        'category': categoryTabs[_selectedCategoryFilter].label,
                         'count': '{n} module|{n} modules|{n} modules'.trPlural(
                           _selectedCategoryFilter == 0
                               ? widget.allCards.length
-                              : _categoryTabs[_selectedCategoryFilter].count,
+                              : categoryTabs[_selectedCategoryFilter].count,
                           context,
                         ),
                       }, context),
                       child: ExcludeSemantics(
                         child: Text(
-                          '${_selectedCategoryFilter == 0 ? widget.allCards.length : _categoryTabs[_selectedCategoryFilter].count} modulů',
+                          '{n} module|{n} modules|{n} modules'.trPlural(
+                            _selectedCategoryFilter == 0
+                                ? widget.allCards.length
+                                : categoryTabs[_selectedCategoryFilter].count,
+                            context,
+                          ),
                           style: const TextStyle(
                             color: Color(0xFF6E6E73),
                             fontSize: 11,
@@ -191,9 +202,10 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
                 ],
               ),
               const SizedBox(height: 3),
-              const Text(
-                'Přístup ke všem diagnostickým simulacím, adaptivním profilům a systémovým řídicím jednotkám.',
-                style: TextStyle(
+              Text(
+                'Access all diagnostic simulations, adaptive profiles, and system control units.'
+                    .tr(context),
+                style: const TextStyle(
                   color: Color(0xFF6E6E73),
                   fontSize: 12,
                   height: 1.35,
@@ -212,8 +224,8 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
             container: true,
             explicitChildNodes: true,
             child: Row(
-              children: List.generate(_categoryTabs.length, (index) {
-                final tab = _categoryTabs[index];
+              children: List.generate(categoryTabs.length, (index) {
+                final tab = categoryTabs[index];
                 final isSelected = _selectedCategoryFilter == index;
 
                 return Padding(
@@ -326,31 +338,32 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
           ),
         ),
 
-        // Hub 0: Trénink & Sportovní výkon (13 modulů)
+        // Hub 0: Training & Sports Performance
         if (_shouldShowHub(0))
           _buildHubAccordion(
             index: 0,
-            title: 'Trénink & Sportovní výkon',
-            subtitle: 'Plány, záznam, zátěž, VDOT predikce, zóny a pacing',
+            title: 'Training & Sports Performance'.tr(context),
+            subtitle: 'Plans, recording, load, VDOT predictions, zones & pacing'
+                .tr(context),
             itemCount: 13,
             icon: Icons.fitness_center_rounded,
             accent: const Color(0xFFFF9F0A),
             builder: (context) => Column(
               children: [
-                _buildSubGroup('Záznam & Plány tréninku', [
+                _buildSubGroup('Recording & Training Plans'.tr(context), [
                   _buildHubCardById('_openTrainingPlan'),
                   _buildHubCardById('_openActivityRecorder'),
                   _buildHubCardById('_openManualSessionEntry'),
                   _buildHubCardById('_openTrainingCalendar'),
                 ]),
-                _buildSubGroup('Analytika zátěže & Autopilot', [
+                _buildSubGroup('Load Analytics & Autopilot'.tr(context), [
                   _buildHubCardById('_openZoneCalibration'),
                   _buildHubCardById('_openAiAutopilot'),
                   _buildHubCardById('_openChronicLoad'),
                   _buildHubCardById('_openCardioDrift'),
                   _buildHubCardById('_openSupercompensationTaper'),
                 ]),
-                _buildSubGroup('Pacing & Trasy', [
+                _buildSubGroup('Pacing & Routes'.tr(context), [
                   _buildHubCardById('_openRacePredictor'),
                   _buildHubCardById('_openAltitudeAcclimatization'),
                   _buildHubCardById('_openInteractivePacing'),
@@ -360,29 +373,29 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
             ),
           ),
 
-        // Hub 1: Výživa & Metabolismus (10 modulů)
+        // Hub 1: Nutrition & Metabolism
         if (_shouldShowHub(1))
           _buildHubAccordion(
             index: 1,
-            title: 'Výživa & Metabolismus',
-            subtitle:
-                'Dashboard, kuchařka, čárové kódy, CGM glukometr, hydratace',
+            title: 'Nutrition & Metabolism'.tr(context),
+            subtitle: 'Dashboard, cookbook, barcodes, CGM glucose, hydration'
+                .tr(context),
             itemCount: 10,
             icon: Icons.restaurant_rounded,
             accent: const Color(0xFF30D158),
             builder: (context) => Column(
               children: [
-                _buildSubGroup('Řízení výživy & Recepty', [
+                _buildSubGroup('Nutrition Control & Recipes'.tr(context), [
                   _buildHubCardById('_openNutrition'),
                   _buildHubCardById('_openNutritionCategorySelector'),
                   _buildHubCardById('_openCookbook'),
                 ]),
-                _buildSubGroup('Vlastní suroviny & Skenování', [
+                _buildSubGroup('Custom Ingredients & Scanning'.tr(context), [
                   _buildHubCardById('_openCustomFoodBuilder'),
                   _buildHubCardById('_openRecipeBuilder'),
                   _buildHubCardById('_openBarcodeScanner'),
                 ]),
-                _buildSubGroup('Metabolická telemetrie & Hydratace', [
+                _buildSubGroup('Metabolic Telemetry & Hydration'.tr(context), [
                   _buildHubCardById('_openCgmGlucose'),
                   _buildHubCardById('_openHydrationOptimizer'),
                   _buildHubCardById('_openIntakeRecommendation'),
@@ -392,28 +405,30 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
             ),
           ),
 
-        // Hub 2: Zdraví, Spánek & Labs (11 modulů)
+        // Hub 2: Health, Sleep & Labs
         if (_shouldShowHub(2))
           _buildHubAccordion(
             index: 2,
-            title: 'Zdraví, Spánek & Labs',
-            subtitle: 'Scientific Labs, spánkové fáze, HRV, laktát, DNA',
+            title: 'Health, Sleep & Labs'.tr(context),
+            subtitle: 'Scientific Labs, sleep stages, HRV, lactate, DNA'.tr(
+              context,
+            ),
             itemCount: 11,
             icon: Icons.biotech_rounded,
             accent: const Color(0xFF0A84FF),
             builder: (context) => Column(
               children: [
-                _buildSubGroup('Spánek & Regenerace', [
+                _buildSubGroup('Sleep & Recovery'.tr(context), [
                   _buildHubCardById('_openSleep'),
                   _buildHubCardById('_openHrvTrendAnalysis'),
                   _buildHubCardById('_openWellnessDetail'),
                 ]),
-                _buildSubGroup('Vědecké simulace & Anatomie', [
+                _buildSubGroup('Scientific Simulations & Anatomy'.tr(context), [
                   _buildHubCardById('_openScientificLabs'),
                   _buildHubCardById('_openBiometricResonanceCore'),
                   _buildHubCardById('_openGymAnatomyAtlas'),
                 ]),
-                _buildSubGroup('Biochemie & Metabolické zkoušky', [
+                _buildSubGroup('Biochemistry & Metabolic Tests'.tr(context), [
                   _buildHubCardById('_openDnaGenotype'),
                   _buildHubCardById('_openLactateCortisol'),
                   _buildHubCardById('_openMuscleOxygenSimulator'),
@@ -424,31 +439,32 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
             ),
           ),
 
-        // Hub 3: Herní režim, Kariéra & Virtuální svět (17 modulů)
+        // Hub 3: Game, Career & Virtual World
         if (_shouldShowHub(3))
           _buildHubAccordion(
             index: 3,
-            title: 'Hra, Kariéra & Virtuální svět',
-            subtitle: '3D kampus, kariéra, P2P duely, cechovní raidy, výzvy',
+            title: 'Game, Career & Virtual World'.tr(context),
+            subtitle: '3D campus, career, P2P duels, guild raids, challenges'
+                .tr(context),
             itemCount: 16,
             icon: Icons.sports_esports_rounded,
             accent: const Color(0xFFFFD60A),
             builder: (context) => Column(
               children: [
-                _buildSubGroup('Virtuální svět & Kariéra', [
+                _buildSubGroup('Virtual World & Career'.tr(context), [
                   _buildHubCardById('_openGameWorld'),
                   _buildHubCardById('_openCareerHub'),
                   _buildHubCardById('_openGameShop'),
                   _buildHubCardById('_openSponsorScreen'),
                   _buildHubCardById('_openSeasonCalendar'),
                 ]),
-                _buildSubGroup('P2P Duely & Cechovní aréna', [
+                _buildSubGroup('P2P Duels & Guild Arena'.tr(context), [
                   _buildHubCardById('_openP2PWagerDuels'),
                   _buildHubCardById('_openEkgGuildRaid'),
                   _buildHubCardById('_openAiShadowDuel'),
                   _buildHubCardById('_openGuildFortress'),
                 ]),
-                _buildSubGroup('Výzvy, Dovednosti & Statistiky', [
+                _buildSubGroup('Challenges, Skills & Stats'.tr(context), [
                   _buildHubCardById('_openChallenges'),
                   _buildHubCardById('_openTalentTree'),
                   _buildHubCardById('_openGameTraining'),
@@ -461,26 +477,26 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
             ),
           ),
 
-        // Hub 4: Sociální sítě & Komunita (8 modulů)
+        // Hub 4: Social & Community
         if (_shouldShowHub(4))
           _buildHubAccordion(
             index: 4,
-            title: 'Sociální sítě & Komunita',
-            subtitle:
-                'Feed, klubové zprávy, Bio-Aura, story creator, watchlist',
+            title: 'Social & Community'.tr(context),
+            subtitle: 'Feed, club messages, Bio-Aura, story creator, watchlist'
+                .tr(context),
             itemCount: 8,
             icon: Icons.share_rounded,
             accent: const Color(0xFF5856D6),
             builder: (context) => Column(
               children: [
-                _buildSubGroup('Komunita & Cechovní život', [
+                _buildSubGroup('Community & Guild Life'.tr(context), [
                   _buildHubCardById('_openSocialFeed'),
                   _buildHubCardById('_openCommunity'),
                   _buildHubCardById('_openWeeklyAuraShare'),
                   _buildHubCardById('_openActivityStoryOverlay'),
                   _buildHubCardById('_openSocialHub'),
                 ]),
-                _buildSubGroup('Závody & Zpravodajství', [
+                _buildSubGroup('Races & News'.tr(context), [
                   _buildHubCardById('_openRelayRace'),
                   _buildHubCardById('_openCombinedEvents'),
                   _buildHubCardById('_openNewsroom'),
@@ -490,39 +506,40 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
             ),
           ),
 
-        // Hub 5: Adaptivní řízení, Autopilot & OS (14 modulů)
+        // Hub 5: Adaptive Control, Autopilot & OS
         if (_shouldShowHub(5))
           _buildHubAccordion(
             index: 5,
-            title: 'Adaptivní řízení, Autopilot & OS',
+            title: 'Adaptive Control, Autopilot & OS'.tr(context),
             subtitle:
-                'Signály, protokoly, revalidace, intervenční fronty, alert routing',
+                'Signals, protocols, revalidation, intervention queues, alert routing'
+                    .tr(context),
             itemCount: 14,
             icon: Icons.settings_input_component_rounded,
             accent: const Color(0xFF30B0C7),
             builder: (context) => Column(
               children: [
-                _buildSubGroup('Biometrické signály & Data', [
+                _buildSubGroup('Biometric Signals & Data'.tr(context), [
                   _buildHubCardById('_openSignals'),
                   _buildHubCardById('_openHealthRecords'),
                 ]),
-                _buildSubGroup('Rozhodovací mechanismy & Pravidla', [
+                _buildSubGroup('Decision Mechanisms & Rules'.tr(context), [
                   _buildHubCardById('_openProtocols'),
                 ]),
-                _buildSubGroup('Adaptivní plánování & Kalendář', [
+                _buildSubGroup('Adaptive Planning & Calendar'.tr(context), [
                   _buildHubCardById('_openWeeklyOs'),
                   _buildHubCardById('_openWeeklyAutopilot'),
                   _buildHubCardById('_openDayPlanner'),
                   _buildHubCardById('_openClientPlanExport'),
                   _buildHubCardById('_openCoachWeek'),
                 ]),
-                _buildSubGroup('Důvěra & Zpětná vazba', [
+                _buildSubGroup('Trust & Feedback'.tr(context), [
                   _buildHubCardById('_openReviewInbox'),
                 ]),
-                _buildSubGroup('Experimenty & Intervence', [
+                _buildSubGroup('Experiments & Interventions'.tr(context), [
                   _buildHubCardById('_openPlanLoop'),
                 ]),
-                _buildSubGroup('Výstrahy & Globální nastavení', [
+                _buildSubGroup('Alerts & Global Settings'.tr(context), [
                   _buildHubCardById('_openAlertRouting'),
                   _buildHubCardById('_openAdaptiveAlerts'),
                   _buildHubCardById('_openSetup'),

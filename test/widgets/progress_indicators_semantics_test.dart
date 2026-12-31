@@ -200,7 +200,7 @@ void main() {
         'wearRatio.clamp(0.0, 1.0)',
       ],
       'lib/screens/profile/recovery_center_screen.dart': <String>[
-        "label: 'DENNÍ PŘIPRAVENOST'",
+        "label: 'DAILY READINESS'.tr()",
         'score.clamp(0, 100)',
         'label: title',
         'progress.clamp(0.0, 1.0)',

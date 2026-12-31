@@ -37,7 +37,7 @@ class HabitCorrelationData {
     required this.physiologicalExplanation,
     required this.loggedDays30,
     this.accentColor = AppTheme.recoveryEmerald,
-    this.category = 'Regenerace',
+    this.category = 'Recovery',
   });
 
   bool get isPositive => recoveryDeltaPercent >= 0;
@@ -82,87 +82,87 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
   static const List<HabitCorrelationData> defaultCorrelations = [
     HabitCorrelationData(
       key: 'alcohol',
-      title: 'Alkohol večer předem',
+      title: 'Evening alcohol',
       icon: Icons.local_bar_rounded,
       recoveryDeltaPercent: -22,
-      impactHeadline: '-22 % průměrný propad regenerace (zvýšené noční RHR)',
+      impactHeadline: '-22% average recovery drop (elevated overnight RHR)',
       metricDetail:
-          'Noční RHR: +4.2 bpm • HRV rMSSD: -19 ms • REM spánek: -38 %',
+          'Overnight RHR: +4.2 bpm • HRV rMSSD: -19 ms • REM sleep: -38%',
       physiologicalExplanation:
-          'Etanol blokuje vazokonstrikční tonus, dehydratuje kardiovaskulární systém a vyvolává sympatickou tachykardii během celého spánkového cyklu.',
+          'Ethanol disrupts vasoconstriction, dehydrates the cardiovascular system, and triggers sympathetic tachycardia across the sleep cycle.',
       loggedDays30: 8,
       accentColor: AppTheme.alertCoral,
-      category: 'Spánek & Toxiny',
+      category: 'Sleep & Toxins',
     ),
     HabitCorrelationData(
       key: 'heavy_meal',
-      title: 'Pozdní těžké jídlo',
+      title: 'Late heavy meal',
       icon: Icons.restaurant_rounded,
       recoveryDeltaPercent: -9,
-      impactHeadline: '-9 % snížení nočního HRV rMSSD',
+      impactHeadline: '-9% overnight HRV rMSSD reduction',
       metricDetail:
-          'HRV rMSSD: -9 ms • Noční tělesná teplota: +0.3 °C • Zpoždění SWS: 45 min',
+          'HRV rMSSD: -9 ms • Overnight body temp: +0.3 °C • SWS delay: 45 min',
       physiologicalExplanation:
-          'Trávení makroživin a termogeneze zatěžují splanchnický oběh a brání parasympatické dominanci v první polovině noci.',
+          'Macronutrient digestion and thermogenesis load splanchnic circulation and delay parasympathetic dominance during the first half of the night.',
       loggedDays30: 12,
       accentColor: Color(0xFFFF8555),
-      category: 'Trávení & Metabolismus',
+      category: 'Digestion & Metabolism',
     ),
     HabitCorrelationData(
       key: 'magnesium',
-      title: 'Hořčík / Melatonin',
+      title: 'Magnesium / Melatonin',
       icon: Icons.medication_liquid_rounded,
       recoveryDeltaPercent: 11,
-      impactHeadline: '+11 % hluboký spánek a klidnější dechová frekvence',
+      impactHeadline: '+11% deep sleep and calmer respiratory rate',
       metricDetail:
-          'HRV rMSSD: +11 ms • Dechová frekvence: -0.4 rpm • SWS hluboký spánek: +26 min',
+          'HRV rMSSD: +11 ms • Respiratory rate: -0.4 rpm • SWS deep sleep: +26 min',
       physiologicalExplanation:
-          'Bisglycinát hořečnatý působí jako agonista GABA receptorů, uvolňuje napětí cévní stěny a prohlubuje fázi pomalých vln (SWS).',
+          'Magnesium bisglycinate supports GABA signaling, relaxes vascular tone, and deepens slow-wave sleep (SWS).',
       loggedDays30: 22,
       accentColor: AppTheme.recoveryEmerald,
-      category: 'Neuro-regenerace',
+      category: 'Neuro-recovery',
     ),
     HabitCorrelationData(
       key: 'cold_plunge',
-      title: 'Studená sprcha / Otužování',
+      title: 'Cold shower / Plunge',
       icon: Icons.ac_unit_rounded,
       recoveryDeltaPercent: 7,
-      impactHeadline: '+7 % ranní autonomní stabilita (HRV +8 ms)',
+      impactHeadline: '+7% morning autonomic stability (HRV +8 ms)',
       metricDetail:
-          'HRV rMSSD: +8 ms • Latence usnutí: 9 min • Klidový tep: -1.5 bpm',
+          'HRV rMSSD: +8 ms • Sleep latency: 9 min • Resting HR: -1.5 bpm',
       physiologicalExplanation:
-          'Stimulace bloudivého nervu (nervus vagus) urychluje noční přechod do parasympatického stavu a zkracuje latenci usnutí.',
+          'Vagus nerve stimulation accelerates the transition into a parasympathetic state and shortens sleep onset latency.',
       loggedDays30: 18,
       accentColor: AppTheme.strainCyan,
-      category: 'Vagusová stimulace',
+      category: 'Vagal stimulation',
     ),
     HabitCorrelationData(
       key: 'screens',
-      title: 'Modré světlo / Mobil v posteli',
+      title: 'Blue light / Phone in bed',
       icon: Icons.smartphone_rounded,
       recoveryDeltaPercent: -8,
-      impactHeadline: '-8 % zkrácení regeneračního spánkového okna',
+      impactHeadline: '-8% shorter restorative sleep window',
       metricDetail:
-          'Melatoninová suprese • Efektivita spánku: 81 % vs 89 % • SWS: -18 min',
+          'Melatonin suppression • Sleep efficiency: 81% vs 89% • SWS: -18 min',
       physiologicalExplanation:
-          'Krátkovlnné modré fotony (460 nm) potlačují sekreci epifýzového melatoninu a zpožďují nástup cirkadiánní spánkové brány.',
+          'Short-wavelength blue light (460 nm) suppresses pineal melatonin secretion and delays circadian sleep onset.',
       loggedDays30: 15,
       accentColor: AppTheme.cardioPink,
-      category: 'Cirkadiánní rytmus',
+      category: 'Circadian rhythm',
     ),
     HabitCorrelationData(
       key: 'caffeine',
-      title: 'Kofein po 14:00',
+      title: 'Caffeine after 2 PM',
       icon: Icons.coffee_rounded,
       recoveryDeltaPercent: -6,
-      impactHeadline: '-6 % fragmentace nočního spánku',
+      impactHeadline: '-6% overnight sleep fragmentation',
       metricDetail:
-          'Probuzení za noc: 3.4× • Lehký spánek: +14 % • Noční tep: +2.1 bpm',
+          'Awakenings per night: 3.4× • Light sleep: +14% • Overnight HR: +2.1 bpm',
       physiologicalExplanation:
-          'Poločas rozpadu kofeinu je 5 až 7 hodin. Zbytkový kofein kompetitivně blokuje adenosinové A1/A2A receptory v mozkové kůře.',
+          'Caffeine half-life is 5 to 7 hours. Residual caffeine competitively blocks adenosine A1/A2A receptors in the cerebral cortex.',
       loggedDays30: 10,
       accentColor: AppTheme.warningAmber,
-      category: 'Centrální stimulace',
+      category: 'Central stimulation',
     ),
   ];
 
@@ -361,9 +361,9 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'FYZIOLOGICKÝ DETAIL ZÁZNAMŮ',
-                        style: TextStyle(
+                      Text(
+                        'PHYSIOLOGICAL LOG DETAIL'.tr(context),
+                        style: const TextStyle(
                           fontFamily: 'SF Pro Text',
                           color: Color(0xFF6C6C70),
                           fontSize: 11,
@@ -428,7 +428,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'CYRA PULSE • BIOMETRICKÝ VLIV NÁVYKŮ',
+                      'CYRA PULSE • BIOMETRIC HABIT IMPACT'.tr(context),
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
                         color: AppTheme.resolveLightForeground(
@@ -449,9 +449,9 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
               Semantics(
                 header: true,
                 headingLevel: 2,
-                child: const Text(
-                  'Vliv návyků na regeneraci',
-                  style: TextStyle(
+                child: Text(
+                  'Habit impact on recovery'.tr(context),
+                  style: const TextStyle(
                     fontFamily: 'SF Pro Display',
                     color: Color(0xFF1C1C1E),
                     fontSize: 23,
@@ -461,9 +461,11 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                 ),
               ),
               const SizedBox(height: 3),
-              const Text(
-                '30denní statistická korelace s Recovery Score a HRV',
-                style: TextStyle(
+              Text(
+                '30-day statistical correlation with Recovery Score and HRV'.tr(
+                  context,
+                ),
+                style: const TextStyle(
                   fontFamily: 'SF Pro Text',
                   color: Color(0xFF6C6C70),
                   fontSize: 12.5,
@@ -531,7 +533,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
       children: [
         Expanded(
           child: _buildSummaryMetricTile(
-            label: 'MAX PŘÍNOS',
+            label: 'MAX GAIN'.tr(context),
             value: best == null ? '—' : '+${best.recoveryDeltaPercent} %',
             sublabel: best?.title ?? '—',
             color: AppTheme.recoveryEmerald,
@@ -541,7 +543,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
         const SizedBox(width: 10),
         Expanded(
           child: _buildSummaryMetricTile(
-            label: 'MAX PROPAD',
+            label: 'MAX DROP'.tr(context),
             value: worst == null ? '—' : '${worst.recoveryDeltaPercent} %',
             sublabel: worst?.title ?? '—',
             color: AppTheme.alertCoral,
@@ -551,7 +553,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
         const SizedBox(width: 10),
         Expanded(
           child: _buildSummaryMetricTile(
-            label: 'HORIZONT',
+            label: 'HORIZON'.tr(context),
             value: '$_pairedCheckInCount d',
             sublabel: '${_liveCorrelations.length} live',
             color: AppTheme.strainCyan,
@@ -650,9 +652,9 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
     final positiveCount = _liveCorrelations.where((i) => i.isPositive).length;
     final negativeCount = _liveCorrelations.where((i) => !i.isPositive).length;
     final filters = [
-      ('Všechny (${_liveCorrelations.length})', 0),
-      ('Pozitivní ($positiveCount)', 1),
-      ('Negativní ($negativeCount)', 2),
+      ('${'All'.tr(context)} (${_liveCorrelations.length})', 0),
+      ('${'Positive'.tr(context)} ($positiveCount)', 1),
+      ('${'Negative'.tr(context)} ($negativeCount)', 2),
     ];
 
     final activeFilterLabel = filters
@@ -769,9 +771,9 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'POSUN RECOVERY SCORE',
-                style: TextStyle(
+              Text(
+                'RECOVERY SCORE SHIFT'.tr(context),
+                style: const TextStyle(
                   fontFamily: 'SF Pro Text',
                   color: Color(0xFF6C6C70),
                   fontSize: 10.5,
@@ -781,9 +783,15 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
               ),
               Row(
                 children: [
-                  _buildLegendIndicator(AppTheme.recoveryEmerald, '+ Zlepšení'),
+                  _buildLegendIndicator(
+                    AppTheme.recoveryEmerald,
+                    '+ ${'Gain'.tr(context)}',
+                  ),
                   const SizedBox(width: 12),
-                  _buildLegendIndicator(AppTheme.alertCoral, '- Propad'),
+                  _buildLegendIndicator(
+                    AppTheme.alertCoral,
+                    '- ${'Drop'.tr(context)}',
+                  ),
                 ],
               ),
             ],
@@ -795,8 +803,8 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: const [
-                Text(
+              children: [
+                const Text(
                   '-25 %',
                   style: TextStyle(
                     fontFamily: 'SF Pro Text',
@@ -806,15 +814,15 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                   ),
                 ),
                 Text(
-                  '0 % (BÁZE)',
-                  style: TextStyle(
+                  '0% (BASE)'.tr(context),
+                  style: const TextStyle(
                     fontFamily: 'SF Pro Text',
                     color: AppTheme.shellMuted,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
+                const Text(
                   '+25 %',
                   style: TextStyle(
                     fontFamily: 'SF Pro Text',
@@ -1200,7 +1208,9 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'Zaznamenáno v ${item.loggedDays30} ze 30 dní',
+                          'Logged in {count} of 30 days'.trWith({
+                            'count': '${item.loggedDays30}',
+                          }, context),
                           style: const TextStyle(
                             fontFamily: 'SF Pro Text',
                             color: AppTheme.shellMuted,
@@ -1305,12 +1315,16 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Icon(Icons.edit_note_rounded, color: Color(0xFF007AFF), size: 19),
-            SizedBox(width: 8),
+          children: [
+            const Icon(
+              Icons.edit_note_rounded,
+              color: Color(0xFF007AFF),
+              size: 19,
+            ),
+            const SizedBox(width: 8),
             Text(
-              'Zaznamenat dnešní check-in návyků →',
-              style: TextStyle(
+              '${'Log today\'s habit check-in'.tr(context)} →',
+              style: const TextStyle(
                 fontFamily: 'SF Pro Text',
                 color: Color(0xFF1C1C1E),
                 fontSize: 14,

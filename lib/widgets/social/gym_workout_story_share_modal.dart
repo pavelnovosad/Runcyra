@@ -34,7 +34,7 @@ class GymWorkoutStoryShareModal extends StatefulWidget {
   const GymWorkoutStoryShareModal({
     super.key,
     this.initialIsMale = true,
-    this.workoutTitle = 'Silový trénink nohou & výbušnost',
+    this.workoutTitle = 'Leg strength & explosiveness',
     this.initialTonnage = 8450.0,
     this.totalSets = 14,
     this.totalReps = 98,
@@ -48,17 +48,17 @@ class GymWorkoutStoryShareModal extends StatefulWidget {
     },
     this.isPlannedMode = false,
     this.exercises = const [
-      'Hluboké dřepy (4×10 • 60 kg)',
-      'Bulharské výpady (3×12 • 20 kg)',
-      'Výpony na lýtka (4×15 • 40 kg)',
-      'Rumunský mrtvý tah (3×10 • 50 kg)',
+      'Deep squats (4×10 • 60 kg)',
+      'Bulgarian split squats (3×12 • 20 kg)',
+      'Calf raises (4×15 • 40 kg)',
+      'Romanian deadlift (3×10 • 50 kg)',
     ],
   });
 
   static Future<void> show(
     BuildContext context, {
     bool isMale = true,
-    String workoutTitle = 'Silový trénink nohou & výbušnost',
+    String workoutTitle = 'Leg strength & explosiveness',
     double tonnage = 8450.0,
     int sets = 14,
     int reps = 98,
@@ -93,10 +93,10 @@ class GymWorkoutStoryShareModal extends StatefulWidget {
         exercises:
             exercises ??
             const [
-              'Hluboké dřepy (4×10 • 60 kg)',
-              'Bulharské výpady (3×12 • 20 kg)',
-              'Výpony na lýtka (4×15 • 40 kg)',
-              'Rumunský mrtvý tah (3×10 • 50 kg)',
+              'Deep squats (4×10 • 60 kg)',
+              'Bulgarian split squats (3×12 • 20 kg)',
+              'Calf raises (4×15 • 40 kg)',
+              'Romanian deadlift (3×10 • 50 kg)',
             ],
       ),
     );
@@ -110,7 +110,7 @@ class GymWorkoutStoryShareModal extends StatefulWidget {
 class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
   static const MethodChannel _galleryChannel = MethodChannel('runcyra/gallery');
   static final RegExp _setsMulRe = RegExp(r'(\d+)\s*[×xX]');
-  static final RegExp _setsSeriesRe = RegExp(r'(\d+)\s*séri');
+  static final RegExp _setsSeriesRe = RegExp(r'(\d+)\s*(?:sets?|s[e\u00e9]ri)');
   final GlobalKey _cardRepaintKey = GlobalKey();
   final GlobalKey _actionButtonKey = GlobalKey();
   late bool _isMale;
@@ -125,7 +125,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
 
   final List<Map<String, dynamic>> _presets = [
     {
-      'title': 'Leg Day • Dřepy & Výpady',
+      'title': 'Leg Day • Squats & Lunges',
       'tonnage': 8450.0,
       'targets': {
         'quadriceps': 1.0,
@@ -134,14 +134,14 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         'core': 0.40,
       },
       'exercises': [
-        'Hluboké dřepy (4×10 • 60 kg)',
-        'Bulharské výpady (3×12 • 20 kg)',
-        'Výpony na lýtka (4×15 • 40 kg)',
-        'Rumunský mrtvý tah (3×10 • 50 kg)',
+        'Deep squats (4×10 • 60 kg)',
+        'Bulgarian split squats (3×12 • 20 kg)',
+        'Calf raises (4×15 • 40 kg)',
+        'Romanian deadlift (3×10 • 50 kg)',
       ],
     },
     {
-      'title': 'Zadní řetězec • Mrtvý tah',
+      'title': 'Posterior chain • Deadlift',
       'tonnage': 6800.0,
       'targets': {
         'hamstrings': 1.0,
@@ -150,21 +150,21 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         'core': 0.50,
       },
       'exercises': [
-        'Klasický mrtvý tah (5×5 • 100 kg)',
-        'Hyperextenze (3×12 • 15 kg)',
-        'Zakopávání v leže (4×10 • 35 kg)',
-        'Farmářská chůze (3×40 m)',
+        'Conventional deadlift (5×5 • 100 kg)',
+        'Back extensions (3×12 • 15 kg)',
+        'Lying leg curls (4×10 • 35 kg)',
+        'Farmer carry (3×40 m)',
       ],
     },
     {
-      'title': 'Horní tělo • Síla & Stabilita',
+      'title': 'Upper body • Strength & Stability',
       'tonnage': 5250.0,
       'targets': {'chest': 1.0, 'shoulders': 0.80, 'back': 0.75, 'core': 0.60},
       'exercises': [
-        'Kliky na bradlech (4×10)',
-        'Shyby nadhmatem (4×8)',
-        'Tlaky s jednoručkami (3×10 • 24 kg)',
-        'Face pulls na kladce (4×15 • 20 kg)',
+        'Dips (4×10)',
+        'Overhand pull-ups (4×8)',
+        'Dumbbell presses (3×10 • 24 kg)',
+        'Cable face pulls (4×15 • 20 kg)',
       ],
     },
     {
@@ -178,11 +178,11 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         'core': 0.60,
       },
       'exercises': [
-        'Dřepy s činkou (4×8 • 70 kg)',
-        'Mrtvý tah (4×6 • 90 kg)',
+        'Barbell squats (4×8 • 70 kg)',
+        'Deadlift (4×6 • 90 kg)',
         'Bench press (4×8 • 65 kg)',
-        'Přítahy v předklonu (4×10 • 50 kg)',
-        'Stabilizační Plank (3×60s)',
+        'Bent-over rows (4×10 • 50 kg)',
+        'Stability plank (3×60s)',
       ],
     },
   ];
@@ -216,7 +216,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         _cardRepaintKey.currentContext?.findRenderObject()
             as RenderRepaintBoundary?;
     if (boundary == null) {
-      throw Exception('Náhled tréninku ještě není připraven.');
+      throw Exception('Workout preview is not ready yet.'.tr());
     }
 
     if (boundary.debugNeedsPaint) {
@@ -231,7 +231,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
       format: ui.ImageByteFormat.png,
     );
     if (byteData == null) {
-      throw Exception('Nepodařilo se vygenerovat PNG obrázek.');
+      throw Exception('Failed to generate PNG image.'.tr());
     }
 
     return byteData.buffer.asUint8List();
@@ -273,7 +273,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             CyraSnackBar.build(
-              message: 'Karta tréninku byla uložena do fotek.',
+              message: 'Workout card saved to Photos.'.tr(context),
               backgroundColor: const Color(0xFF34C759),
             ),
           );
@@ -286,7 +286,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           CyraSnackBar.build(
-            message: 'Chyba při ukládání: $e',
+            message: 'Save error: {error}'.trWith({'error': '$e'}, context),
             backgroundColor: const Color(0xFFFF453A),
           ),
         );
@@ -324,14 +324,15 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
           .map(_formatExerciseWeights)
           .join(', ');
       final moreCount = _currentExercises.length > 5
-          ? ' a dalších ${_currentExercises.length - 5}'
+          ? ' ${'and {count} more'.trWith({'count': '${_currentExercises.length - 5}'})}'
           : '';
       final units = UnitPreferencesService.instance;
       final displayTonnage = units.weightInPreferredUnit(_tonnage);
       final shareText =
-          'Můj trénink v Cyra: $_currentTitle\n'
-          'Rozpis cviků: $exerciseSummary$moreCount\n'
-          'Celkem: ${_formatKgExact(displayTonnage)} ${units.weightUnit} • ${_calculateTotalSets()} sérií\n'
+          '${'My Cyra workout: {title}'.trWith({'title': _currentTitle.tr()})}'
+          '\n'
+          '${'Exercises: {list}'.trWith({'list': '$exerciseSummary$moreCount'})}\n'
+          '${'Total: {tonnage} {unit} • {sets} sets'.trWith({'tonnage': _formatKgExact(displayTonnage), 'unit': units.weightUnit, 'sets': '${_calculateTotalSets()}'})}\n'
           '#CyraAthlete #GymWorkout #Tonnage';
 
       final result = await SharePlus.instance.share(
@@ -348,7 +349,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             CyraSnackBar.build(
-              message: 'Trénink byl úspěšně nasdílen!',
+              message: 'Workout shared successfully!'.tr(context),
               backgroundColor: const Color(0xFF34C759),
             ),
           );
@@ -358,7 +359,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           CyraSnackBar.build(
-            message: 'Chyba při exportu: $e',
+            message: 'Export error: {error}'.trWith({'error': '$e'}, context),
             backgroundColor: const Color(0xFFFF453A),
           ),
         );
@@ -462,9 +463,9 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                   child: Semantics(
                     header: true,
                     headingLevel: 2,
-                    child: const Text(
-                      'Sdílet trénink na Instagram',
-                      style: TextStyle(
+                    child: Text(
+                      'Share workout to Instagram'.tr(context),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -588,7 +589,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             children: [
                               _buildMiniToggle(
                                 selected: !_isPlannedMode,
-                                label: 'Odcvičeno',
+                                label: 'Completed'.tr(context),
                                 onTap: () {
                                   setState(() => _isPlannedMode = false);
                                   HapticFeedback.selectionClick();
@@ -596,7 +597,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                               ),
                               _buildMiniToggle(
                                 selected: _isPlannedMode,
-                                label: 'V plánu',
+                                label: 'Planned'.tr(context),
                                 onTap: () {
                                   setState(() => _isPlannedMode = true);
                                   HapticFeedback.selectionClick();
@@ -624,7 +625,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             children: [
                               _buildMiniToggle(
                                 selected: _viewSide == MuscleViewSide.anterior,
-                                label: 'Přední',
+                                label: 'Front'.tr(context),
                                 onTap: () {
                                   setState(
                                     () => _viewSide = MuscleViewSide.anterior,
@@ -634,7 +635,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                               ),
                               _buildMiniToggle(
                                 selected: _viewSide == MuscleViewSide.posterior,
-                                label: 'Zadní',
+                                label: 'Back'.tr(context),
                                 onTap: () {
                                   setState(
                                     () => _viewSide = MuscleViewSide.posterior,
@@ -664,7 +665,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             children: [
                               _buildMiniToggle(
                                 selected: _isMale,
-                                label: 'Muž',
+                                label: 'Male'.tr(context),
                                 onTap: () {
                                   setState(() => _isMale = true);
                                   HapticFeedback.selectionClick();
@@ -672,7 +673,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                               ),
                               _buildMiniToggle(
                                 selected: !_isMale,
-                                label: 'Žena',
+                                label: 'Female'.tr(context),
                                 onTap: () {
                                   setState(() => _isMale = false);
                                   HapticFeedback.selectionClick();
@@ -1069,7 +1070,9 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                         children: [
                                           Text(
                                             _isPlannedMode
-                                                ? 'CYRA • TRÉNINKOVÝ PLÁN'
+                                                ? 'CYRA • TRAINING PLAN'.tr(
+                                                    context,
+                                                  )
                                                 : 'CYRA • ATHLETE LAB',
                                             style: TextStyle(
                                               color: _isPlannedMode
@@ -1126,8 +1129,8 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                       ),
                                       child: Text(
                                         _isPlannedMode
-                                            ? 'V PLÁNU'
-                                            : 'ODCVIČENO',
+                                            ? 'PLANNED'.tr(context)
+                                            : 'COMPLETED'.tr(context),
                                         style: TextStyle(
                                           color: _isPlannedMode
                                               ? const Color(0xFF5AC8FA)
@@ -1183,7 +1186,9 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                   )
                                 : const Icon(Icons.ios_share_rounded, size: 18),
                             label: Text(
-                              _isExporting ? 'Připravuji...' : 'Sdílet příběh',
+                              _isExporting
+                                  ? 'Preparing...'.tr(context)
+                                  : 'Share story'.tr(context),
                               style: const TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w600,
@@ -1224,9 +1229,9 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                   ),
                                 )
                               : const Icon(Icons.download_rounded, size: 18),
-                          label: const Text(
-                            'Uložit',
-                            style: TextStyle(
+                          label: Text(
+                            'Save'.tr(context),
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1260,13 +1265,14 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         ? const Color(0xFF5AC8FA)
         : const Color(0xFFFF9F0A);
     final totalSets = _calculateTotalSets();
-    final setsLabel = totalSets == 1
-        ? 'série'
-        : (totalSets >= 2 && totalSets <= 4 ? 'série' : 'sérií');
+    final setsLabel = 'set|sets|sets'
+        .trPlural(totalSets, context)
+        .replaceFirst('$totalSets ', '');
     final count = _currentExercises.length;
-    final exercisesLabel = count == 1
-        ? '1 cvik'
-        : (count >= 2 && count <= 4 ? '$count cviky' : '$count cviků');
+    final exercisesLabel = '{n} exercise|{n} exercises|{n} exercises'.trPlural(
+      count,
+      context,
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -1312,8 +1318,8 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                         Flexible(
                           child: Text(
                             _isPlannedMode
-                                ? 'CÍLOVÝ OBJEM'
-                                : 'CELKEM NAZVEDÁNO',
+                                ? 'TARGET VOLUME'.tr(context)
+                                : 'TOTAL LIFTED'.tr(context),
                             style: TextStyle(
                               color: accentColor,
                               fontSize: 7.8,
@@ -1398,7 +1404,9 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          _isPlannedMode ? 'PLÁN SÉRIÍ' : 'ODCVIČENO',
+                          _isPlannedMode
+                              ? 'SET PLAN'.tr(context)
+                              : 'COMPLETED'.tr(context),
                           style: TextStyle(
                             color: accentColor,
                             fontSize: 7.8,
@@ -1528,7 +1536,9 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
               Padding(
                 padding: const EdgeInsets.only(top: 2, left: 9.5),
                 child: Text(
-                  '+ ${_currentExercises.length - 3} další cviky v tréninku',
+                  '+ {count} more exercises in workout'.trWith({
+                    'count': '${_currentExercises.length - 3}',
+                  }, context),
                   style: TextStyle(
                     color: AppTheme.textTertiary,
                     fontSize: 7.5,

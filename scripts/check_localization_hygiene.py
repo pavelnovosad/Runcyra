@@ -61,6 +61,21 @@ LOCKED_NO_CZECH_SCREENS = (
     "lib/screens/training/training_shell.dart",
     "lib/screens/training/activity_recording_screen.dart",
     "lib/screens/training/training_plan_insights_part.dart",
+    "lib/screens/command_deck/unified_command_center_hub.dart",
+    "lib/screens/map/widgets/route_itinerary_sheet.dart",
+    "lib/widgets/whoop/habit_impact_analytics_sheet.dart",
+    "lib/widgets/calendar/activity_calendar.dart",
+    "lib/widgets/social/gym_workout_story_share_modal.dart",
+    "lib/widgets/profile/profile_equipment_section.dart",
+    "lib/screens/command_deck_screen.dart",
+    "lib/screens/command_deck/coach_decision_priorities.dart",
+    "lib/widgets/whoop/today_whoop_dashboard_card.dart",
+    "lib/screens/game_world_safe_screen.dart",
+    "lib/widgets/map/territory_sheets.dart",
+    "lib/widgets/training/send_workout_to_watch_sheet.dart",
+    "lib/screens/profile/recovery_center_screen.dart",
+    "lib/screens/nutrition/nutrition_command_center_screen.dart",
+    "lib/widgets/personal_bests/personal_bests_progression_hub.dart",
 )
 CZECH_DIACRITIC_RE = re.compile(r"[ěščřžýáíéůúďťňóĚŠČŘŽÝÁÍÉŮÚĎŤŇÓ]")
 NON_DIACRITIC_CZ_BLOCKLIST = (

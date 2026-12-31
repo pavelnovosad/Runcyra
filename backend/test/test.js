@@ -316,7 +316,7 @@ async function runTests() {
       }
       console.warn('Skipping test user tier seed:', seedErr.message);
     }
-    const res = await client.post(
+    const removedRes = await client.post(
       '/api/v1/ai/predict',
       {
         vo2max: 54,
@@ -324,10 +324,12 @@ async function runTests() {
       },
       aiAuth()
     );
+    assert.equal(removedRes.status, 404);
+
+    const res = await client.post('/api/v1/ai/athlete-story', {}, aiAuth());
     assert.equal(res.status, 200);
-    assert.ok(res.data.predictions);
-    assert.equal(res.data.predictedVO2max, 54);
-    assert.ok(res.data.modelVersion);
+    assert.ok(res.data.story);
+    assert.ok(res.data.stats);
     console.log('✓ Test 7 Passed!');
   } catch (error) {
     console.error('✗ Test 7 Failed:', error);

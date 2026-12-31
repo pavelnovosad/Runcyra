@@ -159,7 +159,7 @@ class _NutritionCommandCenterScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Denní palivo & hydratace',
+                  'Daily fuel & hydration'.tr(context),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
@@ -181,12 +181,14 @@ class _NutritionCommandCenterScreenState
                   children: [
                     _infoChip(
                       icon: Icons.restaurant_rounded,
-                      label: '${snapshot.todayMealsCount} ${'jídel zapsáno'}',
+                      label: '{count} meals logged'
+                          .tr(context)
+                          .replaceAll('{count}', '${snapshot.todayMealsCount}'),
                     ),
                     _infoChip(
                       icon: Icons.water_drop_rounded,
                       label:
-                          '${(snapshot.todayHydrationMl / 1000).toStringAsFixed(1)} L ${'dnes'.tr()}',
+                          '${(snapshot.todayHydrationMl / 1000).toStringAsFixed(1)} L ${'today'.tr(context)}',
                     ),
                     _infoChip(
                       icon: Icons.schedule_rounded,
@@ -232,7 +234,7 @@ class _NutritionCommandCenterScreenState
                 ),
                 icon: const Icon(Icons.add_rounded, size: 20),
                 label: Text(
-                  'Zapsat jídlo',
+                  'Log Meal'.tr(context),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13.5,
@@ -270,7 +272,7 @@ class _NutritionCommandCenterScreenState
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Klimatická hydratace & Carb Loading (ACSM)',
+                    'Climate hydration & Carb Loading (ACSM)'.tr(context),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
@@ -355,9 +357,11 @@ class _NutritionCommandCenterScreenState
                               Semantics(
                                 header: true,
                                 headingLevel: 2,
-                                child: const Text(
-                                  'Klimatická hydratace & Nutriční plán',
-                                  style: TextStyle(
+                                child: Text(
+                                  'Climate Hydration & Nutrition Plan'.tr(
+                                    context,
+                                  ),
+                                  style: const TextStyle(
                                     color: AppTheme.shellText,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
@@ -367,7 +371,7 @@ class _NutritionCommandCenterScreenState
                             ],
                           ),
                           IconButton(
-                            tooltip: 'Zavřít hydrataci',
+                            tooltip: 'Close hydration'.tr(context),
                             icon: const Icon(
                               Icons.close_rounded,
                               color: AppTheme.shellMuted,
@@ -419,7 +423,7 @@ class _NutritionCommandCenterScreenState
                                     ),
                                   ),
                                   child: Text(
-                                    'Klima & Elektrolyty',
+                                    'Climate & Electrolytes'.tr(context),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: activeTabIndex == 0
@@ -463,7 +467,7 @@ class _NutritionCommandCenterScreenState
                                     ),
                                   ),
                                   child: Text(
-                                    'Superkompenzace Sacharidů',
+                                    'Carb Supercompensation'.tr(context),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: activeTabIndex == 1
@@ -487,8 +491,17 @@ class _NutritionCommandCenterScreenState
                             ? [
                                 LightSurfaceStatusBanner(
                                   icon: Icons.thermostat_rounded,
-                                  title:
-                                      'POCIŤOVÁ TEPLOTA: ${UnitPreferencesService.instance.formatTemperature(hydrationPlan.effectiveTemperatureC, decimals: 1)}',
+                                  title: 'FEELS-LIKE TEMP: {temp}'
+                                      .tr(context)
+                                      .replaceAll(
+                                        '{temp}',
+                                        UnitPreferencesService.instance
+                                            .formatTemperature(
+                                              hydrationPlan
+                                                  .effectiveTemperatureC,
+                                              decimals: 1,
+                                            ),
+                                      ),
                                   subtitle: heatRisk.guidance,
                                   accent: riskColor,
                                 ),
@@ -497,9 +510,9 @@ class _NutritionCommandCenterScreenState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    const Text(
-                                      'Teplota prostředí:',
-                                      style: TextStyle(
+                                    Text(
+                                      'Ambient temperature:'.tr(context),
+                                      style: const TextStyle(
                                         color: AppTheme.shellMuted,
                                         fontSize: 11,
                                       ),
@@ -536,9 +549,9 @@ class _NutritionCommandCenterScreenState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    const Text(
-                                      'Relativní vlhkost vzduchu:',
-                                      style: TextStyle(
+                                    Text(
+                                      'Relative humidity:'.tr(context),
+                                      style: const TextStyle(
                                         color: AppTheme.shellMuted,
                                         fontSize: 11,
                                       ),
@@ -573,15 +586,20 @@ class _NutritionCommandCenterScreenState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    const Text(
-                                      'Plánovaná délka tréninku:',
-                                      style: TextStyle(
+                                    Text(
+                                      'Planned workout duration:'.tr(context),
+                                      style: const TextStyle(
                                         color: AppTheme.shellMuted,
                                         fontSize: 11,
                                       ),
                                     ),
                                     Text(
-                                      '${durationMin.toStringAsFixed(0)} minut',
+                                      '{min} min'
+                                          .tr(context)
+                                          .replaceAll(
+                                            '{min}',
+                                            durationMin.toStringAsFixed(0),
+                                          ),
                                       style: const TextStyle(
                                         color: AppTheme.accessibleBlue,
                                         fontWeight: FontWeight.bold,
@@ -621,17 +639,17 @@ class _NutritionCommandCenterScreenState
                                             MainAxisAlignment.spaceAround,
                                         children: [
                                           _buildHydrationMetric(
-                                            'POTIVÝ VÝDEJ',
+                                            'SWEAT RATE'.tr(context),
                                             '${hydrationPlan.sweatRateMlPerHour.round()} ml/h',
                                             const Color(0xFF007AFF),
                                           ),
                                           _buildHydrationMetric(
-                                            'POTŘEBA TEKUTIN',
+                                            'FLUID NEED'.tr(context),
                                             '${hydrationPlan.totalFluidRequiredMl.round()} ml',
                                             const Color(0xFFB45309),
                                           ),
                                           _buildHydrationMetric(
-                                            'ZTRÁTA SODÍKU',
+                                            'SODIUM LOSS'.tr(context),
                                             '${hydrationPlan.totalSodiumLossMg.round()} mg',
                                             const Color(0xFFAF52DE),
                                           ),
@@ -651,7 +669,16 @@ class _NutritionCommandCenterScreenState
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
-                                              'Doporučený doušek: ${hydrationPlan.sipVolumeMl.round()} ml každých ${hydrationPlan.drinkingIntervalMinutes} min',
+                                              'Recommended sip: {ml} ml every {min} min'
+                                                  .tr(context)
+                                                  .replaceAll(
+                                                    '{ml}',
+                                                    '${hydrationPlan.sipVolumeMl.round()}',
+                                                  )
+                                                  .replaceAll(
+                                                    '{min}',
+                                                    '${hydrationPlan.drinkingIntervalMinutes}',
+                                                  ),
                                               style: const TextStyle(
                                                 color: AppTheme.shellText,
                                                 fontSize: 11,
@@ -711,16 +738,17 @@ class _NutritionCommandCenterScreenState
                                         CrossAxisAlignment.start,
                                     children: [
                                       Row(
-                                        children: const [
-                                          Icon(
+                                        children: [
+                                          const Icon(
                                             Icons.bolt,
                                             color: Color(0xFFB45309),
                                             size: 20,
                                           ),
-                                          SizedBox(width: 8),
+                                          const SizedBox(width: 8),
                                           Text(
-                                            'GLYKOGENOVÁ SUPERKOMPENZACE (ISSN)',
-                                            style: TextStyle(
+                                            'GLYCOGEN SUPERCOMPENSATION (ISSN)'
+                                                .tr(context),
+                                            style: const TextStyle(
                                               color: Color(0xFFB45309),
                                               fontSize: 11,
                                               fontWeight: FontWeight.w900,
@@ -730,9 +758,10 @@ class _NutritionCommandCenterScreenState
                                         ],
                                       ),
                                       const SizedBox(height: 6),
-                                      const Text(
-                                        'Předzávodní protokol naplnění glykogenových zásob jater a svalů pro eliminaci energetické krize (tzv. zdi).',
-                                        style: TextStyle(
+                                      Text(
+                                        'Pre-race protocol to top up liver and muscle glycogen stores and prevent hitting the wall.'
+                                            .tr(context),
+                                        style: const TextStyle(
                                           color: AppTheme.shellMuted,
                                           fontSize: 10,
                                           height: 1.35,
@@ -742,9 +771,9 @@ class _NutritionCommandCenterScreenState
                                   ),
                                 ),
                                 const SizedBox(height: 14),
-                                const Text(
-                                  'Cílový závod:',
-                                  style: TextStyle(
+                                Text(
+                                  'Target race:'.tr(context),
+                                  style: const TextStyle(
                                     color: AppTheme.shellMuted,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
@@ -757,8 +786,8 @@ class _NutritionCommandCenterScreenState
                                       for (final dist in [
                                         (5.0, '5 km'),
                                         (10.0, '10 km'),
-                                        (21.0975, 'Půlmaraton'),
-                                        (42.195, 'Maraton'),
+                                        (21.0975, 'Half Marathon'.tr(context)),
+                                        (42.195, 'Marathon'.tr(context)),
                                       ])
                                         Expanded(
                                           child: Padding(
@@ -828,9 +857,9 @@ class _NutritionCommandCenterScreenState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    const Text(
-                                      'Tělesná hmotnost běžce:',
-                                      style: TextStyle(
+                                    Text(
+                                      'Runner body weight:'.tr(context),
+                                      style: const TextStyle(
                                         color: AppTheme.shellMuted,
                                         fontSize: 11,
                                       ),
@@ -875,26 +904,26 @@ class _NutritionCommandCenterScreenState
                                         MainAxisAlignment.spaceAround,
                                     children: [
                                       _buildHydrationMetric(
-                                        'DENNÍ CÍL SACHARIDŮ',
+                                        'DAILY CARB TARGET'.tr(context),
                                         '${carbPlan.dailyCarbsGrams.round()} g',
                                         const Color(0xFFB45309),
                                       ),
                                       _buildHydrationMetric(
-                                        'DÁVKA NA KG',
+                                        'DOSE PER KG'.tr(context),
                                         '${carbPlan.carbsPerKgBodyWeight.toStringAsFixed(1)} g/kg',
                                         const Color(0xFF007AFF),
                                       ),
                                       _buildHydrationMetric(
-                                        'DÉLKA PROTOKOLU',
-                                        '${carbPlan.loadingDurationDays} ${carbPlan.loadingDurationDays == 1 ? 'den' : 'dny'}',
+                                        'PROTOCOL LENGTH'.tr(context),
+                                        '${carbPlan.loadingDurationDays} ${(carbPlan.loadingDurationDays == 1 ? 'day' : 'days').tr(context)}',
                                         const Color(0xFFAF52DE),
                                       ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(height: 14),
-                                const Text(
-                                  'DOPORUČENÉ SACHARIDOVÉ ZDROJE:',
+                                Text(
+                                  'RECOMMENDED CARB SOURCES:'.tr(context),
                                   style: TextStyle(
                                     color: AppTheme.shellMuted,
                                     fontSize: 10,
@@ -931,9 +960,9 @@ class _NutritionCommandCenterScreenState
                                     ),
                                   ),
                                 const SizedBox(height: 10),
-                                const Text(
-                                  'STRATEGICKÁ PRAVIDLA:',
-                                  style: TextStyle(
+                                Text(
+                                  'STRATEGIC RULES:'.tr(context),
+                                  style: const TextStyle(
                                     color: AppTheme.shellMuted,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,

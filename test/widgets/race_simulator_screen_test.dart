@@ -275,10 +275,10 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 200));
 
-        expect(find.text('DEN'), findsOneWidget);
-        await tester.tap(find.text('DEN'));
+        expect(find.text('DAY'), findsOneWidget);
+        await tester.tap(find.text('DAY'));
         await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('SOUMRAK'), findsOneWidget);
+        expect(find.text('DUSK'), findsOneWidget);
         expect(
           UnityBridge
               .instance
@@ -286,13 +286,13 @@ void main() {
           contains('golden_hour'),
         );
 
-        await tester.tap(find.text('SOUMRAK'));
+        await tester.tap(find.text('DUSK'));
         await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('NOC'), findsOneWidget);
+        expect(find.text('NIGHT'), findsOneWidget);
 
-        await tester.tap(find.text('NOC'));
+        await tester.tap(find.text('NIGHT'));
         await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('DÉŠŤ'), findsOneWidget);
+        expect(find.text('RAIN'), findsOneWidget);
         expect(
           UnityBridge
               .instance
@@ -371,7 +371,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
 
         final shopLabel = find.bySemanticsLabel(
-          RegExp(r'^Boutique & Tretry\b'),
+          RegExp(r'^Boutique & Spikes\b'),
         );
         await tester.ensureVisible(shopLabel);
         await tester.tap(shopLabel);
@@ -505,18 +505,18 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 200));
 
-        expect(find.text('100m • Taktika: Vyvážená'), findsOneWidget);
-        await tester.tap(find.text('100m • Taktika: Vyvážená'));
+        expect(find.text('100m • Tactic: Balanced'), findsOneWidget);
+        await tester.tap(find.text('100m • Tactic: Balanced'));
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(find.text('100m • Taktika: Útočná'), findsOneWidget);
+        expect(find.text('100m • Tactic: Aggressive'), findsOneWidget);
 
-        await tester.longPress(find.text('100m • Taktika: Útočná'));
+        await tester.longPress(find.text('100m • Tactic: Aggressive'));
         await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('200m • Taktika: Útočná'), findsOneWidget);
+        expect(find.text('200m • Tactic: Aggressive'), findsOneWidget);
 
         expect(find.text('50%'), findsOneWidget);
-        await tester.tap(find.text('Forma'));
+        await tester.tap(find.text('Form'));
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.text('55%'), findsOneWidget);
         expect(find.text('77%'), findsOneWidget);
@@ -527,7 +527,7 @@ void main() {
           contains('Anim_WarmupDynamicLegSwing'),
         );
 
-        await tester.tap(find.text('Energie'));
+        await tester.tap(find.text('Energy'));
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.text('83%'), findsOneWidget);
         expect(

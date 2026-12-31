@@ -107,7 +107,7 @@ class RouteItinerarySheet extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: Tooltip(
-                    message: 'Sbalit itinerář',
+                    message: 'Collapse itinerary'.tr(context),
                     child: CyraFocusableTap(
                       useMaterialInk: true,
                       borderRadius: BorderRadius.circular(16),
@@ -161,11 +161,11 @@ class RouteItinerarySheet extends StatelessWidget {
                   const SizedBox(height: 14),
 
                   // 4. Route Variants Row (IMG_8081.PNG)
-                  _buildRouteVariantsRow(),
+                  _buildRouteVariantsRow(context),
                   const SizedBox(height: 14),
 
                   // 5. Booking Lodging Banner (IMG_8082.PNG)
-                  _buildLodgingBanner(),
+                  _buildLodgingBanner(context),
                   const SizedBox(height: 14),
 
                   // 6. Tools, Weather, Exports, and Athletic Capabilities
@@ -261,7 +261,7 @@ class RouteItinerarySheet extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  stop.title,
+                                  stop.title.tr(context),
                                   style: const TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
@@ -298,7 +298,7 @@ class RouteItinerarySheet extends StatelessWidget {
                               color: index > 0
                                   ? Colors.black54
                                   : Colors.black12,
-                              tooltip: 'Posunout výše',
+                              tooltip: 'Move up'.tr(context),
                               onPressed: index > 0
                                   ? () {
                                       HapticService.selection();
@@ -316,8 +316,8 @@ class RouteItinerarySheet extends StatelessWidget {
                                             title: isSt
                                                 ? 'Start'
                                                 : (isDest
-                                                      ? 'Cíl'
-                                                      : 'Bod ${i + 1}'),
+                                                      ? 'Destination'
+                                                      : 'Stop ${i + 1}'),
                                             isStart: isSt,
                                             isDestination: isDest,
                                             orderIndex: i,
@@ -342,7 +342,7 @@ class RouteItinerarySheet extends StatelessWidget {
                               color: index < stops.length - 1
                                   ? Colors.black54
                                   : Colors.black12,
-                              tooltip: 'Posunout níže',
+                              tooltip: 'Move down'.tr(context),
                               onPressed: index < stops.length - 1
                                   ? () {
                                       HapticService.selection();
@@ -360,8 +360,8 @@ class RouteItinerarySheet extends StatelessWidget {
                                             title: isSt
                                                 ? 'Start'
                                                 : (isDest
-                                                      ? 'Cíl'
-                                                      : 'Bod ${i + 1}'),
+                                                      ? 'Destination'
+                                                      : 'Stop ${i + 1}'),
                                             isStart: isSt,
                                             isDestination: isDest,
                                             orderIndex: i,
@@ -438,6 +438,7 @@ class RouteItinerarySheet extends StatelessWidget {
                     // Intermediate Leg with '+' Insertion Button (IMG_8081.PNG)
                     if (!isLast)
                       _buildIntermediateLegRow(
+                        context: context,
                         index: index,
                         leg: index < legs.length ? legs[index] : null,
                       ),
@@ -456,7 +457,7 @@ class RouteItinerarySheet extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // + Přidat zastávku
+                // + Add stop
                 CyraFocusableTap(
                   useMaterialInk: true,
                   borderRadius: BorderRadius.circular(8),
@@ -464,19 +465,22 @@ class RouteItinerarySheet extends StatelessWidget {
                     HapticService.selection();
                     onAddStop();
                   },
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 6,
+                    ),
                     child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.add_rounded,
                           color: Color(0xFF00A300),
                           size: 20,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
-                          'Přidat zastávku',
-                          style: TextStyle(
+                          'Add stop'.tr(context),
+                          style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF00A300),
@@ -487,9 +491,9 @@ class RouteItinerarySheet extends StatelessWidget {
                   ),
                 ),
 
-                // ⇅ Prohodit Start a Cíl
+                // Swap start and destination
                 Tooltip(
-                  message: 'Prohodit start a cíl',
+                  message: 'Swap start and destination'.tr(context),
                   child: CyraFocusableTap(
                     useMaterialInk: true,
                     borderRadius: BorderRadius.circular(8),
@@ -575,10 +579,13 @@ class RouteItinerarySheet extends StatelessWidget {
   }
 
   Widget _buildIntermediateLegRow({
+    required BuildContext context,
     required int index,
     required RouteLeg? leg,
   }) {
-    final distText = leg != null ? leg.summaryText : '+ Přidat průchozí bod';
+    final distText = leg != null
+        ? leg.summaryText
+        : '+ ${'Add waypoint'.tr(context)}';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
@@ -811,9 +818,12 @@ class RouteItinerarySheet extends StatelessWidget {
                 child: Semantics(
                   header: true,
                   headingLevel: 2,
-                  child: const Text(
-                    'Typ sportu a kola',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  child: Text(
+                    'Sport and bike type'.tr(ctx),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -861,11 +871,11 @@ class RouteItinerarySheet extends StatelessWidget {
 
   void _showDepartureTimePicker(BuildContext context) {
     final times = [
-      'Odjezd nyní',
-      'Za 15 min',
-      'Za 30 min',
-      'Za 1 hodinu',
-      'Zítra ráno (8:00)',
+      'Depart now'.tr(context),
+      'In 15 min'.tr(context),
+      'In 30 min'.tr(context),
+      'In 1 hour'.tr(context),
+      'Tomorrow morning (8:00)'.tr(context),
     ];
     showCyraModalBottomSheet(
       context: context,
@@ -897,9 +907,12 @@ class RouteItinerarySheet extends StatelessWidget {
                 child: Semantics(
                   header: true,
                   headingLevel: 2,
-                  child: const Text(
-                    'Čas odjezdu',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  child: Text(
+                    'Departure time'.tr(ctx),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -941,7 +954,7 @@ class RouteItinerarySheet extends StatelessWidget {
 
   // ── Route Variants Row (IMG_8081.PNG) ────────────────────────────────────
 
-  Widget _buildRouteVariantsRow() {
+  Widget _buildRouteVariantsRow(BuildContext context) {
     // Primary route
     final v1Time = route.formattedDuration;
     final v1Dist = route.formattedDistance;
@@ -971,9 +984,9 @@ class RouteItinerarySheet extends StatelessWidget {
               : '${alt3Dist.toStringAsFixed(1).replaceAll('.', ',')} km');
 
     final variants = [
-      {'time': v1Time, 'dist': v1Dist, 'desc': 'Doporučená'},
-      {'time': v2Time, 'dist': v2Dist, 'desc': 'Přes cyklostezku'},
-      {'time': v3Time, 'dist': v3Dist, 'desc': 'Klidnější'},
+      {'time': v1Time, 'dist': v1Dist, 'desc': 'Recommended'.tr(context)},
+      {'time': v2Time, 'dist': v2Dist, 'desc': 'Via bike path'.tr(context)},
+      {'time': v3Time, 'dist': v3Dist, 'desc': 'Quieter'.tr(context)},
     ];
 
     return Builder(
@@ -1091,7 +1104,7 @@ class RouteItinerarySheet extends StatelessWidget {
 
   // ── Lodging Banner (IMG_8082.PNG) ────────────────────────────────────────
 
-  Widget _buildLodgingBanner() {
+  Widget _buildLodgingBanner(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -1120,21 +1133,21 @@ class RouteItinerarySheet extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Vyhledat ubytování v cíli',
-                  style: TextStyle(
+                  'Find lodging at destination'.tr(context),
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: Colors.black87,
                   ),
                 ),
                 Text(
-                  'Booking.com hotely a penziony',
-                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                  'Booking.com hotels and guesthouses'.tr(context),
+                  style: const TextStyle(fontSize: 11, color: Colors.black54),
                 ),
               ],
             ),
@@ -1182,9 +1195,9 @@ class RouteItinerarySheet extends StatelessWidget {
                     size: 20,
                   ),
                 ),
-                title: const Text(
-                  'Počasí na trase',
-                  style: TextStyle(
+                title: Text(
+                  'Weather on route'.tr(context),
+                  style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: Colors.black87,
@@ -1192,12 +1205,15 @@ class RouteItinerarySheet extends StatelessWidget {
                 ),
                 subtitle: Text(
                   isWeatherEnabled
-                      ? 'Předpověď a směr větru podél trasy zapnuty'
-                      : 'Zobrazit teplotu, srážky a protivítr / zadní vítr',
+                      ? 'Forecast and wind direction along route enabled'.tr(
+                          context,
+                        )
+                      : 'Show temperature, precipitation, and headwind / tailwind'
+                            .tr(context),
                   style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                 ),
                 trailing: Semantics(
-                  label: 'Počasí na trase',
+                  label: 'Weather on route'.tr(context),
                   child: Switch.adaptive(
                     value: isWeatherEnabled,
                     activeTrackColor: const Color(0xFF00A300),
@@ -1216,7 +1232,7 @@ class RouteItinerarySheet extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                   child: Column(
                     children: [
-                      // Segmented Bar: [ Teplota ] | [ Srážky ] | [ Vítr ]
+                      // Segmented Bar: [ Temp ] | [ Precip ] | [ Wind ]
                       Container(
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
@@ -1230,17 +1246,17 @@ class RouteItinerarySheet extends StatelessWidget {
                           child: Row(
                             children: [
                               _buildWeatherSegment(
-                                label: 'Teplota',
+                                label: 'Temperature'.tr(context),
                                 id: 'temperature',
                                 icon: Icons.thermostat_rounded,
                               ),
                               _buildWeatherSegment(
-                                label: 'Srážky',
+                                label: 'Precipitation'.tr(context),
                                 id: 'precipitation',
                                 icon: Icons.water_drop_rounded,
                               ),
                               _buildWeatherSegment(
-                                label: 'Vítr',
+                                label: 'Wind'.tr(context),
                                 id: 'wind',
                                 icon: Icons.air_rounded,
                               ),
@@ -1254,9 +1270,9 @@ class RouteItinerarySheet extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Čas odjezdu: Teď',
-                            style: TextStyle(
+                          Text(
+                            'Departure: Now'.tr(context),
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1267,14 +1283,14 @@ class RouteItinerarySheet extends StatelessWidget {
                               HapticService.selection();
                               onCollapse(); // Collapses to show map weather bubbles (IMG_8087.PNG)
                             },
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                                 vertical: 2,
                               ),
                               child: Text(
-                                'Zobrazit na mapě →',
-                                style: TextStyle(
+                                '${'Show on map'.tr(context)} →',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF0066FF),
@@ -1292,12 +1308,12 @@ class RouteItinerarySheet extends StatelessWidget {
           ),
         ),
 
-        // 2. Exportovat (GPX / FIT Course - IMG_8082.PNG)
+        // 2. Export (GPX / FIT Course - IMG_8082.PNG)
         _buildActionTile(
           icon: Icons.file_upload_outlined,
           iconColor: const Color(0xFF0066FF),
-          title: 'Exportovat',
-          subtitle: 'Uložit nebo sdílet jako GPX soubor či FIT Course',
+          title: 'Export'.tr(context),
+          subtitle: 'Save or share as a GPX file or FIT Course'.tr(context),
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
@@ -1306,12 +1322,15 @@ class RouteItinerarySheet extends StatelessWidget {
           onTap: () => _showExportSheet(context),
         ),
 
-        // 3. Výškový profil (Opens State C - IMG_8082.PNG)
+        // 3. Elevation profile (Opens State C - IMG_8082.PNG)
         _buildActionTile(
           icon: Icons.show_chart_rounded,
           iconColor: const Color(0xFF00A300),
-          title: 'Výškový profil',
-          subtitle: 'Otevře detailní rozbor převýšení, sklonů a povrchů',
+          title: 'Elevation profile'.tr(context),
+          subtitle:
+              'Opens detailed breakdown of elevation, grades, and surfaces'.tr(
+                context,
+              ),
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
@@ -1320,13 +1339,15 @@ class RouteItinerarySheet extends StatelessWidget {
           onTap: onOpenElevationProfile,
         ),
 
-        // 4. Doporučená bota (Shoe Surface Matcher)
+        // 4. Recommended shoe (Shoe Surface Matcher)
         _buildActionTile(
           icon: Icons.directions_run_rounded,
           iconColor: const Color(0xFFAB47BC),
-          title: 'Předpověď opotřebení bot',
-          subtitle:
-              '${route.shoeRecommendation.shoeName} (ušetří ${route.shoeRecommendation.foamSavedPercent.round()}% pěny)',
+          title: 'Shoe wear forecast'.tr(context),
+          subtitle: '{shoe} (saves {pct}% foam)'.trWith({
+            'shoe': route.shoeRecommendation.shoeName,
+            'pct': '${route.shoeRecommendation.foamSavedPercent.round()}',
+          }, context),
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
@@ -1335,16 +1356,21 @@ class RouteItinerarySheet extends StatelessWidget {
           onTap: onShoeAdvisor,
         ),
 
-        // 5. Personalizované tempo běžce (VDOT & Minetti)
+        // 5. Personalized runner pace (VDOT & Minetti)
         _buildActionTile(
           icon: Icons.speed_rounded,
           iconColor: const Color(0xFF26A69A),
-          title: 'Běžcovo tempo (VDOT & Minetti)',
+          title: 'Runner pace (VDOT & Minetti)'.tr(context),
           subtitle: isAthletePacingEnabled
-              ? 'Tempo upraveno dle sklonů a VDOT: ${UnitPreferencesService.instance.formatPaceSecondsPerKm(route.athletePacing.flatPaceMinPerKm * 60)}'
-              : 'Použít profilové VDOT místo obecného turistického času',
+              ? 'Pace adjusted for grade and VDOT: {pace}'.trWith({
+                  'pace': UnitPreferencesService.instance
+                      .formatPaceSecondsPerKm(
+                        route.athletePacing.flatPaceMinPerKm * 60,
+                      ),
+                }, context)
+              : 'Use profile VDOT instead of generic hiking time'.tr(context),
           trailing: Semantics(
-            label: 'Běžcovo tempo (VDOT & Minetti)',
+            label: 'Runner pace (VDOT & Minetti)'.tr(context),
             child: Switch.adaptive(
               value: isAthletePacingEnabled,
               activeTrackColor: const Color(0xFF00A300),
@@ -1356,13 +1382,21 @@ class RouteItinerarySheet extends StatelessWidget {
           ),
         ),
 
-        // 6. Offline stažení koridoru trasy
+        // 6. Offline route corridor download
         _buildActionTile(
           icon: Icons.download_rounded,
           iconColor: const Color(0xFF5C6BC0),
-          title: 'Stáhnout trasu offline',
+          title: 'Download route offline'.tr(context),
           subtitle:
-              'Uložit dlaždice v koridoru ${UnitPreferencesService.instance.formatDistance(2, decimals: UnitPreferencesService.instance.isImperial ? 1 : 0)} pro hory bez signálu',
+              'Save tiles in a {distance} corridor for areas without signal'
+                  .trWith({
+                    'distance': UnitPreferencesService.instance.formatDistance(
+                      2,
+                      decimals: UnitPreferencesService.instance.isImperial
+                          ? 1
+                          : 0,
+                    ),
+                  }, context),
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
@@ -1371,12 +1405,14 @@ class RouteItinerarySheet extends StatelessWidget {
           onTap: onOfflineDownload,
         ),
 
-        // 7. Generátor okruhů („Výlet po okolí“)
+        // 7. Loop generator
         _buildActionTile(
           icon: Icons.loop_rounded,
           iconColor: const Color(0xFFEF5350),
-          title: 'Generátor okruhů („Výlet po okolí“)',
-          subtitle: 'Vygenerovat okruh na míru s měkkým povrchem',
+          title: 'Loop generator'.tr(context),
+          subtitle: 'Generate a custom loop favoring softer surfaces'.tr(
+            context,
+          ),
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
@@ -1385,12 +1421,12 @@ class RouteItinerarySheet extends StatelessWidget {
           onTap: onGenerateLoop,
         ),
 
-        // 8. Živé sdílení trasy (Live Tracking Link)
+        // 8. Live tracking link
         _buildActionTile(
           icon: Icons.radar_rounded,
           iconColor: const Color(0xFF00ACC1),
-          title: 'Živé sdílení trasy (Live Link)',
-          subtitle: 'Odkaz s živou polohou pro rodinu na Mapy.com',
+          title: 'Live route sharing (Live Link)'.tr(context),
+          subtitle: 'Live location link for family on Mapy.com'.tr(context),
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
@@ -1490,9 +1526,12 @@ class RouteItinerarySheet extends StatelessWidget {
                 child: Semantics(
                   header: true,
                   headingLevel: 2,
-                  child: const Text(
-                    'Možnosti exportu trasy',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  child: Text(
+                    'Route export options'.tr(ctx),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -1502,12 +1541,12 @@ class RouteItinerarySheet extends StatelessWidget {
                   Icons.file_download_rounded,
                   color: Color(0xFF0066FF),
                 ),
-                title: const Text(
-                  'Exportovat jako GPX',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                title: Text(
+                  'Export as GPX'.tr(ctx),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text(
-                  'Kompatibilní se všemi sportovními aplikacemi a GPS',
+                subtitle: Text(
+                  'Compatible with all sports apps and GPS devices'.tr(ctx),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -1519,12 +1558,12 @@ class RouteItinerarySheet extends StatelessWidget {
                   Icons.watch_rounded,
                   color: Color(0xFF00A300),
                 ),
-                title: const Text(
-                  'Odeslat do hodinek (Garmin / Apple Watch)',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                title: Text(
+                  'Send to watch (Garmin / Apple Watch)'.tr(ctx),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text(
-                  'Generuje .FIT Course s turn-by-turn vibracemi na křižovatkách',
+                subtitle: Text(
+                  'Generates a .FIT Course with turn-by-turn alerts'.tr(ctx),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -1622,14 +1661,14 @@ class RouteItinerarySheet extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.star_border_rounded, size: 18),
-            label: const Text(
-              'Uložit',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            label: Text(
+              'Save'.tr(context),
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(width: 8),
 
-          // ▲ Navigovat (dominant green)
+          // ▲ Navigate (dominant green)
           Expanded(
             child: FilledButton.icon(
               onPressed: () {
@@ -1651,9 +1690,9 @@ class RouteItinerarySheet extends StatelessWidget {
                 elevation: 2,
               ),
               icon: const Icon(Icons.navigation_rounded, size: 18),
-              label: const Text(
-                '▲ Navigovat',
-                style: TextStyle(
+              label: Text(
+                '▲ ${'Navigate'.tr(context)}',
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -0.2,
@@ -1708,7 +1747,9 @@ List<PlannerStop> reorderPlannerStops(
   for (var i = 0; i < list.length; i++) {
     final isStart = i == 0;
     final isDestination = i == list.length - 1;
-    final title = isStart ? 'Start' : (isDestination ? 'Cíl' : 'Bod ${i + 1}');
+    final title = isStart
+        ? 'Start'
+        : (isDestination ? 'Destination' : 'Stop ${i + 1}');
     updated.add(
       list[i].copyWith(
         title: title,

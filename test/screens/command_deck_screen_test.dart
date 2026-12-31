@@ -56,8 +56,8 @@ void main() {
       await tester.pump();
 
       // Verify initial header and category chip
-      expect(find.text('Sjednocené centrum modulů'), findsOneWidget);
-      expect(find.text('Trénink & Výkon'), findsOneWidget);
+      expect(find.text('Unified module hub'), findsOneWidget);
+      expect(find.text('Training & Performance'), findsOneWidget);
 
       // Verify the first accordion (Training) is open by default and shows items
       expect(find.text('Záznam tréninku'), findsOneWidget);
@@ -68,7 +68,7 @@ void main() {
       expect(tappedCard, equals('_openActivityRecorder'));
 
       // Tap on the accordion header to collapse it
-      final accordionHeader = find.text('Trénink & Sportovní výkon');
+      final accordionHeader = find.text('Training & Sports Performance');
       expect(accordionHeader, findsOneWidget);
       await tester.tap(accordionHeader);
       await tester.pump(const Duration(milliseconds: 200));

@@ -223,9 +223,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify overview title and metrics
-      expect(find.text('Aktivní páry'), findsOneWidget);
-      expect(find.text('Celkem km'), findsOneWidget);
-      expect(find.text('Přidat výbavu'), findsOneWidget);
+      expect(find.text('Active pairs'), findsOneWidget);
+      expect(find.text('Total km'), findsOneWidget);
+      expect(find.text('Add gear'), findsOneWidget);
 
       // Verify shoe cards rendered
       expect(find.text('Nike Vaporfly 3'), findsOneWidget);
@@ -236,7 +236,7 @@ void main() {
       expect(find.text('ASICS'), findsAtLeastNWidgets(1));
 
       // Verify badges
-      expect(find.text('Výchozí'), findsAtLeastNWidgets(1));
+      expect(find.text('Default'), findsAtLeastNWidgets(1));
       expect(find.text('⚡ Karbon'), findsOneWidget);
 
       // Verify quick buttons
@@ -265,7 +265,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Přidat první boty'), findsOneWidget);
+      expect(find.text('Add first shoes'), findsOneWidget);
     });
   });
 }

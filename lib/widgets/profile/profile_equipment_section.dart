@@ -303,7 +303,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   }),
                   icon: const Icon(Icons.expand_more_rounded),
                   label: Text(
-                    'Zobrazit další (${displayedList.length - _visibleEquipmentLimit})',
+                    'Show more ({count})'.trWith({
+                      'count':
+                          '${displayedList.length - _visibleEquipmentLimit}',
+                    }, context),
                   ),
                 ),
               ),
@@ -407,8 +410,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    const Text(
-                      'Sledování kilometrů, únava pěny a rotace obuvi',
+                    Text(
+                      'Mileage tracking, foam fatigue & shoe rotation'.tr(),
                       style: TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 12.5,
@@ -426,7 +429,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             children: [
               Expanded(
                 child: _buildMetricMiniCard(
-                  label: 'Aktivní páry',
+                  label: 'Active pairs',
                   value: '$runningShoesCount',
                   icon: Icons.directions_run_rounded,
                   accentColor: const Color(0xFF007AFF),
@@ -436,8 +439,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               Expanded(
                 child: _buildMetricMiniCard(
                   label: UnitPreferencesService.instance.isImperial
-                      ? 'Celkem mi'
-                      : 'Celkem km',
+                      ? 'Total mi'
+                      : 'Total km',
                   value: UnitPreferencesService.instance.formatDistance(
                     totalTrackedDistance,
                     decimals: 0,
@@ -453,8 +456,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             children: [
               Expanded(
                 child: _buildMetricMiniCard(
-                  label: 'V rotaci',
-                  value: '$gearInRotation párů',
+                  label: 'In rotation',
+                  value: '{n} pair|{n} pairs|{n} pairs'.trPlural(
+                    gearInRotation,
+                  ),
                   icon: Icons.autorenew_rounded,
                   accentColor: const Color(0xFFFF9500),
                 ),
@@ -462,7 +467,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildMetricMiniCard(
-                  label: 'Průměrné tlumení',
+                  label: 'Avg cushioning',
                   value: '${(avgCushioning * 100).toStringAsFixed(0)}%',
                   icon: Icons.speed_rounded,
                   accentColor: avgCushioning > 0.65
@@ -501,15 +506,15 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   elevation: 0,
                 ),
                 icon: const Icon(Icons.add_rounded, size: 20),
-                label: const Text(
-                  'Přidat výbavu',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                label: Text(
+                  'Add gear'.tr(),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
               CyraDisclosureToggle(
                 isExpanded: _showRotationGuidelines,
                 child: IconButton.outlined(
-                  tooltip: 'Zásady střídání obuvi',
+                  tooltip: 'Shoe rotation guidelines'.tr(),
                   onPressed: () {
                     setState(() {
                       _showRotationGuidelines = !_showRotationGuidelines;
@@ -634,9 +639,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       size: 20,
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Zásady vědecké rotace obuvi',
-                      style: TextStyle(
+                    Text(
+                      'Science-based shoe rotation'.tr(),
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                         color: Color(0xFF1C1C1E),
@@ -663,23 +668,29 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 const SizedBox(height: 12),
                 _buildGuidelineRow(
                   icon: Icons.shield_outlined,
-                  title: 'Až o 39 % méně zranění',
+                  title: 'Up to 39% fewer injuries'.tr(),
                   detail:
-                      'Pravidelné střídání 2+ různých modelů bot mění rozložení zátěže na plantární fascii, kolena a achilovky.',
+                      'Rotating 2+ different shoe models varies loading on the plantar fascia, knees, and Achilles tendons.'
+                          .tr(),
                 ),
                 const SizedBox(height: 10),
                 _buildGuidelineRow(
                   icon: Icons.hourglass_empty_rounded,
-                  title: 'Dekomprese pěny (regenerace 24–48 h)',
+                  title: 'Foam decompression (24–48 h recovery)'.tr(),
                   detail:
-                      'Pěny PEBAX a EVA potřebují po tréninku čas na dekompresi buněk. Tím botám prodloužíte efektivní životnost až o ${UnitPreferencesService.instance.formatDistance(150, decimals: 0)}.',
+                      'PEBAX and EVA foams need time to decompress between runs, extending lifespan by up to {distance}.'
+                          .trWith({
+                            'distance': UnitPreferencesService.instance
+                                .formatDistance(150, decimals: 0),
+                          }),
                 ),
                 const SizedBox(height: 10),
                 _buildGuidelineRow(
                   icon: Icons.bolt_outlined,
-                  title: 'Karbonové boty šetřete na závody',
+                  title: 'Save carbon-plated shoes for races'.tr(),
                   detail:
-                      'Tuhé karbonové desky kladou extrémní nároky na lýtka a chodidla. Na klusy používejte pohodlné objemovky bez plátu.',
+                      'Stiff carbon plates put extra load on calves and feet. Use cushioned non-plated trainers for easy miles.'
+                          .tr(),
                 ),
               ],
             ),
@@ -847,24 +858,33 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             explicitChildNodes: true,
             child: Row(
               children: [
-                _buildFilterChip('all', 'Všechny (${activeEquipment.length})'),
+                _buildFilterChip(
+                  'all',
+                  '${'All'.tr()} (${activeEquipment.length})',
+                ),
                 const SizedBox(width: 8),
                 if (shoesCount > 0 || _selectedFilter == 'shoes') ...[
-                  _buildFilterChip('shoes', '👟 Běžecké ($shoesCount)'),
+                  _buildFilterChip(
+                    'shoes',
+                    '👟 ${'Running'.tr()} ($shoesCount)',
+                  ),
                   const SizedBox(width: 8),
                 ],
                 if (spikesCount > 0 || _selectedFilter == 'spikes') ...[
-                  _buildFilterChip('spikes', '⚡ Tretry ($spikesCount)'),
+                  _buildFilterChip(
+                    'spikes',
+                    '⚡ ${'Spikes'.tr()} ($spikesCount)',
+                  ),
                   const SizedBox(width: 8),
                 ],
                 if (bikesCount > 0 || _selectedFilter == 'bikes') ...[
-                  _buildFilterChip('bikes', '🚲 Kola ($bikesCount)'),
+                  _buildFilterChip('bikes', '🚲 ${'Bikes'.tr()} ($bikesCount)'),
                   const SizedBox(width: 8),
                 ],
                 if (retiredEquipment.isNotEmpty || _selectedFilter == 'retired')
                   _buildFilterChip(
                     'retired',
-                    '📦 Vyřazené (${retiredEquipment.length})',
+                    '📦 ${'Retired'.tr()} (${retiredEquipment.length})',
                     isMuted: true,
                   ),
               ],
@@ -893,12 +913,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     fontSize: 13,
                   ),
                   decoration: InputDecoration(
-                    labelText: 'Hledat model, značku, poznámku',
+                    labelText: 'Search model, brand, notes'.tr(),
                     labelStyle: const TextStyle(
                       color: Color(0xFF6C6C70),
                       fontSize: 11.5,
                     ),
-                    hintText: 'Hledat model, značku, poznámku...',
+                    hintText: '${'Search model, brand, notes'.tr()}...',
                     hintStyle: AppTheme.lightHintStyle(fontSize: 12.5),
                     prefixIcon: const Icon(
                       Icons.search_rounded,
@@ -976,23 +996,23 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 return [
                   PopupMenuItem(
                     value: 'distance_desc',
-                    child: Text('Nejvyšší nájezd ($du ↓)'),
+                    child: Text('${'Highest mileage'.tr()} ($du ↓)'),
                   ),
                   PopupMenuItem(
                     value: 'distance_asc',
-                    child: Text('Nejnižší nájezd ($du ↑)'),
+                    child: Text('${'Lowest mileage'.tr()} ($du ↑)'),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'health',
-                    child: Text('Stav tlumení / pěny'),
+                    child: Text('Cushioning / foam health'.tr()),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'recent',
-                    child: Text('Nedávno použité'),
+                    child: Text('Recently used'.tr()),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'name',
-                    child: Text('Abecedně (A–Z)'),
+                    child: Text('Alphabetical (A–Z)'.tr()),
                   ),
                 ];
               },
@@ -1123,7 +1143,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                       // Brand & Subtitle
                       Text(
-                        item.brand?.displayName ?? 'Vlastní model',
+                        item.brand?.displayName ?? 'Custom model'.tr(),
                         style: const TextStyle(
                           color: Color(0xFF6C6C70),
                           fontSize: 12,
@@ -1199,8 +1219,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                     const SizedBox(width: 4),
                                     Text(
                                       item.isDefault
-                                          ? 'Výchozí'
-                                          : 'Nastavit výchozí',
+                                          ? 'Default'.tr()
+                                          : 'Set default'.tr(),
                                       style: const TextStyle(
                                         color: Color(0xFFD97706),
                                         fontSize: 11,
@@ -1215,7 +1235,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           // Retired Badge
                           if (item.isRetired)
                             _buildBadgePill(
-                              label: 'Vyřazeno',
+                              label: 'Retired'.tr(),
                               color: const Color(0xFF6C6C70),
                             ),
                         ],
@@ -1276,7 +1296,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Přidat vzdálenost (+ ${UnitPreferencesService.instance.distanceUnit})',
+                            '${'Add distance'.tr()} (+ ${UnitPreferencesService.instance.distanceUnit})',
                           ),
                         ],
                       ),
@@ -1310,8 +1330,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             const SizedBox(width: 10),
                             Text(
                               item.isDefault
-                                  ? 'Zrušit výchozí'
-                                  : 'Nastavit jako výchozí',
+                                  ? 'Remove Default'.tr()
+                                  : 'Set as Default'.tr(),
                             ),
                           ],
                         ),
@@ -1320,14 +1340,14 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       PopupMenuItem(
                         value: 'retire',
                         child: Row(
-                          children: const [
-                            Icon(
+                          children: [
+                            const Icon(
                               Icons.archive_outlined,
                               size: 18,
                               color: Colors.orange,
                             ),
-                            SizedBox(width: 10),
-                            Text('Vyřadit do archivu'),
+                            const SizedBox(width: 10),
+                            Text('Retire to archive'.tr()),
                           ],
                         ),
                       )
@@ -1335,14 +1355,14 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       PopupMenuItem(
                         value: 'reactivate',
                         child: Row(
-                          children: const [
-                            Icon(
+                          children: [
+                            const Icon(
                               Icons.unarchive_rounded,
                               size: 18,
                               color: Color(0xFF10B981),
                             ),
-                            SizedBox(width: 10),
-                            Text('Obnovit do aktivních'),
+                            const SizedBox(width: 10),
+                            Text('Restore to active'.tr()),
                           ],
                         ),
                       ),
@@ -1350,16 +1370,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     PopupMenuItem(
                       value: 'delete',
                       child: Row(
-                        children: const [
-                          Icon(
+                        children: [
+                          const Icon(
                             Icons.delete_outline_rounded,
                             size: 18,
                             color: Color(0xFFEF4444),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Text(
-                            'Smazat výbavu',
-                            style: TextStyle(color: Color(0xFFEF4444)),
+                            'Delete gear'.tr(),
+                            style: const TextStyle(color: Color(0xFFEF4444)),
                           ),
                         ],
                       ),
@@ -1393,8 +1413,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     ),
                     Text(
                       wearRatio >= 1.0
-                          ? 'Doporučeno vyřadit (${(wearRatio * 100).toStringAsFixed(0)} %)'
-                          : 'Zbývá ${UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0)} (cca ${(remainingKm / 35.0).clamp(0.5, 52).toStringAsFixed(1)} týdnů)',
+                          ? 'Recommended to retire ({pct}%)'.trWith({
+                              'pct': (wearRatio * 100).toStringAsFixed(0),
+                            })
+                          : '{distance} left (approx. {weeks} weeks)'.trWith({
+                              'distance': UnitPreferencesService.instance
+                                  .formatDistance(remainingKm, decimals: 0),
+                              'weeks': (remainingKm / 35.0)
+                                  .clamp(0.5, 52)
+                                  .toStringAsFixed(1),
+                            }),
                       style: TextStyle(
                         color: wearRatio >= 1.0
                             ? const Color(0xFFFF3B30)
@@ -1461,8 +1489,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         children: [
                           Row(
                             children: [
-                              const Text(
-                                'KONDICE TLUMENÍ PĚNY',
+                              Text(
+                                'FOAM CUSHIONING HEALTH'.tr(),
                                 style: TextStyle(
                                   color: Color(0xFF6C6C70),
                                   fontSize: 10,
@@ -1485,11 +1513,14 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           Text(
                             stats.effectiveDistanceKm > 750 ||
                                     stats.cushioningIntegrity < 0.40
-                                ? 'Pěna je prochozená. Hrozí přetížení šlach a okostice.'
+                                ? 'Foam is worn out. Increased risk of tendon and shin overload.'
+                                      .tr()
                                 : (stats.effectiveDistanceKm >= 450 ||
                                           stats.cushioningIntegrity < 0.65
-                                      ? 'Lehká únava pěny. Doporučujeme střídat s dalším párem.'
-                                      : 'Špičková absorpce nárazů a plná reaktivita.'),
+                                      ? 'Mild foam fatigue. Consider rotating with another pair.'
+                                            .tr()
+                                      : 'Peak shock absorption and full responsiveness.'
+                                            .tr()),
                             style: const TextStyle(
                               fontSize: 11,
                               color: Color(0xFF1C1C1E),
@@ -1508,7 +1539,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'Pružnost karbonového plátu: ${(stats.carbonPlateIntegrity! * 100).toStringAsFixed(0)}%',
+                                  'Carbon plate snap: {pct}%'.trWith({
+                                    'pct': (stats.carbonPlateIntegrity! * 100)
+                                        .toStringAsFixed(0),
+                                  }),
                                   style: const TextStyle(
                                     fontSize: 11,
                                     color: Color(0xFF007AFF),
@@ -1572,8 +1606,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                   // Activity breakdown
                   if (stats.activityBreakdown.isNotEmpty) ...[
-                    const Text(
-                      'ROZLOŽENÍ DLE AKTIVIT',
+                    Text(
+                      'BREAKDOWN BY ACTIVITY'.tr(),
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
@@ -1677,7 +1711,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         size: 16,
                       ),
                       label: Text(
-                        item.isDefault ? 'Výchozí' : 'Nastavit výchozí',
+                        item.isDefault ? 'Default'.tr() : 'Set default'.tr(),
                         style: const TextStyle(fontSize: 11),
                       ),
                     ),
@@ -1844,28 +1878,28 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     return Row(
       children: [
         _buildLifespanPill(
-          'Záběh',
+          'Break-in'.tr(),
           '0–${p1.toStringAsFixed(0)}',
           activePhase == 0,
           const Color(0xFF007AFF),
         ),
         const SizedBox(width: 4),
         _buildLifespanPill(
-          'Optimální',
+          'Optimal'.tr(),
           '${p1.toStringAsFixed(0)}–${p2.toStringAsFixed(0)}',
           activePhase == 1,
           const Color(0xFF34C759),
         ),
         const SizedBox(width: 4),
         _buildLifespanPill(
-          'Opotřebení',
+          'Wearing'.tr(),
           '${p2.toStringAsFixed(0)}–${p3.toStringAsFixed(0)}',
           activePhase == 2,
           const Color(0xFFFF9500),
         ),
         const SizedBox(width: 4),
         _buildLifespanPill(
-          'Důchod',
+          'Retired'.tr(),
           '${p3.toStringAsFixed(0)}+',
           activePhase == 3,
           const Color(0xFFFF3B30),
@@ -1941,9 +1975,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           Semantics(
             liveRegion: true,
             container: true,
-            child: const Text(
-              'Žádná výbava neodpovídá filtru',
-              style: TextStyle(
+            child: Text(
+              'No gear matches your filter'.tr(),
+              style: const TextStyle(
                 color: Color(0xFF1C1C1E),
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
@@ -1975,7 +2009,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 ),
               );
             },
-            child: const Text('Zrušit filtry'),
+            child: Text('Clear filters'.tr()),
           ),
         ],
       ),
@@ -1998,18 +2032,18 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             style: BorderStyle.solid,
           ),
         ),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
+            const Icon(
               Icons.add_circle_outline_rounded,
               color: Color(0xFF007AFF),
               size: 20,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
-              'Přidat další boty nebo výbavu',
-              style: TextStyle(
+              'Add more shoes or gear'.tr(),
+              style: const TextStyle(
                 color: Color(0xFF007AFF),
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
@@ -2067,9 +2101,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Přidejte své běžecké boty a kola. Aplikace bude automaticky sledovat nájezd kilometrů, únavu tlumící pěny a navrhovat optimální rotaci pro ochranu kloubů a šlach.',
-              style: TextStyle(
+            Text(
+              'Add your running shoes and bikes. The app automatically tracks mileage, foam fatigue, and suggests optimal rotation to protect your joints and tendons.'
+                  .tr(),
+              style: const TextStyle(
                 color: Color(0xFF6C6C70),
                 height: 1.45,
                 fontSize: 13,
@@ -2097,9 +2132,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 ),
               ),
               icon: const Icon(Icons.add_circle_outline_rounded),
-              label: const Text(
-                'Přidat první boty',
-                style: TextStyle(fontWeight: FontWeight.w700),
+              label: Text(
+                'Add first shoes'.tr(),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -2497,7 +2532,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         header: true,
                         headingLevel: 2,
                         child: Text(
-                          isEditing ? 'Upravit výbavu' : 'Přidat do lockeru',
+                          isEditing
+                              ? 'Edit gear'.tr(sheetContext)
+                              : 'Add to locker'.tr(sheetContext),
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -2524,7 +2561,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // 1. Category Switcher
-                        _buildFormLabel('KATEGORIE VÝBAVY'),
+                        _buildFormLabel('GEAR CATEGORY'.tr(sheetContext)),
                         Semantics(
                           role: SemanticsRole.radioGroup,
                           container: true,
@@ -2532,7 +2569,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           child: Row(
                             children: [
                               _buildCategoryOption(
-                                title: 'Běžecká obuv',
+                                title: 'Running shoes'.tr(sheetContext),
                                 icon: Icons.directions_run_rounded,
                                 isSelected:
                                     selectedCategory ==
@@ -2562,7 +2599,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               ),
                               const SizedBox(width: 8),
                               _buildCategoryOption(
-                                title: 'Kolo',
+                                title: 'Bike'.tr(sheetContext),
                                 icon: Icons.directions_bike_rounded,
                                 isSelected:
                                     selectedCategory == EquipmentCategory.bike,
@@ -2579,7 +2616,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         const SizedBox(height: 18),
 
                         // 2. Brand Selector
-                        _buildFormLabel('ZNAČKA'),
+                        _buildFormLabel('BRAND'.tr(sheetContext)),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
@@ -2627,11 +2664,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           Row(
                             children: [
                               _buildFormLabel(
-                                'POPULÁRNÍ MODELY (1-TAP VYPLNĚNÍ)',
+                                'POPULAR MODELS (1-TAP FILL)'.tr(sheetContext),
                               ),
                               const Spacer(),
-                              const Text(
-                                'Klikněte pro předvyplnění',
+                              Text(
+                                'Tap to autofill'.tr(sheetContext),
                                 style: TextStyle(
                                   color: Color(0xFF6C6C70),
                                   fontSize: 10,
@@ -2666,7 +2703,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         ],
 
                         // 4. Model Name Input
-                        _buildFormLabel('NÁZEV MODELU *'),
+                        _buildFormLabel('${'MODEL NAME'.tr(sheetContext)} *'),
                         TextField(
                           controller: nameController,
                           focusNode: nameFocus,
@@ -2677,12 +2714,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             }
                           },
                           decoration: InputDecoration(
-                            labelText: 'Název modelu *',
+                            labelText: '${'Model name'.tr(sheetContext)} *',
                             errorText: nameError,
                             errorMaxLines: 2,
                             hintText: selectedBrand != null
-                                ? 'např. Vaporfly 3'
-                                : 'např. Nike Vaporfly 3',
+                                ? 'e.g. Vaporfly 3'.tr(sheetContext)
+                                : 'e.g. Nike Vaporfly 3'.tr(sheetContext),
                             filled: true,
                             fillColor: Colors.white,
                             prefixIcon: const Icon(
@@ -2715,20 +2752,20 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                         // 5. Shoe Role / Rotation Purpose
                         if (selectedCategory != EquipmentCategory.bike) ...[
-                          _buildFormLabel('ÚČEL V ROTACI OBUVI'),
+                          _buildFormLabel('ROTATION ROLE'.tr(sheetContext)),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             children: [
                               _buildRoleChoice(
                                 'daily',
-                                '🏃 Denní objem',
+                                '🏃 ${'Daily trainer'.tr(sheetContext)}',
                                 selectedRole,
                                 (r) => setModalState(() => selectedRole = r),
                               ),
                               _buildRoleChoice(
                                 'race',
-                                '⚡ Závodní',
+                                '⚡ ${'Race'.tr(sheetContext)}',
                                 selectedRole,
                                 (r) => setModalState(() => selectedRole = r),
                               ),
@@ -2752,7 +2789,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               ),
                               _buildRoleChoice(
                                 'track',
-                                '⏱️ Dráha',
+                                '⏱️ ${'Track'.tr(sheetContext)}',
                                 selectedRole,
                                 (r) => setModalState(() => selectedRole = r),
                               ),
@@ -2778,8 +2815,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               ),
                             ),
                             child: SwitchListTile(
-                              title: const Text(
-                                'Karbonový plát (Carbon Plate)',
+                              title: Text(
+                                'Carbon plate'.tr(sheetContext),
                                 style: TextStyle(
                                   color: Color(0xFF1C1C1E),
                                   fontWeight: FontWeight.w700,
@@ -2787,7 +2824,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 ),
                               ),
                               subtitle: Text(
-                                'Závodní tuhá deska s rychlou odezvou a specifickým limitem životnosti (cca ${UnitPreferencesService.instance.formatDistance(350, decimals: 0)}).',
+                                'Stiff racing plate with snappy return and shorter lifespan (approx. {distance}).'
+                                    .trWith({
+                                      'distance': UnitPreferencesService
+                                          .instance
+                                          .formatDistance(350, decimals: 0),
+                                    }, sheetContext),
                                 style: const TextStyle(
                                   color: Color(0xFF6C6C70),
                                   fontSize: 11.5,
@@ -2817,7 +2859,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   _buildFormLabel(
-                                    'POČÁTEČNÍ STAV (${UnitPreferencesService.instance.distanceUnit.toUpperCase()})',
+                                    'STARTING DISTANCE ({unit})'.trWith({
+                                      'unit': UnitPreferencesService
+                                          .instance
+                                          .distanceUnit
+                                          .toUpperCase(),
+                                    }, sheetContext),
                                   ),
                                   TextField(
                                     controller: initialKmController,
@@ -2837,8 +2884,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                       color: Color(0xFF1C1C1E),
                                     ),
                                     decoration: InputDecoration(
-                                      labelText:
-                                          'Počáteční stav (${UnitPreferencesService.instance.distanceUnit})',
+                                      labelText: 'Starting distance ({unit})'
+                                          .trWith({
+                                            'unit': UnitPreferencesService
+                                                .instance
+                                                .distanceUnit,
+                                          }, sheetContext),
                                       errorText: initialKmError,
                                       hintText: '0.0',
                                       suffixText: UnitPreferencesService
@@ -2872,7 +2923,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   _buildFormLabel(
-                                    'CÍLOVÝ LIMIT (${UnitPreferencesService.instance.distanceUnit.toUpperCase()})',
+                                    'TARGET LIMIT ({unit})'.trWith({
+                                      'unit': UnitPreferencesService
+                                          .instance
+                                          .distanceUnit
+                                          .toUpperCase(),
+                                    }, sheetContext),
                                   ),
                                   TextField(
                                     controller: maxKmController,
@@ -2890,8 +2946,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                       color: Color(0xFF1C1C1E),
                                     ),
                                     decoration: InputDecoration(
-                                      labelText:
-                                          'Cílový limit (${UnitPreferencesService.instance.distanceUnit})',
+                                      labelText: 'Target limit ({unit})'
+                                          .trWith({
+                                            'unit': UnitPreferencesService
+                                                .instance
+                                                .distanceUnit,
+                                          }, sheetContext),
                                       errorText: maxKmError,
                                       hintText: UnitPreferencesService.instance
                                           .distanceInPreferredUnit(700)
@@ -2933,7 +2993,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _buildFormLabel('HMOTNOST (VOLITELNÉ)'),
+                                    _buildFormLabel(
+                                      'WEIGHT (OPTIONAL)'.tr(sheetContext),
+                                    ),
                                     TextField(
                                       controller: weightController,
                                       focusNode: weightFocus,
@@ -2952,9 +3014,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                         color: Color(0xFF1C1C1E),
                                       ),
                                       decoration: InputDecoration(
-                                        labelText: 'Hmotnost (volitelné)',
+                                        labelText: 'Weight (optional)'.tr(
+                                          sheetContext,
+                                        ),
                                         errorText: weightError,
-                                        hintText: 'např. 210',
+                                        hintText: 'e.g. 210'.tr(sheetContext),
                                         suffixText: 'g',
                                         suffixStyle: const TextStyle(
                                           color: Color(0xFF6C6C70),
@@ -2987,7 +3051,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _buildFormLabel('DROP PATA-ŠPIČKA'),
+                                    _buildFormLabel(
+                                      'HEEL-TO-TOE DROP'.tr(sheetContext),
+                                    ),
                                     TextField(
                                       controller: dropController,
                                       focusNode: dropFocus,
@@ -3004,9 +3070,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                         color: Color(0xFF1C1C1E),
                                       ),
                                       decoration: InputDecoration(
-                                        labelText: 'Drop pata-špička',
+                                        labelText: 'Heel-to-toe drop'.tr(
+                                          sheetContext,
+                                        ),
                                         errorText: dropError,
-                                        hintText: 'např. 8',
+                                        hintText: 'e.g. 8'.tr(sheetContext),
                                         suffixText: 'mm',
                                         suffixStyle: const TextStyle(
                                           color: Color(0xFF6C6C70),
@@ -3040,14 +3108,15 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         ],
 
                         // 8. Notes / Nickname
-                        _buildFormLabel('POZNÁMKA / PŘEZDÍVKA'),
+                        _buildFormLabel('NOTES / NICKNAME'.tr(sheetContext)),
                         TextField(
                           controller: notesController,
                           style: const TextStyle(color: Color(0xFF1C1C1E)),
                           decoration: InputDecoration(
-                            labelText: 'Poznámka / přezdívka',
-                            hintText:
-                                'např. Závodní speciál na podzimní maraton',
+                            labelText: 'Notes / nickname'.tr(sheetContext),
+                            hintText: 'e.g. Marathon race-day shoe'.tr(
+                              sheetContext,
+                            ),
                             filled: true,
                             fillColor: Colors.white,
                             border: OutlineInputBorder(
@@ -3136,16 +3205,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           ),
                           child: SwitchListTile(
                             title: Row(
-                              children: const [
-                                Icon(
+                              children: [
+                                const Icon(
                                   Icons.star_rounded,
                                   color: Colors.amber,
                                   size: 20,
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
-                                  'Nastavit jako výchozí výbavu',
-                                  style: TextStyle(
+                                  'Set as default gear'.tr(sheetContext),
+                                  style: const TextStyle(
                                     color: Color(0xFF1C1C1E),
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14,
@@ -3153,8 +3222,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 ),
                               ],
                             ),
-                            subtitle: const Text(
-                              'Bude automaticky přiřazena k nově zaznamenaným aktivitám.',
+                            subtitle: Text(
+                              'Automatically assigned to newly recorded activities.'
+                                  .tr(sheetContext),
                               style: TextStyle(
                                 color: Color(0xFF6C6C70),
                                 fontSize: 11.5,
@@ -3202,22 +3272,25 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               final errInitial =
                                   NumericFormValidators.nonNegativeDecimal(
                                     initialKmController.text,
-                                    fieldLabel: 'Počáteční stav ($du)',
+                                    fieldLabel:
+                                        '${'Starting distance'.tr(sheetContext)} ($du)',
                                     unit: du,
                                     context: sheetContext,
                                   );
-                              final errMax =
-                                  NumericFormValidators.positiveDecimal(
-                                    maxKmController.text,
-                                    fieldLabel: 'Cílový limit ($du)',
-                                    unit: du,
-                                    context: sheetContext,
-                                  );
+                              final errMax = NumericFormValidators.positiveDecimal(
+                                maxKmController.text,
+                                fieldLabel:
+                                    '${'Target limit'.tr(sheetContext)} ($du)',
+                                unit: du,
+                                context: sheetContext,
+                              );
                               final errWeight =
                                   selectedCategory != EquipmentCategory.bike
                                   ? NumericFormValidators.optionalPositiveDecimal(
                                       weightController.text,
-                                      fieldLabel: 'Hmotnost (volitelné)',
+                                      fieldLabel: 'Weight (optional)'.tr(
+                                        sheetContext,
+                                      ),
                                       unit: 'g',
                                       context: sheetContext,
                                     )
@@ -3226,7 +3299,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   selectedCategory != EquipmentCategory.bike
                                   ? NumericFormValidators.optionalNonNegativeDecimal(
                                       dropController.text,
-                                      fieldLabel: 'Drop pata-špička',
+                                      fieldLabel: 'Heel-to-toe drop'.tr(
+                                        sheetContext,
+                                      ),
                                       unit: 'mm',
                                       context: sheetContext,
                                     )
@@ -3368,8 +3443,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               messenger.showSnackBar(
                                 CyraSnackBar.build(
                                   message: isEditing
-                                      ? 'Výbava byla úspěšně upravena.'
-                                      : 'Nová výbava byla přidána do lockeru.',
+                                      ? 'Gear updated successfully.'.tr()
+                                      : 'New gear added to locker.'.tr(),
                                   backgroundColor: const Color(0xFF10B981),
                                 ),
                               );
@@ -3383,7 +3458,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               ),
                             ),
                             child: Text(
-                              isEditing ? 'Uložit změny' : 'Přidat do lockeru',
+                              isEditing
+                                  ? 'Save Changes'.tr(sheetContext)
+                                  : 'Add to locker'.tr(sheetContext),
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -3542,7 +3619,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         header: true,
                         headingLevel: 2,
                         child: Text(
-                          'Přidat kilometry do: ${item.name}',
+                          'Add distance to: {name}'.trWith({
+                            'name': item.name,
+                          }, sheetContext),
                           style: const TextStyle(
                             color: Color(0xFF1C1C1E),
                             fontSize: 16,
@@ -3555,7 +3634,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Aktuální stav: ${UnitPreferencesService.instance.formatDistance(stats.displayDistanceKm, decimals: 1)}',
+                  'Current total: {distance}'.trWith({
+                    'distance': UnitPreferencesService.instance.formatDistance(
+                      stats.displayDistanceKm,
+                      decimals: 1,
+                    ),
+                  }, sheetContext),
                   style: const TextStyle(
                     color: Color(0xFF6C6C70),
                     fontSize: 13,
@@ -3591,8 +3675,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         widget.onReloadProfile();
                         messenger.showSnackBar(
                           CyraSnackBar.build(
-                            message:
-                                'Přidáno +${UnitPreferencesService.instance.formatDistance(km, decimals: 0)} do ${item.name}.',
+                            message: 'Added +{distance} to {name}.'.trWith({
+                              'distance': UnitPreferencesService.instance
+                                  .formatDistance(km, decimals: 0),
+                              'name': item.name,
+                            }),
                             backgroundColor: const Color(0xFF248A3D),
                           ),
                         );
@@ -3616,11 +3703,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   ),
                   style: const TextStyle(color: Color(0xFF1C1C1E)),
                   decoration: InputDecoration(
-                    labelText:
-                        'Vlastní počet ${UnitPreferencesService.instance.distanceUnit}',
+                    labelText: 'Custom {unit}'.trWith({
+                      'unit': UnitPreferencesService.instance.distanceUnit,
+                    }, sheetContext),
                     errorText: distanceError,
-                    hintText:
-                        'Nebo zadejte vlastní počet ${UnitPreferencesService.instance.distanceUnit}',
+                    hintText: 'Or enter custom {unit}'.trWith({
+                      'unit': UnitPreferencesService.instance.distanceUnit,
+                    }, sheetContext),
                     suffixText: UnitPreferencesService.instance.distanceUnit,
                     suffixStyle: const TextStyle(color: Color(0xFF6C6C70)),
                     filled: true,
@@ -3642,7 +3731,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => Navigator.pop(sheetContext),
-                        child: const Text('Zrušit'),
+                        child: Text('Cancel'.tr(sheetContext)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -3653,7 +3742,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               UnitPreferencesService.instance.distanceUnit;
                           final err = NumericFormValidators.positiveDecimal(
                             distanceController.text,
-                            fieldLabel: 'Vlastní počet $du',
+                            fieldLabel: 'Custom {unit}'.trWith({
+                              'unit': du,
+                            }, sheetContext),
                             unit: du,
                             context: sheetContext,
                           );
@@ -3684,7 +3775,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           backgroundColor: const Color(0xFF2563EB),
                         ),
                         child: Text(
-                          'Přičíst ${UnitPreferencesService.instance.distanceUnit}',
+                          'Add {unit}'.trWith({
+                            'unit':
+                                UnitPreferencesService.instance.distanceUnit,
+                          }, sheetContext),
                         ),
                       ),
                     ),
@@ -3729,11 +3823,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     widget.onReloadProfile();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('${item.name} byla přesunuta do archivu vyřazených.'),
+        content: Text(
+          '{name} moved to retired archive.'.trWith({'name': item.name}),
+        ),
         duration: const Duration(days: 1),
         showCloseIcon: true,
         action: SnackBarAction(
-          label: 'Zpět',
+          label: 'Undo'.tr(),
           onPressed: () => _reactivateItem(item),
         ),
       ),
@@ -3747,7 +3843,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     widget.onReloadProfile();
     messenger.showSnackBar(
       CyraSnackBar.build(
-        message: '${item.name} byla obnovena zpět mezi aktivní obuv.',
+        message: '{name} restored to active gear.'.trWith({'name': item.name}),
         backgroundColor: const Color(0xFF10B981),
       ),
     );
@@ -3762,28 +3858,29 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: Color(0xFFEF4444), width: 1.0),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
-            SizedBox(width: 10),
+            const Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Smazat výbavu?',
-                style: TextStyle(color: Colors.white),
+                'Delete gear?'.tr(dialogContext),
+                style: const TextStyle(color: Colors.white),
               ),
             ),
           ],
         ),
         content: Text(
-          'Opravdu chcete trvale smazat model "${item.name}"?\n\nHistorie dříve zaznamenaných tréninků zůstane zachována.',
+          'Permanently delete "{name}"?\n\nHistory of previously recorded workouts will be kept.'
+              .trWith({'name': item.name}, dialogContext),
           style: const TextStyle(color: Colors.white70, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text(
-              'Zrušit',
-              style: TextStyle(color: Colors.white60),
+            child: Text(
+              'Cancel'.tr(dialogContext),
+              style: const TextStyle(color: Colors.white60),
             ),
           ),
           ElevatedButton(
@@ -3804,12 +3901,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               widget.onReloadProfile();
               messenger.showSnackBar(
                 CyraSnackBar.build(
-                  message: '${item.name} byla smazána.',
+                  message: '{name} was deleted.'.trWith({'name': item.name}),
                   backgroundColor: const Color(0xFFEF4444),
                 ),
               );
             },
-            child: const Text('Trvale smazat'),
+            child: Text('Delete permanently'.tr(dialogContext)),
           ),
         ],
       ),
@@ -3976,7 +4073,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           accentColor: Color(0xFFEF4444),
           popularModels: [
             'Madone SLR',
-            'Émonda SLR',
+            '\u00c9monda SLR',
             'Domane SLR',
             'Speed Concept',
           ],

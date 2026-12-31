@@ -41,7 +41,7 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    final buttonFinder = find.text('Sdílet příběh');
+    final buttonFinder = find.text('Share story');
     await tester.ensureVisible(buttonFinder);
     await tester.pumpAndSettle();
 

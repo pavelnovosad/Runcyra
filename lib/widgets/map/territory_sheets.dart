@@ -61,7 +61,7 @@ class TerritoryCommandSheet extends StatefulWidget {
 }
 
 class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
-  int _selectedTab = 0; // 0: Přehled, 1: Moje území, 2: Boje
+  int _selectedTab = 0; // 0: Overview, 1: My territories, 2: Battles
   late TerritoryColorPreset _activeColor;
   late TerritorySnapshot _currentSnapshot;
 
@@ -118,7 +118,7 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'TERITORIÁLNÍ MAPA',
+                          'TERRITORY MAP'.tr(context),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -132,11 +132,11 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                         Semantics(
                           header: true,
                           headingLevel: 2,
-                          child: const Text(
-                            'Obsazování území',
+                          child: Text(
+                            'Territory Capture'.tr(context),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: AppTheme.shellText,
                               fontSize: 21,
                               fontWeight: FontWeight.w800,
@@ -206,7 +206,15 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                           ),
                         ),
                         child: Text(
-                          'Liga: ${league.label}',
+                          'League: {league}'
+                              .tr(context)
+                              .replaceAll(
+                                '{league}',
+                                (league == TerritoryLeague.cycling
+                                        ? 'Bike'
+                                        : 'Run')
+                                    .tr(context),
+                              ),
                           style: TextStyle(
                             color: _currentSnapshot.activeLeague == league
                                 ? Colors.white
@@ -230,7 +238,12 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Impérium +${_currentSnapshot.empireBonusPercent} %',
+                        'Empire +{percent}%'
+                            .tr(context)
+                            .replaceAll(
+                              '{percent}',
+                              '${_currentSnapshot.empireBonusPercent}',
+                            ),
                         style: const TextStyle(
                           color: Color(0xFFB45309),
                           fontSize: 11,
@@ -260,7 +273,11 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
   }
 
   Widget _buildSegmentedControl() {
-    const labels = ['Přehled', 'Moje území', 'Boje'];
+    final labels = [
+      'Overview'.tr(context),
+      'My territories'.tr(context),
+      'Battles'.tr(context),
+    ];
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -364,11 +381,11 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'MOJE CELKOVÁ PLOCHA',
+                        Text(
+                          'MY TOTAL AREA'.tr(context),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: AppTheme.shellMuted,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -408,7 +425,9 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          'Pořadí #${snap.playerRank}',
+                          'Rank #{rank}'
+                              .tr(context)
+                              .replaceAll('{rank}', '${snap.playerRank}'),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -419,7 +438,12 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Ukradeno +${formatTerritoryArea(snap.totalStolenAreaM2)}',
+                        'Stolen +{area}'
+                            .tr(context)
+                            .replaceAll(
+                              '{area}',
+                              formatTerritoryArea(snap.totalStolenAreaM2),
+                            ),
                         style: const TextStyle(
                           color: Color(0xFF059669),
                           fontSize: 11.5,
@@ -447,10 +471,19 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                   Expanded(
                     child: Text(
                       snap.playerRank == 1
-                          ? 'Jsi Král čtvrti! Udržuj své sektory opevněné.'
+                          ? 'You are the District King! Keep your sectors fortified.'
+                                .tr(context)
                           : (leader != null
-                                ? 'Chybí ti ${formatTerritoryArea(gapToLeaderM2)} na 1. místo (${leader.ownerName})'
-                                : 'Uběhni okruh a zaber první zónu'),
+                                ? '{area} behind 1st place ({name})'
+                                      .tr(context)
+                                      .replaceAll(
+                                        '{area}',
+                                        formatTerritoryArea(gapToLeaderM2),
+                                      )
+                                      .replaceAll('{name}', leader.ownerName)
+                                : 'Run a loop to claim your first zone'.tr(
+                                    context,
+                                  )),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -466,9 +499,9 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
           ),
         ),
         const SizedBox(height: 18),
-        const Text(
-          'BARVA TVÉHO ÚZEMÍ',
-          style: TextStyle(
+        Text(
+          'YOUR TERRITORY COLOR'.tr(context),
+          style: const TextStyle(
             color: AppTheme.shellMuted,
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
@@ -529,9 +562,9 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
           ),
         ),
         const SizedBox(height: 20),
-        const Text(
-          'ŽEBŘÍČEK OKOLÍ (KRÁL ČTVRTI)',
-          style: TextStyle(
+        Text(
+          'NEIGHBORHOOD LEADERBOARD (DISTRICT KING)'.tr(context),
+          style: const TextStyle(
             color: AppTheme.shellMuted,
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
@@ -604,8 +637,19 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                             Expanded(
                               child: Text(
                                 entry.isPlayer
-                                    ? 'Ty (${entry.territoryCount} zón)'
-                                    : '${entry.ownerName} (${entry.territoryCount} zón)',
+                                    ? 'You ({count} zones)'
+                                          .tr(context)
+                                          .replaceAll(
+                                            '{count}',
+                                            '${entry.territoryCount}',
+                                          )
+                                    : '{name} ({count} zones)'
+                                          .tr(context)
+                                          .replaceAll('{name}', entry.ownerName)
+                                          .replaceAll(
+                                            '{count}',
+                                            '${entry.territoryCount}',
+                                          ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -671,19 +715,20 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
           children: [
             Icon(Icons.shield_outlined, size: 38, color: _activeColor.color),
             const SizedBox(height: 10),
-            const Text(
-              'Zatím nemáš žádné území',
-              style: TextStyle(
+            Text(
+              'No territories claimed yet'.tr(context),
+              style: const TextStyle(
                 color: AppTheme.shellText,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Uběhni uzavřený okruh a zaber své první území. Překryj území soupeřů na mapě a ukradni jim ho.',
+            Text(
+              'Run a closed loop to claim your first territory. Overlap rival zones on the map to steal them.'
+                  .tr(context),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: AppTheme.shellMuted,
                 fontSize: 13,
                 height: 1.4,
@@ -705,9 +750,9 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                   ),
                 ),
                 icon: const Icon(Icons.bolt_rounded, size: 18),
-                label: const Text(
-                  'Vyrazit zabrat území',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                label: Text(
+                  'Go claim territory'.tr(context),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -767,7 +812,19 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                                   ),
                                 ),
                                 Text(
-                                  'Úroveň ${t.defenseLevel} • ${t.tierLabel}',
+                                  'Level {level} • {tier}'
+                                      .tr(context)
+                                      .replaceAll(
+                                        '{level}',
+                                        '${t.defenseLevel}',
+                                      )
+                                      .replaceAll(
+                                        '{tier}',
+                                        _localizedTierLabel(
+                                          context,
+                                          t.defenseLevel,
+                                        ),
+                                      ),
                                   style: const TextStyle(
                                     color: AppTheme.shellMuted,
                                     fontSize: 12,
@@ -792,7 +849,9 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                                 ),
                               ),
                               Text(
-                                'Čerstvost $freshnessPct %',
+                                'Freshness {pct}%'
+                                    .tr(context)
+                                    .replaceAll('{pct}', '$freshnessPct'),
                                 style: const TextStyle(
                                   color: AppTheme.shellMuted,
                                   fontSize: 11,
@@ -837,23 +896,31 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppTheme.shellBorder),
         ),
-        child: const Column(
+        child: Column(
           children: [
-            Icon(Icons.history_rounded, size: 34, color: AppTheme.shellMuted),
-            SizedBox(height: 8),
+            const Icon(
+              Icons.history_rounded,
+              size: 34,
+              color: AppTheme.shellMuted,
+            ),
+            const SizedBox(height: 8),
             Text(
-              'Zatím žádné bitvy o území',
-              style: TextStyle(
+              'No territory battles yet'.tr(context),
+              style: const TextStyle(
                 color: AppTheme.shellText,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
-              'Každý zabraný, opevněný nebo ukradený sektor se zde automaticky zapíše.',
+              'Every claimed, fortified, or stolen sector is logged here automatically.'
+                  .tr(context),
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.shellMuted, fontSize: 12.5),
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 12.5,
+              ),
             ),
           ],
         ),
@@ -938,10 +1005,14 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
 
   String _formatRelativeDate(DateTime dt) {
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1) return 'Právě teď';
-    if (diff.inHours < 1) return 'Před ${diff.inMinutes} min';
-    if (diff.inDays < 1) return 'Před ${diff.inHours} h';
-    return 'Před ${diff.inDays} d';
+    if (diff.inMinutes < 1) return 'Just now'.tr(context);
+    if (diff.inHours < 1) {
+      return '{n} min ago'.tr(context).replaceAll('{n}', '${diff.inMinutes}');
+    }
+    if (diff.inDays < 1) {
+      return '{n} h ago'.tr(context).replaceAll('{n}', '${diff.inHours}');
+    }
+    return '{n} d ago'.tr(context).replaceAll('{n}', '${diff.inDays}');
   }
 }
 
@@ -1034,8 +1105,13 @@ class TerritoryDetailSheet extends StatelessWidget {
                         Flexible(
                           child: Text(
                             isPlayer
-                                ? 'TVOJE ÚZEMÍ'
-                                : 'SOUPEŘ • ${territory.ownerName.toUpperCase()}',
+                                ? 'YOUR TERRITORY'.tr(context)
+                                : 'RIVAL • {name}'
+                                      .tr(context)
+                                      .replaceAll(
+                                        '{name}',
+                                        territory.ownerName.toUpperCase(),
+                                      ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1053,8 +1129,8 @@ class TerritoryDetailSheet extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   territory.mergedZoneCount > 1
-                      ? '${territory.league.label} • Impérium ${territory.mergedZoneCount}×'
-                      : '${territory.league.label} • ${territory.tierLabel}',
+                      ? '${(territory.league == TerritoryLeague.cycling ? 'Bike' : 'Run').tr(context)} • ${'Empire {count}×'.tr(context).replaceAll('{count}', '${territory.mergedZoneCount}')}'
+                      : '${(territory.league == TerritoryLeague.cycling ? 'Bike' : 'Run').tr(context)} • ${_localizedTierLabel(context, territory.defenseLevel)}',
                   style: const TextStyle(
                     color: AppTheme.shellMuted,
                     fontSize: 12,
@@ -1136,7 +1212,12 @@ class TerritoryDetailSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Obrana Lv. ${territory.defenseLevel}/5',
+                          'Defense Lv. {level}/5'
+                              .tr(context)
+                              .replaceAll(
+                                '{level}',
+                                '${territory.defenseLevel}',
+                              ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -1170,13 +1251,26 @@ class TerritoryDetailSheet extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _statChip(
-                    'Čerstvost • ${territory.freshness >= 0.60 ? 'Silná' : (territory.freshness >= 0.30 ? 'Slábne' : 'Ohroženo')}',
+                    'Freshness • {status}'
+                        .tr(context)
+                        .replaceAll(
+                          '{status}',
+                          (territory.freshness >= 0.60
+                                  ? 'Strong'
+                                  : (territory.freshness >= 0.30
+                                        ? 'Fading'
+                                        : 'At risk'))
+                              .tr(context),
+                        ),
                     '$freshnessPct %',
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _statChip('Síla', '${territory.dominancePower}'),
+                  child: _statChip(
+                    'Strength'.tr(context),
+                    '${territory.dominancePower}',
+                  ),
                 ),
               ],
             ),
@@ -1219,9 +1313,9 @@ class TerritoryDetailSheet extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.ios_share_rounded, size: 17),
-                      label: const Text(
-                        'Sdílet',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      label: Text(
+                        'Share'.tr(context),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -1246,9 +1340,9 @@ class TerritoryDetailSheet extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.route_outlined, size: 17),
-                      label: const Text(
-                        'Naplánovat',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      label: Text(
+                        'Plan'.tr(context),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -1274,7 +1368,9 @@ class TerritoryDetailSheet extends StatelessWidget {
                       size: 18,
                     ),
                     label: Text(
-                      isPlayer ? 'Opevnit hlídkou' : 'Dobýt území',
+                      (isPlayer ? 'Fortify patrol' : 'Capture territory').tr(
+                        context,
+                      ),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -1320,4 +1416,14 @@ class TerritoryDetailSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+String _localizedTierLabel(BuildContext context, int defenseLevel) {
+  return switch (defenseLevel) {
+    1 => 'Scout'.tr(context),
+    2 => 'Guardian'.tr(context),
+    3 => 'Commander'.tr(context),
+    4 => 'District Lord'.tr(context),
+    _ => 'Legend'.tr(context),
+  };
 }

@@ -583,7 +583,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       if (!mounted) return;
       setState(() {
         _isRefreshing = false;
-        _loadError = 'Používají se uložená diagnostická data (offline mód).';
+        _loadError = 'Using cached diagnostic data (offline mode).'.tr();
       });
     }
   }
@@ -840,10 +840,11 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
               ),
               cursorColor: const Color(0xFF007AFF),
               decoration: InputDecoration(
-                labelText:
-                    'Hledat mezi ${_allCards.length}+ laboratorními moduly',
+                labelText: 'Search {count}+ lab modules'.trWith({
+                  'count': '${_allCards.length}',
+                }, context),
                 hintText:
-                    'Hledat mezi ${_allCards.length}+ laboratorními moduly...',
+                    '${'Search {count}+ lab modules'.trWith({'count': '${_allCards.length}'}, context)}...',
                 hintStyle: const TextStyle(
                   color: Color(0xFF6E6E73),
                   fontSize: 13.5,
@@ -943,8 +944,8 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _sectionHeader(
-                'Připnuté zkratky',
-                'Tvé oblíbené diagnostické moduly a rychlé nástroje.',
+                'Pinned shortcuts'.tr(context),
+                'Your favorite diagnostic modules and quick tools.'.tr(context),
               ),
             ),
           ),
@@ -966,8 +967,8 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _sectionHeader(
-                'Často používané',
-                'Rychlý přístup k naposledy otevřeným modulům.',
+                'Frequently used'.tr(context),
+                'Quick access to recently opened modules.'.tr(context),
               ),
             ),
           ),
@@ -1014,21 +1015,22 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Column(
+                    Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Nenalezeny žádné odpovídající moduly.',
-                          style: TextStyle(
+                          'No matching modules found.'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF1C1C1E),
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'Zkus upravit hledaný výraz nebo procházet kategorie níže.',
-                          style: TextStyle(
+                          'Try adjusting your search or browse categories below.'
+                              .tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF6E6E73),
                             fontSize: 12,
                           ),
@@ -1062,9 +1064,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: const Color(0xFFE5E5EA)),
                         ),
-                        child: const Text(
-                          'Zrušit vyhledávání',
-                          style: TextStyle(
+                        child: Text(
+                          'Clear search'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF1C1C1E),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -1088,8 +1090,10 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
           child: Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: _sectionHeader(
-              'Výsledky vyhledávání',
-              'Nalezeno ${items.length} odpovídajících modulů.',
+              'Search results'.tr(context),
+              'Found {count} matching modules.'.trWith({
+                'count': '${items.length}',
+              }, context),
             ),
           ),
         ),
@@ -1356,9 +1360,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Pokročilé signály systému',
-            style: TextStyle(
+          Text(
+            'Advanced system signals'.tr(context),
+            style: const TextStyle(
               color: Color(0xFF1C1C1E),
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -1368,8 +1372,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
           const SizedBox(height: 6),
           Text(
             _showAdvancedStarterDeck
-                ? 'Detailní laboratorní telemetrie je rozbalena níže.'
-                : 'Otevři detailní systémové signály pro hlubší diagnostiku a analýzu.',
+                ? 'Detailed lab telemetry is expanded below.'.tr(context)
+                : 'Open detailed system signals for deeper diagnostics and analysis.'
+                      .tr(context),
             style: const TextStyle(
               color: Color(0xFF6E6E73),
               fontSize: 12.5,
@@ -1408,8 +1413,8 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                   const SizedBox(width: 8),
                   Text(
                     _showAdvancedStarterDeck
-                        ? 'Skrýt pokročilé signály'
-                        : 'Zobrazit pokročilé signály',
+                        ? 'Hide advanced signals'.tr(context)
+                        : 'Show advanced signals'.tr(context),
                     style: const TextStyle(
                       color: Color(0xFF1C1C1E),
                       fontSize: 12,
@@ -1485,7 +1490,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${_allCards.length} diagnostických modulů',
+                  '{count} diagnostic modules'.trWith({
+                    'count': '${_allCards.length}',
+                  }, context),
                   style: const TextStyle(
                     color: Color(0xFF6E6E73),
                     fontSize: 11,
@@ -1543,7 +1550,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             child: Semantics(
               liveRegion: true,
               child: Text(
-                _loadError ?? 'Používají se uložená diagnostická data.',
+                _loadError ?? 'Using cached diagnostic data.'.tr(context),
                 style: const TextStyle(
                   color: Color(0xFF1C1C1E),
                   fontSize: 12,

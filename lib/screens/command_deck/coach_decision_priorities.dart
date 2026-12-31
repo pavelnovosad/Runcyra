@@ -61,9 +61,9 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Akční vrstva dne',
-                style: TextStyle(
+              Text(
+                'Daily action layer'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF1C1C1E),
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -71,9 +71,9 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
                 ),
               ),
               const SizedBox(height: 3),
-              const Text(
-                'Doporučené kroky a přímé akce pro dnešní den',
-                style: TextStyle(
+              Text(
+                'Recommended steps and direct actions for today'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF6E6E73),
                   fontSize: 12.5,
                   height: 1.35,
@@ -246,31 +246,31 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
       (
         route: 'liveRecord',
         icon: Icons.play_arrow_rounded,
-        label: 'Záznam',
+        label: 'Record'.tr(context),
         accent: const Color(0xFF30D158),
       ),
       (
         route: 'addMeal',
         icon: Icons.restaurant_rounded,
-        label: 'Jídlo',
+        label: 'Meal'.tr(context),
         accent: const Color(0xFFFF9F0A),
       ),
       (
         route: 'trainingCalendar',
         icon: Icons.calendar_month_rounded,
-        label: 'Kalendář',
+        label: 'Calendar'.tr(context),
         accent: const Color(0xFF0A84FF),
       ),
       (
         route: 'challenges',
         icon: Icons.flag_rounded,
-        label: 'Výzvy',
+        label: 'Challenges'.tr(context),
         accent: const Color(0xFFFF5E3A),
       ),
       (
         route: 'cookbook',
         icon: Icons.menu_book_rounded,
-        label: 'Kuchařka',
+        label: 'Cookbook'.tr(context),
         accent: const Color(0xFFBF5AF2),
       ),
       (
@@ -298,11 +298,11 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 4, bottom: 12),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 12),
             child: Text(
-              'Rychlý přístup',
-              style: TextStyle(
+              'Quick access'.tr(context),
+              style: const TextStyle(
                 color: Color(0xFF6E6E73),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -331,130 +331,146 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
   Widget _buildExpandableShortcuts(BuildContext context) {
     final groups = [
       (
-        title: 'Trénink & Pohyb',
+        title: 'Training & Movement'.tr(context),
         icon: Icons.fitness_center_rounded,
         color: const Color(0xFFFF9F0A),
         items: [
           (
             route: 'trainingPlan',
-            label: 'Tréninkový plán',
+            label: 'Training plan'.tr(context),
             icon: Icons.event_note_rounded,
           ),
           (
             route: 'liveRecord',
-            label: 'Záznam aktivity',
+            label: 'Record activity'.tr(context),
             icon: Icons.play_arrow_rounded,
           ),
           (
             route: 'manualSession',
-            label: 'Ruční zápis',
+            label: 'Manual entry'.tr(context),
             icon: Icons.edit_note_rounded,
           ),
           (
             route: 'trainingCalendar',
-            label: 'Kalendář tréninků',
+            label: 'Training calendar'.tr(context),
             icon: Icons.calendar_month_rounded,
           ),
           (
             route: 'zoneCalibration',
-            label: 'Kalibrace zón',
+            label: 'Zone calibration'.tr(context),
             icon: Icons.speed_rounded,
           ),
           (
             route: 'planExport',
-            label: 'Export plánu',
+            label: 'Plan export'.tr(context),
             icon: Icons.ios_share_rounded,
           ),
         ],
       ),
       (
-        title: 'Výživa & Recepty',
+        title: 'Nutrition & Recipes'.tr(context),
         icon: Icons.restaurant_rounded,
         color: const Color(0xFF30D158),
         items: [
           (
             route: 'addMeal',
-            label: 'Zapsat jídlo',
+            label: 'Log meal'.tr(context),
             icon: Icons.add_circle_outline_rounded,
           ),
-          (route: 'cookbook', label: 'Kuchařka', icon: Icons.menu_book_rounded),
+          (
+            route: 'cookbook',
+            label: 'Cookbook'.tr(context),
+            icon: Icons.menu_book_rounded,
+          ),
           (
             route: 'barcode',
-            label: 'Čtečka čárových kódů',
+            label: 'Barcode scanner'.tr(context),
             icon: Icons.qr_code_scanner_rounded,
           ),
           (
             route: 'customFood',
-            label: 'Vlastní suroviny',
+            label: 'Custom foods'.tr(context),
             icon: Icons.edit_note_rounded,
           ),
           (
             route: 'recipeBuilder',
-            label: 'Stavitel receptů',
+            label: 'Recipe builder'.tr(context),
             icon: Icons.restaurant_menu_rounded,
           ),
           (
             route: 'intakeCalculator',
-            label: 'Kalkulačka příjmu',
+            label: 'Intake calculator'.tr(context),
             icon: Icons.calculate_rounded,
           ),
           (
             route: 'nutritionTips',
-            label: 'Výživové tipy',
+            label: 'Nutrition tips'.tr(context),
             icon: Icons.lightbulb_rounded,
           ),
         ],
       ),
       (
-        title: 'Hra & Kariéra',
+        title: 'Game & Career'.tr(context),
         icon: Icons.sports_esports_rounded,
         color: const Color(0xFFFFD60A),
         items: [
-          (route: 'gameWorld', label: '3D Kampus', icon: Icons.public_rounded),
+          (
+            route: 'gameWorld',
+            label: '3D Campus'.tr(context),
+            icon: Icons.public_rounded,
+          ),
           (
             route: 'career',
-            label: 'Kariéra',
+            label: 'Career'.tr(context),
             icon: Icons.business_center_rounded,
           ),
           (
             route: 'gameChallenges',
-            label: 'Herní výzvy',
+            label: 'Game challenges'.tr(context),
             icon: Icons.bolt_rounded,
           ),
-          (route: 'sponsor', label: 'Sponzoři', icon: Icons.handshake_rounded),
+          (
+            route: 'sponsor',
+            label: 'Sponsors'.tr(context),
+            icon: Icons.handshake_rounded,
+          ),
           (
             route: 'talentTree',
-            label: 'Talentový strom',
+            label: 'Talent tree'.tr(context),
             icon: Icons.account_tree_rounded,
           ),
           (
             route: 'achievements',
-            label: 'Síň slávy',
+            label: 'Hall of fame'.tr(context),
             icon: Icons.emoji_events_rounded,
           ),
           (
             route: 'gameShop',
-            label: 'Obchod',
+            label: 'Shop'.tr(context),
             icon: Icons.shopping_bag_rounded,
           ),
           (
             route: 'gameStats',
-            label: 'Statistiky hry',
+            label: 'Game stats'.tr(context),
             icon: Icons.query_stats_rounded,
           ),
         ],
       ),
       (
-        title: 'Komunita & Zprávy',
+        title: 'Community & News'.tr(context),
         icon: Icons.groups_rounded,
         color: const Color(0xFF5856D6),
         items: [
           (
             route: 'socialFeed',
-            label: 'Sociální feed',
+            label: 'Social feed'.tr(context),
             icon: Icons.dynamic_feed_rounded,
           ),
-          (route: 'conquestMap', label: 'Mapa dobytí', icon: Icons.map_rounded),
+          (
+            route: 'conquestMap',
+            label: 'Conquest map'.tr(context),
+            icon: Icons.map_rounded,
+          ),
           (
             route: 'creatorMode',
             label: 'Widget Studio',
@@ -462,7 +478,7 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
           ),
           (
             route: 'healthVault',
-            label: 'Trezor zdraví',
+            label: 'Health vault'.tr(context),
             icon: Icons.biotech_rounded,
           ),
         ],
@@ -513,23 +529,25 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Všechny nástroje a zkratky',
-                          style: TextStyle(
+                          'All tools and shortcuts'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF1C1C1E),
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Přímý přístup k tréninku, výživě a záznamům',
-                          style: TextStyle(
+                          'Direct access to training, nutrition, and logs'.tr(
+                            context,
+                          ),
+                          style: const TextStyle(
                             color: Color(0xFF6E6E73),
                             fontSize: 11.5,
                           ),

@@ -203,7 +203,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
           child: Column(
             children: [
               Text(
-                'TELEMETRIE ZOTAVENÍ',
+                'RECOVERY TELEMETRY'.tr(),
                 style: const TextStyle(
                   color: _textSecondary,
                   fontSize: 10.5,
@@ -456,7 +456,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'DENNÍ PŘIPRAVENOST',
+                    'DAILY READINESS'.tr(),
                     style: const TextStyle(
                       color: _textSecondary,
                       fontSize: 11,
@@ -498,7 +498,8 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Biometrický výpočet autonomního nervového systému (HRV, klidová SF, spánek).',
+            'Biometric estimate of your autonomic nervous system (HRV, resting HR, sleep).'
+                .tr(),
             style: const TextStyle(
               color: _textSecondary,
               fontSize: 12.5,
@@ -507,7 +508,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
           ),
           const SizedBox(height: 14),
           Semantics(
-            label: 'DENNÍ PŘIPRAVENOST',
+            label: 'DAILY READINESS'.tr(),
             value: '${score.clamp(0, 100).round()}%',
             child: ClipRRect(
               borderRadius: BorderRadius.circular(2.5),
@@ -719,7 +720,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
       children: [
         Expanded(
           child: _buildSystemVitalTile(
-            title: 'FUNKČNÍ BIOLOGICKÝ VĚK',
+            title: 'FUNCTIONAL BIOLOGICAL AGE'.tr(),
             value: snapshot.functionalAgeLabel,
             icon: Icons.auto_awesome_rounded,
             accent: const Color(0xFFBF5AF2),
@@ -728,7 +729,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
         const SizedBox(width: 12),
         Expanded(
           child: _buildSystemVitalTile(
-            title: 'INTEGRITA SIGNÁLU',
+            title: 'SIGNAL INTEGRITY'.tr(),
             value: snapshot.signalCoverageLabel,
             icon: Icons.sensors_rounded,
             accent: const Color(0xFF64D2FF),
@@ -798,7 +799,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'AKČNÍ DOPORUČENÍ',
+              'ACTIONABLE RECOMMENDATIONS'.tr(),
               style: const TextStyle(
                 color: _textSecondary,
                 fontSize: 11,
@@ -833,7 +834,8 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Konkrétní doporučení pro dnešní den, která přímo podpoří regeneraci.',
+          'Specific recommendations for today that directly support recovery.'
+              .tr(),
           style: const TextStyle(
             color: _textSecondary,
             fontSize: 13,
@@ -983,7 +985,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'FYZIOLOGICKÝ KONTEXT',
+          'PHYSIOLOGICAL CONTEXT'.tr(),
           style: const TextStyle(
             color: _textSecondary,
             fontSize: 11,
@@ -1130,29 +1132,29 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
   String _labelHeadline(String label) {
     switch (label.toLowerCase()) {
       case 'press':
-        return 'Maximalizovat'.tr();
+        return 'Maximize'.tr();
       case 'build':
-        return 'Budovat zátěž';
+        return 'Build load'.tr();
       case 'stabilise':
       case 'stabilize':
-        return 'Stabilizovat'.tr();
+        return 'Stabilize'.tr();
       case 'protect':
       default:
-        return 'Chránit a šetřit';
+        return 'Protect & conserve'.tr();
     }
   }
 
   String _scoreSubtitle(int score) {
     if (score >= 82) {
-      return 'Podmínky pro vysokou zátěž';
+      return 'Ready for high training load'.tr();
     }
     if (score >= 68) {
-      return 'Kontrolovaná tréninková zátěž';
+      return 'Controlled training load'.tr();
     }
     if (score >= 55) {
-      return 'Zaměřit se na techniku a hydrataci';
+      return 'Focus on technique and hydration'.tr();
     }
-    return 'Snížit tření, chránit zítřek';
+    return 'Reduce friction, protect tomorrow'.tr();
   }
 
   String _readinessBadge(int score) {
@@ -1162,31 +1164,31 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
   }
 
   String _energyStatus(int score) {
-    if (score >= 80) return 'Plně nabito';
-    if (score >= 50) return 'Střední stav';
-    if (score >= 25) return 'Nízká rezerva';
-    return 'Vyčerpáno';
+    if (score >= 80) return 'Fully charged'.tr();
+    if (score >= 50) return 'Moderate state'.tr();
+    if (score >= 25) return 'Low reserve'.tr();
+    return 'Depleted'.tr();
   }
 
   String _debtStatus(int score) {
-    if (score <= 15) return 'Minimální dluh';
-    if (score <= 45) return 'Zvládnutelný';
-    if (score <= 75) return 'Zvýšený dluh';
-    return 'Vysoký dluh';
+    if (score <= 15) return 'Minimal debt'.tr();
+    if (score <= 45) return 'Manageable'.tr();
+    if (score <= 75) return 'Elevated debt'.tr();
+    return 'High debt'.tr();
   }
 
   String _fuelStatus(int score) {
-    if (score >= 80) return 'Optimální';
-    if (score >= 55) return 'Dostatečné';
-    if (score >= 25) return 'Doplnit'.tr();
-    return 'Energetický deficit';
+    if (score >= 80) return 'Optimal'.tr();
+    if (score >= 55) return 'Sufficient'.tr();
+    if (score >= 25) return 'Refuel'.tr();
+    return 'Energy deficit'.tr();
   }
 
   String _loadStatus(int score) {
-    if (score >= 75) return 'Optimální';
-    if (score >= 50) return 'Vyrovnaná';
-    if (score >= 25) return 'Vychýlená';
-    return 'Nesoulad'.tr();
+    if (score >= 75) return 'Optimal'.tr();
+    if (score >= 50) return 'Balanced'.tr();
+    if (score >= 25) return 'Imbalanced'.tr();
+    return 'Mismatch'.tr();
   }
 
   Color _accent(int score) {

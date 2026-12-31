@@ -117,15 +117,17 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
         await _loadSnapshot();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Propojeno. Načítám biometrická data…')),
+          SnackBar(content: Text('Connected. Loading biometric data…'.tr())),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               defaultTargetPlatform == TargetPlatform.iOS
-                  ? 'Přístup k Apple Health nebyl udělen. Zkontrolujte Oprávnění v Nastavení.'
-                  : 'Health Connect není připojen. Zkontrolujte oprávnění zařízení.',
+                  ? 'Apple Health access was not granted. Check Permissions in Settings.'
+                        .tr()
+                  : 'Health Connect is not connected. Check device permissions.'
+                        .tr(),
             ),
           ),
         );
@@ -197,10 +199,10 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Připravenost',
-                style: TextStyle(
+                'Readiness'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF111111),
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -218,7 +220,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(
-                  'Deník návyků',
+                  'Habit journal'.tr(context),
                   style: TextStyle(
                     color: AppTheme.resolveLightForeground(
                       const Color(0xFFFF5E3A),
@@ -265,7 +267,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 Expanded(
                   child: Text(
                     snapshot.sicknessWarningMessage ??
-                        'Zvýšená dechová frekvence ve spánku. Možná infekce nebo silný zánět.',
+                        'Elevated sleeping respiratory rate. Possible infection or inflammation.'
+                            .tr(context),
                     style: const TextStyle(
                       color: Color(0xFF1C1C1E),
                       fontSize: 11.5,
@@ -292,7 +295,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 valueText: isBaseline ? '—' : '$recoveryScore',
                 unitText: isBaseline ? '' : '%',
                 statusLabel: isBaseline
-                    ? 'ČEKÁ NA DATA'
+                    ? 'WAITING FOR DATA'.tr(context)
                     : zone.label.toUpperCase(),
               ),
               if (!isBaseline) ...[
@@ -303,7 +306,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     children: [
                       Expanded(
                         child: _buildTelemetryStripColumn(
-                          label: 'Regenerace',
+                          label: 'Recovery'.tr(context),
                           metric: DimmedFractionMetric(
                             integerPart: '$recoveryScore',
                             fractionOrUnitPart: '%',
@@ -320,7 +323,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                       ),
                       Expanded(
                         child: _buildTelemetryStripColumn(
-                          label: 'Zátěž',
+                          label: 'Strain'.tr(context),
                           metric: DimmedFractionMetric.fromNumber(
                             snapshot.dayStrain,
                             fractionDigits: 1,
@@ -337,7 +340,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                       ),
                       Expanded(
                         child: _buildTelemetryStripColumn(
-                          label: 'Spánek',
+                          label: 'Sleep'.tr(context),
                           metric: DimmedFractionMetric(
                             integerPart: '${snapshot.sleepPerformancePercent}',
                             fractionOrUnitPart: '%',
@@ -356,13 +359,14 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
         ),
         if (isBaseline) ...[
           const SizedBox(height: 12),
-          const Center(
+          Center(
             child: Text(
-              'Připojte Apple Health pro sledování regenerace, HRV, klidového tepu a spánku.',
+              'Connect Apple Health to track recovery, HRV, resting HR, and sleep.'
+                  .tr(context),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Color(0xFF6C6C70),
                 fontSize: 13,
                 height: 1.4,
@@ -403,8 +407,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                         )
                       : Text(
                           defaultTargetPlatform == TargetPlatform.iOS
-                              ? 'Připojit Apple Health'
-                              : 'Připojit Health Connect',
+                              ? 'Connect Apple Health'.tr(context)
+                              : 'Connect Health Connect'.tr(context),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -414,7 +418,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
               ),
               const SizedBox(width: 8),
               IconButton(
-                tooltip: 'Senzory a zdroje dat',
+                tooltip: 'Sensors & data sources'.tr(context),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   Navigator.push(
@@ -443,7 +447,11 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
           const SizedBox(height: 10),
           Center(
             child: Text(
-              'Cílová zátěž ${snapshot.strainTargetMin.toStringAsFixed(1)}–${snapshot.strainTargetMax.toStringAsFixed(1)} · ${zone.label}',
+              'Target strain {min}–{max} · {zone}'.trWith({
+                'min': snapshot.strainTargetMin.toStringAsFixed(1),
+                'max': snapshot.strainTargetMax.toStringAsFixed(1),
+                'zone': zone.label,
+              }, context),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
@@ -483,7 +491,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     ),
                     subtitle: snapshot.todayHrv >= snapshot.baselineHrvMean
                         ? 'ANS'
-                        : 'Útlum',
+                        : 'Suppressed'.tr(context),
                   ),
                 ),
                 const VerticalDivider(
@@ -493,7 +501,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 ),
                 Expanded(
                   child: _buildBentoTelemetryCell(
-                    label: 'Klidový tep',
+                    label: 'Resting HR'.tr(context),
                     value: '${snapshot.todayRhr.round()}',
                     unit: ' bpm',
                     deltaText: _deltaString(
@@ -505,8 +513,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                       invertGood: true,
                     ),
                     subtitle: snapshot.todayRhr <= snapshot.baselineRhrMean
-                        ? 'V klidu'
-                        : 'Zvýšený',
+                        ? 'Normal'.tr(context)
+                        : 'Elevated'.tr(context),
                   ),
                 ),
               ],
@@ -519,17 +527,21 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
               children: [
                 Expanded(
                   child: _buildBentoTelemetryCell(
-                    label: 'Spánek',
+                    label: 'Sleep'.tr(context),
                     value:
                         '${snapshot.actualSleepMinutes ~/ 60}h ${(snapshot.actualSleepMinutes % 60).toString().padLeft(2, '0')}m',
                     unit: '',
-                    deltaText: '${snapshot.sleepPerformancePercent}% potřeby',
+                    deltaText: '{pct}% of need'.trWith({
+                      'pct': '${snapshot.sleepPerformancePercent}',
+                    }, context),
                     deltaColor: snapshot.sleepPerformancePercent >= 85
                         ? AppTheme.recoveryEmerald
                         : AppTheme.warningAmber,
                     subtitle: snapshot.sleepDebtMinutes > 0
-                        ? 'Dluh +${snapshot.sleepDebtMinutes}m'
-                        : 'Bez dluhu',
+                        ? 'Debt +{min}m'.trWith({
+                            'min': '${snapshot.sleepDebtMinutes}',
+                          }, context)
+                        : 'No debt'.tr(context),
                   ),
                 ),
                 const VerticalDivider(
@@ -539,20 +551,20 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 ),
                 Expanded(
                   child: _buildBentoTelemetryCell(
-                    label: 'Dech',
+                    label: 'Resp.'.tr(context),
                     value: snapshot.todayRespiratoryRate != null
                         ? snapshot.todayRespiratoryRate!.toStringAsFixed(1)
                         : '—',
                     unit: snapshot.todayRespiratoryRate == null ? '' : ' rpm',
                     deltaText: snapshot.isSicknessWarning
-                        ? 'Zvýšený'
-                        : 'V normě',
+                        ? 'Elevated'.tr(context)
+                        : 'In range'.tr(context),
                     deltaColor: snapshot.isSicknessWarning
                         ? AppTheme.alertCoral
                         : AppTheme.recoveryEmerald,
                     subtitle: snapshot.isSicknessWarning
-                        ? 'Varování'
-                        : 'Stabilní',
+                        ? 'Warning'.tr(context)
+                        : 'Stable'.tr(context),
                   ),
                 ),
               ],
@@ -571,8 +583,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
             HabitImpactAnalyticsSheet.show(context);
           },
           borderRadius: BorderRadius.circular(10),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
             child: Row(
               children: [
                 Expanded(
@@ -580,18 +592,18 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Vliv návyků na regeneraci',
-                        style: TextStyle(
+                        'Habit impact on recovery'.tr(context),
+                        style: const TextStyle(
                           color: Color(0xFF111111),
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.2,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        '30denní přehled',
-                        style: TextStyle(
+                        '30-day overview'.tr(context),
+                        style: const TextStyle(
                           color: Color(0xFF6C6C70),
                           fontSize: 12,
                         ),
@@ -599,7 +611,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     ],
                   ),
                 ),
-                Icon(
+                const Icon(
                   Icons.chevron_right_rounded,
                   color: AppTheme.lightDisclosureChevronColor,
                   size: 18,
@@ -710,7 +722,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
   }
 
   String _deltaString(double delta, {required bool invertGood}) {
-    if (delta.abs() < 0.5) return 'V normě';
+    if (delta.abs() < 0.5) return 'In range'.tr();
     final sign = delta > 0 ? '+' : '';
     final arrow = delta > 0 ? '↑ ' : '↓ ';
     return '$arrow$sign${delta.toStringAsFixed(1)} vs 30d';
@@ -758,7 +770,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 Text(
                   hasMeasuredVo2
                       ? classification!.percentileText
-                      : 'Spočítá se po prvním GPS běhu',
+                      : 'Calculated after your first GPS run'.tr(context),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -791,32 +803,32 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
     // Exact Garmin Czech VO2 Max classification & 5-color gauge standard
     if (vo2 >= 55.0) {
       return (
-        label: 'VYNIKAJÍCÍ',
-        percentileText: 'Horních 5 % pro váš věk a pohlaví',
+        label: 'SUPERIOR'.tr(),
+        percentileText: 'Top 5% for your age and sex'.tr(),
         color: const Color(0xFFBF5AF2), // Garmin Purple (Superior)
       );
     } else if (vo2 >= 49.0) {
       return (
-        label: 'VÝBORNÁ',
-        percentileText: 'Horních 20 % pro váš věk a pohlaví',
+        label: 'EXCELLENT'.tr(),
+        percentileText: 'Top 20% for your age and sex'.tr(),
         color: const Color(0xFF0A84FF), // Garmin Blue (Excellent)
       );
     } else if (vo2 >= 43.0) {
       return (
-        label: 'DOBRÁ',
-        percentileText: 'Nadprůměrná pro váš věk a pohlaví',
+        label: 'GOOD'.tr(),
+        percentileText: 'Above average for your age and sex'.tr(),
         color: const Color(0xFF30D158), // Garmin Green (Good)
       );
     } else if (vo2 >= 36.0) {
       return (
-        label: 'USPOKOJIVÁ',
-        percentileText: 'Průměrná pro váš věk a pohlaví',
+        label: 'FAIR'.tr(),
+        percentileText: 'Average for your age and sex'.tr(),
         color: const Color(0xFFFF9F0A), // Garmin Orange (Fair)
       );
     } else {
       return (
-        label: 'ŠPATNÁ',
-        percentileText: 'Podprůměrná pro váš věk a pohlaví',
+        label: 'POOR'.tr(),
+        percentileText: 'Below average for your age and sex'.tr(),
         color: const Color(0xFFFF453A), // Garmin Red (Poor)
       );
     }

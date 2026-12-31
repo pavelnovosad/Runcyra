@@ -354,7 +354,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
 
         expect(find.byType(GameWorldSafeScreen), findsOneWidget);
-        expect(find.text('Herní svět'), findsOneWidget);
+        expect(find.text('Game World'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

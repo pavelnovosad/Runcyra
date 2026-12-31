@@ -234,29 +234,29 @@ class StravaSportPalette {
   static String nameFor(ActivityType type) {
     switch (type) {
       case ActivityType.running:
-        return 'Běh';
+        return 'Run'.tr();
       case ActivityType.trailRunning:
-        return 'Trailový běh';
+        return 'Trail run'.tr();
       case ActivityType.treadmill:
         return 'Treadmill'.tr();
       case ActivityType.cycling:
-        return 'Kolo';
+        return 'Ride'.tr();
       case ActivityType.mountainBiking:
-        return 'Horský bicykl';
+        return 'Mountain bike'.tr();
       case ActivityType.swimming:
-        return 'Plavání';
+        return 'Swim'.tr();
       case ActivityType.rowing:
-        return 'Veslování';
+        return 'Rowing'.tr();
       case ActivityType.strengthTraining:
-        return 'Posilování';
+        return 'Strength'.tr();
       case ActivityType.workout:
-        return 'Kondiční trénink';
+        return 'Conditioning'.tr();
       case ActivityType.yoga:
-        return 'Jóga';
+        return 'Yoga'.tr();
       case ActivityType.walking:
-        return 'Chůze';
+        return 'Walk'.tr();
       case ActivityType.hiking:
-        return 'Turistika';
+        return 'Hike'.tr();
       default:
         return type.displayName;
     }
@@ -271,11 +271,11 @@ extension StravaCalendarMetricX on StravaCalendarMetric {
   String get label {
     switch (this) {
       case StravaCalendarMetric.distance:
-        return 'Vzdálenost';
+        return 'Distance'.tr();
       case StravaCalendarMetric.duration:
-        return 'Čas';
+        return 'Time'.tr();
       case StravaCalendarMetric.elevation:
-        return 'Převýšení';
+        return 'Elevation'.tr();
     }
   }
 
@@ -512,14 +512,14 @@ class StravaWeeklyLogView extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
-              children: const [
-                _WeekdayHeader('Po'),
-                _WeekdayHeader('Út'),
-                _WeekdayHeader('St'),
-                _WeekdayHeader('Čt'),
-                _WeekdayHeader('Pá'),
-                _WeekdayHeader('So'),
-                _WeekdayHeader('Ne'),
+              children: [
+                _WeekdayHeader('Mon'.tr(context)),
+                _WeekdayHeader('Tue'.tr(context)),
+                _WeekdayHeader('Wed'.tr(context)),
+                _WeekdayHeader('Thu'.tr(context)),
+                _WeekdayHeader('Fri'.tr(context)),
+                _WeekdayHeader('Sat'.tr(context)),
+                _WeekdayHeader('Sun'.tr(context)),
               ],
             ),
           ),
@@ -557,7 +557,7 @@ class StravaWeeklyLogView extends StatelessWidget {
     final firstDay = weekDays.first;
     final lastDay = weekDays.last;
     final weekRangeText =
-        '${firstDay.day}. – ${lastDay.day}. ${_czechMonthAbbr(lastDay.month)}';
+        '${firstDay.day}. – ${lastDay.day}. ${_localizedMonthAbbr(lastDay.month)}';
 
     return Container(
       decoration: BoxDecoration(
@@ -682,9 +682,9 @@ class StravaWeeklyLogView extends StatelessWidget {
                     ],
                   ),
                 ] else ...[
-                  const Text(
-                    'Odpočinkový týden',
-                    style: TextStyle(
+                  Text(
+                    'Recovery week'.tr(),
+                    style: const TextStyle(
                       color: Color(0xFF6C6C70),
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
@@ -1000,27 +1000,27 @@ class StravaWeeklyLogView extends StatelessWidget {
         children: [
           _LegendPill(
             color: StravaSportPalette.runOrange,
-            label: 'Běh',
+            label: 'Run'.tr(),
             icon: Icons.directions_run_rounded,
           ),
           _LegendPill(
             color: StravaSportPalette.rideCyan,
-            label: 'Kolo',
+            label: 'Ride'.tr(),
             icon: Icons.directions_bike_rounded,
           ),
           _LegendPill(
             color: StravaSportPalette.strengthAmber,
-            label: 'Posilování',
+            label: 'Strength'.tr(),
             icon: Icons.fitness_center_rounded,
           ),
           _LegendPill(
             color: StravaSportPalette.walkGreen,
-            label: 'Chůze',
+            label: 'Walk'.tr(),
             icon: Icons.directions_walk_rounded,
           ),
           _LegendPill(
             color: StravaSportPalette.swimTeal,
-            label: 'Plavání',
+            label: 'Swim'.tr(),
             icon: Icons.pool_rounded,
           ),
         ],
@@ -1028,22 +1028,22 @@ class StravaWeeklyLogView extends StatelessWidget {
     );
   }
 
-  static String _czechMonthAbbr(int month) {
-    const months = [
-      'led',
-      'úno',
-      'bře',
-      'dub',
-      'kvě',
-      'čvn',
-      'čvc',
-      'srp',
-      'zář',
-      'říj',
-      'lis',
-      'pro',
+  static String _localizedMonthAbbr(int month) {
+    const keys = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
-    return months[month - 1];
+    return keys[month - 1].tr();
   }
 
   static String _formatShortDuration(Duration d) {
@@ -1247,10 +1247,10 @@ class ActivityMonthCalendar extends StatelessWidget {
                 shape: VisualGlyphShape.checkCircle,
                 label: 'Done',
               ),
-              const _LegendDot(
+              _LegendDot(
                 color: StravaSportPalette.runOrange,
                 shape: VisualGlyphShape.hollowSquare,
-                label: 'Trénink (Strava)',
+                label: 'Workout (Strava)'.tr(),
               ),
               _LegendDot(
                 color: const Color(0xFFF59E0B),
@@ -1399,9 +1399,9 @@ class ActivityMonthCalendar extends StatelessWidget {
               );
             }),
           ] else ...[
-            const Text(
-              'Žádný trénink v tento den. Regenerace.',
-              style: TextStyle(
+            Text(
+              'No workout on this day. Recovery.'.tr(),
+              style: const TextStyle(
                 color: Color(0xFF6C6C70),
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
@@ -1757,7 +1757,7 @@ class ActivityMonthCalendar extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(
-            'Týdenní souhrny'.toUpperCase(),
+            'Weekly summaries'.tr().toUpperCase(),
             style: const TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
@@ -1806,7 +1806,7 @@ class ActivityMonthCalendar extends StatelessWidget {
       child: Row(
         children: [
           Text(
-            '${first.day}. – ${last.day}. ${StravaWeeklyLogView._czechMonthAbbr(last.month)}',
+            '${first.day}. – ${last.day}. ${StravaWeeklyLogView._localizedMonthAbbr(last.month)}',
             style: const TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
@@ -1851,9 +1851,9 @@ class ActivityMonthCalendar extends StatelessWidget {
               ),
             ],
           ] else ...[
-            const Text(
-              'Odpočinek',
-              style: TextStyle(fontSize: 12, color: AppTheme.shellMuted),
+            Text(
+              'Rest'.tr(),
+              style: const TextStyle(fontSize: 12, color: AppTheme.shellMuted),
             ),
           ],
         ],
@@ -2160,7 +2160,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                   if (widget.onAddTraining != null)
                     _QuickActionPill(
                       icon: Icons.add_rounded,
-                      label: 'Trénink',
+                      label: 'Workout'.tr(),
                       color: StravaSportPalette.runOrange,
                       onTap: widget.onAddTraining!,
                     ),
@@ -2197,7 +2197,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                     ? Row(
                         children: [
                           _DayMetricCell(
-                            label: 'Vzdálenost',
+                            label: 'Distance'.tr(),
                             value: RunCyraFormatters.formatDistanceKm(
                               totalDistance,
                               decimals: 1,
@@ -2206,13 +2206,13 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                           ),
                           _Divider(),
                           _DayMetricCell(
-                            label: 'Čas pohybu',
+                            label: 'Moving time'.tr(),
                             value: _formatDuration(totalDuration),
                             accent: const Color(0xFF007AFF),
                           ),
                           _Divider(),
                           _DayMetricCell(
-                            label: 'Převýšení',
+                            label: 'Elevation'.tr(),
                             value: '+${totalElevation.round()} m',
                             accent: const Color(0xFF34C759),
                           ),
@@ -2221,19 +2221,19 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                     : Row(
                         children: [
                           _DayMetricCell(
-                            label: 'Kalorie',
+                            label: 'Calories'.tr(),
                             value: '${totalCalories.toStringAsFixed(0)} kcal',
                             accent: const Color(0xFFF59E0B),
                           ),
                           _Divider(),
                           _DayMetricCell(
-                            label: 'Hydratace',
+                            label: 'Hydration'.tr(),
                             value: '${totalWater.toStringAsFixed(0)} ml',
                             accent: const Color(0xFF007AFF),
                           ),
                           _Divider(),
                           _DayMetricCell(
-                            label: 'Doplňky',
+                            label: 'Supplements'.tr(),
                             value: '${widget.supplementEntries.length}',
                             accent: const Color(0xFFAF52DE),
                           ),
@@ -2260,7 +2260,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                     children: [
                       Expanded(
                         child: _PillTabButton(
-                          label: 'Tréninky',
+                          label: 'Sessions'.tr(),
                           count: widget.trainingSessions.length,
                           isActive: _selectedTabIndex == 0,
                           onTap: () {
@@ -2271,7 +2271,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                       ),
                       Expanded(
                         child: _PillTabButton(
-                          label: 'Výživa a regenerace',
+                          label: 'Nutrition & recovery'.tr(),
                           count: nutritionItemCount,
                           isActive: _selectedTabIndex == 1,
                           onTap: () {
@@ -2302,30 +2302,33 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
   Widget _buildStravaWorkoutsList() {
     final planned = widget.plannedWorkouts;
     if (widget.trainingSessions.isEmpty && planned.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
+          padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              const Icon(
                 Icons.directions_run_rounded,
                 size: 36,
                 color: Color(0xFFAEAEB2),
               ),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               Text(
-                'Žádný zaznamenaný trénink',
-                style: TextStyle(
+                'No workout logged'.tr(),
+                style: const TextStyle(
                   color: Color(0xFF6C6C70),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              SizedBox(height: 6),
+              const SizedBox(height: 6),
               Text(
-                'Klepnutím na tlačítko výše můžeš přidat nový záznam',
-                style: TextStyle(color: AppTheme.shellMuted, fontSize: 12),
+                'Tap the button above to add a new entry'.tr(),
+                style: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -2555,7 +2558,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                         ),
                         const SizedBox(width: 3),
                         Text(
-                          'ZÁVOD',
+                          'RACE'.tr(),
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
@@ -2609,7 +2612,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
               child: Row(
                 children: [
                   _StravaMetricColumn(
-                    label: 'Vzdálenost',
+                    label: 'Distance'.tr(),
                     value: session.distance > 0
                         ? RunCyraFormatters.formatDistanceKm(
                             session.distance,
@@ -2622,16 +2625,16 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                     label:
                         session.activityType == ActivityType.cycling ||
                             session.activityType == ActivityType.mountainBiking
-                        ? 'Rychlost'
-                        : 'Tempo',
+                        ? 'Speed'.tr()
+                        : 'Pace'.tr(),
                     value: paceOrSpeed,
                   ),
                   _StravaMetricColumn(
-                    label: 'Čas',
+                    label: 'Time'.tr(),
                     value: _formatDuration(session.duration),
                   ),
                   _StravaMetricColumn(
-                    label: 'Převýšení',
+                    label: 'Elevation'.tr(),
                     value: elevation > 0 ? '+$elevation m' : '—',
                   ),
                 ],
@@ -2699,7 +2702,9 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                   ),
                   const SizedBox(width: 3),
                   Text(
-                    'Úsilí: ${session.perceivedExertion}/10',
+                    'Effort: {value}/10'.trWith({
+                      'value': '${session.perceivedExertion}',
+                    }),
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: Color(0xFF6C6C70),
@@ -2927,7 +2932,9 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                         ),
                       ),
                       Text(
-                        '${widget.hydrationEntries.length} záznamů',
+                        '{n} entry|{n} entries|{n} entries'.trPlural(
+                          widget.hydrationEntries.length,
+                        ),
                         style: const TextStyle(
                           color: Color(0xFF6C6C70),
                           fontSize: 11,

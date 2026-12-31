@@ -108,7 +108,7 @@ void main() {
           'lib/widgets/profile/profile_equipment_section.dart',
         ).readAsStringSync(),
         contains(
-          "Expanded(\n              child: Text(\n                'Smazat výbavu?'",
+          "Expanded(\n              child: Text(\n                'Delete gear?'.tr(dialogContext)",
         ),
       );
     },
