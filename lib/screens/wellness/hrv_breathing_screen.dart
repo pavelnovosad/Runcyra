@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/accessibility_announcer.dart';
-import '../../services/audio/guided_audio_service.dart';
-import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -100,7 +98,6 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
 
   @override
   void dispose() {
-    unawaited(GuidedAudioService.instance.stopAll());
     AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     AppMotion.reduceMotionOverride.removeListener(_syncContinuousMotion);
     _timer?.cancel();
@@ -114,13 +111,6 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
 
   void _startBreathingCycle() {
     _bubbleController.forward(); // start first inhale
-    unawaited(GuidedAudioService.instance.startRecoveryMusic());
-    unawaited(
-      GuidedAudioService.instance.playBreathCue(
-        BreathCueType.inhale,
-        languageCode: AppLocaleController.instance.currentCode,
-      ),
-    );
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -184,17 +174,6 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
         AccessibilityAnnouncer.announce(
           context,
           _phaseLabel(context, _breathPhase),
-        ),
-      );
-      final cue = switch (_breathPhase) {
-        _BreathPhase.inhale => BreathCueType.inhale,
-        _BreathPhase.holdIn || _BreathPhase.holdOut => BreathCueType.hold,
-        _BreathPhase.exhale => BreathCueType.exhale,
-      };
-      unawaited(
-        GuidedAudioService.instance.playBreathCue(
-          cue,
-          languageCode: AppLocaleController.instance.currentCode,
         ),
       );
     }
