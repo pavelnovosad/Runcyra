@@ -83,6 +83,7 @@ class SponsorScreen extends StatelessWidget {
   Widget _buildActiveContract(BuildContext context) {
     final active = _deals.where((d) => d.id == state.contractId).firstOrNull;
     Widget card = CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       elevation: CyraElevation.e2,
       glow: active != null ? _gold.withValues(alpha: 0.25) : null,
@@ -244,6 +245,7 @@ class _SponsorCard extends StatelessWidget {
     final colour = _unlocked ? deal.colour : const Color(0xFF3A4A60);
 
     Widget card = CyraCard(
+      tone: CyraCardTone.dark,
       radius: 22,
       elevation: _active ? CyraElevation.e2 : CyraElevation.e1,
       glow: _active ? colour.withValues(alpha: 0.35) : null,

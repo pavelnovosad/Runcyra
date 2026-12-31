@@ -171,6 +171,7 @@ class _RivalsScreenState extends State<RivalsScreen> {
 
   Widget _buildHeroCard() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       glow: _cyan,
       radius: 28,
@@ -254,6 +255,7 @@ class _RivalsScreenState extends State<RivalsScreen> {
   // ── Player card ───────────────────────────────────────────────────────────────
   Widget _buildPlayerCard() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e1,
       glow: _cyan,
       radius: 26,
@@ -547,6 +549,7 @@ class _RivalCard extends StatelessWidget {
     final Color pbColour = playerFaster ? _green : _red;
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e1,
       glow: rival.rivalryHeat > 0.6 ? const Color(0xFFFF6B35) : null,
       radius: 20,
@@ -775,6 +778,7 @@ class _RivalCard extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               CyraCard(
+                tone: CyraCardTone.dark,
                 radius: 18,
                 elevation: CyraElevation.e0,
                 padding: const EdgeInsets.all(16),

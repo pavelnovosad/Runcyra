@@ -315,6 +315,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                     // 1. Live 9:16 wrapped view
                     Center(
                       child: CyraCard(
+                        tone: CyraCardTone.dark,
                         radius: 28,
                         padding: const EdgeInsets.all(10),
                         glow: activeColor.withValues(alpha: 0.15),
@@ -523,6 +524,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                           liveRegion: true,
                                           container: true,
                                           child: CyraCard(
+                                            tone: CyraCardTone.dark,
                                             radius: 12,
                                             padding: const EdgeInsets.symmetric(
                                               vertical: 8,
@@ -575,6 +577,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
 
                     // 2. Select Aura Type Buttons
                     CyraCard(
+                      tone: CyraCardTone.dark,
                       radius: 24,
                       padding: const EdgeInsets.all(18),
                       child: Column(
@@ -632,6 +635,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
 
                     // 3. AI Czech Biofeedback comment card
                     CyraCard(
+                      tone: CyraCardTone.dark,
                       radius: 24,
                       padding: const EdgeInsets.all(18),
                       glow: activeColor.withValues(alpha: 0.12),
@@ -676,6 +680,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
 
                     // 4. Customization Sliders (Speed, Opacity)
                     CyraCard(
+                      tone: CyraCardTone.dark,
                       radius: 24,
                       padding: const EdgeInsets.all(18),
                       child: Column(
@@ -720,9 +725,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                         ? '${v.round()}'
                                         : v.toStringAsFixed(1),
                                     activeColor: activeColor,
-                                    inactiveColor: Colors.white.withValues(
-                                      alpha: 0.05,
-                                    ),
+                                    inactiveColor: AppTheme.progressTrack,
                                     min: 0.5,
                                     max: 2.0,
                                     divisions: 3,
@@ -778,9 +781,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                         ? '${(v * 100).round()}%'
                                         : '${v.round()}%',
                                     activeColor: activeColor,
-                                    inactiveColor: Colors.white.withValues(
-                                      alpha: 0.05,
-                                    ),
+                                    inactiveColor: AppTheme.progressTrack,
                                     min: 0.15,
                                     max: 0.40,
                                     divisions: 5,
@@ -814,9 +815,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                     alpha: 0.5,
                                   ),
                                   inactiveThumbColor: _textMuted,
-                                  inactiveTrackColor: Colors.white.withValues(
-                                    alpha: 0.05,
-                                  ),
+                                  inactiveTrackColor: AppTheme.progressTrack,
                                   onChanged: (val) {
                                     setState(() {
                                       _showReferralWatermark = val;

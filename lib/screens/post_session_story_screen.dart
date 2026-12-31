@@ -137,6 +137,7 @@ class _StoryHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 28,
       elevation: CyraElevation.e2,
       padding: const EdgeInsets.all(22),
@@ -248,6 +249,7 @@ class _MeaningCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(20),
@@ -300,6 +302,7 @@ class _SignalBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(20),

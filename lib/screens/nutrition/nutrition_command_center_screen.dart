@@ -1058,6 +1058,7 @@ class _NutritionCommandCenterScreenState
         const SizedBox(height: 12),
         ...snapshot.timingWindows.map(
           (window) => CyraCard(
+            tone: CyraCardTone.dark,
             radius: 24,
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),

@@ -231,6 +231,7 @@ class _MeetEntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e1,
       radius: 20,
       padding: const EdgeInsets.all(18),
@@ -256,7 +257,7 @@ class _MeetEntryCard extends StatelessWidget {
               ),
               Icon(
                 Icons.chevron_right_rounded,
-                color: Colors.white.withValues(alpha: 0.35),
+                color: AppTheme.textSecondary,
                 size: 20,
               ),
             ],

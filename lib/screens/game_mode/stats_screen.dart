@@ -168,6 +168,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
   Widget _buildHeroCard() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       glow: _cyan.withValues(alpha: 0.25),
       padding: EdgeInsets.zero,

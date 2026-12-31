@@ -8,6 +8,19 @@ import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import 'cyra_focusable_tap.dart';
 
+/// Surface tone mode for [CyraCard].
+enum CyraCardTone {
+  /// Adapts automatically to `Theme.of(context).brightness`.
+  auto,
+
+  /// Always renders the light Apple grouped surface (`#FFFFFF`).
+  light,
+
+  /// Always renders the elevated dark command surface (`#1C1C1E`) and
+  /// propagates [AppTheme.darkCommandTheme] to descendants.
+  dark,
+}
+
 /// Premium glass card — the default container for grouped content.
 ///
 /// Replaces hand-rolled `Container(decoration: BoxDecoration(...))` and raw
@@ -24,6 +37,8 @@ class CyraCard extends StatefulWidget {
     this.glow,
     this.glowStrength = 1,
     this.radius = 24,
+    this.tone = CyraCardTone.auto,
+    this.backgroundColor,
     this.onTap,
     this.onLongPress,
   });
@@ -35,6 +50,8 @@ class CyraCard extends StatefulWidget {
   final Color? glow;
   final double glowStrength;
   final double radius;
+  final CyraCardTone tone;
+  final Color? backgroundColor;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -51,31 +68,55 @@ class _CyraCardState extends State<CyraCard> {
     final outerRadius = BorderRadius.circular(widget.radius);
     final bool isInteractive =
         widget.onTap != null || widget.onLongPress != null;
+    final bool isDark = switch (widget.tone) {
+      CyraCardTone.dark => true,
+      CyraCardTone.light => false,
+      CyraCardTone.auto =>
+        widget.backgroundColor != null
+            ? widget.backgroundColor!.computeLuminance() < 0.2
+            : Theme.of(context).brightness == Brightness.dark,
+    };
+    final Color surfaceColor =
+        widget.backgroundColor ??
+        (isDark ? AppTheme.cardElevated : Colors.white);
+    final Color borderColor = _focused && isInteractive
+        ? (isDark ? AppTheme.focusRingColor : AppTheme.accessibleBlue)
+        : (isInteractive
+              ? (isDark ? AppTheme.controlBorder : const Color(0xFF8A8A8E))
+              : (isDark
+                    ? AppTheme.hairlineBorder
+                    : Colors.black.withValues(alpha: 0.08)));
+
+    final Widget content = isDark
+        ? Theme(
+            data: AppTheme.darkCommandTheme(context),
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: AppTheme.textPrimary),
+              child: widget.child,
+            ),
+          )
+        : widget.child;
 
     Widget surface = Container(
       padding: widget.padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: surfaceColor,
         borderRadius: outerRadius,
         border: Border.all(
-          color: _focused && isInteractive
-              ? AppTheme.accessibleBlue
-              : (isInteractive
-                    ? const Color(0xFF8A8A8E)
-                    : Colors.black.withValues(alpha: 0.08)),
+          color: borderColor,
           width: _focused && isInteractive ? 2.0 : (isInteractive ? 1.0 : 0.8),
         ),
         boxShadow: widget.elevation == CyraElevation.e0
             ? const <BoxShadow>[]
             : <BoxShadow>[
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
+                  color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.05),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
               ],
       ),
-      child: widget.child,
+      child: content,
     );
 
     if (widget.margin != null) {

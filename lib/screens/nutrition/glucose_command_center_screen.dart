@@ -252,6 +252,7 @@ class _GlucoseCommandCenterScreenState
         const SizedBox(height: 12),
         if (snapshot.cgmConnection != null)
           CyraCard(
+            tone: CyraCardTone.dark,
             radius: 24,
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
@@ -288,6 +289,7 @@ class _GlucoseCommandCenterScreenState
           ),
         ...snapshot.cgmCards.map(
           (card) => CyraCard(
+            tone: CyraCardTone.dark,
             radius: 24,
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
@@ -378,6 +380,7 @@ class _GlucoseCommandCenterScreenState
         else
           ...snapshot.mealImpacts.map(
             (impact) => CyraCard(
+              tone: CyraCardTone.dark,
               radius: 24,
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(16),
@@ -441,6 +444,7 @@ class _GlucoseCommandCenterScreenState
         const SizedBox(height: 12),
         ...snapshot.actionCards.map(
           (card) => CyraCard(
+            tone: CyraCardTone.dark,
             radius: 22,
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(14),
@@ -510,6 +514,7 @@ class _GlucoseCommandCenterScreenState
         else
           ...snapshot.recentCheckpoints.map(
             (item) => CyraCard(
+              tone: CyraCardTone.dark,
               radius: 24,
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(16),
@@ -686,6 +691,7 @@ class _GlucoseCommandCenterScreenState
                     const SizedBox(height: 16),
                     ...CgmProvider.values.map(
                       (provider) => CyraCard(
+                        tone: CyraCardTone.dark,
                         radius: 18,
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(14),
@@ -744,7 +750,7 @@ class _GlucoseCommandCenterScreenState
                             ),
                             const Icon(
                               Icons.chevron_right_rounded,
-                              color: Colors.white38,
+                              color: AppTheme.textSecondary,
                               size: 20,
                             ),
                           ],
@@ -774,6 +780,7 @@ class _GlucoseCommandCenterScreenState
     return SizedBox(
       width: 220,
       child: CyraCard(
+        tone: CyraCardTone.dark,
         radius: 24,
         elevation: CyraElevation.e1,
         glow: color.withValues(alpha: 0.18),

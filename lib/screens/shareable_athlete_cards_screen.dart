@@ -84,6 +84,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 28,
       elevation: CyraElevation.e2,
       padding: const EdgeInsets.all(22),
@@ -220,6 +221,7 @@ class _ShareableCardTileState extends State<_ShareableCardTile> {
     final card = widget.card;
     final photoBytes = _getDecodedPhoto(card.photoFinishBase64);
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 20,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(18),
@@ -390,6 +392,7 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 14,
       elevation: CyraElevation.e0,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

@@ -379,6 +379,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
     IconData icon,
   ) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 16,
       padding: const EdgeInsets.all(12),
       child: Row(
@@ -538,6 +539,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
     final total = completed + failed + queued + running;
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -853,6 +855,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
     final unused = _getUnusedFeatures();
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       padding: const EdgeInsets.all(16),
       child: Column(

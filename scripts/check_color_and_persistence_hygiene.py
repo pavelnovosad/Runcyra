@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 COLOR_RE = re.compile(r"\bColor\(0x[0-9A-Fa-f]{8}\)")
 
 # Ratchet-down ceilings (update downward only as migrations land).
-MAX_INLINE_COLOR_OUTSIDE_THEME = 6506
+MAX_INLINE_COLOR_OUTSIDE_THEME = 6502
 MAX_SHARED_PREFS_IN_SERVICES = 99
 MAX_SP_JSON_SERVICES = 20
 MAX_SEC_JSON_SERVICES = 16

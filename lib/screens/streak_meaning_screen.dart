@@ -90,6 +90,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 28,
       elevation: CyraElevation.e2,
       padding: const EdgeInsets.all(22),
@@ -160,6 +161,7 @@ class _LaneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = _accentForType(lane.type);
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       elevation: lane.isPrimary ? CyraElevation.e2 : CyraElevation.e1,
       glow: lane.isPrimary ? accent : null,

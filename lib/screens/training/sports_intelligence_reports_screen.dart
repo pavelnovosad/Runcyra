@@ -190,6 +190,7 @@ class _SportsIntelligenceReportsScreenState
     }
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       glow: scoreColor.withValues(alpha: 0.12),
       padding: const EdgeInsets.all(20),
@@ -396,6 +397,7 @@ class _SportsIntelligenceReportsScreenState
     }
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       glow: acwrColor.withValues(alpha: 0.10),
       padding: const EdgeInsets.all(20),
@@ -576,6 +578,7 @@ class _SportsIntelligenceReportsScreenState
     final isStagnating = _analysis!.isStagnating;
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       glow: (isStagnating ? _neonGold : _neonGreen).withValues(alpha: 0.08),
       padding: const EdgeInsets.all(20),
@@ -657,6 +660,7 @@ class _SportsIntelligenceReportsScreenState
 
   Widget _buildReportsTextCard() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       padding: const EdgeInsets.all(6),
       child: Column(

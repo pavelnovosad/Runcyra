@@ -188,6 +188,7 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
     required int weeklyComplete,
   }) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       glow: _cyan,
       radius: 26,
@@ -441,6 +442,7 @@ class _ChallengeCard extends StatelessWidget {
     return Opacity(
       opacity: dimmed ? 0.55 : 1.0,
       child: CyraCard(
+        tone: CyraCardTone.dark,
         elevation: canClaim ? CyraElevation.e2 : CyraElevation.e1,
         glow: canClaim ? _green : null,
         padding: const EdgeInsets.all(16),

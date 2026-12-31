@@ -357,7 +357,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
           Text(
             snapshot.headline.tr(),
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 26,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.5,
@@ -458,7 +458,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                     Text(
                       runway.title,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                       ),
@@ -626,7 +626,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                       Text(
                         event.venue,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.shellText,
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
                         ),
@@ -785,6 +785,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
 
   Widget _buildFilterHeader() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       child: Row(
@@ -909,7 +910,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                         Text(
                           meet.name,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
                           ),
@@ -934,7 +935,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                     Text(
                       dateStr,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),

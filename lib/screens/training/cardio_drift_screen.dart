@@ -193,6 +193,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
               ValueListenableBuilder<int>(
                 valueListenable: _controlsTick,
                 builder: (context, _, _) => CyraCard(
+                  tone: CyraCardTone.dark,
                   elevation: CyraElevation.e2,
                   glow: _decouplingIndex < 5.0
                       ? _neonCyan.withValues(alpha: 0.15)
@@ -284,6 +285,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
 
               // 2. Heart Rate Drift Slider
               CyraCard(
+                tone: CyraCardTone.dark,
                 elevation: CyraElevation.e2,
                 radius: 24,
                 padding: const EdgeInsets.all(20),
@@ -331,7 +333,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                           activeColor: _decouplingIndex < 5.0
                               ? _neonCyan
                               : _neonPink,
-                          inactiveColor: Colors.white.withValues(alpha: 0.08),
+                          inactiveColor: AppTheme.progressTrack,
                           min: 0.0,
                           max: 20.0,
                           value: _heartRateDriftBpm,
@@ -385,6 +387,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                       children: [
                         Expanded(
                           child: CyraCard(
+                            tone: CyraCardTone.dark,
                             elevation: CyraElevation.e1,
                             radius: 20,
                             padding: const EdgeInsets.all(16),
@@ -432,6 +435,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: CyraCard(
+                            tone: CyraCardTone.dark,
                             elevation: CyraElevation.e1,
                             radius: 20,
                             padding: const EdgeInsets.all(16),
@@ -482,6 +486,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                       children: [
                         Expanded(
                           child: CyraCard(
+                            tone: CyraCardTone.dark,
                             elevation: CyraElevation.e1,
                             radius: 20,
                             padding: const EdgeInsets.all(16),
@@ -525,6 +530,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: CyraCard(
+                            tone: CyraCardTone.dark,
                             elevation: CyraElevation.e1,
                             radius: 20,
                             padding: const EdgeInsets.all(16),
@@ -578,6 +584,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
 
               // 4. Clinical cardiovascular review
               CyraCard(
+                tone: CyraCardTone.dark,
                 elevation: CyraElevation.e2,
                 glow: _neonCyan.withValues(alpha: 0.12),
                 radius: 24,
@@ -655,6 +662,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
 
   Widget _build3DCardioSection() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       radius: 20,
       padding: const EdgeInsets.all(16),

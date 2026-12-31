@@ -418,6 +418,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
         children: [
           // 1. Auto-Adapt Toggle Card
           CyraCard(
+            tone: CyraCardTone.dark,
             elevation: CyraElevation.e2,
             padding: const EdgeInsets.all(18),
             child: Column(
@@ -649,6 +650,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
           child: Transform.translate(
             offset: Offset(0.0, (1.0 - animValue) * 12.0),
             child: CyraCard(
+              tone: CyraCardTone.dark,
               elevation: CyraElevation.e2,
               glow: detail.color.withValues(alpha: 0.15),
               padding: const EdgeInsets.all(20),
@@ -1116,6 +1118,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
     }
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -1376,6 +1379,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
 
           // Calibrate Button
           CyraCard(
+            tone: CyraCardTone.dark,
             elevation: CyraElevation.e2,
             padding: const EdgeInsets.all(18),
             child: Column(
@@ -1422,6 +1426,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
     required Color color,
   }) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(

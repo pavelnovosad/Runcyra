@@ -361,6 +361,12 @@ class AppTheme {
   static ThemeData darkCommandTheme(BuildContext context) {
     final base = Theme.of(context);
     return base.copyWith(
+      brightness: Brightness.dark,
+      colorScheme: base.colorScheme.copyWith(
+        brightness: Brightness.dark,
+        surface: cardElevated,
+        onSurface: textPrimary,
+      ),
       textButtonTheme: TextButtonThemeData(
         style:
             TextButton.styleFrom(

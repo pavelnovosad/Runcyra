@@ -2706,16 +2706,47 @@ void main() {
               reason: '${entry.key} pill @ $alpha failed SC 1.4.3',
             );
           }
-          final border = AppTheme.accentBorderColor(
+          final border = AppTheme.resolveLightForeground(
             entry.value,
-            surface: AppTheme.shellSurface,
+            AppTheme.shellBackground,
+            tintAlpha: 0.16,
+            minRatio: 3.0,
+          );
+          final modalFill = Color.alphaBlend(
+            entry.value.withValues(alpha: 0.16),
+            AppTheme.shellBackground,
           );
           expect(
-            AppTheme.contrastRatio(border, AppTheme.shellSurface),
+            AppTheme.contrastRatio(border, AppTheme.shellBackground),
             greaterThanOrEqualTo(3.0),
-            reason: '${entry.key} selected chip border failed SC 1.4.11',
+            reason:
+                '${entry.key} selected chip border failed SC 1.4.11 on #F2F2F7',
+          );
+          expect(
+            AppTheme.contrastRatio(border, modalFill),
+            greaterThanOrEqualTo(3.0),
+            reason:
+                '${entry.key} selected chip border failed SC 1.4.11 on 16% tinted #F2F2F7',
           );
         }
+
+        // Selected role ChoiceChip label on 14% accessibleBlue tint over #F2F2F7
+        final roleTintBg = Color.alphaBlend(
+          AppTheme.accessibleBlue.withValues(alpha: 0.14),
+          AppTheme.shellBackground,
+        );
+        final roleLabelFg = AppTheme.resolveLightForeground(
+          AppTheme.accessibleBlue,
+          AppTheme.shellBackground,
+          tintAlpha: 0.14,
+          minRatio: 4.5,
+        );
+        expect(
+          AppTheme.contrastRatio(roleLabelFg, roleTintBg),
+          greaterThanOrEqualTo(4.5),
+          reason:
+              'Selected _buildRoleChoice label failed SC 1.4.3 on #F2F2F7 modal',
+        );
 
         // All 6 FuelingType colors meet SC 1.4.11 on 16% tinted #F2F2F7 & SC 1.4.3 on 15% tinted #FFFFFF
         for (final type in FuelingType.values) {

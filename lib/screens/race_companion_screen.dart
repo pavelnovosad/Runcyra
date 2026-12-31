@@ -86,6 +86,7 @@ class RaceCompanionScreen extends StatelessWidget {
 
   Widget _buildHero() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 28,
       elevation: CyraElevation.e2,
       glow: const Color(0xFF38BDF8).withValues(alpha: 0.15),
@@ -144,6 +145,7 @@ class RaceCompanionScreen extends StatelessWidget {
 
   Widget _buildCueBoard() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 26,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(20),
@@ -214,6 +216,7 @@ class RaceCompanionScreen extends StatelessWidget {
 
   Widget _buildChecklist() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 26,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(20),
@@ -247,6 +250,7 @@ class RaceCompanionScreen extends StatelessWidget {
             (item) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: CyraCard(
+                tone: CyraCardTone.dark,
                 radius: 18,
                 elevation: CyraElevation.e0,
                 padding: const EdgeInsets.all(14),
@@ -295,6 +299,7 @@ class RaceCompanionScreen extends StatelessWidget {
     required Color accent,
   }) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 18,
       elevation: CyraElevation.e0,
       glow: accent.withValues(alpha: 0.08),

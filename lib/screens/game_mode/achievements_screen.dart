@@ -171,7 +171,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 Text(
                   '${(progress * 100).round()}%',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -254,7 +254,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                         a.title.tr(),
                         style: TextStyle(
                           color: a.unlocked
-                              ? Colors.white
+                              ? AppTheme.shellText
                               : AppTheme.shellMuted,
                           fontWeight: FontWeight.w800,
                           fontSize: 15,

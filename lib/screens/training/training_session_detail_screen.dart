@@ -2429,6 +2429,7 @@ class _TrainingSessionDetailScreenState
     final raceAnalysis = summary.raceAnalysis;
 
     return CyraCard(
+      tone: CyraCardTone.dark,
       elevation: CyraElevation.e2,
       radius: 24,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),

@@ -1669,7 +1669,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF2F2F7),
+              color: AppTheme.shellBackground,
               borderRadius: const BorderRadius.vertical(
                 bottom: Radius.circular(20),
               ),
@@ -2531,7 +2531,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               maxHeight: MediaQuery.of(sheetContext).size.height * 0.90,
             ),
             decoration: BoxDecoration(
-              color: const Color(0xFFF2F2F7),
+              color: AppTheme.shellBackground,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
@@ -2689,9 +2689,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   ),
                                   side: BorderSide(
                                     color: isBrandSelected
-                                        ? AppTheme.accentBorderColor(
+                                        ? AppTheme.resolveLightForeground(
                                             design.accentColor,
-                                            surface: AppTheme.shellSurface,
+                                            AppTheme.shellBackground,
+                                            tintAlpha: 0.16,
+                                            minRatio: 3.0,
                                           )
                                         : AppTheme.inputBorderColor,
                                   ),
@@ -3602,7 +3604,14 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
       selectedColor: AppTheme.accessibleBlue.withValues(alpha: 0.14),
       backgroundColor: Colors.white,
       labelStyle: TextStyle(
-        color: isSelected ? AppTheme.accessibleBlue : const Color(0xFF48484A),
+        color: isSelected
+            ? AppTheme.resolveLightForeground(
+                AppTheme.accessibleBlue,
+                AppTheme.shellBackground,
+                tintAlpha: 0.14,
+                minRatio: 4.5,
+              )
+            : const Color(0xFF48484A),
         fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
         fontSize: 11.5,
       ),
@@ -3635,7 +3644,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           child: Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: const Color(0xFFF2F2F7),
+              color: AppTheme.shellBackground,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),

@@ -575,6 +575,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
       borderRadius: BorderRadius.circular(22),
       onTap: () => HapticService.selection(),
       child: CyraCard(
+        tone: CyraCardTone.dark,
         radius: 22,
         glow: isCritZone
             ? _neonPink.withValues(alpha: 0.3)

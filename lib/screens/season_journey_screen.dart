@@ -83,6 +83,7 @@ class SeasonJourneyScreen extends StatelessWidget {
 
   Widget _buildHero() {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 28,
       elevation: CyraElevation.e2,
       padding: const EdgeInsets.all(22),
@@ -136,6 +137,7 @@ class SeasonJourneyScreen extends StatelessWidget {
     required bool isLast,
   }) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 24,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(18),
@@ -219,6 +221,7 @@ class SeasonJourneyScreen extends StatelessWidget {
     required Color accent,
   }) {
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 18,
       elevation: CyraElevation.e0,
       padding: const EdgeInsets.all(14),

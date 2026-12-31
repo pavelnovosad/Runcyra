@@ -128,6 +128,7 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
 
   // ── Conditions banner ──────────────────────────────────────────────────────
   Widget _buildConditionsBanner(MeetLobbyData d) => CyraCard(
+    tone: CyraCardTone.dark,
     radius: 22,
     elevation: CyraElevation.e1,
     padding: const EdgeInsets.all(16),
@@ -327,6 +328,7 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
 
   // ── Lane card ──────────────────────────────────────────────────────────────
   Widget _buildLaneCard(MeetLobbyData d) => CyraCard(
+    tone: CyraCardTone.dark,
     radius: 24,
     elevation: CyraElevation.e1,
     padding: const EdgeInsets.all(18),
@@ -599,6 +601,7 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
     final tips = _buildTips(d);
     if (tips.isEmpty) return const SizedBox.shrink();
     return CyraCard(
+      tone: CyraCardTone.dark,
       radius: 22,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(16),

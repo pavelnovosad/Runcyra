@@ -281,6 +281,7 @@ class _SupercompensationTaperScreenState
               ValueListenableBuilder<int>(
                 valueListenable: _controlsTick,
                 builder: (context, _, _) => CyraCard(
+                  tone: CyraCardTone.dark,
                   elevation: CyraElevation.e2,
                   glow: _tsbColor.withValues(alpha: 0.12),
                   padding: const EdgeInsets.all(18),
@@ -419,6 +420,7 @@ class _SupercompensationTaperScreenState
 
               // 2. Tapering Strategy Selector
               CyraCard(
+                tone: CyraCardTone.dark,
                 elevation: CyraElevation.e1,
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -463,6 +465,7 @@ class _SupercompensationTaperScreenState
 
               // 3. Input Sliders
               CyraCard(
+                tone: CyraCardTone.dark,
                 elevation: CyraElevation.e1,
                 padding: const EdgeInsets.all(18),
                 child: ValueListenableBuilder<int>(
@@ -501,7 +504,7 @@ class _SupercompensationTaperScreenState
                           semanticFormatterCallback: (double v) =>
                               '${v.round()} d',
                           activeColor: _neonGold,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          inactiveColor: AppTheme.progressTrack,
                           min: 1.0,
                           max: 21.0,
                           divisions: 20,
@@ -544,7 +547,7 @@ class _SupercompensationTaperScreenState
                               ? '${v.round()}'
                               : v.toStringAsFixed(1),
                           activeColor: _neonCyan,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          inactiveColor: AppTheme.progressTrack,
                           min: 20.0,
                           max: 120.0,
                           divisions: 100,
@@ -586,7 +589,7 @@ class _SupercompensationTaperScreenState
                           semanticFormatterCallback: (double v) =>
                               '${v.round()} TSS/d',
                           activeColor: _neonPink,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          inactiveColor: AppTheme.progressTrack,
                           min: 20.0,
                           max: 150.0,
                           divisions: 130,
@@ -651,6 +654,7 @@ class _SupercompensationTaperScreenState
               ),
               const SizedBox(height: 8),
               CyraCard(
+                tone: CyraCardTone.dark,
                 elevation: CyraElevation.e2,
                 padding: const EdgeInsets.all(18),
                 child: ValueListenableBuilder<int>(
@@ -698,6 +702,7 @@ class _SupercompensationTaperScreenState
               ),
               const SizedBox(height: 8),
               CyraCard(
+                tone: CyraCardTone.dark,
                 elevation: CyraElevation.e2,
                 glow: _neonGold.withValues(alpha: 0.1),
                 padding: const EdgeInsets.all(18),
