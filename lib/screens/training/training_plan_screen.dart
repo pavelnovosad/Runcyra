@@ -5946,7 +5946,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Row(
+                      CyraResponsiveActionRow(
                         children: [
                           FilledButton(
                             key: const Key('pace_insight_apply_button'),
@@ -5966,7 +5966,6 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                             ),
                             child: Text('Apply'.tr(context)),
                           ),
-                          const SizedBox(width: 8),
                           TextButton(
                             key: const Key('pace_insight_dismiss_button'),
                             onPressed: () => _dismissPaceInsight(insight),

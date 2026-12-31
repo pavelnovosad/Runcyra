@@ -307,6 +307,38 @@ class AppTheme {
     );
   }
 
+  /// Dark-surface button theme scoped to [SpaceCommandScaffold] (`#1C1C1E`
+  /// panels) so inherited light-theme button styles never lose contrast.
+  static ThemeData darkCommandTheme(BuildContext context) {
+    final base = Theme.of(context);
+    return base.copyWith(
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: outlinedButtonStyle(
+          dark: true,
+          surface: SovereignColors.cardElevated,
+          foregroundColor: SovereignColors.textPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: filledButtonStyleFor(SovereignColors.strainCyan).copyWith(
+          side: WidgetStateProperty.all(BorderSide.none),
+          shape: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return _DualContrastFocusBorder(
+                borderRadius: BorderRadius.circular(9999),
+              );
+            }
+            return const StadiumBorder();
+          }),
+        ),
+      ),
+    );
+  }
+
   /// Composites [tintColor] at [alpha] over [surface] and adjusts [foreground]
   /// until it satisfies [minRatio] contrast against the true blended background.
   static Color ensureContrastOnTint(

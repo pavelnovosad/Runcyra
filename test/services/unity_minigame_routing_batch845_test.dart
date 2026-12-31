@@ -4,6 +4,7 @@ import 'package:athletics_app/models/game_mode_athlete.dart';
 import 'package:athletics_app/models/social_engagement_models.dart';
 import 'package:athletics_app/screens/social/combined_events_screen.dart';
 import 'package:athletics_app/screens/social/relay_race_screen.dart';
+import 'package:athletics_app/widgets/common/unity_unavailable_fallback_view.dart';
 import 'package:athletics_app/screens/social_hub_screen.dart';
 import 'package:athletics_app/services/game_mode/unity_bridge.dart';
 import 'package:athletics_app/services/game_mode/unity_runtime_availability_service.dart';
@@ -223,6 +224,51 @@ void main() {
         find.text('3D Arena did not respond in time. Please retry or go back.'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'UnityUnavailableFallbackView exposes heading, liveRegion, and reflows at 200% scale',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      var retried = 0;
+      var backed = 0;
+      for (final size in const [Size(320, 568), Size(568, 320)]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: size,
+                textScaler: const TextScaler.linear(2.0),
+              ),
+              child: Scaffold(
+                body: UnityUnavailableFallbackView(
+                  headingLevel: 1,
+                  message:
+                      '3D Arena connection unavailable. Please retry or go back.',
+                  onBack: () => backed++,
+                  onRetry: () => retried++,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final heading = tester.getSemantics(find.text('3D Arena unavailable'));
+        expect(heading.headingLevel, 1);
+        final liveRegion = find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.liveRegion == true,
+        );
+        expect(liveRegion, findsOneWidget);
+        await tester.ensureVisible(find.text('Retry'));
+        await tester.tap(find.text('Retry'));
+        await tester.ensureVisible(find.text('Back'));
+        await tester.tap(find.text('Back'));
+      }
+      expect(retried, 2);
+      expect(backed, 2);
+      handle.dispose();
     },
   );
 }

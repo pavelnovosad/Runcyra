@@ -97,32 +97,14 @@ class _WeeklyOperatingSystemScreenState
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _ghostButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          label: '',
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Semantics(
-          header: true,
-          headingLevel: 1,
-          child: Text(
-            'Weekly OS'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const Spacer(),
+    return CommandTopBar(
+      title: 'Weekly OS'.tr(),
+      trailingActions: [
         _ghostButton(
           icon: Icons.ios_share_rounded,
           label: 'Export',
           onTap: _openPlanExport,
         ),
-        const SizedBox(width: 8),
         _ghostButton(
           icon: Icons.refresh_rounded,
           label: 'Refresh',

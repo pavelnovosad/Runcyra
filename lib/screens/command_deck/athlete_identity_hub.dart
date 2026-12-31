@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../models/command_deck_models.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
@@ -88,19 +89,28 @@ class AthleteIdentityHub extends StatelessWidget {
                   color: const Color(0xFF30D158).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.sensors_rounded,
-                      color: Color(0xFF30D158),
+                      color: AppTheme.resolveLightStatusTone(
+                        const Color(0xFF30D158),
+                        surface: AppTheme.shellSurface,
+                        tintAlpha: 0.12,
+                        isNonText: true,
+                      ),
                       size: 11,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
                       'Senzory aktivní',
                       style: TextStyle(
-                        color: Color(0xFF30D158),
+                        color: AppTheme.resolveLightStatusTone(
+                          const Color(0xFF30D158),
+                          surface: AppTheme.shellSurface,
+                          tintAlpha: 0.12,
+                        ),
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.1,
@@ -211,7 +221,12 @@ class AthleteIdentityHub extends StatelessWidget {
                                 Text(
                                   '$score %',
                                   style: TextStyle(
-                                    color: scoreColor,
+                                    color: AppTheme.resolveLightForeground(
+                                      scoreColor,
+                                      AppTheme.shellBackground,
+                                      tintAlpha: 0.14,
+                                      minRatio: 4.5,
+                                    ),
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     fontFeatures: const [
@@ -284,7 +299,7 @@ class _ReadinessArcPainter extends CustomPainter {
 
     // Background track
     final trackPaint = Paint()
-      ..color = const Color(0xFFE5E5EA)
+      ..color = AppTheme.progressTrackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
@@ -295,7 +310,11 @@ class _ReadinessArcPainter extends CustomPainter {
     if (progress > 0) {
       final sweepAngle = 2 * math.pi * progress.clamp(0.01, 1.0);
       final activePaint = Paint()
-        ..color = color
+        ..color = AppTheme.resolveLightForeground(
+          color,
+          AppTheme.shellBackground,
+          minRatio: 3.0,
+        )
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round;
@@ -408,7 +427,18 @@ class _MinimalMetricTileState extends State<_MinimalMetricTile> {
                       color: barColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(7),
                     ),
-                    child: Center(child: Icon(icon, color: barColor, size: 14)),
+                    child: Center(
+                      child: Icon(
+                        icon,
+                        color: AppTheme.resolveLightForeground(
+                          barColor,
+                          AppTheme.shellBackground,
+                          tintAlpha: 0.12,
+                          minRatio: 3.0,
+                        ),
+                        size: 14,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -447,7 +477,7 @@ class _MinimalMetricTileState extends State<_MinimalMetricTile> {
                       height: 4,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
+                        color: AppTheme.progressTrackColor,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -457,7 +487,11 @@ class _MinimalMetricTileState extends State<_MinimalMetricTile> {
                       child: Container(
                         height: 4,
                         decoration: BoxDecoration(
-                          color: barColor,
+                          color: AppTheme.resolveLightForeground(
+                            barColor,
+                            AppTheme.shellBackground,
+                            minRatio: 3.0,
+                          ),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),

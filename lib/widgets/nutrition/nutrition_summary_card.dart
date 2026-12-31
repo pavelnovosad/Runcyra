@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import 'macro_ring.dart';
 
 /// Editorial Athletic Nutrition Summary Card.
@@ -221,7 +222,8 @@ class NutritionSummaryCard extends StatelessWidget {
           ),
           if (onToggleExerciseCalories != null && !isDateOverrideActive) ...[
             const SizedBox(height: 10),
-            InkWell(
+            CyraFocusableTap(
+              useMaterialInk: true,
               onTap: () => onToggleExerciseCalories!(!includeExerciseCalories),
               borderRadius: BorderRadius.circular(10),
               child: Padding(
@@ -250,10 +252,13 @@ class NutritionSummaryCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Switch.adaptive(
-                      value: includeExerciseCalories,
-                      activeTrackColor: AppTheme.accessibleBlue,
-                      onChanged: onToggleExerciseCalories,
+                    Semantics(
+                      label: 'Credit workout calories'.tr(context),
+                      child: Switch.adaptive(
+                        value: includeExerciseCalories,
+                        activeTrackColor: AppTheme.accessibleBlue,
+                        onChanged: onToggleExerciseCalories,
+                      ),
                     ),
                   ],
                 ),

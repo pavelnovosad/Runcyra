@@ -4211,16 +4211,14 @@ class _TodayQuickFuelCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppTheme.shellBorder),
         ),
-        child: Row(
+        child: CyraResponsiveActionRow(
+          spaceBetween: true,
           children: [
-            Expanded(
-              child: TextButton.icon(
-                onPressed: onOpenMore,
-                icon: const Icon(Icons.restaurant_rounded, size: 18),
-                label: Text('Log Meal'.tr(context)),
-              ),
+            TextButton.icon(
+              onPressed: onOpenMore,
+              icon: const Icon(Icons.restaurant_rounded, size: 18),
+              label: Text('Log Meal'.tr(context)),
             ),
-            const SizedBox(width: 8),
             OutlinedButton.icon(
               onPressed: onScanBarcode,
               icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
@@ -4241,25 +4239,35 @@ class _TodayQuickFuelCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          CyraResponsiveActionRow(
+            spaceBetween: true,
+            runSpacing: 4,
             children: [
-              Text(
-                'Quick Fuel'.tr(context),
-                style: const TextStyle(
-                  color: AppTheme.shellText,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+              SemanticHeading(
+                level: 3,
+                child: Text(
+                  'Quick Fuel'.tr(context),
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: onScanBarcode,
-                icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                label: Text('Scan'.tr(context)),
-              ),
-              TextButton(
-                onPressed: onOpenMore,
-                child: Text('More'.tr(context)),
+              Wrap(
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: onScanBarcode,
+                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                    label: Text('Scan'.tr(context)),
+                  ),
+                  TextButton(
+                    onPressed: onOpenMore,
+                    child: Text('More'.tr(context)),
+                  ),
+                ],
               ),
             ],
           ),
@@ -4291,7 +4299,7 @@ class _TodayQuickFuelCard extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.add_circle_rounded),
                     color: AppTheme.trackOrange,
-                    tooltip: 'Log food'.tr(context),
+                    tooltip: '${'Log food'.tr(context)}: ${food.name}',
                     onPressed: () => onQuickLog(food),
                   ),
                 ],

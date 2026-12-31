@@ -15,7 +15,7 @@ void main() {
       'lib/screens/training/activity_recording_screen.dart',
     ).readAsStringSync();
     expect(rec, contains('final visibleGearLabel = isEmpty'));
-    expect(rec, contains("'Vybrat trasu / GPX —"));
+    expect(rec, contains("'\${'Select route / GPX'.tr(context)} —"));
     expect(rec, contains("\${preset?.name ?? 'Intervals'.tr(context)} —"));
 
     final shop = File(

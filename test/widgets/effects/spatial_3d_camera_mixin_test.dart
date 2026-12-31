@@ -99,6 +99,81 @@ void main() {
       final liftedRes = pitchFirst.projectPitchFirst(const Vector3D(0, 50, 0));
       expect(liftedRes.offset.dy, lessThan(center.dy));
     });
+
+    test(
+      'buildFastProjector matches project() and clips to center when requested',
+      () {
+        const center = Offset(200, 150);
+        const projector = Spatial3DProjector(
+          pitch: 0.35,
+          yaw: -0.6,
+          zoom: 1.3,
+          center: center,
+          focalLength: 360.0,
+          cameraDistance: 22.0,
+          yUp: true,
+          yawSign: -1.0,
+          minDepth: 2.0,
+        );
+        final fast = projector.buildFastProjector();
+        const pt = Vector3D(2.5, 1.2, -3.4);
+        final expected = projector.project(pt);
+        final actual = fast(pt.x, pt.y, pt.z);
+        expect(actual.dx, closeTo(expected.dx, 1e-6));
+        expect(actual.dy, closeTo(expected.dy, 1e-6));
+
+        final clipped = const Spatial3DProjector(
+          pitch: 0,
+          yaw: 0,
+          zoom: 1.0,
+          center: center,
+          focalLength: 360.0,
+          cameraDistance: 10.0,
+          minDepth: 10.0,
+        ).buildFastProjector(fallbackToCenterOnNearPlane: true);
+        expect(clipped(5, 5, -5), center);
+      },
+    );
+  });
+
+  group('Spatial3D HUD widgets', () {
+    testWidgets('renders sideIcon, stackedHeader, and inline metric row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                Spatial3DHudBadge(
+                  icon: Icons.speed,
+                  label: 'SPEED',
+                  value: '9.8 m/s',
+                  layout: Spatial3DHudBadgeLayout.sideIcon,
+                ),
+                Spatial3DHudBadge(
+                  icon: Icons.timer,
+                  label: 'REACTION',
+                  value: '0.132 s',
+                  layout: Spatial3DHudBadgeLayout.stackedHeader,
+                ),
+                Spatial3DMetricRow(
+                  label: 'Bar Height',
+                  value: '106.7 cm',
+                  inline: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.text('SPEED'), findsOneWidget);
+      expect(find.text('9.8 m/s'), findsOneWidget);
+      expect(find.text('REACTION'), findsOneWidget);
+      expect(find.text('0.132 s'), findsOneWidget);
+      expect(find.text('Bar Height: '), findsOneWidget);
+      expect(find.text('106.7 cm'), findsOneWidget);
+    });
   });
 
   group('Spatial3DTextCache', () {

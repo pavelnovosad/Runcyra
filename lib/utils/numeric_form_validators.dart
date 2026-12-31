@@ -203,6 +203,30 @@ class NumericFormValidators {
     );
   }
 
+  /// Validates an optional bounded decimal (empty is allowed).
+  static String? optionalBoundedDecimal(
+    String? raw, {
+    required String fieldLabel,
+    required double min,
+    required double max,
+    String? unit,
+    BuildContext? context,
+  }) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final value = parseDecimal(raw);
+    final unitSuffix = (unit != null && unit.isNotEmpty) ? ' $unit' : '';
+    if (value == null || value < min || value > max) {
+      return 'Enter a number between {min} and {max} for {field}{unit}.'
+          .trWith({
+            'min': min.toStringAsFixed(min % 1 == 0 ? 0 : 1),
+            'max': max.toStringAsFixed(max % 1 == 0 ? 0 : 1),
+            'field': fieldLabel,
+            'unit': unitSuffix,
+          }, context);
+    }
+    return null;
+  }
+
   /// Validates an `mm:ss` pace string within `[minSeconds, maxSeconds]`.
   static String? paceMmSs(
     String? raw, {

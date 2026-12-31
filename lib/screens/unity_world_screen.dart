@@ -23,6 +23,7 @@ import 'social/relay_race_screen.dart';
 import '../services/game_mode/shop_preferences.dart';
 import '../services/haptic_service.dart';
 import '../services/performance/graphics_quality_service.dart';
+import '../widgets/common/unity_unavailable_fallback_view.dart';
 import '../widgets/cyra/cyra_focusable_tap.dart';
 import '../widgets/game/stadium_guide_dialog.dart';
 import '../theme/app_motion.dart';
@@ -393,63 +394,25 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.sports_esports_outlined,
-                size: 48,
-                color: Color(0xFF6C6C70),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                '3D Arena unavailable'.tr(context),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF1C1C1E),
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '3D Arena connection unavailable. Please retry or go back.'.tr(
-                  context,
-                ),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF6C6C70),
-                  fontSize: 14,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    child: Text('Back'.tr(context)),
-                  ),
-                  const SizedBox(width: 12),
-                  FilledButton(
-                    onPressed: () {
-                      setState(() {
-                        _checkingRuntime = true;
-                        _showFallback = false;
-                      });
-                      _checkUnityRuntime();
-                    },
-                    child: Text('Retry'.tr(context)),
-                  ),
-                ],
-              ),
-            ],
-          ),
+      body: UnityUnavailableFallbackView(
+        icon: Icons.sports_esports_outlined,
+        iconSize: 48,
+        titleFontSize: 20,
+        headingLevel: 1,
+        spacingAfterIcon: 16,
+        spacingBeforeActions: 20,
+        messageHeight: 1.4,
+        message: '3D Arena connection unavailable. Please retry or go back.'.tr(
+          context,
         ),
+        onBack: () => Navigator.of(context).maybePop(),
+        onRetry: () {
+          setState(() {
+            _checkingRuntime = true;
+            _showFallback = false;
+          });
+          _checkUnityRuntime();
+        },
       ),
     );
   }

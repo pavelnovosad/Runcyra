@@ -4,6 +4,7 @@ import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_responsive_action_row.dart';
 
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
@@ -984,37 +985,50 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                       color: const Color(0xFF0A84FF).withValues(alpha: 0.45),
                     ),
                   ),
-                  child: Row(
+                  child: CyraResponsiveActionRow(
+                    spaceBetween: true,
+                    runSpacing: 4,
                     children: [
-                      const Icon(
-                        Icons.timer_rounded,
-                        color: Color(0xFF38BDF8),
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Rest: {duration}'.trWith({
-                          'duration': _formatDuration(
-                            Duration(seconds: restSeconds),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.timer_rounded,
+                            color: Color(0xFF38BDF8),
+                            size: 18,
                           ),
-                        }),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Rest: {duration}'.trWith({
+                                'duration': _formatDuration(
+                                  Duration(seconds: restSeconds),
+                                ),
+                              }),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: () => _adjustRestTimer(-15),
-                        child: const Text('-15s'),
-                      ),
-                      TextButton(
-                        onPressed: () => _adjustRestTimer(15),
-                        child: const Text('+15s'),
-                      ),
-                      TextButton(
-                        onPressed: () => _adjustRestTimer(-restSeconds),
-                        child: Text('Skip'.tr(context)),
+                      Wrap(
+                        spacing: 4,
+                        children: [
+                          TextButton(
+                            onPressed: () => _adjustRestTimer(-15),
+                            child: const Text('-15s'),
+                          ),
+                          TextButton(
+                            onPressed: () => _adjustRestTimer(15),
+                            child: const Text('+15s'),
+                          ),
+                          TextButton(
+                            onPressed: () => _adjustRestTimer(-restSeconds),
+                            child: Text('Skip'.tr(context)),
+                          ),
+                        ],
                       ),
                     ],
                   ),

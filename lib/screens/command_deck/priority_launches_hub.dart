@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../models/command_deck_models.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
@@ -138,7 +139,16 @@ class _PriorityLaunchTileState extends State<_PriorityLaunchTile> {
                         color: card.accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(11),
                       ),
-                      child: Icon(card.icon, color: card.accent, size: 19),
+                      child: Icon(
+                        card.icon,
+                        color: AppTheme.resolveLightForeground(
+                          card.accent,
+                          AppTheme.shellSurface,
+                          tintAlpha: 0.12,
+                          minRatio: 3.0,
+                        ),
+                        size: 19,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -173,7 +183,11 @@ class _PriorityLaunchTileState extends State<_PriorityLaunchTile> {
                                   child: Text(
                                     card.priorityLabel.tr(),
                                     style: TextStyle(
-                                      color: card.accent,
+                                      color: AppTheme.resolveLightForeground(
+                                        card.accent,
+                                        AppTheme.shellBackground,
+                                        minRatio: 4.5,
+                                      ),
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: -0.1,
@@ -188,7 +202,11 @@ class _PriorityLaunchTileState extends State<_PriorityLaunchTile> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: card.accent,
+                              color: AppTheme.resolveLightForeground(
+                                card.accent,
+                                AppTheme.shellSurface,
+                                minRatio: 4.5,
+                              ),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               letterSpacing: -0.1,
@@ -200,7 +218,7 @@ class _PriorityLaunchTileState extends State<_PriorityLaunchTile> {
                     const SizedBox(width: 8),
                     const Icon(
                       Icons.chevron_right_rounded,
-                      color: Color(0xFFC7C7CC),
+                      color: AppTheme.lightDisclosureChevronColor,
                       size: 20,
                     ),
                   ],

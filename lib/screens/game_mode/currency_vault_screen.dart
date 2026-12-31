@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_responsive_action_row.dart';
 import '../../widgets/common/cyra_snack_bar.dart';
 import '../../localization/app_strings.dart';
 import '../../models/user_profile.dart';
@@ -919,7 +920,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
+          CyraResponsiveActionRow(
+            spaceBetween: true,
+            runSpacing: 10,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -944,7 +947,6 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   ),
                 ],
               ),
-              const Spacer(),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFD97706),
@@ -1085,10 +1087,12 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          CyraResponsiveActionRow(
+            spaceBetween: true,
+            runSpacing: 10,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'Price: '.tr(),

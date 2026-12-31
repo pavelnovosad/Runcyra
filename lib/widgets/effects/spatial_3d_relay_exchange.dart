@@ -4,6 +4,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
 import 'spatial_3d_camera_mixin.dart';
+import 'vector_3d.dart';
 
 /// World Athletics Relay Discipline.
 enum RelayEvent {
@@ -108,9 +109,7 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
   set _yaw(double v) => cameraYaw = v;
   double get _zoom => cameraZoom;
   set _zoom(double v) => cameraZoom = v;
-  double get _velYaw => cameraYawVelocity;
   set _velYaw(double v) => cameraYawVelocity = v;
-  double get _velPitch => cameraPitchVelocity;
   set _velPitch(double v) => cameraPitchVelocity = v;
 
   @override
@@ -167,12 +166,7 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
       dirty = true;
     }
 
-    // Apply kinetic glide damping
-    if (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001) {
-      _yaw += _velYaw;
-      _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
-      _velYaw *= 0.945;
-      _velPitch *= 0.945;
+    if (stepCameraInertia()) {
       dirty = true;
     }
 
@@ -449,23 +443,32 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _metricRow(
-                      'Check Mark',
-                      '${_checkMarkDistance.toStringAsFixed(1)} m',
+                    Spatial3DMetricRow(
+                      label: 'Check Mark',
+                      value: '${_checkMarkDistance.toStringAsFixed(1)} m',
+                      inline: true,
                     ),
-                    _metricRow(
-                      'Transfer Point',
-                      '${passLocationInZone.toStringAsFixed(1)} m / 30m',
+                    Spatial3DMetricRow(
+                      label: 'Transfer Point',
+                      value: '${passLocationInZone.toStringAsFixed(1)} m / 30m',
+                      inline: true,
                     ),
-                    _metricRow(
-                      'Incoming Speed',
-                      '${_event.incomingSpeedMs.toStringAsFixed(1)} m/s',
+                    Spatial3DMetricRow(
+                      label: 'Incoming Speed',
+                      value: '${_event.incomingSpeedMs.toStringAsFixed(1)} m/s',
+                      inline: true,
                     ),
-                    _metricRow(
-                      'Outgoing Accel',
-                      '${_event.outgoingAccelMs2.toStringAsFixed(1)} m/s²',
+                    Spatial3DMetricRow(
+                      label: 'Outgoing Accel',
+                      value:
+                          '${_event.outgoingAccelMs2.toStringAsFixed(1)} m/s²',
+                      inline: true,
                     ),
-                    _metricRow('Technique', _technique.label),
+                    Spatial3DMetricRow(
+                      label: 'Technique',
+                      value: _technique.label,
+                      inline: true,
+                    ),
                   ],
                 ),
               ),
@@ -699,29 +702,6 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
       ),
     );
   }
-
-  Widget _metricRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1.5),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$label: ',
-            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.0),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10.0,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Zero-allocation 3D perspective painter for official 30m relay exchange zone.
@@ -774,26 +754,18 @@ class _RelayExchange3DPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Offset center = Offset(size.width * 0.5, size.height * 0.52);
-    const double cameraDistance = 440.0;
-    const double focalLength = 370.0;
     final double scale = 24.0 * zoom;
-
-    final double cosY = math.cos(yaw);
-    final double sinY = math.sin(yaw);
-    final double cosX = math.cos(pitch);
-    final double sinX = math.sin(pitch);
-
-    Offset project(double wx, double wy, double wz) {
-      final double rx = wx * cosY + wz * sinY;
-      final double rz = -wx * sinY + wz * cosY;
-      final double ry = wy * cosX - rz * sinX;
-      final double finalZ = wy * sinX + rz * cosX;
-
-      final double zDist = cameraDistance + finalZ;
-      if (zDist <= 10.0) return center;
-      final double factor = focalLength / zDist;
-      return Offset(center.dx + rx * factor, center.dy - ry * factor);
-    }
+    final project = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: 1.0,
+      center: center,
+      focalLength: 370.0,
+      cameraDistance: 440.0,
+      yUp: true,
+      yawSign: 1.0,
+      minDepth: 10.0,
+    ).buildFastProjector(fallbackToCenterOnNearPlane: true);
 
     // 1. Draw 3D Tartan Track Surface (-15m before zone, to +35m past zone)
     final double laneWidth = 1.22 * scale; // Official 1.22m lane

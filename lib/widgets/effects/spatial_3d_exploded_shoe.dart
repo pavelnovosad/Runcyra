@@ -198,24 +198,27 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.bolt,
                     label: 'ENERGY RETURN',
                     value: '${_energyReturnPct.toStringAsFixed(1)}%',
-                    color: const Color(0xFF00D1FA),
+                    accent: const Color(0xFF00D1FA),
+                    layout: Spatial3DHudBadgeLayout.sideIcon,
                   ),
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.layers,
                     label: 'PLATE RIGIDITY',
                     value: '${_plateStiffnessK.toStringAsFixed(0)} N/mm',
-                    color: const Color(0xFFFFD700),
+                    accent: const Color(0xFFFFD700),
+                    layout: Spatial3DHudBadgeLayout.sideIcon,
                   ),
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.pin_drop,
                     label: 'SPIKE PINS',
                     value:
                         '${_selectedPin.lengthMm.toStringAsFixed(0)}mm ${_selectedPin.name.split(' ').first}',
-                    color: _selectedPin.accentColor,
+                    accent: _selectedPin.accentColor,
+                    layout: Spatial3DHudBadgeLayout.sideIcon,
                   ),
                   // Reset Orbit Button
                   Tooltip(
@@ -391,52 +394,6 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildHudBadge({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D1527).withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Color(0xFF8A9BB5),
-                  fontSize: 7.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

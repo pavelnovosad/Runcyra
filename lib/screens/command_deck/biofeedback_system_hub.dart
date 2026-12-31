@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../models/command_deck_models.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
@@ -132,7 +133,12 @@ class _BiofeedbackMetricCardState extends State<_BiofeedbackMetricCard> {
                     ),
                     child: Icon(
                       Icons.auto_graph_rounded,
-                      color: metric.accent,
+                      color: AppTheme.resolveLightForeground(
+                        metric.accent,
+                        AppTheme.shellSurface,
+                        tintAlpha: 0.12,
+                        minRatio: 3.0,
+                      ),
                       size: 16,
                     ),
                   ),
@@ -174,7 +180,12 @@ class _BiofeedbackMetricCardState extends State<_BiofeedbackMetricCard> {
                         Text(
                           metric.status.tr(context),
                           style: TextStyle(
-                            color: metric.accent,
+                            color: AppTheme.resolveLightForeground(
+                              metric.accent,
+                              AppTheme.shellSurface,
+                              tintAlpha: 0.12,
+                              minRatio: 4.5,
+                            ),
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.1,
@@ -229,7 +240,7 @@ class _BiofeedbackMetricCardState extends State<_BiofeedbackMetricCard> {
                       height: 4,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
+                        color: AppTheme.progressTrackColor,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -239,7 +250,11 @@ class _BiofeedbackMetricCardState extends State<_BiofeedbackMetricCard> {
                       child: Container(
                         height: 4,
                         decoration: BoxDecoration(
-                          color: metric.accent,
+                          color: AppTheme.resolveLightForeground(
+                            metric.accent,
+                            AppTheme.shellSurface,
+                            minRatio: 3.0,
+                          ),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),

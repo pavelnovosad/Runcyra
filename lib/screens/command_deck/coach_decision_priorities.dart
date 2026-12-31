@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../models/command_deck_models.dart';
 import '../../models/social_engagement_models.dart';
 import '../../models/athlete_identity_profile.dart';
@@ -566,12 +567,24 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
                             children: [
                               Row(
                                 children: [
-                                  Icon(g.icon, color: g.color, size: 13),
+                                  Icon(
+                                    g.icon,
+                                    color: AppTheme.resolveLightForeground(
+                                      g.color,
+                                      AppTheme.shellSurface,
+                                      minRatio: 3.0,
+                                    ),
+                                    size: 13,
+                                  ),
                                   const SizedBox(width: 6),
                                   Text(
                                     g.title.toUpperCase(),
                                     style: TextStyle(
-                                      color: g.color,
+                                      color: AppTheme.resolveLightForeground(
+                                        g.color,
+                                        AppTheme.shellSurface,
+                                        minRatio: 4.5,
+                                      ),
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.6,
@@ -665,7 +678,15 @@ class _DockButtonState extends State<_DockButton> {
                   ),
                 ),
                 child: Center(
-                  child: Icon(item.icon, color: item.accent, size: 21),
+                  child: Icon(
+                    item.icon,
+                    color: AppTheme.resolveLightForeground(
+                      item.accent,
+                      AppTheme.shellBackground,
+                      minRatio: 3.0,
+                    ),
+                    size: 21,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
@@ -741,7 +762,16 @@ class _InteractivePriorityActionCardState
                       color: card.accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(11),
                     ),
-                    child: Icon(card.icon, color: card.accent, size: 19),
+                    child: Icon(
+                      card.icon,
+                      color: AppTheme.resolveLightForeground(
+                        card.accent,
+                        AppTheme.shellBackground,
+                        tintAlpha: 0.12,
+                        minRatio: 3.0,
+                      ),
+                      size: 19,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -763,7 +793,11 @@ class _InteractivePriorityActionCardState
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: card.accent,
+                            color: AppTheme.resolveLightForeground(
+                              card.accent,
+                              AppTheme.shellBackground,
+                              minRatio: 4.5,
+                            ),
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             letterSpacing: -0.1,
@@ -775,7 +809,7 @@ class _InteractivePriorityActionCardState
                   const SizedBox(width: 8),
                   const Icon(
                     Icons.chevron_right_rounded,
-                    color: Color(0xFFC7C7CC),
+                    color: AppTheme.lightDisclosureChevronColor,
                     size: 20,
                   ),
                 ],
@@ -840,7 +874,15 @@ class _ShortcutTileState extends State<_ShortcutTile> {
           ),
           child: Row(
             children: [
-              Icon(widget.item.icon, color: widget.color, size: 15),
+              Icon(
+                widget.item.icon,
+                color: AppTheme.resolveLightForeground(
+                  widget.color,
+                  AppTheme.shellBackground,
+                  minRatio: 3.0,
+                ),
+                size: 15,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -857,7 +899,7 @@ class _ShortcutTileState extends State<_ShortcutTile> {
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFFC7C7CC),
+                color: AppTheme.lightDisclosureChevronColor,
                 size: 14,
               ),
             ],

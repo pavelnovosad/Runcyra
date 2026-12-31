@@ -93,45 +93,25 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _ghostButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          label: '',
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Semantics(
-          header: true,
-          headingLevel: 1,
-          child: Text(
-            'Plan Export'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const Spacer(),
+    return CommandTopBar(
+      title: 'Plan Export'.tr(),
+      trailingActions: [
         CyraRefreshButton(
           onRefresh: _load,
           iconColor: Colors.white,
           backgroundColor: Colors.white.withValues(alpha: 0.12),
           visualSize: 36,
         ),
-        const SizedBox(width: 8),
         _ghostButton(
           icon: Icons.task_alt_rounded,
           label: 'Commit',
           onTap: _openCommitment,
         ),
-        const SizedBox(width: 8),
         _ghostButton(
           icon: Icons.copy_all_rounded,
           label: 'Copy',
           onTap: _copyPlan,
         ),
-        const SizedBox(width: 8),
         _ghostButton(
           icon: Icons.share_rounded,
           label: 'Share',

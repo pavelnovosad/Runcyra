@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'cyra/cyra_focusable_tap.dart';
-import '../theme/sovereign_design_system.dart';
+import '../theme/app_theme.dart';
 
 export 'whoop/whoop_radial_ring.dart';
 export 'whoop/today_whoop_dashboard_card.dart';
@@ -22,9 +22,12 @@ class SpaceCommandScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: _spaceVoid),
-      child: child,
+    return Theme(
+      data: AppTheme.darkCommandTheme(context),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(color: _spaceVoid),
+        child: child,
+      ),
     );
   }
 }

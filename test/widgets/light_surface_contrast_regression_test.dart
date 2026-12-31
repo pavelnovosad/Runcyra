@@ -1707,7 +1707,6 @@ void main() {
           'lib/screens/training/live_gym_workout_screen.dart',
         };
         const statusAllowlist = <String>{
-          'lib/screens/game_mode/training_screen.dart',
           'lib/screens/gamification/cyra_arena_screen.dart',
           'lib/screens/training/live_gym_workout_screen.dart',
           'lib/screens/training/tactical_race_pacing_screen.dart',
@@ -2226,6 +2225,284 @@ void main() {
             ),
           ),
         );
+      },
+    );
+  });
+
+  group('Batch 866 dark command buttons and contrast fixes (60af0c0c)', () {
+    test(
+      'SpaceCommandScaffold buttons, check-in score, feed hint, social badges, and segment delta meet WCAG 2.2 AA',
+      () {
+        const panelBg = Color(0xFF1C1C1E);
+        expect(
+          AppTheme.contrastRatio(Colors.white, panelBg),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(SovereignColors.controlBorder, panelBg),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(SovereignColors.strainCyan, panelBg),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.onSurfaceForBackground(SovereignColors.strainCyan),
+            SovereignColors.strainCyan,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.accessibleBlue,
+            const Color(0xFFF2F2F7),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.shellMuted, Colors.white),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        for (final accent in const [
+          Color(0xFFEF4444),
+          Color(0xFF8B5CF6),
+          Color(0xFF22C55E),
+          Color(0xFF38BDF8),
+          Color(0xFFF59E0B),
+        ]) {
+          final tinted = Color.alphaBlend(
+            accent.withValues(alpha: 0.12),
+            Colors.white,
+          );
+          final resolved = AppTheme.resolveLightStatusTone(
+            accent,
+            surface: Colors.white,
+            tintAlpha: 0.12,
+          );
+          expect(
+            AppTheme.contrastRatio(resolved, tinted),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+
+        final segBg = Color.alphaBlend(
+          const Color(0xFFEF4444).withValues(alpha: 0.15),
+          const Color(0xFF161618),
+        );
+        final segFg = AppTheme.ensureContrastOnTint(
+          const Color(0xFFEF4444),
+          const Color(0xFFEF4444),
+          const Color(0xFF161618),
+          alpha: 0.15,
+        );
+        expect(AppTheme.contrastRatio(segFg, segBg), greaterThanOrEqualTo(4.5));
+
+        final spaceSurfaces = File(
+          'lib/widgets/space_command_surfaces.dart',
+        ).readAsStringSync();
+        expect(spaceSurfaces, contains('AppTheme.darkCommandTheme(context)'));
+
+        final checkIn = File(
+          'lib/widgets/wellness/morning_recovery_check_in_sheet.dart',
+        ).readAsStringSync();
+        expect(checkIn, contains('AppTheme.accessibleBlue'));
+        expect(checkIn, isNot(contains('Color(0xFF007AFF)')));
+
+        final feed = File(
+          'lib/screens/social/feed_screen.dart',
+        ).readAsStringSync();
+        expect(feed, contains('AppTheme.lightHintStyle(fontSize: 13)'));
+
+        final socialHub = File(
+          'lib/screens/social_hub_screen.dart',
+        ).readAsStringSync();
+        expect(socialHub, contains('AppTheme.resolveLightStatusTone('));
+
+        final segmentDialog = File(
+          'lib/widgets/map/segment_finish_celebration_dialog.dart',
+        ).readAsStringSync();
+        expect(segmentDialog, contains('AppTheme.ensureContrastOnTint('));
+      },
+    );
+  });
+
+  group(
+    'Batch 870 game mode & combined events light-surface contrast (66a5ed91)',
+    () {
+      test(
+        'resolved foregrounds across combined_events, rhythm_runner, decathlon_hub, and training pass WCAG 2.2 AA',
+        () {
+          final textPairs = <(Color accent, Color surface, double alpha)>[
+            (const Color(0xFFFF9E00), AppTheme.shellBackground, 0.0),
+            (const Color(0xFF38BDF8), AppTheme.shellBackground, 0.12),
+            (const Color(0xFFFF9E00), AppTheme.shellSurface, 0.0),
+            (const Color(0xFF0284C7), AppTheme.shellSurface, 0.0),
+            (const Color(0xFFFFB703), AppTheme.shellBackground, 0.14),
+            (const Color(0xFFEF4444), AppTheme.shellBackground, 0.0),
+            (const Color(0xFFF59E0B), AppTheme.shellBackground, 0.0),
+            (const Color(0xFF10B981), AppTheme.shellBackground, 0.0),
+            (const Color(0xFF007AFF), AppTheme.shellSurface, 0.0),
+            (const Color(0xFFEF4444), AppTheme.shellSurface, 0.0),
+            (const Color(0xFFEF4444), AppTheme.shellSurface, 0.15),
+            (const Color(0xFF0284C7), AppTheme.shellSurface, 0.12),
+            (const Color(0xFF0284C7), AppTheme.shellBackground, 0.0),
+            (const Color(0xFF059669), AppTheme.shellSurface, 0.0),
+            (const Color(0xFFFF9F0A), AppTheme.shellSurface, 0.15),
+          ];
+          for (final (accent, surface, alpha) in textPairs) {
+            final bg = alpha == 0.0
+                ? surface
+                : Color.alphaBlend(accent.withValues(alpha: alpha), surface);
+            final fg = AppTheme.resolveLightStatusTone(
+              accent,
+              surface: surface,
+              tintAlpha: alpha == 0.0 ? null : alpha,
+            );
+            expect(AppTheme.contrastRatio(fg, bg), greaterThanOrEqualTo(4.5));
+          }
+
+          final iconPairs = <(Color accent, Color surface, double alpha)>[
+            (const Color(0xFFFFD122), AppTheme.shellSurface, 0.0),
+            (const Color(0xFFFF9F0A), AppTheme.shellSurface, 0.12),
+          ];
+          for (final (accent, surface, alpha) in iconPairs) {
+            final bg = alpha == 0.0
+                ? surface
+                : Color.alphaBlend(accent.withValues(alpha: alpha), surface);
+            final fg = AppTheme.resolveLightStatusTone(
+              accent,
+              surface: surface,
+              tintAlpha: alpha == 0.0 ? null : alpha,
+              isNonText: true,
+            );
+            expect(AppTheme.contrastRatio(fg, bg), greaterThanOrEqualTo(3.0));
+          }
+
+          final combined = File(
+            'lib/screens/social/combined_events_screen.dart',
+          ).readAsStringSync();
+          expect(combined, contains('LightSurfaceAccentPill('));
+          expect(combined, contains('AppTheme.resolveLightStatusTone('));
+
+          final rhythm = File(
+            'lib/screens/game_mode/rhythm_runner_screen.dart',
+          ).readAsStringSync();
+          expect(rhythm, contains('LightSurfaceAccentPill('));
+          expect(rhythm, isNot(contains('color: Color(0xFFFFB703)')));
+
+          final decathlon = File(
+            'lib/screens/game_mode/decathlon_hub_screen.dart',
+          ).readAsStringSync();
+          expect(decathlon, contains('LightSurfaceAccentPill('));
+          expect(
+            decathlon,
+            isNot(
+              contains(
+                "'{pts} pts'.trWith({'pts': '\${entry.points}'}),\n                style: const TextStyle(\n                  color: Color(0xFF059669),",
+              ),
+            ),
+          );
+
+          final training = File(
+            'lib/screens/game_mode/training_screen.dart',
+          ).readAsStringSync();
+          expect(training, contains('LightSurfaceTintedIconBox('));
+          expect(training, contains('LightSurfaceAccentPill('));
+          expect(training, isNot(contains('Color(0xFF8E8E93)')));
+        },
+      );
+    },
+  );
+
+  group('Batch 871 Command Deck light-surface contrast (b2bb9d7a)', () {
+    test(
+      'Command Deck accents and controls meet WCAG 2.2 AA across all 6 files',
+      () {
+        for (final accent in const [
+          Color(0xFF30D158),
+          Color(0xFFFF9F0A),
+          Color(0xFFFF453A),
+          Color(0xFF0A84FF),
+          Color(0xFFBF5AF2),
+        ]) {
+          for (final surface in const [
+            AppTheme.shellSurface,
+            AppTheme.shellBackground,
+          ]) {
+            for (final alpha in const [0.0, 0.12, 0.14]) {
+              final bg = alpha == 0.0
+                  ? surface
+                  : Color.alphaBlend(accent.withValues(alpha: alpha), surface);
+              final textFg = AppTheme.resolveLightForeground(
+                accent,
+                surface,
+                tintAlpha: alpha == 0.0 ? null : alpha,
+                minRatio: 4.5,
+              );
+              final iconFg = AppTheme.resolveLightForeground(
+                accent,
+                surface,
+                tintAlpha: alpha == 0.0 ? null : alpha,
+                minRatio: 3.0,
+              );
+              expect(
+                AppTheme.contrastRatio(textFg, bg),
+                greaterThanOrEqualTo(4.5),
+              );
+              expect(
+                AppTheme.contrastRatio(iconFg, bg),
+                greaterThanOrEqualTo(3.0),
+              );
+            }
+          }
+        }
+
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.progressTrackColor,
+            AppTheme.shellBackground,
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.inputBorderColor,
+            AppTheme.shellBackground,
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.lightDisclosureChevronColor,
+            AppTheme.shellBackground,
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+
+        for (final path in const [
+          'lib/screens/command_deck/athlete_identity_hub.dart',
+          'lib/screens/command_deck/biofeedback_system_hub.dart',
+          'lib/screens/command_deck/priority_launches_hub.dart',
+          'lib/screens/command_deck/coach_decision_priorities.dart',
+          'lib/screens/command_deck/unified_command_center_hub.dart',
+          'lib/screens/command_deck_screen.dart',
+        ]) {
+          final src = File(path).readAsStringSync();
+          expect(src, contains('AppTheme.'), reason: path);
+          expect(
+            src,
+            isNot(contains('color: Color(0xFFC7C7CC)')),
+            reason: '$path must use AppTheme.lightDisclosureChevronColor',
+          );
+          expect(
+            src,
+            isNot(contains('color: const Color(0xFF8E8E93)')),
+            reason: '$path must not use raw #8E8E93 pin icons',
+          );
+        }
       },
     );
   });

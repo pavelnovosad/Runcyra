@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../widgets/common/cyra_snack_bar.dart';
 import '../../widgets/common/light_surface_accents.dart';
 import 'package:flutter/semantics.dart';
@@ -22,6 +24,7 @@ import '../../utils/formatters.dart';
 import '../../utils/numeric_form_validators.dart';
 import '../../widgets/map/mini_route_silhouette.dart';
 import '../../services/training/activity_import_service.dart';
+import '../../services/export/bulk_activity_export_service.dart';
 import '../../services/strava/strava_auth_service.dart';
 import '../../services/strava/strava_service.dart';
 import '../../services/sync/activity_sync_service.dart';
@@ -482,6 +485,57 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     _loadSessions();
   }
 
+  Future<void> _exportActivitiesBulk() async {
+    if (_sessions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No activities to export yet.'.tr(context))),
+      );
+      return;
+    }
+    final format = await CyraModal.showActionSheet<String>(
+      context: context,
+      title: 'Export activities'.tr(context),
+      message: 'Choose an export format for your recorded sessions.'.tr(
+        context,
+      ),
+      actions: [
+        CyraActionSheetItem<String>(
+          value: 'gpx_zip',
+          label: 'GPX Archive (ZIP)'.tr(context),
+          icon: Icons.folder_zip_outlined,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'csv',
+          label: 'Summary table (CSV)'.tr(context),
+          icon: Icons.table_chart_outlined,
+        ),
+      ],
+    );
+    if (format == null || !mounted) return;
+    final exporter = BulkActivityExportService.instance;
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final fileName = format == 'csv'
+        ? 'runcyra_activities_$ts.csv'
+        : 'runcyra_activities_gpx_$ts.zip';
+    final mimeType = format == 'csv' ? 'text/csv' : 'application/zip';
+    final bytes = format == 'csv'
+        ? utf8.encode(exporter.buildCsv(_sessions))
+        : exporter.buildGpxZipBytes(_sessions);
+    final file = await exporter.writeTempExportFile(fileName, bytes);
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: mimeType, name: fileName)],
+          subject: fileName,
+        ),
+      );
+    } finally {
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
+  }
+
   Future<void> _importActivities() async {
     try {
       final activities = await _importService.pickAndParseFiles();
@@ -651,6 +705,11 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
           icon: Icons.file_download_outlined,
         ),
         CyraActionSheetItem<String>(
+          value: 'export_bulk',
+          label: 'Export activities'.tr(context),
+          icon: Icons.file_upload_outlined,
+        ),
+        CyraActionSheetItem<String>(
           value: 'story',
           label: 'Post-Session Story'.tr(),
           icon: Icons.history_edu_rounded,
@@ -693,6 +752,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         break;
       case 'import':
         _importActivities();
+        break;
+      case 'export_bulk':
+        unawaited(_exportActivitiesBulk());
         break;
       case 'story':
         _openPostSessionStory();

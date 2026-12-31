@@ -420,6 +420,18 @@ class AppStrings {
       'Google account connected. Please complete your profile to continue.':
           'Účet Google propojen. Vyplňte prosím profil pro pokračování.',
       'Import File (GPX, FIT, TCX)': 'Importovat soubor (GPX, FIT, TCX)',
+      'Export activities': 'Exportovat aktivity',
+      'Enter a number between {min} and {max} for {field}{unit}.':
+          'Zadejte číslo mezi {min} a {max} pro {field}{unit}.',
+      '{value} out of 5': '{value} z 5',
+      '{hours} hours': '{hours} hodin',
+      'Optional, 30-140 bpm': 'Volitelné, 30–140 tepů/min',
+      'Enter a positive number': 'Zadejte kladné číslo',
+      'No activities to export yet.': 'Zatím nejsou žádné aktivity k exportu.',
+      'Choose an export format for your recorded sessions.':
+          'Zvolte formát exportu pro uložené aktivity.',
+      'GPX Archive (ZIP)': 'GPX archiv (ZIP)',
+      'Summary table (CSV)': 'Přehledová tabulka (CSV)',
       'Intake Calculator': 'Kalkulačka příjmu',
       'Kilometer Split Cues': 'Hlášení po kilometrech',
       'Mile Split Cues': 'Hlášení po mílích',
@@ -9045,6 +9057,18 @@ class AppStrings {
       'Google account connected. Please complete your profile to continue.':
           'Google-Konto verbunden. Bitte vervollständige dein Profil, um fortzufahren.',
       'Import File (GPX, FIT, TCX)': 'Datei importieren (GPX, FIT, TCX)',
+      'Export activities': 'Aktivitäten exportieren',
+      'Enter a number between {min} and {max} for {field}{unit}.':
+          'Geben Sie eine Zahl zwischen {min} und {max} für {field}{unit} ein.',
+      '{value} out of 5': '{value} von 5',
+      '{hours} hours': '{hours} Stunden',
+      'Optional, 30-140 bpm': 'Optional, 30–140 bpm',
+      'Enter a positive number': 'Geben Sie eine positive Zahl ein',
+      'No activities to export yet.': 'Noch keine Aktivitäten zum Exportieren.',
+      'Choose an export format for your recorded sessions.':
+          'Wählen Sie ein Exportformat für Ihre Einheiten.',
+      'GPX Archive (ZIP)': 'GPX-Archiv (ZIP)',
+      'Summary table (CSV)': 'Übersichtstabelle (CSV)',
       'Intake Calculator': 'Aufnahme-Rechner',
       'Kilometer Split Cues': 'Kilometer-Zwischenzeit-Ansagen',
       'Mile Split Cues': 'Meilen-Zwischenzeit-Ansagen',
@@ -14541,6 +14565,18 @@ class AppStrings {
       'Google account connected. Please complete your profile to continue.':
           'Cuenta de Google conectada. Completa tu perfil para continuar.',
       'Import File (GPX, FIT, TCX)': 'Importar archivo (GPX, FIT, TCX)',
+      'Export activities': 'Exportar actividades',
+      'Enter a number between {min} and {max} for {field}{unit}.':
+          'Introduce un número entre {min} y {max} para {field}{unit}.',
+      '{value} out of 5': '{value} de 5',
+      '{hours} hours': '{hours} horas',
+      'Optional, 30-140 bpm': 'Opcional, 30–140 lpm',
+      'Enter a positive number': 'Introduce un número positivo',
+      'No activities to export yet.': 'Aún no hay actividades para exportar.',
+      'Choose an export format for your recorded sessions.':
+          'Elige un formato de exportación para tus sesiones.',
+      'GPX Archive (ZIP)': 'Archivo GPX (ZIP)',
+      'Summary table (CSV)': 'Tabla resumen (CSV)',
       'Intake Calculator': 'Calculadora de ingesta',
       'Kilometer Split Cues': 'Avisos de parciales por km',
       'Mile Split Cues': 'Avisos de parciales por milla',

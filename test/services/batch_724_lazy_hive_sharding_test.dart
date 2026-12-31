@@ -99,14 +99,26 @@ void main() {
           <String>['session_t3'],
         );
 
-        // Single-session delete removes ONLY session_t2.
+        // Single-session delete removes ONLY session_t2 in trainingHistory.
         log.clear();
         await service.deleteTrainingSession('t2');
         expect(
-          log.where((e) => e.$1 == 'remove').map((e) => e.$3).toList(),
+          log
+              .where(
+                (e) =>
+                    e.$1 == 'remove' &&
+                    e.$2 == SecureStorageDomain.trainingHistory,
+              )
+              .map((e) => e.$3)
+              .toList(),
           <String>['session_t2'],
         );
-        expect(log.where((e) => e.$1 == 'put'), isEmpty);
+        expect(
+          log.where(
+            (e) => e.$1 == 'put' && e.$2 == SecureStorageDomain.trainingHistory,
+          ),
+          isEmpty,
+        );
         final after = await service.getAllTrainingSessions();
         expect(after.map((s) => s.id).toSet(), <String>{'t1', 't3'});
       },

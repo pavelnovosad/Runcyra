@@ -211,25 +211,28 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.timer,
                     label: 'REACTION TIME',
                     value: '${_reactionTimeSeconds.toStringAsFixed(3)} s',
-                    color: _reactionTimeSeconds < 0.135
+                    accent: _reactionTimeSeconds < 0.135
                         ? const Color(0xFF10B981)
                         : const Color(0xFFF59E0B),
+                    layout: Spatial3DHudBadgeLayout.stackedHeader,
                   ),
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.compress,
                     label: 'LOAD CELLS (F / R)',
                     value: '$frontForce / $rearForce N',
-                    color: const Color(0xFF00D1FA),
+                    accent: const Color(0xFF00D1FA),
+                    layout: Spatial3DHudBadgeLayout.stackedHeader,
                   ),
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.arrow_outward,
                     label: 'EXIT ANGLE',
                     value: '$exitAngle°',
-                    color: const Color(0xFFFFB703),
+                    accent: const Color(0xFFFFB703),
+                    layout: Spatial3DHudBadgeLayout.stackedHeader,
                   ),
                 ],
               ),
@@ -443,53 +446,6 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
           ),
         );
       },
-    );
-  }
-
-  Widget _buildHudBadge({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D1527).withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 12, color: color),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

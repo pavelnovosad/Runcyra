@@ -225,23 +225,26 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.speed,
                     label: 'CADENCE',
                     value: '${widget.cadenceBpm} spm',
-                    color: const Color(0xFF00D1FA),
+                    accent: const Color(0xFF00D1FA),
+                    layout: Spatial3DHudBadgeLayout.stackedHeader,
                   ),
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.timer_outlined,
                     label: 'CONTACT TIME',
                     value: '${widget.contactTimeMs} ms',
-                    color: const Color(0xFF8B5CF6),
+                    accent: const Color(0xFF8B5CF6),
+                    layout: Spatial3DHudBadgeLayout.stackedHeader,
                   ),
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.airline_stops,
                     label: 'PRONATION',
                     value: _pronationLabel,
-                    color: _pronationColor,
+                    accent: _pronationColor,
+                    layout: Spatial3DHudBadgeLayout.stackedHeader,
                   ),
                 ],
               ),
@@ -357,53 +360,6 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
           ),
         );
       },
-    );
-  }
-
-  Widget _buildHudBadge({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D1527).withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 12, color: color),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

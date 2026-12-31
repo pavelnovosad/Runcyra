@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/segment_models.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../cyra/modal_semantics_scope.dart';
 
@@ -190,7 +191,12 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
                     style: TextStyle(
                       color: isFaster
                           ? const Color(0xFF10B981)
-                          : const Color(0xFFEF4444),
+                          : AppTheme.ensureContrastOnTint(
+                              const Color(0xFFEF4444),
+                              const Color(0xFFEF4444),
+                              _bgCard,
+                              alpha: 0.15,
+                            ),
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),

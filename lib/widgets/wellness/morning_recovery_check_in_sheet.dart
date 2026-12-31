@@ -6,6 +6,9 @@ import '../../models/habit_models.dart';
 import '../../services/habits/habit_service.dart';
 import '../../services/performance/performance_center_service.dart';
 import '../../services/wellness/sleep_command_service.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/numeric_form_validators.dart';
+import '../cyra/cyra_accessible_slider_row.dart';
 import '../cyra/modal_semantics_scope.dart';
 
 /// Quick morning subjective check-in sheet used when wearables are absent or
@@ -43,6 +46,7 @@ class _MorningRecoveryCheckInSheetState
     extends State<MorningRecoveryCheckInSheet> {
   final HabitService _habitService = HabitService();
   final TextEditingController _rhrController = TextEditingController();
+  final FocusNode _rhrFocusNode = FocusNode();
 
   int _sleepQuality = 3;
   int _energy = 3;
@@ -52,6 +56,7 @@ class _MorningRecoveryCheckInSheetState
   double _sleepHours = 7.5;
   bool _includeSleepHours = false;
   bool _saving = false;
+  String? _rhrError;
 
   @override
   void initState() {
@@ -81,18 +86,34 @@ class _MorningRecoveryCheckInSheetState
   @override
   void dispose() {
     _rhrController.dispose();
+    _rhrFocusNode.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (_saving) return;
-    setState(() => _saving = true);
-    final rawRhr = double.tryParse(
-      _rhrController.text.trim().replaceAll(',', '.'),
+    final rhrErr = NumericFormValidators.optionalBoundedDecimal(
+      _rhrController.text,
+      fieldLabel: 'Resting HR'.tr(context),
+      min: 30,
+      max: 140,
+      unit: 'bpm',
+      context: context,
     );
-    final restingHr = rawRhr != null && rawRhr >= 30 && rawRhr <= 140
-        ? rawRhr
-        : null;
+    if (rhrErr != null) {
+      setState(() => _rhrError = rhrErr);
+      NumericFormValidators.reportError(
+        context,
+        rhrErr,
+        focusNode: _rhrFocusNode,
+      );
+      return;
+    }
+    setState(() {
+      _rhrError = null;
+      _saving = true;
+    });
+    final restingHr = NumericFormValidators.parseDecimal(_rhrController.text);
     final checkIn = RecoveryCheckIn(
       date: DateTime.now(),
       energy: _energy,
@@ -119,43 +140,18 @@ class _MorningRecoveryCheckInSheetState
     required int value,
     required ValueChanged<int> onChanged,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFF1C1C1E),
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              '$value / 5',
-              style: const TextStyle(
-                color: Color(0xFF6C6C70),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        Semantics(
-          label: label,
-          child: Slider(
-            value: value.toDouble(),
-            min: 1,
-            max: 5,
-            divisions: 4,
-            label: '$value / 5',
-            semanticFormatterCallback: (v) => '${v.round()} / 5',
-            onChanged: (v) => onChanged(v.round()),
-          ),
-        ),
-      ],
+    final text = '$value / 5';
+    return CyraAccessibleSliderRow(
+      label: label,
+      valueText: text,
+      value: value.toDouble(),
+      min: 1,
+      max: 5,
+      divisions: 4,
+      sliderLabel: text,
+      semanticFormatterCallback: (v) =>
+          '{value} out of 5'.trWith({'value': v.round()}, context),
+      onChanged: (v) => onChanged(v.round()),
     );
   }
 
@@ -199,12 +195,15 @@ class _MorningRecoveryCheckInSheetState
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  '${'Subjective Readiness'.tr(context)}: $preview/100',
-                  style: const TextStyle(
-                    color: Color(0xFF007AFF),
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    '${'Subjective Readiness'.tr(context)}: $preview/100',
+                    style: const TextStyle(
+                      color: AppTheme.accessibleBlue,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -246,49 +245,37 @@ class _MorningRecoveryCheckInSheetState
                   value: _includeSleepHours,
                   onChanged: (v) => setState(() => _includeSleepHours = v),
                 ),
-                if (_includeSleepHours) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Sleep duration'.tr(context),
-                        style: const TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontSize: 14,
-                        ),
-                      ),
-                      Text(
-                        '${_sleepHours.toStringAsFixed(1)} h',
-                        style: const TextStyle(
-                          color: Color(0xFF6C6C70),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Semantics(
+                if (_includeSleepHours)
+                  CyraAccessibleSliderRow(
                     label: 'Sleep duration'.tr(context),
-                    child: Slider(
-                      value: _sleepHours,
-                      min: 2.0,
-                      max: 12.0,
-                      divisions: 20,
-                      label: '${_sleepHours.toStringAsFixed(1)} h',
-                      semanticFormatterCallback: (v) =>
-                          '${v.toStringAsFixed(1)} h',
-                      onChanged: (v) => setState(() => _sleepHours = v),
-                    ),
+                    valueText: '${_sleepHours.toStringAsFixed(1)} h',
+                    value: _sleepHours,
+                    min: 2.0,
+                    max: 12.0,
+                    divisions: 20,
+                    sliderLabel: '${_sleepHours.toStringAsFixed(1)} h',
+                    semanticFormatterCallback: (v) => '{hours} hours'.trWith({
+                      'hours': v.toStringAsFixed(1),
+                    }, context),
+                    onChanged: (v) => setState(() => _sleepHours = v),
                   ),
-                ],
                 const SizedBox(height: 8),
                 TextField(
                   controller: _rhrController,
+                  focusNode: _rhrFocusNode,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  onChanged: (_) {
+                    if (_rhrError != null) {
+                      setState(() => _rhrError = null);
+                    }
+                  },
                   decoration: InputDecoration(
                     labelText: 'Resting HR (optional, bpm)'.tr(context),
+                    helperText: 'Optional, 30-140 bpm'.tr(context),
+                    errorText: _rhrError,
+                    errorMaxLines: 2,
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(

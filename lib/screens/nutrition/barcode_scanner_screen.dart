@@ -12,6 +12,7 @@ import '../../services/nutrition/nutrition_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/xp_service.dart';
 import '../../localization/app_strings.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra.dart';
 
 /// Parses user-entered name and macros for an unknown scanned barcode.
@@ -203,12 +204,6 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
   }
 
   Future<bool?> _showInlineLogConfirmSheet(Food food) {
-    final defaultAmount = (food.servingSize != null && food.servingSize! > 0)
-        ? food.servingSize!
-        : 100.0;
-    final amountController = TextEditingController(
-      text: defaultAmount.toStringAsFixed(0),
-    );
     return showCyraModalBottomSheet<bool>(
       context: context,
       semanticLabel: food.name,
@@ -217,89 +212,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    food.name,
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${food.calories.round()} kcal / 100 ${food.servingUnit}',
-                    style: const TextStyle(
-                      color: Color(0xFF6C6C70),
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: amountController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: '${'Amount'.tr(ctx)} (${food.servingUnit})',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () async {
-                      final amount =
-                          double.tryParse(
-                            amountController.text.trim().replaceAll(',', '.'),
-                          ) ??
-                          defaultAmount;
-                      if (amount <= 0) return;
-                      final prefs = await SharedPreferences.getInstance();
-                      final nutrition = NutritionService(prefs);
-                      final entry = FoodEntry(
-                        id: 'scan_${DateTime.now().microsecondsSinceEpoch}',
-                        food: food,
-                        amount: amount,
-                        timestamp: DateTime.now(),
-                        mealType: MealType.snack,
-                      );
-                      await nutrition.saveMealEntry(entry);
-                      AppRefreshService.instance.bump(
-                        domains: const {RefreshDomain.nutrition},
-                      );
-                      unawaited(
-                        XpService(
-                          UserProfileService(),
-                          TrainingService(),
-                        ).updateGlobalChallenges(includeNutrition: true),
-                      );
-                      if (ctx.mounted) {
-                        Navigator.pop(ctx, true);
-                      }
-                    },
-                    child: Text('Log food'.tr(ctx)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ).whenComplete(amountController.dispose);
+      builder: (_) => InlineBarcodeLogConfirmSheet(food: food),
+    );
   }
 
   Future<void> _promptManualBarcode() async {
@@ -963,4 +877,158 @@ class _ScanFramePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ScanFramePainter old) =>
       old.progress != progress || old.active != active || old.accent != accent;
+}
+
+/// Accessible inline confirmation sheet for logging a barcode-scanned [Food].
+class InlineBarcodeLogConfirmSheet extends StatefulWidget {
+  const InlineBarcodeLogConfirmSheet({super.key, required this.food});
+
+  final Food food;
+
+  @override
+  State<InlineBarcodeLogConfirmSheet> createState() =>
+      _InlineBarcodeLogConfirmSheetState();
+}
+
+class _InlineBarcodeLogConfirmSheetState
+    extends State<InlineBarcodeLogConfirmSheet> {
+  late final TextEditingController _amountController;
+  final FocusNode _amountFocusNode = FocusNode();
+  String? _amountError;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final defaultAmount =
+        (widget.food.servingSize != null && widget.food.servingSize! > 0)
+        ? widget.food.servingSize!
+        : 100.0;
+    _amountController = TextEditingController(
+      text: defaultAmount.toStringAsFixed(0),
+    );
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _amountFocusNode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final err = NumericFormValidators.positiveDecimal(
+      _amountController.text,
+      fieldLabel: 'Amount'.tr(context),
+      unit: widget.food.servingUnit,
+      context: context,
+    );
+    if (err != null) {
+      setState(() => _amountError = err);
+      NumericFormValidators.reportError(
+        context,
+        err,
+        focusNode: _amountFocusNode,
+      );
+      return;
+    }
+    final amount = NumericFormValidators.parseDecimal(_amountController.text)!;
+    setState(() {
+      _amountError = null;
+      _saving = true;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final nutrition = NutritionService(prefs);
+    final entry = FoodEntry(
+      id: 'scan_${DateTime.now().microsecondsSinceEpoch}',
+      food: widget.food,
+      amount: amount,
+      timestamp: DateTime.now(),
+      mealType: MealType.snack,
+    );
+    await nutrition.saveMealEntry(entry);
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.nutrition});
+    unawaited(
+      XpService(
+        UserProfileService(),
+        TrainingService(),
+      ).updateGlobalChallenges(includeNutrition: true),
+    );
+    if (mounted) {
+      Navigator.pop(context, true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final food = widget.food;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SemanticHeading(
+                  level: 2,
+                  child: Text(
+                    food.name,
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${food.calories.round()} kcal / 100 ${food.servingUnit}',
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _amountController,
+                  focusNode: _amountFocusNode,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) {
+                    if (_amountError != null) {
+                      setState(() => _amountError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: '${'Amount'.tr(context)} (${food.servingUnit})',
+                    helperText: 'Enter a positive number'.tr(context),
+                    errorText: _amountError,
+                    errorMaxLines: 2,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _saving ? null : _submit,
+                  child: Text('Log food'.tr(context)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

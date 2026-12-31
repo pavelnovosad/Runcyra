@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_responsive_action_row.dart';
 
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
@@ -1445,8 +1446,10 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                     ),
                   ),
                   // Single-pointer tap step controls (WCAG 2.2 SC 2.5.7)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  CyraResponsiveActionRow(
+                    alignment: WrapAlignment.center,
+                    spacing: 4,
+                    runSpacing: 4,
                     children: [
                       TextButton.icon(
                         onPressed: () {

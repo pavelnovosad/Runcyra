@@ -8,6 +8,7 @@ import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/effects/effects.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -404,18 +405,14 @@ class _TrainingScreenState extends State<TrainingScreen> {
         ),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF9F0A).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.accessibility_new_rounded,
-                color: Color(0xFFFF9F0A),
-                size: 22,
-              ),
+            const LightSurfaceTintedIconBox(
+              icon: Icons.accessibility_new_rounded,
+              accent: Color(0xFFFF9F0A),
+              surface: AppTheme.shellSurface,
+              tintAlpha: 0.12,
+              size: 44,
+              iconSize: 22,
+              borderRadius: 12,
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -433,24 +430,19 @@ class _TrainingScreenState extends State<TrainingScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Container(
+                      LightSurfaceAccentPill(
+                        label: 'PRO'.tr(),
+                        accent: const Color(0xFFFF9F0A),
+                        surface: AppTheme.shellSurface,
+                        tintAlpha: 0.15,
+                        borderRadius: 6,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
                           vertical: 2,
                         ),
-                        decoration: BoxDecoration(
-                          color: const Color(
-                            0xFFFF9F0A,
-                          ).withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'PRO'.tr(),
-                          style: const TextStyle(
-                            color: Color(0xFFFF9F0A),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 9,
-                          ),
+                        textStyle: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 9,
                         ),
                       ),
                     ],
@@ -459,7 +451,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                   Text(
                     'Anatomické modely svalů, regenerace a silová příprava pro běžce',
                     style: const TextStyle(
-                      color: Color(0xFF8E8E93),
+                      color: AppTheme.shellMuted,
                       fontSize: 12,
                       height: 1.3,
                     ),
@@ -470,7 +462,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             const SizedBox(width: 8),
             const Icon(
               Icons.chevron_right_rounded,
-              color: Color(0xFF8E8E93),
+              color: AppTheme.shellMuted,
               size: 20,
             ),
           ],

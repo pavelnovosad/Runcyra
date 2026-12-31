@@ -11,8 +11,13 @@ import '../../services/privacy/privacy_consent_service.dart';
 import '../../services/aws/aws_auth_service.dart';
 import '../../services/security/app_security_service.dart';
 import '../../services/training/training_service.dart';
+import '../../services/training/training_plan_service.dart';
 import '../../services/training/volume_goal_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
+import '../../services/habits/habit_service.dart';
+import '../../services/health/health_records_service.dart';
+import '../../services/map/saved_routes_service.dart';
+import '../../services/map/territory_capture_service.dart';
 import '../../models/user_profile.dart';
 import '../../localization/app_strings.dart';
 import '../../services/privacy/local_backup_restore_service.dart';
@@ -36,8 +41,16 @@ String _serializeAndEncodeExportIsolate(
     Map<String, bool> consents,
     UserProfile profile,
     List<dynamic> trainingSessions,
+    List<dynamic> trainingPlans,
     List<dynamic> meals,
+    List<dynamic> hydration,
+    List<dynamic> supplements,
     List<dynamic> goals,
+    List<dynamic> habits,
+    List<dynamic> recoveryCheckIns,
+    List<dynamic> savedRoutes,
+    List<dynamic> territories,
+    List<dynamic> healthRecords,
     double? weeklyGoalKm,
     double? monthlyGoalKm,
     Map<String, dynamic>? serverData,
@@ -46,6 +59,7 @@ String _serializeAndEncodeExportIsolate(
   args,
 ) {
   final exportPayload = <String, dynamic>{
+    'schemaVersion': 2,
     'exportDate': args.exportDate,
     'gdprNotice': args.gdprNotice,
     'consents': args.consents,
@@ -53,8 +67,26 @@ String _serializeAndEncodeExportIsolate(
     'trainingSessions': [
       for (final s in args.trainingSessions) (s as dynamic).toJson(),
     ],
+    'trainingPlans': [
+      for (final p in args.trainingPlans) (p as dynamic).toJson(),
+    ],
     'nutritionMeals': [for (final m in args.meals) (m as dynamic).toJson()],
+    'nutritionHydration': [
+      for (final h in args.hydration) (h as dynamic).toJson(),
+    ],
+    'nutritionSupplements': [
+      for (final sup in args.supplements) (sup as dynamic).toJson(),
+    ],
     'nutritionGoals': [for (final g in args.goals) (g as dynamic).toJson()],
+    'habits': [for (final h in args.habits) (h as dynamic).toJson()],
+    'recoveryCheckIns': [
+      for (final c in args.recoveryCheckIns) (c as dynamic).toJson(),
+    ],
+    'savedRoutes': [for (final r in args.savedRoutes) (r as dynamic).toJson()],
+    'territories': [for (final t in args.territories) (t as dynamic).toJson()],
+    'healthRecords': [
+      for (final hr in args.healthRecords) (hr as dynamic).toJson(),
+    ],
     'volumeGoals': {
       if (args.weeklyGoalKm != null) 'weeklyGoalKm': args.weeklyGoalKm,
       if (args.monthlyGoalKm != null) 'monthlyGoalKm': args.monthlyGoalKm,
@@ -384,19 +416,34 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       final consentsFuture = PrivacyConsentService.instance.getAllConsents();
       final profileFuture = UserProfileService().getProfile();
       final sessionsFuture = TrainingService().getAllTrainingSessions();
+      final trainingPlansFuture = TrainingPlanService().getAllWeeklyPlans();
       final nutritionFuture = NutritionService.init().then(
         (service) async => (
           meals: await service.getMealEntries(),
+          hydration: await service.getHydrationEntries(),
+          supplements: await service.getSupplementEntries(),
           goals: await service.getGoals(),
         ),
       );
+      final habitService = HabitService();
+      final habitsFuture = habitService.getHabits();
+      final recoveryCheckInsFuture = habitService.getRecoveryCheckIns();
+      final savedRoutesFuture = SavedRoutesService().loadAll();
+      final territoriesFuture = TerritoryCaptureService.instance.loadSnapshot();
+      final healthRecordsFuture = HealthRecordsService().loadRecords();
       final volumeGoalsFuture = const VolumeGoalService().load();
       final serverExportFuture = AwsAuthService.instance.fetchPrivacyExport();
 
       final consents = await consentsFuture;
       final profile = await profileFuture;
       final trainingSessions = await sessionsFuture;
+      final trainingPlans = await trainingPlansFuture;
       final nutritionData = await nutritionFuture;
+      final habits = await habitsFuture;
+      final recoveryCheckIns = await recoveryCheckInsFuture;
+      final savedRoutes = await savedRoutesFuture;
+      final territorySnapshot = await territoriesFuture;
+      final healthRecords = await healthRecordsFuture;
       final volumeGoals = await volumeGoalsFuture;
       final serverExport = await serverExportFuture;
 
@@ -407,8 +454,16 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         consents: consentMap,
         profile: profile,
         trainingSessions: trainingSessions,
+        trainingPlans: trainingPlans,
         meals: nutritionData.meals,
+        hydration: nutritionData.hydration,
+        supplements: nutritionData.supplements,
         goals: nutritionData.goals,
+        habits: habits,
+        recoveryCheckIns: recoveryCheckIns,
+        savedRoutes: savedRoutes,
+        territories: territorySnapshot.playerTerritories,
+        healthRecords: healthRecords,
         weeklyGoalKm: volumeGoals.weeklyGoalKm,
         monthlyGoalKm: volumeGoals.monthlyGoalKm,
         serverData: serverExport.data,

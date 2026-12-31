@@ -12,6 +12,7 @@ import '../../services/haptic_service.dart';
 import 'social/feed_screen.dart';
 import 'unity_world_screen.dart';
 import '../widgets/cyra/cyra_route_title.dart';
+import '../widgets/cyra/cyra_responsive_action_row.dart';
 import '../widgets/cyra/semantic_heading.dart';
 import '../theme/app_theme.dart';
 
@@ -742,23 +743,22 @@ class _Panel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          CyraResponsiveActionRow(
+            spaceBetween: true,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.start,
             children: <Widget>[
-              Expanded(
-                child: SemanticHeading(
-                  level: 2,
-                  child: Text(
-                    title.tr(),
-                    style: const TextStyle(
-                      color: _inkPrimary,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  title.tr(),
+                  style: const TextStyle(
+                    color: _inkPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -771,7 +771,11 @@ class _Panel extends StatelessWidget {
                 child: Text(
                   badge.tr(),
                   style: TextStyle(
-                    color: accent,
+                    color: AppTheme.resolveLightStatusTone(
+                      accent,
+                      surface: Colors.white,
+                      tintAlpha: 0.12,
+                    ),
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -931,7 +935,7 @@ class _RelayRaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Panel(
       title: 'Štafetový Závod 4x100m',
-      badge: enabled ? 'RELAY RACE' : 'Requires 3D Arena (iOS)'.tr(context),
+      badge: enabled ? 'RELAY RACE' : 'iOS 3D',
       accent: _trackOrange,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -982,9 +986,7 @@ class _CombinedEventsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Panel(
       title: 'Víceboje (Desetiboj / Sedmiboj)',
-      badge: enabled
-          ? 'COMBINED EVENTS'
-          : 'Requires 3D Arena (iOS)'.tr(context),
+      badge: enabled ? 'COMBINED EVENTS' : 'iOS 3D',
       accent: _accentAmber,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

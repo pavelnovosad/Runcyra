@@ -52,7 +52,8 @@ dependencies:
   # Location tracking
   geolocator: ^13.0.2
 
-  # File import (GPX, TCX, FIT)
+  # File import / export (GPX, TCX, FIT, ZIP)
+  archive: ^4.0.9
   file_picker: ^8.0.0
   fit_tool: ^0.9.7
 

@@ -502,10 +502,7 @@ class _AccessibleCommentComposerState
               hintText: 'Write a comment...'.tr(context),
               errorText: _errorText,
               errorMaxLines: 2,
-              hintStyle: const TextStyle(
-                color: AppTheme.primaryGray,
-                fontSize: 13,
-              ),
+              hintStyle: AppTheme.lightHintStyle(fontSize: 13),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 10,

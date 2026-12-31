@@ -10,6 +10,7 @@ import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/common/accessible_timing_gauge.dart';
 import '../../widgets/common/minigame_timing_controller.dart';
+import '../../widgets/common/unity_unavailable_fallback_view.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/common/accessible_adaptive_slider.dart';
 
@@ -370,48 +371,31 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
     Widget content;
 
     if (_bridgeError != null) {
-      content = Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: _appleCard(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.wifi_off_rounded, size: 40, color: _muted),
-                const SizedBox(height: 12),
-                Text(
-                  '3D Arena unavailable'.tr(context),
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _bridgeError!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: _muted, fontSize: 14),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      child: Text('Back'.tr(context)),
-                    ),
-                    const SizedBox(width: 12),
-                    FilledButton(
-                      onPressed: () => _lastBridgeRetry?.call(),
-                      child: Text('Retry'.tr(context)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+      content = UnityUnavailableFallbackView(
+        icon: Icons.wifi_off_rounded,
+        iconColor: _muted,
+        titleColor: _ink,
+        messageColor: _muted,
+        headingLevel: 2,
+        message: _bridgeError!,
+        cardPadding: const EdgeInsets.all(20),
+        cardDecoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 0.8,
           ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
+        onBack: () => Navigator.of(context).maybePop(),
+        onRetry: () => _lastBridgeRetry?.call(),
       );
     } else if (_waitingForBridgeResponse) {
       content = Center(

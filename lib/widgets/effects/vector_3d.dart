@@ -79,6 +79,40 @@ class Spatial3DProjector {
   /// Projects a 3D point directly to a 2D [Offset].
   Offset project(Vector3D point) => projectWithDepth(point).offset;
 
+  /// Returns a zero-allocation `(x, y, z)` projector with precomputed frame
+  /// trigonometry for hot-loop painters.
+  Offset Function(double x, double y, double z) buildFastProjector({
+    bool fallbackToCenterOnNearPlane = false,
+  }) {
+    final effYaw = yaw * yawSign;
+    final cosY = math.cos(effYaw);
+    final sinY = math.sin(effYaw);
+    final cosP = math.cos(pitch);
+    final sinP = math.sin(pitch);
+    final scaledFocal = focalLength * zoom;
+    final cx = center.dx;
+    final cy = center.dy;
+    final dist = cameraDistance;
+    final minZ = minDepth;
+    final flipY = yUp;
+    return (double x, double y, double z) {
+      final rx = x * cosY + z * sinY;
+      final rz = -x * sinY + z * cosY;
+      final ry = y * cosP - rz * sinP;
+      final finalZ = y * sinP + rz * cosP;
+      final zDist = dist + finalZ;
+      if (fallbackToCenterOnNearPlane && zDist <= minZ) {
+        return center;
+      }
+      final clampedZ = zDist > minZ ? zDist : minZ;
+      final factor = scaledFocal / clampedZ;
+      return Offset(
+        cx + rx * factor,
+        flipY ? cy - ry * factor : cy + ry * factor,
+      );
+    };
+  }
+
   /// Projects a Z-up floor-plane 3D point (yaw around Z, pitch around X, Z up).
   Offset projectZUp(Vector3D point) {
     final cosY = math.cos(yaw);

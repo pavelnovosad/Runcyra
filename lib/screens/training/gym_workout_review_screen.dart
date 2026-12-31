@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_responsive_action_row.dart';
 import '../../widgets/common/cyra_snack_bar.dart';
 import '../../localization/app_strings.dart';
 import '../../services/accessibility_announcer.dart';
@@ -315,8 +316,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                   const SizedBox(height: 20),
 
                   // Section Header: Exercises
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  CyraResponsiveActionRow(
+                    spaceBetween: true,
+                    runSpacing: 4,
                     children: [
                       Text(
                         'DETECTED EXERCISES ({count})'.trWith({

@@ -5,6 +5,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
 import 'spatial_3d_camera_mixin.dart';
+import 'vector_3d.dart';
 
 /// World Athletics Discus Throw Preset Profile.
 class DiscusPreset {
@@ -529,31 +530,16 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
 
 /// 3D Pure Canvas Trigonometric Perspective Painter for Discus Throw & Vortex.
 class _DiscusVortex3DPainter extends CustomPainter {
-  static const int _maxTextCacheEntries = 64;
-  static final Map<String, TextPainter> _textCache = <String, TextPainter>{};
-
-  static TextPainter _cachedTelemetry(String text) {
-    final cached = _textCache[text];
-    if (cached != null) return cached;
-    if (_textCache.length >= _maxTextCacheEntries) {
-      _textCache.remove(_textCache.keys.first);
-    }
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          backgroundColor: Color(0xCC000000),
-          height: 1.3,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    _textCache[text] = tp;
-    return tp;
-  }
+  static final Spatial3DTextCache _telemetryCache = Spatial3DTextCache(
+    maxEntries: 64,
+  );
+  static const TextStyle _telemetryStyle = TextStyle(
+    color: Colors.white,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    backgroundColor: Color(0xCC000000),
+    height: 1.3,
+  );
 
   _DiscusVortex3DPainter({
     required this.phase,
@@ -628,29 +614,17 @@ class _DiscusVortex3DPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height * 0.64;
-
-    // Viewport trigonometric scalars
-    final cosY = math.cos(yaw);
-    final sinY = math.sin(yaw);
-    final cosP = math.cos(pitch);
-    final sinP = math.sin(pitch);
-    final focalScale = 36.0 * zoom;
-
-    // Fast 3D -> 2D Perspective Projection Helper
-    Offset project(double x, double y, double z) {
-      // Rotate around Y axis (Yaw)
-      final rx = x * cosY - z * sinY;
-      final rz = x * sinY + z * cosY;
-
-      // Rotate around X axis (Pitch)
-      final ry = y * cosP - rz * sinP;
-      final depth = y * sinP + rz * cosP + 22.0;
-
-      final pScale = focalScale / (depth > 2.0 ? depth : 2.0);
-      return Offset(cx + rx * pScale, cy - ry * pScale);
-    }
+    final project = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: zoom,
+      center: Offset(size.width / 2, size.height * 0.64),
+      focalLength: 36.0,
+      cameraDistance: 22.0,
+      yUp: true,
+      yawSign: -1.0,
+      minDepth: 2.0,
+    ).buildFastProjector();
 
     // 1. Draw Landing Sector Grass & Sector Radial Lines (34.92° angle)
     _drawSector(canvas, project);
@@ -965,10 +939,14 @@ class _DiscusVortex3DPainter extends CustomPainter {
     // Landing marker pin
     canvas.drawCircle(pImpact, 6.0, markPaint);
 
-    final textPainter = _cachedTelemetry(
-      'VÝKON: ${distanceMeters.toStringAsFixed(2)} m\n'
-      'v₀ = ${releaseSpeed.toStringAsFixed(1)} m/s | Úhel: ${releaseAngle.toStringAsFixed(1)}°\n'
-      'Torze: ${hipShoulderSep.toInt()}° | Rotace: ${spinRpm.toInt()} RPM',
+    final telemetryText =
+        'VÝKON: ${distanceMeters.toStringAsFixed(2)} m\n'
+        'v₀ = ${releaseSpeed.toStringAsFixed(1)} m/s | Úhel: ${releaseAngle.toStringAsFixed(1)}°\n'
+        'Torze: ${hipShoulderSep.toInt()}° | Rotace: ${spinRpm.toInt()} RPM';
+    final textPainter = _telemetryCache.getOrCreate(
+      key: telemetryText,
+      text: telemetryText,
+      style: _telemetryStyle,
     );
     textPainter.paint(canvas, Offset(pImpact.dx + 8, pImpact.dy - 20));
   }

@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'package:flutter/semantics.dart';
 import '../../services/screen_registry.dart';
 import 'dart:async';
@@ -597,7 +598,16 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
                           width: 0.5,
                         ),
                       ),
-                      child: Icon(icon, color: accent, size: 20),
+                      child: Icon(
+                        icon,
+                        color: AppTheme.resolveLightForeground(
+                          accent,
+                          AppTheme.shellSurface,
+                          tintAlpha: 0.12,
+                          minRatio: 3.0,
+                        ),
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -628,7 +638,12 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
                                 child: Text(
                                   '$itemCount',
                                   style: TextStyle(
-                                    color: accent,
+                                    color: AppTheme.resolveLightForeground(
+                                      accent,
+                                      AppTheme.shellSurface,
+                                      tintAlpha: 0.12,
+                                      minRatio: 4.5,
+                                    ),
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -813,7 +828,16 @@ class _HubModuleCardState extends State<_HubModuleCard> {
                           color: card.accent.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(9),
                         ),
-                        child: Icon(card.icon, color: card.accent, size: 17),
+                        child: Icon(
+                          card.icon,
+                          color: AppTheme.resolveLightForeground(
+                            card.accent,
+                            AppTheme.shellBackground,
+                            tintAlpha: 0.12,
+                            minRatio: 3.0,
+                          ),
+                          size: 17,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -856,7 +880,13 @@ class _HubModuleCardState extends State<_HubModuleCard> {
               child: IconButton(
                 icon: Icon(
                   isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                  color: isPinned ? card.accent : const Color(0xFF8E8E93),
+                  color: isPinned
+                      ? AppTheme.resolveLightForeground(
+                          card.accent,
+                          AppTheme.shellBackground,
+                          minRatio: 3.0,
+                        )
+                      : AppTheme.lightDisclosureChevronColor,
                   size: 16,
                 ),
                 onPressed: () {

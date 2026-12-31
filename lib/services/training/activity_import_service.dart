@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
@@ -21,8 +22,70 @@ class ActivityImportService {
   // Max file size: 50 MB — large enough for any real activity file,
   // small enough to prevent zip-bomb / DoS attacks.
   static const int _maxFileSizeBytes = 50 * 1024 * 1024;
-  static const Set<String> _allowedExtensions = {'gpx', 'tcx', 'fit'};
+  static const int _maxArchiveTotalBytes = 200 * 1024 * 1024;
+  static const Set<String> _allowedExtensions = {'gpx', 'tcx', 'fit', 'zip'};
+  static const Set<String> _supportedActivityExtensions = {'gpx', 'tcx', 'fit'};
   static int _importIdSequence = 0;
+
+  /// Safely extracts supported `.gpx`, `.tcx`, and `.fit` (including `.gz`)
+  /// entries from a ZIP archive while rejecting path traversal and oversized
+  /// entries/archives.
+  static List<({String fileName, String extension, List<int> bytes})>
+  extractSupportedArchiveEntries(
+    List<int> zipBytes, {
+    int maxEntryBytes = _maxFileSizeBytes,
+    int maxTotalBytes = _maxArchiveTotalBytes,
+  }) {
+    final archive = ZipDecoder().decodeBytes(zipBytes);
+    final extracted =
+        <({String fileName, String extension, List<int> bytes})>[];
+    var totalBytes = 0;
+
+    for (final file in archive.files) {
+      if (!file.isFile) continue;
+      final normalized = file.name.replaceAll('\\', '/');
+      if (normalized.isEmpty ||
+          normalized.startsWith('/') ||
+          normalized.split('/').contains('..')) {
+        continue;
+      }
+      final baseName = normalized.split('/').last;
+      if (baseName.isEmpty || baseName.startsWith('._')) continue;
+
+      final lower = baseName.toLowerCase();
+      final isGzip = lower.endsWith('.gz');
+      final effectiveName = isGzip
+          ? baseName.substring(0, baseName.length - 3)
+          : baseName;
+      final dot = effectiveName.lastIndexOf('.');
+      if (dot < 0 || dot == effectiveName.length - 1) continue;
+      final ext = effectiveName.substring(dot + 1).toLowerCase();
+      if (!_supportedActivityExtensions.contains(ext)) continue;
+
+      if (file.size > maxEntryBytes) {
+        throw FormatException(
+          'Archive entry $effectiveName exceeds max size ($maxEntryBytes bytes).',
+        );
+      }
+      final rawContent = file.content as List<int>;
+      final content = isGzip
+          ? GZipDecoder().decodeBytes(rawContent)
+          : rawContent;
+      if (content.length > maxEntryBytes) {
+        throw FormatException(
+          'Uncompressed entry $effectiveName exceeds max size ($maxEntryBytes bytes).',
+        );
+      }
+      totalBytes += content.length;
+      if (totalBytes > maxTotalBytes) {
+        throw FormatException(
+          'Total extracted archive size exceeds limit ($maxTotalBytes bytes).',
+        );
+      }
+      extracted.add((fileName: effectiveName, extension: ext, bytes: content));
+    }
+    return extracted;
+  }
 
   /// Generates a collision-free deterministic session ID using SHA-256 over
   /// the activity's key fields so synchronous multi-file imports in the same
@@ -101,19 +164,29 @@ class ActivityImportService {
     return null;
   }
 
-  /// Pick and parse an activity file.
+  /// Pick and parse activity files (`.gpx`, `.tcx`, `.fit`, or `.zip` takeout).
   /// Validates extension and file size before parsing.
-  Future<List<ParsedActivity>> pickAndParseFiles() async {
+  Future<List<ParsedActivity>> pickAndParseFiles({
+    void Function(int completed, int total)? onProgress,
+  }) async {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['gpx', 'tcx', 'fit'],
+        allowedExtensions: ['gpx', 'tcx', 'fit', 'zip'],
         allowMultiple: true,
       );
 
       if (result == null || result.files.isEmpty) return [];
 
-      final pending = <Future<ParsedActivity?>>[];
+      final workItems =
+          <
+            ({
+              String? path,
+              List<int>? bytes,
+              String fileName,
+              String extension,
+            })
+          >[];
 
       for (final file in result.files) {
         if (file.path == null && file.bytes == null) continue;
@@ -132,23 +205,47 @@ class ActivityImportService {
         final fileSize = file.size > 0
             ? file.size
             : (file.bytes?.length ?? await File(file.path!).length());
-        if (fileSize > _maxFileSizeBytes) {
+        final limitBytes = extension == 'zip'
+            ? _maxArchiveTotalBytes
+            : _maxFileSizeBytes;
+        if (fileSize > limitBytes) {
           throw Exception(
-            'Soubor ${file.name} je příliš velký (${(fileSize / 1024 / 1024).toStringAsFixed(1)} MB). Maximum je 50 MB.',
+            'Soubor ${file.name} je příliš velký (${(fileSize / 1024 / 1024).toStringAsFixed(1)} MB).',
           );
         }
 
-        final args = (
-          path: file.path,
-          bytes: file.bytes,
-          fileName: file.name,
-          extension: extension,
-        );
-        pending.add(Isolate.run(() => _parseActivityFileIsolate(args)));
+        if (extension == 'zip') {
+          final zipBytes = file.bytes ?? await File(file.path!).readAsBytes();
+          final entries = await Isolate.run(
+            () => extractSupportedArchiveEntries(zipBytes),
+          );
+          for (final entry in entries) {
+            workItems.add((
+              path: null,
+              bytes: entry.bytes,
+              fileName: entry.fileName,
+              extension: entry.extension,
+            ));
+          }
+        } else {
+          workItems.add((
+            path: file.path,
+            bytes: file.bytes,
+            fileName: file.name,
+            extension: extension,
+          ));
+        }
       }
 
-      final parsed = await Future.wait(pending);
-      return parsed.whereType<ParsedActivity>().toList(growable: false);
+      final parsed = <ParsedActivity>[];
+      final total = workItems.length;
+      for (var i = 0; i < total; i++) {
+        final args = workItems[i];
+        final item = await Isolate.run(() => _parseActivityFileIsolate(args));
+        if (item != null) parsed.add(item);
+        onProgress?.call(i + 1, total);
+      }
+      return parsed;
     } catch (e) {
       throw Exception('Failed to import file: $e');
     }

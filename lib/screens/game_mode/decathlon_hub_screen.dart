@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../services/athletics/combined_events_scoring_service.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/effects/effects.dart';
 import '../../localization/app_strings.dart';
 import '../../utils/numeric_form_validators.dart';
@@ -159,23 +160,20 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               ),
               title: Row(
                 children: [
-                  Container(
+                  LightSurfaceAccentPill(
+                    label: discipline.code,
+                    accent: const Color(0xFF0284C7),
+                    surface: AppTheme.shellSurface,
+                    tintAlpha: 0.12,
+                    borderRadius: 6,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 4,
                     ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      discipline.code,
-                      style: const TextStyle(
-                        color: Color(0xFF0284C7),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
+                    textStyle: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -230,7 +228,12 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                       filled: true,
                       fillColor: AppTheme.shellBackground,
                       suffixText: discipline.unit,
-                      suffixStyle: const TextStyle(color: Color(0xFF0284C7)),
+                      suffixStyle: TextStyle(
+                        color: AppTheme.resolveLightStatusTone(
+                          const Color(0xFF0284C7),
+                          surface: AppTheme.shellBackground,
+                        ),
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: const BorderSide(
@@ -1119,11 +1122,14 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               ],
               Text(
                 '{pts} pts'.trWith({'pts': '${entry.points}'}),
-                style: const TextStyle(
-                  color: Color(0xFF059669),
+                style: TextStyle(
+                  color: AppTheme.resolveLightStatusTone(
+                    const Color(0xFF059669),
+                    surface: AppTheme.shellSurface,
+                  ),
                   fontWeight: FontWeight.bold,
                   fontSize: 15,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(width: 10),

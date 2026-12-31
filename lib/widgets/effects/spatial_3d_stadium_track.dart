@@ -194,26 +194,29 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.alt_route,
                     label: 'ACTIVE LANE',
                     value: 'LANE $_selectedLane / 8',
-                    color: const Color(0xFF00D1FA),
+                    accent: const Color(0xFF00D1FA),
+                    layout: Spatial3DHudBadgeLayout.sideIcon,
                   ),
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.rotate_90_degrees_ccw,
                     label: 'CURVE / STAGGER',
                     value:
                         '${_currentLaneRadiusMeters.toStringAsFixed(1)}m (+${_staggerDistanceMeters.toStringAsFixed(1)}m)',
-                    color: const Color(0xFFFFB703),
+                    accent: const Color(0xFFFFB703),
+                    layout: Spatial3DHudBadgeLayout.sideIcon,
                   ),
-                  _buildHudBadge(
+                  Spatial3DHudBadge(
                     icon: Icons.compress,
                     label: 'LATERAL G-FORCE',
                     value: '${_centrifugalGForce.toStringAsFixed(2)} G',
-                    color: _centrifugalGForce > 0.26
+                    accent: _centrifugalGForce > 0.26
                         ? const Color(0xFFFF4C4C)
                         : const Color(0xFF10B981),
+                    layout: Spatial3DHudBadgeLayout.sideIcon,
                   ),
                   // Reset Orbit Button
                   Tooltip(
@@ -389,52 +392,6 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildHudBadge({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D1527).withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Color(0xFF8A9BB5),
-                  fontSize: 7.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

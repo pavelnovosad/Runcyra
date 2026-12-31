@@ -5,6 +5,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
 import 'spatial_3d_camera_mixin.dart';
+import 'vector_3d.dart';
 
 /// World Athletics Pole Vault Preset Profile.
 class PoleVaultPreset {
@@ -539,31 +540,16 @@ class _Spatial3DPoleVaultMechanicsState
 
 /// 3D Pure Canvas Trigonometric Perspective Painter for Pole Vault Mechanics.
 class _PoleVault3DPainter extends CustomPainter {
-  static const int _maxTextCacheEntries = 64;
-  static final Map<String, TextPainter> _textCache = <String, TextPainter>{};
-
-  static TextPainter _cachedTelemetry(String text) {
-    final cached = _textCache[text];
-    if (cached != null) return cached;
-    if (_textCache.length >= _maxTextCacheEntries) {
-      _textCache.remove(_textCache.keys.first);
-    }
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          backgroundColor: Color(0xCC000000),
-          height: 1.3,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    _textCache[text] = tp;
-    return tp;
-  }
+  static final Spatial3DTextCache _telemetryCache = Spatial3DTextCache(
+    maxEntries: 64,
+  );
+  static const TextStyle _telemetryStyle = TextStyle(
+    color: Colors.white,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    backgroundColor: Color(0xCC000000),
+    height: 1.3,
+  );
 
   _PoleVault3DPainter({
     required this.phase,
@@ -635,29 +621,17 @@ class _PoleVault3DPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height * 0.62;
-
-    // Viewport trigonometric scalars
-    final cosY = math.cos(yaw);
-    final sinY = math.sin(yaw);
-    final cosP = math.cos(pitch);
-    final sinP = math.sin(pitch);
-    final focalScale = 38.0 * zoom;
-
-    // Fast 3D -> 2D Perspective Projection Helper
-    Offset project(double x, double y, double z) {
-      // Rotate around Y axis (Yaw)
-      final rx = x * cosY - z * sinY;
-      final rz = x * sinY + z * cosY;
-
-      // Rotate around X axis (Pitch)
-      final ry = y * cosP - rz * sinP;
-      final depth = y * sinP + rz * cosP + 18.0;
-
-      final pScale = focalScale / (depth > 2.0 ? depth : 2.0);
-      return Offset(cx + rx * pScale, cy - ry * pScale);
-    }
+    final project = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: zoom,
+      center: Offset(size.width / 2, size.height * 0.62),
+      focalLength: 38.0,
+      cameraDistance: 18.0,
+      yUp: true,
+      yawSign: -1.0,
+      minDepth: 2.0,
+    ).buildFastProjector();
 
     // 1. Draw Runway Tartan Lane (X: -12.0 to 0.0)
     final pR1 = project(-14.0, 0.0, -0.7);
@@ -1029,9 +1003,13 @@ class _PoleVault3DPainter extends CustomPainter {
     canvas.drawCircle(pBarApex, 5.0, badgePaint);
 
     // Telemetry text
-    final textPainter = _cachedTelemetry(
-      'CLEARANCE: +${(clearanceMargin * 100).toStringAsFixed(1)} cm\n'
-      'v₀ = ${approachSpeed.toStringAsFixed(1)} m/s | Flex: ${poleRatingLbs.toInt()} lbs',
+    final telemetryText =
+        'CLEARANCE: +${(clearanceMargin * 100).toStringAsFixed(1)} cm\n'
+        'v₀ = ${approachSpeed.toStringAsFixed(1)} m/s | Flex: ${poleRatingLbs.toInt()} lbs';
+    final textPainter = _telemetryCache.getOrCreate(
+      key: telemetryText,
+      text: telemetryText,
+      style: _telemetryStyle,
     );
     textPainter.paint(canvas, Offset(pBarApex.dx + 8, pBarApex.dy - 12));
   }

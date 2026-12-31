@@ -11,7 +11,9 @@ import '../../services/game_mode/unity_bridge.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/common/accessible_timing_gauge.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/common/minigame_timing_controller.dart';
+import '../../widgets/common/unity_unavailable_fallback_view.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class CombinedEventsScreen extends StatefulWidget {
@@ -419,61 +421,21 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
     Widget content;
 
     if (_bridgeError != null) {
-      content = Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppTheme.shellSurface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.shellBorder),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.wifi_off_rounded,
-                  size: 40,
-                  color: AppTheme.shellMuted,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  '3D Arena unavailable'.tr(context),
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _bridgeError!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppTheme.shellMuted,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      child: Text('Back'.tr(context)),
-                    ),
-                    const SizedBox(width: 12),
-                    FilledButton(
-                      onPressed: () => _lastBridgeRetry?.call(),
-                      child: Text('Retry'.tr(context)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+      content = UnityUnavailableFallbackView(
+        icon: Icons.wifi_off_rounded,
+        iconColor: AppTheme.shellMuted,
+        titleColor: AppTheme.shellText,
+        messageColor: AppTheme.shellMuted,
+        headingLevel: 2,
+        message: _bridgeError!,
+        cardPadding: const EdgeInsets.all(20),
+        cardDecoration: BoxDecoration(
+          color: AppTheme.shellSurface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppTheme.shellBorder),
         ),
+        onBack: () => Navigator.of(context).maybePop(),
+        onRetry: () => _lastBridgeRetry?.call(),
       );
     } else if (_waitingForBridgeResponse) {
       content = Center(
@@ -838,12 +800,15 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                     Text(
                       '${'Current Event'.tr(context)} ${_eventIndex + 1} / $_eventCount'
                           .toUpperCase(),
-                      style: const TextStyle(
-                        color: Color(0xFFFF9E00),
+                      style: TextStyle(
+                        color: AppTheme.resolveLightStatusTone(
+                          const Color(0xFFFF9E00),
+                          surface: AppTheme.shellBackground,
+                        ),
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.0,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                     Text(
@@ -889,36 +854,23 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                 // Wind & aerodynamic visual indicators
                 if (_measure == 'ThrowMetres') ...[
                   Center(
-                    child: Container(
+                    child: LightSurfaceAccentPill(
+                      label: 'Wind: {value} m/s'.trWith({
+                        'value': _currentWind.toStringAsFixed(1),
+                      }, context),
+                      accent: const Color(0xFF38BDF8),
+                      surface: AppTheme.shellBackground,
+                      tintAlpha: 0.12,
+                      icon: Icons.air_rounded,
+                      iconSize: 16,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 6,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.black26,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.air_rounded,
-                            color: Color(0xFF38BDF8),
-                            size: 16,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Wind: {value} m/s'.trWith({
-                              'value': _currentWind.toStringAsFixed(1),
-                            }, context),
-                            style: const TextStyle(
-                              color: Color(0xFF38BDF8),
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -986,16 +938,23 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
               glow: const Color(0xFFFFD122).withValues(alpha: 0.2),
               child: Column(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.emoji_events_rounded,
-                    color: Color(0xFFFFD122),
+                    color: AppTheme.resolveLightStatusTone(
+                      const Color(0xFFFFD122),
+                      surface: AppTheme.shellSurface,
+                      isNonText: true,
+                    ),
                     size: 48,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     'FINISHED'.tr(context),
-                    style: const TextStyle(
-                      color: Color(0xFFFF9E00),
+                    style: TextStyle(
+                      color: AppTheme.resolveLightStatusTone(
+                        const Color(0xFFFF9E00),
+                        surface: AppTheme.shellSurface,
+                      ),
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.0,

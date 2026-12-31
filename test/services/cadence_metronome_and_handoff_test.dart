@@ -58,7 +58,7 @@ void main() {
         expect(AiPaceAudioCoachService.instance.isMetronomeRunning, isTrue);
         expect(AiPaceAudioCoachService.instance.currentBpm, 185);
         expect(find.text('185 SPM'), findsOneWidget);
-        expect(find.text('Vybrat trasu / GPX'), findsOneWidget);
+        expect(find.text('Select route / GPX'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         // Disposing screen must stop metronome timer automatically

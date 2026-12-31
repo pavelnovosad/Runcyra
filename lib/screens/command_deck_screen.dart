@@ -621,7 +621,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                     minHeight: 2,
                     backgroundColor: Colors.transparent,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      Color(0xFF30D158),
+                      AppTheme.accessibleGreen,
                     ),
                     semanticsLabel: 'Refreshing Command Deck',
                   ),
@@ -819,7 +819,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+        border: Border.all(color: AppTheme.inputBorderColor, width: 0.8),
       ),
       child: Row(
         children: [
@@ -1351,7 +1351,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+        border: Border.all(color: AppTheme.inputBorderColor, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1390,7 +1390,10 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFF2F2F7),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+                border: Border.all(
+                  color: AppTheme.inputBorderColor,
+                  width: 0.8,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1561,7 +1564,10 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFF2F2F7),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+                border: Border.all(
+                  color: AppTheme.inputBorderColor,
+                  width: 0.8,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -3501,7 +3507,7 @@ class _AppleGlassButtonState extends State<_AppleGlassButton> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: Colors.white,
-            border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+            border: Border.all(color: AppTheme.inputBorderColor, width: 0.8),
           ),
           child: Center(
             child: Icon(
@@ -3596,7 +3602,12 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
                         ),
                         child: Icon(
                           widget.icon,
-                          color: widget.accent,
+                          color: AppTheme.resolveLightForeground(
+                            widget.accent,
+                            AppTheme.shellSurface,
+                            tintAlpha: 0.12,
+                            minRatio: 3.0,
+                          ),
                           size: 18,
                         ),
                       ),
@@ -3656,8 +3667,12 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
                         ? Icons.push_pin_rounded
                         : Icons.push_pin_outlined,
                     color: widget.isPinned
-                        ? widget.accent
-                        : const Color(0xFF8E8E93),
+                        ? AppTheme.resolveLightForeground(
+                            widget.accent,
+                            AppTheme.shellSurface,
+                            minRatio: 3.0,
+                          )
+                        : AppTheme.lightDisclosureChevronColor,
                     size: 16,
                   ),
                 ),
@@ -3667,7 +3682,7 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
                 padding: EdgeInsets.only(right: 12),
                 child: Icon(
                   Icons.arrow_forward_ios_rounded,
-                  color: Color(0xFFC7C7CC),
+                  color: AppTheme.lightDisclosureChevronColor,
                   size: 11,
                 ),
               ),

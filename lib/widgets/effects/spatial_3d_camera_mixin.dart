@@ -202,6 +202,9 @@ mixin Spatial3DCameraMixin<T extends StatefulWidget> on State<T> {
   }
 }
 
+/// Visual layout variants for [Spatial3DHudBadge].
+enum Spatial3DHudBadgeLayout { compact, sideIcon, stackedHeader }
+
 /// Shared compact HUD badge used across 3D biomechanics studios.
 class Spatial3DHudBadge extends StatelessWidget {
   const Spatial3DHudBadge({
@@ -209,14 +212,105 @@ class Spatial3DHudBadge extends StatelessWidget {
     required this.label,
     required this.value,
     this.accent = const Color(0xFF38BDF8),
+    this.icon,
+    this.layout = Spatial3DHudBadgeLayout.compact,
   });
 
   final String label;
   final String value;
   final Color accent;
+  final IconData? icon;
+  final Spatial3DHudBadgeLayout layout;
 
   @override
   Widget build(BuildContext context) {
+    if (layout == Spatial3DHudBadgeLayout.sideIcon) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D1527).withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: accent.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 13, color: accent),
+              const SizedBox(width: 5),
+            ],
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFF8A9BB5),
+                    fontSize: 7.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (layout == Spatial3DHudBadgeLayout.stackedHeader) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D1527).withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: accent.withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 12, color: accent),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.45,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -259,14 +353,39 @@ class Spatial3DMetricRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.valueColor = Colors.white,
+    this.inline = false,
   });
 
   final String label;
   final String value;
   final Color valueColor;
+  final bool inline;
 
   @override
   Widget build(BuildContext context) {
+    if (inline) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 1.5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '$label: ',
+              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.0),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                color: valueColor,
+                fontSize: 10.0,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [

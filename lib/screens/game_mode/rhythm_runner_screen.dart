@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../widgets/common/cyra_snack_bar.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import 'package:flutter/semantics.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
@@ -666,11 +667,14 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                   const SizedBox(width: 14),
                   Text(
                     'Combo: x{count}'.trWith({'count': _combo}),
-                    style: const TextStyle(
-                      color: Color(0xFF0284C7),
+                    style: TextStyle(
+                      color: AppTheme.resolveLightStatusTone(
+                        const Color(0xFF0284C7),
+                        surface: AppTheme.shellSurface,
+                      ),
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -732,23 +736,18 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
+          LightSurfaceAccentPill(
+            label: 'EXERGAMING & AUDIO ADVENTURE'.tr(),
+            accent: const Color(0xFFFFB703),
+            surface: AppTheme.shellBackground,
+            tintAlpha: 0.14,
+            borderRadius: 10,
+            showBorder: true,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFB703).withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: const Color(0xFFFFB703).withValues(alpha: 0.3),
-              ),
-            ),
-            child: Text(
-              'EXERGAMING & AUDIO ADVENTURE'.tr(),
-              style: TextStyle(
-                color: Color(0xFFFFB703),
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-              ),
+            textStyle: const TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
             ),
           ),
           const SizedBox(height: 10),
@@ -838,11 +837,14 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                                   child: Text(
                                     story.difficulty.tr(),
                                     style: TextStyle(
-                                      color: story.difficulty == 'Hard'
-                                          ? const Color(0xFFEF4444)
-                                          : (story.difficulty == 'Medium'
-                                                ? const Color(0xFFF59E0B)
-                                                : const Color(0xFF10B981)),
+                                      color: AppTheme.resolveLightStatusTone(
+                                        story.difficulty == 'Hard'
+                                            ? const Color(0xFFEF4444)
+                                            : (story.difficulty == 'Medium'
+                                                  ? const Color(0xFFF59E0B)
+                                                  : const Color(0xFF10B981)),
+                                        surface: AppTheme.shellBackground,
+                                      ),
                                       fontSize: 9,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -954,7 +956,10 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                           : 'Player ready'.tr(),
                       style: TextStyle(
                         color: _isPlaying
-                            ? const Color(0xFF007AFF)
+                            ? AppTheme.resolveLightStatusTone(
+                                const Color(0xFF007AFF),
+                                surface: AppTheme.shellSurface,
+                              )
                             : AppTheme.shellMuted,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -1110,8 +1115,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                 children: [
                   Text(
                     'CYBER-WOLVES IN RANGE!'.tr(),
-                    style: const TextStyle(
-                      color: Color(0xFFEF4444),
+                    style: TextStyle(
+                      color: AppTheme.resolveLightStatusTone(
+                        const Color(0xFFEF4444),
+                        surface: AppTheme.shellSurface,
+                      ),
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.8,
@@ -1122,7 +1130,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                       'distance': chase.distance.toStringAsFixed(1),
                     }),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -1156,7 +1164,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                     'speed': chase.speed.toStringAsFixed(1),
                   }),
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellMuted,
                     fontSize: 10,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
@@ -1165,25 +1173,19 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                   useMaterialInk: true,
                   onTap: _tapSprintBurst,
                   borderRadius: BorderRadius.circular(10),
-                  child: Container(
+                  child: LightSurfaceAccentPill(
+                    label: 'SPRINT! Quick Tap'.tr(),
+                    accent: const Color(0xFFEF4444),
+                    surface: AppTheme.shellSurface,
+                    tintAlpha: 0.15,
+                    showBorder: true,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 6,
                     ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Text(
-                      'SPRINT! Quick Tap'.tr(),
-                      style: const TextStyle(
-                        color: Color(0xFFEF4444),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                      ),
+                    textStyle: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
