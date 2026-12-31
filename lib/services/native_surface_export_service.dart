@@ -1,12 +1,10 @@
 import 'dart:async';
-import 'crash_reporting_service.dart';
-import 'dart:convert';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'crash_reporting_service.dart';
 import '../models/native_surface_export_models.dart';
 import '../models/user_profile.dart';
 import '../models/widget_studio_models.dart';
+import 'json_local_store.dart';
 
 class NativeSurfaceExportService {
   static const MethodChannel _channel = MethodChannel(
@@ -14,6 +12,15 @@ class NativeSurfaceExportService {
   );
 
   static const String _storageKey = 'native_surface_export_payload_v1';
+  static final JsonLocalStore<Map<String, Object?>?> _payloadStore =
+      JsonLocalStore<Map<String, Object?>?>(
+        key: _storageKey,
+        fromJson: (decoded) =>
+            decoded is Map ? Map<String, Object?>.from(decoded) : null,
+        toJson: (value) => value,
+        empty: () => null,
+        cacheInMemory: false,
+      );
 
   Future<NativeSurfaceExportStatus> readStatus() async {
     try {
@@ -25,11 +32,9 @@ class NativeSurfaceExportService {
       return NativeSurfaceExportStatus.fromJson(raw);
     } catch (_) {
       // Fallback s načtením z lokálního úložiště pro platformy bez nativního runneru
-      final prefs = await SharedPreferences.getInstance();
-      final rawStr = prefs.getString(_storageKey);
-      if (rawStr != null && rawStr.isNotEmpty) {
+      final decoded = await _payloadStore.load();
+      if (decoded != null) {
         try {
-          final decoded = jsonDecode(rawStr) as Map<String, dynamic>;
           final count = (decoded['surfaceCount'] as num?)?.toInt() ?? 0;
           final exportedAt = DateTime.tryParse(
             decoded['exportedAt']?.toString() ?? '',
@@ -98,8 +103,7 @@ class NativeSurfaceExportService {
     };
 
     // Uložíme do lokálního úložiště pro odolnost a offline dostupnost
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_storageKey, jsonEncode(payload));
+    await _payloadStore.save(payload);
 
     try {
       final raw =
@@ -125,8 +129,7 @@ class NativeSurfaceExportService {
   /// Clears exported widget payloads from SharedPreferences and native widget stores.
   Future<void> clearAll() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_storageKey);
+      await _payloadStore.clear();
     } catch (e, st) {
       await CrashReportingService.instance.recordError(
         e,

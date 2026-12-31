@@ -1,8 +1,6 @@
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../models/athlete_trophy_case_models.dart';
 import '../../widgets/effects/spatial_3d_trophy_showcase.dart';
+import '../json_local_store.dart';
 
 class AthleteTrophyCaseService {
   AthleteTrophyCaseService._();
@@ -10,11 +8,28 @@ class AthleteTrophyCaseService {
 
   static const String _trophiesStorageKey = 'athlete_trophies_catalog_v1';
 
+  late final JsonLocalStore<List<AthleteTrophyItem>?> _trophiesStore =
+      JsonLocalStore<List<AthleteTrophyItem>?>(
+        key: _trophiesStorageKey,
+        fromJson: (decoded) => decoded is List
+            ? decoded
+                  .map(
+                    (e) =>
+                        AthleteTrophyItem.fromJson(e as Map<String, dynamic>),
+                  )
+                  .toList()
+            : null,
+        toJson: (list) => list?.map((t) => t.toJson()).toList(),
+        empty: () => null,
+        cacheInMemory: false,
+      );
+
   List<AthleteTrophyItem>? _trophiesCache;
 
   /// Clears cached trophy data on sign-out.
   void clearCache() {
     _trophiesCache = null;
+    _trophiesStore.clearCache();
   }
 
   /// Default championship trophies and segment rewards
@@ -94,24 +109,10 @@ class AthleteTrophyCaseService {
   Future<List<AthleteTrophyItem>> getTrophies() async {
     if (_trophiesCache != null) return _trophiesCache!;
 
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_trophiesStorageKey);
-    if (raw == null) {
-      _trophiesCache = List.from(defaultTrophies);
-      return _trophiesCache!;
-    }
-
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final list = decoded
-          .map((e) => AthleteTrophyItem.fromJson(e as Map<String, dynamic>))
-          .toList();
-      _trophiesCache = list;
-      return list;
-    } catch (_) {
-      _trophiesCache = List.from(defaultTrophies);
-      return _trophiesCache!;
-    }
+    final loaded = await _trophiesStore.load();
+    final list = loaded ?? List<AthleteTrophyItem>.from(defaultTrophies);
+    _trophiesCache = list;
+    return list;
   }
 
   /// Persists an unlocked or updated trophy in the user's showcase
@@ -124,9 +125,7 @@ class AthleteTrophyCaseService {
       list.add(trophy);
     }
     _trophiesCache = list;
-    final prefs = await SharedPreferences.getInstance();
-    final jsonString = jsonEncode(list.map((t) => t.toJson()).toList());
-    await prefs.setString(_trophiesStorageKey, jsonString);
+    await _trophiesStore.save(list);
   }
 
   /// Complete athlete identity summary

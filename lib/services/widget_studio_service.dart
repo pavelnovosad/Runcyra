@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/command_deck_models.dart';
 import '../models/user_profile.dart';
@@ -10,6 +7,7 @@ import '../services/command_deck_service.dart';
 import 'challenges/challenge_hub_service.dart';
 import 'game_leaderboard_service.dart';
 import 'game_mode_service.dart';
+import 'json_local_store.dart';
 import 'setup/athlete_identity_service.dart';
 import 'share/creator_surface_service.dart';
 import 'share/shareable_athlete_card_service.dart';
@@ -44,6 +42,23 @@ class WidgetStudioService {
            creatorSurfaceService ?? const CreatorSurfaceService();
 
   static const String _presetKey = 'widget_studio_presets_v1';
+  static final JsonLocalStore<List<WidgetSurfacePreset>?> _presetsStore =
+      JsonLocalStore<List<WidgetSurfacePreset>?>(
+        key: _presetKey,
+        fromJson: (decoded) => decoded is List
+            ? decoded
+                  .map(
+                    (item) => WidgetSurfacePreset.fromJson(
+                      item as Map<String, dynamic>,
+                    ),
+                  )
+                  .toList(growable: false)
+            : null,
+        toJson: (presets) =>
+            presets?.map((item) => item.toJson()).toList(growable: false),
+        empty: () => null,
+        cacheInMemory: false,
+      );
 
   final CommandDeckService _commandDeckService;
   final AthleteIdentityService _identityService;
@@ -178,33 +193,14 @@ class WidgetStudioService {
     );
     final next = current.where((item) => item.id != preset.id).toList()
       ..insert(0, preset);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _presetKey,
-      jsonEncode(next.map((item) => item.toJson()).toList(growable: false)),
-    );
+    await _presetsStore.save(next);
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<List<WidgetSurfacePreset>> _loadPresets(
     CommandDeckSnapshot deck,
   ) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_presetKey);
-    if (raw == null || raw.isEmpty) {
-      return _defaultPresets(deck);
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map(
-            (item) =>
-                WidgetSurfacePreset.fromJson(item as Map<String, dynamic>),
-          )
-          .toList(growable: false);
-    } catch (_) {
-      return _defaultPresets(deck);
-    }
+    return (await _presetsStore.load()) ?? _defaultPresets(deck);
   }
 
   List<WidgetSurfacePreset> _defaultPresets(CommandDeckSnapshot deck) {

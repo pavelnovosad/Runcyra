@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/community_command_models.dart';
 import '../../models/habit_models.dart';
@@ -10,6 +7,7 @@ import '../../models/user_profile.dart';
 import '../../models/wellness_snapshot.dart';
 import '../community/community_command_service.dart';
 import '../habits/habit_service.dart';
+import '../json_local_store.dart';
 import '../review/review_inbox_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../wellness/wellness_service.dart';
@@ -29,6 +27,25 @@ class ResourceVaultService {
        _reviewService = reviewService ?? ReviewInboxService();
 
   static const String _progressKey = 'resource_vault_progress_v1';
+  static final JsonLocalStore<List<ResourceProgressEntry>> _progressStore =
+      JsonLocalStore<List<ResourceProgressEntry>>(
+        key: _progressKey,
+        fromJson: (decoded) {
+          if (decoded is! List) return <ResourceProgressEntry>[];
+          return decoded
+              .map(
+                (item) => ResourceProgressEntry.fromJson(
+                  item as Map<String, dynamic>,
+                ),
+              )
+              .toList(growable: true)
+            ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+        },
+        toJson: (progress) =>
+            progress.map((item) => item.toJson()).toList(growable: false),
+        empty: () => <ResourceProgressEntry>[],
+        cacheInMemory: false,
+      );
   static final CommandSnapshotCache<ResourceVaultSnapshot> _cache =
       CommandCacheRegistry.register(
         CommandSnapshotCache<ResourceVaultSnapshot>(
@@ -224,43 +241,18 @@ class ResourceVaultService {
   }
 
   Future<void> markCompleted(String itemId) async {
-    final progress = await _loadProgress();
+    final progress = List<ResourceProgressEntry>.of(await _loadProgress());
     progress.removeWhere((item) => item.itemId == itemId);
     progress.insert(
       0,
       ResourceProgressEntry(itemId: itemId, completedAt: DateTime.now()),
     );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _progressKey,
-      jsonEncode(progress.map((item) => item.toJson()).toList(growable: false)),
-    );
+    await _progressStore.save(progress);
     clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
-  Future<List<ResourceProgressEntry>> _loadProgress() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_progressKey);
-    if (raw == null || raw.isEmpty) {
-      return <ResourceProgressEntry>[];
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final progress =
-          decoded
-              .map(
-                (item) => ResourceProgressEntry.fromJson(
-                  item as Map<String, dynamic>,
-                ),
-              )
-              .toList(growable: false)
-            ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
-      return progress;
-    } catch (_) {
-      return <ResourceProgressEntry>[];
-    }
-  }
+  Future<List<ResourceProgressEntry>> _loadProgress() => _progressStore.load();
 
   List<ResourceVaultCollection>
   get _defaultCollections => const <ResourceVaultCollection>[

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,6 +7,7 @@ import '../../models/nutrition_models.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../habits/habit_service.dart';
+import '../json_local_store.dart';
 import '../nutrition/nutrition_service.dart';
 import '../streak_service.dart';
 import '../training/training_service.dart';
@@ -29,6 +28,23 @@ class ChallengeHubService {
   final HabitService _habitService;
   final StreakService _streakService;
   static const String _forgeKey = 'challenge_hub_forge_cards_v1';
+  static final JsonLocalStore<List<ChallengeForgeCard>?> _forgeStore =
+      JsonLocalStore<List<ChallengeForgeCard>?>(
+        key: _forgeKey,
+        fromJson: (decoded) => decoded is List
+            ? decoded
+                  .map(
+                    (item) => ChallengeForgeCard.fromJson(
+                      item as Map<String, dynamic>,
+                    ),
+                  )
+                  .toList(growable: false)
+            : null,
+        toJson: (cards) =>
+            cards?.map((card) => card.toJson()).toList(growable: false),
+        empty: () => null,
+        cacheInMemory: false,
+      );
   static final CommandSnapshotCache<ChallengeHubSnapshot> _cache =
       CommandCacheRegistry.register(
         CommandSnapshotCache<ChallengeHubSnapshot>(
@@ -265,7 +281,7 @@ class ChallengeHubService {
     required String windowLabel,
     required String consistencyRule,
   }) async {
-    final cards = await _loadForgeCards();
+    final cards = List<ChallengeForgeCard>.of(await _loadForgeCards());
     final visual = _visualForFocusArea(focusArea);
     cards.insert(
       0,
@@ -285,31 +301,12 @@ class ChallengeHubService {
         icon: visual.icon,
       ),
     );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _forgeKey,
-      jsonEncode(cards.map((card) => card.toJson()).toList(growable: false)),
-    );
+    await _forgeStore.save(cards);
     clearCache();
   }
 
-  Future<List<ChallengeForgeCard>> _loadForgeCards() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_forgeKey);
-    if (raw == null || raw.isEmpty) {
-      return _defaultForgeCards;
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map(
-            (item) => ChallengeForgeCard.fromJson(item as Map<String, dynamic>),
-          )
-          .toList(growable: false);
-    } catch (_) {
-      return _defaultForgeCards;
-    }
-  }
+  Future<List<ChallengeForgeCard>> _loadForgeCards() async =>
+      (await _forgeStore.load()) ?? _defaultForgeCards;
 
   _ChallengeNutritionStats _buildNutritionStats({
     required List<FoodEntry> mealEntries,

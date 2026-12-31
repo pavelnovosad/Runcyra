@@ -1,7 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../json_local_store.dart';
 
 /// Drobná nastavení obchodu, která přežijí zavření obrazovky: sledované kusy
 /// a poslední způsob, jakým si hráč nabídku srovnal.
@@ -27,8 +27,26 @@ class ShopPreferences {
   static Set<String>? _cachedEquipped;
   static List<String>? _cachedWishlistRaw;
   static Set<String>? _cachedWishlist;
-  static String? _cachedPresetsRaw;
-  static List<LoadoutPreset>? _cachedPresets;
+  static final JsonLocalStore<List<LoadoutPreset>> _presetsStore =
+      JsonLocalStore<List<LoadoutPreset>>(
+        key: _presetsKey,
+        fromJson: (decoded) {
+          if (decoded is! List) return const <LoadoutPreset>[];
+          // Poškozený záznam se nahradí prázdným slotem, ne vypuštěním — jinak
+          // by se všechny další výbavy posunuly o jedno místo doleva.
+          return decoded
+              .take(presetSlots)
+              .map(
+                (entry) =>
+                    LoadoutPreset.fromJson(entry) ??
+                    const LoadoutPreset(name: 'Výbava', itemIds: <String>{}),
+              )
+              .toList(growable: false);
+        },
+        toJson: (presets) =>
+            presets.take(presetSlots).map((p) => p.toJson()).toList(),
+        empty: () => const <LoadoutPreset>[],
+      );
 
   static void clearCache() {
     _cacheEpoch++;
@@ -36,8 +54,7 @@ class ShopPreferences {
     _cachedEquipped = null;
     _cachedWishlistRaw = null;
     _cachedWishlist = null;
-    _cachedPresetsRaw = null;
-    _cachedPresets = null;
+    _presetsStore.clearCache();
   }
 
   static Future<Set<String>> loadEquippedIds() async {
@@ -125,53 +142,13 @@ class ShopPreferences {
   /// Uložené výbavy. Poškozený zápis se přeskočí, ať obchod nespadne
   /// kvůli tomu, co si někdo přepsal v preferencích.
   static Future<List<LoadoutPreset>> loadPresets() async {
-    final epoch = _cacheEpoch;
-    final prefs = await _getPrefs();
-    final raw = prefs.getString(_presetsKey);
-    if (raw == null || raw.isEmpty) {
-      if (epoch == _cacheEpoch) {
-        _cachedPresetsRaw = raw;
-        _cachedPresets = const [];
-      }
-      return const [];
-    }
-    if (_cachedPresets != null && _cachedPresetsRaw == raw) {
-      return List<LoadoutPreset>.from(_cachedPresets!);
-    }
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      // Poškozený záznam se nahradí prázdným slotem, ne vypuštěním — jinak
-      // by se všechny další výbavy posunuly o jedno místo doleva.
-      final parsed = decoded
-          .take(presetSlots)
-          .map(
-            (raw) =>
-                LoadoutPreset.fromJson(raw) ??
-                const LoadoutPreset(name: 'Výbava', itemIds: <String>{}),
-          )
-          .toList();
-      if (epoch == _cacheEpoch) {
-        _cachedPresetsRaw = raw;
-        _cachedPresets = List<LoadoutPreset>.unmodifiable(parsed);
-      }
-      return parsed;
-    } on FormatException {
-      return const [];
-    }
+    final loaded = await _presetsStore.load();
+    return loaded.isEmpty ? const [] : List<LoadoutPreset>.from(loaded);
   }
 
   static Future<void> savePresets(List<LoadoutPreset> presets) async {
-    final epoch = _cacheEpoch;
-    final prefs = await _getPrefs();
     final bounded = presets.take(presetSlots).toList();
-    final payload = bounded.map((p) => p.toJson()).toList();
-    final encoded = jsonEncode(payload);
-    await prefs.setString(_presetsKey, encoded);
-    if (epoch == _cacheEpoch) {
-      _cachedPresetsRaw = encoded;
-      _cachedPresets = List<LoadoutPreset>.unmodifiable(bounded);
-    }
+    await _presetsStore.save(bounded);
   }
 }
 

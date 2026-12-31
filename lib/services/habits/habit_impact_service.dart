@@ -1,10 +1,9 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../models/habit_models.dart';
 import '../../models/wellness_snapshot.dart';
 import '../../theme/app_theme.dart';
-import '../security/secure_storage_service.dart';
+import '../json_local_store.dart';
 
 /// Single morning check-in entry recording the 5 rapid lifestyle habits.
 class HabitCheckInEntry {
@@ -114,17 +113,31 @@ class HabitImpactService {
   static final HabitImpactService instance = HabitImpactService._internal();
 
   static const String _storageKey = 'whoop_habit_impact_checkins_v1';
-  static List<HabitCheckInEntry>? _cachedCheckIns;
-  static String? _cachedCheckInsRaw;
+  static final JsonLocalStore<List<HabitCheckInEntry>?> _store =
+      JsonLocalStore<List<HabitCheckInEntry>?>(
+        key: _storageKey,
+        secure: true,
+        fromJson: (decoded) => decoded is List
+            ? (decoded
+                  .map(
+                    (item) => HabitCheckInEntry.fromJson(
+                      item as Map<String, dynamic>,
+                    ),
+                  )
+                  .toList()
+                ..sort((a, b) => a.date.compareTo(b.date)))
+            : null,
+        toJson: (list) => list?.map((e) => e.toJson()).toList(),
+        empty: () => null,
+      );
 
   void clearCache() {
-    _cachedCheckIns = null;
-    _cachedCheckInsRaw = null;
+    _store.clearCache();
   }
 
   /// Saves today's 5-switch check-in.
   Future<void> saveCheckIn(HabitCheckInEntry entry) async {
-    final all = await getCheckIns();
+    final all = List<HabitCheckInEntry>.of(await getCheckIns());
 
     final dateKey = _formatDateKey(entry.date);
     final index = all.indexWhere((e) => _formatDateKey(e.date) == dateKey);
@@ -137,10 +150,7 @@ class HabitImpactService {
 
     all.sort((a, b) => a.date.compareTo(b.date));
 
-    final encoded = jsonEncode(all.map((e) => e.toJson()).toList());
-    await SecureStorageService.instance.putAndPurgeLegacy(_storageKey, encoded);
-    _cachedCheckIns = List<HabitCheckInEntry>.unmodifiable(all);
-    _cachedCheckInsRaw = encoded;
+    await _store.save(all);
   }
 
   /// Retrieves check-in for a specific date (or defaults to empty entry).
@@ -161,43 +171,16 @@ class HabitImpactService {
   Future<List<HabitCheckInEntry>> getCheckIns({
     bool seedIfEmpty = false,
   }) async {
-    final storage = SecureStorageService.instance;
-    final raw = await storage.getStringMigrated(_storageKey);
-
-    if (raw == null || raw.isEmpty) {
+    final loaded = await _store.load();
+    if (loaded == null) {
       if (seedIfEmpty) {
         final seeded = _generateSeededHistory();
-        final encoded = jsonEncode(seeded.map((e) => e.toJson()).toList());
-        await storage.putAndPurgeLegacy(_storageKey, encoded);
-        _cachedCheckIns = List<HabitCheckInEntry>.unmodifiable(seeded);
-        _cachedCheckInsRaw = encoded;
+        await _store.save(seeded);
         return seeded;
       }
-      _cachedCheckIns = const [];
-      _cachedCheckInsRaw = raw;
       return <HabitCheckInEntry>[];
     }
-
-    if (_cachedCheckIns != null && _cachedCheckInsRaw == raw) {
-      return List<HabitCheckInEntry>.from(_cachedCheckIns!);
-    }
-
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final list =
-          decoded
-              .map(
-                (item) =>
-                    HabitCheckInEntry.fromJson(item as Map<String, dynamic>),
-              )
-              .toList()
-            ..sort((a, b) => a.date.compareTo(b.date));
-      _cachedCheckIns = List<HabitCheckInEntry>.unmodifiable(list);
-      _cachedCheckInsRaw = raw;
-      return List<HabitCheckInEntry>.from(list);
-    } catch (_) {
-      return <HabitCheckInEntry>[];
-    }
+    return List<HabitCheckInEntry>.from(loaded);
   }
 
   /// Builds a date-keyed biometrics map from wearable daily summaries, falling
@@ -409,10 +392,7 @@ class HabitImpactService {
   @visibleForTesting
   Future<void> seedForTesting() async {
     final seeded = _generateSeededHistory();
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _storageKey,
-      jsonEncode(seeded.map((e) => e.toJson()).toList()),
-    );
+    await _store.save(seeded);
   }
 
   List<HabitCheckInEntry> _generateSeededHistory() {

@@ -1,7 +1,4 @@
-import 'dart:convert';
 import 'dart:math' as math;
-
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/athlete_academy_models.dart';
 import '../models/athlete_identity_profile.dart';
@@ -10,6 +7,7 @@ import '../models/resource_vault_models.dart';
 import '../models/training_plan.dart';
 import '../models/training_session.dart';
 import '../models/user_profile.dart';
+import 'json_local_store.dart';
 import 'resources/resource_vault_service.dart';
 import 'aws/aws_backup_service.dart';
 import 'training/training_plan_service.dart';
@@ -22,6 +20,24 @@ class AthleteAcademyService {
        _resourceVaultService = resourceVaultService ?? ResourceVaultService();
 
   static const String _progressKey = 'athlete_academy_progress_v1';
+  static final JsonLocalStore<List<_AthleteAcademyProgressEntry>>
+  _progressStore = JsonLocalStore<List<_AthleteAcademyProgressEntry>>(
+    key: _progressKey,
+    fromJson: (decoded) => decoded is List
+        ? (decoded
+              .map(
+                (item) => _AthleteAcademyProgressEntry.fromJson(
+                  item as Map<String, dynamic>,
+                ),
+              )
+              .toList(growable: true)
+            ..sort((a, b) => b.completedAt.compareTo(a.completedAt)))
+        : <_AthleteAcademyProgressEntry>[],
+    toJson: (progress) =>
+        progress.map((item) => item.toJson()).toList(growable: false),
+    empty: () => <_AthleteAcademyProgressEntry>[],
+    cacheInMemory: false,
+  );
   static List<_AthleteAcademyProgressEntry>? _progressCache;
   static Set<String>? _completedLessonIdsCache;
 
@@ -31,6 +47,7 @@ class AthleteAcademyService {
   static void clearCache() {
     _progressCache = null;
     _completedLessonIdsCache = null;
+    _progressStore.clearCache();
   }
 
   static void debugClearCache() => clearCache();
@@ -147,7 +164,9 @@ class AthleteAcademyService {
   }
 
   Future<void> markLessonCompleted(String lessonId) async {
-    final progress = await _loadProgress();
+    final progress = List<_AthleteAcademyProgressEntry>.of(
+      await _loadProgress(),
+    );
     progress.removeWhere((item) => item.lessonId == lessonId);
     progress.insert(
       0,
@@ -156,11 +175,7 @@ class AthleteAcademyService {
         completedAt: DateTime.now(),
       ),
     );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _progressKey,
-      jsonEncode(progress.map((item) => item.toJson()).toList(growable: false)),
-    );
+    await _progressStore.save(progress);
     _progressCache = List<_AthleteAcademyProgressEntry>.from(
       progress,
       growable: false,
@@ -555,31 +570,15 @@ class AthleteAcademyService {
     if (cached != null) {
       return List<_AthleteAcademyProgressEntry>.from(cached, growable: false);
     }
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_progressKey);
-    if (raw == null || raw.isEmpty) {
-      return <_AthleteAcademyProgressEntry>[];
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final progress =
-          decoded
-              .map(
-                (item) => _AthleteAcademyProgressEntry.fromJson(
-                  item as Map<String, dynamic>,
-                ),
-              )
-              .toList(growable: false)
-            ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+    final progress = await _progressStore.load();
+    if (progress.isNotEmpty) {
       _progressCache = List<_AthleteAcademyProgressEntry>.from(
         progress,
         growable: false,
       );
       _completedLessonIdsCache = progress.map((item) => item.lessonId).toSet();
-      return progress;
-    } catch (_) {
-      return <_AthleteAcademyProgressEntry>[];
     }
+    return progress;
   }
 }
 

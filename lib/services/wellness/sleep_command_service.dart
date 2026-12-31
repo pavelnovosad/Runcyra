@@ -1,8 +1,6 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/habit_models.dart';
 import '../../models/sleep_command_models.dart';
@@ -11,6 +9,7 @@ import '../habits/habit_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../app_refresh_service.dart';
 import '../command_snapshot_cache.dart';
+import '../json_local_store.dart';
 import '../../utils/formatters.dart';
 import 'wellness_service.dart';
 
@@ -22,6 +21,29 @@ class SleepCommandService {
        _habitService = habitService ?? HabitService();
 
   static const String _settingsKey = 'sleep_command_settings_v1';
+  static const SleepCommandSettings _defaultSettings = SleepCommandSettings(
+    targetWakeMinutes: 7 * 60,
+    flexibilityMinutes: 20,
+  );
+  static final JsonLocalStore<SleepCommandSettings> _settingsStore =
+      JsonLocalStore<SleepCommandSettings>(
+        key: _settingsKey,
+        fromJson: (decoded) {
+          if (decoded is! Map) return _defaultSettings;
+          return SleepCommandSettings(
+            targetWakeMinutes:
+                (decoded['targetWakeMinutes'] as num?)?.toInt() ?? 7 * 60,
+            flexibilityMinutes:
+                (decoded['flexibilityMinutes'] as num?)?.toInt() ?? 20,
+          );
+        },
+        toJson: (settings) => <String, dynamic>{
+          'targetWakeMinutes': settings.targetWakeMinutes,
+          'flexibilityMinutes': settings.flexibilityMinutes,
+        },
+        empty: () => _defaultSettings,
+        cacheInMemory: false,
+      );
 
   final WellnessService _wellnessService;
   final HabitService _habitService;
@@ -403,41 +425,10 @@ class SleepCommandService {
     );
   }
 
-  Future<SleepCommandSettings> loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_settingsKey);
-    if (raw == null || raw.isEmpty) {
-      return const SleepCommandSettings(
-        targetWakeMinutes: 7 * 60,
-        flexibilityMinutes: 20,
-      );
-    }
-
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      return SleepCommandSettings(
-        targetWakeMinutes:
-            (decoded['targetWakeMinutes'] as num?)?.toInt() ?? 7 * 60,
-        flexibilityMinutes:
-            (decoded['flexibilityMinutes'] as num?)?.toInt() ?? 20,
-      );
-    } catch (_) {
-      return const SleepCommandSettings(
-        targetWakeMinutes: 7 * 60,
-        flexibilityMinutes: 20,
-      );
-    }
-  }
+  Future<SleepCommandSettings> loadSettings() => _settingsStore.load();
 
   Future<void> saveSettings(SleepCommandSettings settings) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _settingsKey,
-      jsonEncode(<String, dynamic>{
-        'targetWakeMinutes': settings.targetWakeMinutes,
-        'flexibilityMinutes': settings.flexibilityMinutes,
-      }),
-    );
+    await _settingsStore.save(settings);
     clearCache();
     AppRefreshService.instance.bump(domains: const {RefreshDomain.sleep});
     AwsBackupService.instance.scheduleSync();

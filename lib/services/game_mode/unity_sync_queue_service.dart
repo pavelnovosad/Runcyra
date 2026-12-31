@@ -1,54 +1,26 @@
-import 'dart:convert';
-import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/pending_sync_transaction.dart';
+import '../json_local_store.dart';
 
 class UnitySyncQueueService {
   UnitySyncQueueService._();
   static final UnitySyncQueueService instance = UnitySyncQueueService._();
 
   static const String _syncQueueKey = 'unity_pending_sync_queue';
-  List<String>? _cachedRawList;
-  List<PendingSyncTransaction>? _cachedTransactions;
+  final JsonLocalListStore<PendingSyncTransaction> _store =
+      JsonLocalListStore<PendingSyncTransaction>(
+        key: _syncQueueKey,
+        fromJson: PendingSyncTransaction.fromJson,
+        toJson: (item) => item.toJson(),
+      );
   int _cacheEpoch = 0;
 
   void clearCache() {
     _cacheEpoch++;
-    _cachedRawList = null;
-    _cachedTransactions = null;
-  }
-
-  Future<SharedPreferences> _prefs() {
-    return SharedPreferences.getInstance();
+    _store.clearCache();
   }
 
   /// Retrieve all transactions in the queue (raw-list-validated cache).
-  Future<List<PendingSyncTransaction>> getTransactions() async {
-    final epoch = _cacheEpoch;
-    final prefs = await _prefs();
-    final rawList = prefs.getStringList(_syncQueueKey) ?? const <String>[];
-    if (_cachedTransactions != null && listEquals(_cachedRawList, rawList)) {
-      return List<PendingSyncTransaction>.from(_cachedTransactions!);
-    }
-
-    final transactions = <PendingSyncTransaction>[];
-    for (final raw in rawList) {
-      try {
-        final Map<String, dynamic> decoded =
-            jsonDecode(raw) as Map<String, dynamic>;
-        transactions.add(PendingSyncTransaction.fromJson(decoded));
-      } catch (_) {
-        // Skip malformed entries
-      }
-    }
-    if (epoch == _cacheEpoch) {
-      _cachedRawList = List<String>.unmodifiable(rawList);
-      _cachedTransactions = List<PendingSyncTransaction>.unmodifiable(
-        transactions,
-      );
-    }
-    return List<PendingSyncTransaction>.from(transactions);
-  }
+  Future<List<PendingSyncTransaction>> getTransactions() => _store.load();
 
   /// Add a new transaction to the queue
   Future<void> addTransaction(PendingSyncTransaction transaction) async {
@@ -87,13 +59,6 @@ class UnitySyncQueueService {
   }) async {
     final epoch = expectedEpoch ?? _cacheEpoch;
     if (epoch != _cacheEpoch) return;
-    final prefs = await _prefs();
-    if (epoch != _cacheEpoch) return;
-    final rawList = list.map((t) => jsonEncode(t.toJson())).toList();
-    await prefs.setStringList(_syncQueueKey, rawList);
-    if (epoch == _cacheEpoch) {
-      _cachedRawList = List<String>.unmodifiable(rawList);
-      _cachedTransactions = List<PendingSyncTransaction>.unmodifiable(list);
-    }
+    await _store.save(list);
   }
 }

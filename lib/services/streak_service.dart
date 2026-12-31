@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/gamification/streak_shield_state.dart';
 import '../models/training_session.dart';
 import 'haptic_service.dart';
+import 'json_local_store.dart';
 import 'monetization/athlete_wealth_service.dart';
 import 'aws/aws_backup_service.dart';
 import '../utils/calendar_date_utils.dart';
@@ -13,15 +13,18 @@ class StreakService {
   static const String _currentStreakKey = 'training_current_streak';
   static const String _longestStreakKey = 'training_longest_streak';
   static const String _shieldStateKey = 'training_streak_shield_state_v2';
-
-  static String? _cachedShieldRaw;
-  static StreakShieldState? _cachedShieldState;
-  static int _cacheEpoch = 0;
+  static final JsonLocalStore<StreakShieldState?> _shieldStore =
+      JsonLocalStore<StreakShieldState?>(
+        key: _shieldStateKey,
+        fromJson: (decoded) => decoded is Map
+            ? StreakShieldState.fromJson(Map<String, dynamic>.from(decoded))
+            : null,
+        toJson: (state) => state?.toJson(),
+        empty: () => null,
+      );
 
   static void clearCache() {
-    _cacheEpoch++;
-    _cachedShieldRaw = null;
-    _cachedShieldState = null;
+    _shieldStore.clearCache();
   }
 
   /// Fetches current streak count.
@@ -39,37 +42,16 @@ class StreakService {
   /// Retrieves the current Rest Day Shield state, automatically checking
   /// for the Monday free grant.
   Future<StreakShieldState> getShieldState() async {
-    final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_shieldStateKey);
-    StreakShieldState state;
-
-    if (raw != null && _cachedShieldState != null && _cachedShieldRaw == raw) {
-      state = _cachedShieldState!;
-    } else if (raw != null) {
-      try {
-        state = StreakShieldState.fromJson(
-          jsonDecode(raw) as Map<String, dynamic>,
+    final loaded = await _shieldStore.load();
+    final state =
+        loaded ??
+        StreakShieldState(
+          shieldCount: AthleteWealthService.instance.streakShields.clamp(
+            1,
+            StreakShieldState.maxCapacity,
+          ),
+          lastFreeShieldGrantedMonday: _currentMonday(DateTime.now()),
         );
-        if (epoch == _cacheEpoch) {
-          _cachedShieldRaw = raw;
-          _cachedShieldState = state;
-        }
-      } catch (e) {
-        debugPrint('[StreakService] Error decoding shield state: $e');
-        state = StreakShieldState.initial();
-      }
-    } else {
-      // Sync with AthleteWealthService if available
-      final existingWealthShields = AthleteWealthService.instance.streakShields;
-      state = StreakShieldState(
-        shieldCount: existingWealthShields.clamp(
-          1,
-          StreakShieldState.maxCapacity,
-        ),
-        lastFreeShieldGrantedMonday: _currentMonday(DateTime.now()),
-      );
-    }
 
     // Check if a new week has started and Monday free shield should be awarded
     final updatedState = await _evaluateMondayFreeShield(state);
@@ -83,14 +65,7 @@ class StreakService {
 
   /// Persists the Rest Day Shield state and syncs with wealth ledger.
   Future<void> saveShieldState(StreakShieldState state) async {
-    final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
-    final encoded = jsonEncode(state.toJson());
-    await prefs.setString(_shieldStateKey, encoded);
-    if (epoch == _cacheEpoch) {
-      _cachedShieldRaw = encoded;
-      _cachedShieldState = state;
-    }
+    await _shieldStore.save(state);
 
     // Keep AthleteWealthService in sync
     final diff =

@@ -1,11 +1,10 @@
-import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/best_estimated_effort.dart';
 import '../../models/training_session.dart' hide LatLng;
+import '../json_local_store.dart';
 
 typedef _BestEffortsComputeInput = ({
   TrainingSession session,
@@ -33,13 +32,44 @@ class BestEffortsCalculator {
   static const String _prefBestEffortsKey = 'runcyra_all_time_best_efforts_v1';
   static const double downhillCheatThresholdGrade = -1.5; // -1.5% slope
   static const int _isolateTelemetryThreshold = 120;
-  static String? _cachedRawJson;
-  static Map<BestEffortDistance, List<BestEstimatedEffort>>? _cachedPrs;
+  static final JsonLocalStore<
+    Map<BestEffortDistance, List<BestEstimatedEffort>>
+  >
+  _store = JsonLocalStore<Map<BestEffortDistance, List<BestEstimatedEffort>>>(
+    key: _prefBestEffortsKey,
+    fromJson: (decoded) {
+      if (decoded is! Map) {
+        return <BestEffortDistance, List<BestEstimatedEffort>>{};
+      }
+      final result = <BestEffortDistance, List<BestEstimatedEffort>>{};
+      decoded.forEach((key, val) {
+        final cat = BestEffortDistance.fromString(key.toString());
+        if (val is List) {
+          result[cat] = val
+              .whereType<Map>()
+              .map(
+                (item) => BestEstimatedEffort.fromJson(
+                  Map<String, dynamic>.from(item),
+                ),
+              )
+              .toList();
+        }
+      });
+      return result;
+    },
+    toJson: (map) {
+      final serialized = <String, dynamic>{};
+      map.forEach((key, list) {
+        serialized[key.name] = list.map((e) => e.toJson()).toList();
+      });
+      return serialized;
+    },
+    empty: () => <BestEffortDistance, List<BestEstimatedEffort>>{},
+  );
 
   /// Clears cached all-time PR calculations on sign-out.
   static void clearCache() {
-    _cachedRawJson = null;
-    _cachedPrs = null;
+    _store.clearCache();
   }
 
   @visibleForTesting
@@ -327,39 +357,11 @@ class BestEffortsCalculator {
     };
   }
 
-  /// Loads all stored historical best efforts from SharedPreferences.
+  /// Loads all stored historical best efforts from local storage.
   static Future<Map<BestEffortDistance, List<BestEstimatedEffort>>>
   getHistoricalBestEfforts() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefBestEffortsKey);
-      if (raw == null || raw.isEmpty) {
-        _cachedRawJson = null;
-        _cachedPrs = const {};
-        return {};
-      }
-
-      if (_cachedPrs != null && _cachedRawJson == raw) {
-        return _clonePrMap(_cachedPrs!);
-      }
-
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      final result = <BestEffortDistance, List<BestEstimatedEffort>>{};
-
-      map.forEach((key, val) {
-        final cat = BestEffortDistance.fromString(key);
-        final list = (val as List<dynamic>)
-            .map(
-              (item) =>
-                  BestEstimatedEffort.fromJson(item as Map<String, dynamic>),
-            )
-            .toList();
-        result[cat] = list;
-      });
-
-      _cachedRawJson = raw;
-      _cachedPrs = _clonePrMap(result);
-      return result;
+      return _clonePrMap(await _store.load());
     } catch (e) {
       debugPrint('[BestEffortsCalculator] Error reading PR history: $e');
       return {};
@@ -400,15 +402,7 @@ class BestEffortsCalculator {
 
       if (!changed) return;
 
-      final prefs = await SharedPreferences.getInstance();
-      final serialized = <String, dynamic>{};
-      currentMap.forEach((key, list) {
-        serialized[key.name] = list.map((e) => e.toJson()).toList();
-      });
-      final encoded = jsonEncode(serialized);
-      await prefs.setString(_prefBestEffortsKey, encoded);
-      _cachedRawJson = encoded;
-      _cachedPrs = _clonePrMap(currentMap);
+      await _store.save(currentMap);
     } catch (e) {
       debugPrint('[BestEffortsCalculator] Error saving PR records: $e');
     }

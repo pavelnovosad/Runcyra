@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/experiment_sprint_models.dart';
 import '../../models/intervention_impact_models.dart';
@@ -12,6 +9,7 @@ import '../aws/aws_backup_service.dart';
 
 import '../app_refresh_service.dart';
 import '../command_snapshot_cache.dart';
+import '../json_local_store.dart';
 
 class ExperimentSprintService {
   ExperimentSprintService({
@@ -21,6 +19,18 @@ class ExperimentSprintService {
        _habitService = habitService ?? HabitService();
 
   static const String _activeKey = 'experiment_sprint_active_v1';
+  static final JsonLocalStore<ActiveExperimentSprintState?> _activeStore =
+      JsonLocalStore<ActiveExperimentSprintState?>(
+        key: _activeKey,
+        fromJson: (decoded) => decoded is Map
+            ? ActiveExperimentSprintState.fromJson(
+                Map<String, dynamic>.from(decoded),
+              )
+            : null,
+        toJson: (state) => state?.toJson(),
+        empty: () => null,
+        cacheInMemory: false,
+      );
 
   final InterventionImpactService _impactService;
   final HabitService _habitService;
@@ -218,24 +228,11 @@ class ExperimentSprintService {
       startedAt: active.startedAt,
       completedStepIds: nextIds.toList(growable: false),
     );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_activeKey, jsonEncode(next.toJson()));
+    await _activeStore.save(next);
     clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
-  Future<ActiveExperimentSprintState?> _loadActiveState() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_activeKey);
-    if (raw == null || raw.isEmpty) {
-      return null;
-    }
-    try {
-      return ActiveExperimentSprintState.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<ActiveExperimentSprintState?> _loadActiveState() =>
+      _activeStore.load();
 }

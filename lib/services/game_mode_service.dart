@@ -1,20 +1,24 @@
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/game_mode_athlete.dart';
 import 'aws/aws_backup_service.dart';
+import 'json_local_store.dart';
 
 class GameModeService {
   static const String _athleteKey = 'game_mode_athlete_v2';
+  static final JsonLocalStore<GameModeAthlete?> _athleteStore =
+      JsonLocalStore<GameModeAthlete?>(
+        key: _athleteKey,
+        fromJson: (decoded) => decoded is Map
+            ? GameModeAthlete.fromJson(Map<String, dynamic>.from(decoded))
+            : null,
+        toJson: (athlete) => athlete?.toJson(),
+        empty: () => null,
+        cacheInMemory: false,
+      );
   static GameModeAthlete? _athleteCache;
 
   static void clearCache() {
     _athleteCache = null;
-  }
-
-  Future<SharedPreferences> _prefs() {
-    return SharedPreferences.getInstance();
+    _athleteStore.clearCache();
   }
 
   Future<GameModeAthlete> getAthlete({required String profileName}) async {
@@ -25,32 +29,15 @@ class GameModeService {
       return athlete;
     }
 
-    final prefs = await _prefs();
-    final raw = prefs.getString(_athleteKey);
-
-    if (raw == null) {
-      final athlete = GameModeAthlete.defaultFor(profileName);
-      _athleteCache = athlete;
-      return athlete;
-    }
-
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final athlete = GameModeAthlete.fromJson(
-        decoded,
-      ).ensureDailyCounters(DateTime.now());
-      _athleteCache = athlete;
-      return athlete;
-    } catch (_) {
-      final athlete = GameModeAthlete.defaultFor(profileName);
-      _athleteCache = athlete;
-      return athlete;
-    }
+    final loaded = await _athleteStore.load();
+    final athlete = (loaded ?? GameModeAthlete.defaultFor(profileName))
+        .ensureDailyCounters(DateTime.now());
+    _athleteCache = athlete;
+    return athlete;
   }
 
   Future<void> saveAthlete(GameModeAthlete athlete) async {
-    final prefs = await _prefs();
-    await prefs.setString(_athleteKey, jsonEncode(athlete.toJson()));
+    await _athleteStore.save(athlete);
     _athleteCache = athlete;
     AwsBackupService.instance.scheduleSync();
   }

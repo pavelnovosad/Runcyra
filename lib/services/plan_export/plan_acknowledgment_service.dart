@@ -1,13 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/client_plan_export_models.dart';
 import '../../models/habit_models.dart';
 import '../../models/plan_acknowledgment_models.dart';
 import '../../models/user_profile.dart';
 import '../habits/habit_service.dart';
+import '../json_local_store.dart';
 import 'client_plan_export_service.dart';
 
 class PlanAcknowledgmentService {
@@ -18,6 +16,18 @@ class PlanAcknowledgmentService {
        _habitService = habitService ?? HabitService();
 
   static const String _stateKey = 'plan_acknowledgment_state_v1';
+  static final JsonLocalStore<PlanAcknowledgmentState?> _stateStore =
+      JsonLocalStore<PlanAcknowledgmentState?>(
+        key: _stateKey,
+        fromJson: (decoded) => decoded is Map
+            ? PlanAcknowledgmentState.fromJson(
+                Map<String, dynamic>.from(decoded),
+              )
+            : null,
+        toJson: (state) => state?.toJson(),
+        empty: () => null,
+        cacheInMemory: false,
+      );
 
   final ClientPlanExportService _exportService;
   final HabitService _habitService;
@@ -262,34 +272,16 @@ class PlanAcknowledgmentService {
       '${snapshot.headerTitle}|${snapshot.shareText}';
 
   Future<PlanAcknowledgmentState> _loadStateFor(String signature) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_stateKey);
-    if (raw == null || raw.isEmpty) {
+    final state = await _stateStore.load();
+    if (state == null || state.planSignature != signature) {
       return PlanAcknowledgmentState(
         planSignature: signature,
         completedCheckpointIds: const <String>[],
       );
     }
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final state = PlanAcknowledgmentState.fromJson(decoded);
-      if (state.planSignature != signature) {
-        return PlanAcknowledgmentState(
-          planSignature: signature,
-          completedCheckpointIds: const <String>[],
-        );
-      }
-      return state;
-    } catch (_) {
-      return PlanAcknowledgmentState(
-        planSignature: signature,
-        completedCheckpointIds: const <String>[],
-      );
-    }
+    return state;
   }
 
-  Future<void> _saveState(PlanAcknowledgmentState state) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_stateKey, jsonEncode(state.toJson()));
-  }
+  Future<void> _saveState(PlanAcknowledgmentState state) =>
+      _stateStore.save(state);
 }

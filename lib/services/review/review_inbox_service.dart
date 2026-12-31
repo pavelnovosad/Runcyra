@@ -1,18 +1,50 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/community_command_models.dart';
 import '../../models/review_inbox_models.dart';
 import '../app_refresh_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../command_snapshot_cache.dart';
+import '../json_local_store.dart';
 import '../security/secure_storage_service.dart';
 
 class ReviewInboxService {
   static const String _templatesKey = 'review_templates_v1';
   static const String _submissionsKey = 'review_submissions_v1';
+  static final JsonLocalStore<List<ReviewQuestionnaireTemplate>?>
+  _templatesStore = JsonLocalStore<List<ReviewQuestionnaireTemplate>?>(
+    key: _templatesKey,
+    fromJson: (decoded) => decoded is List
+        ? decoded
+              .map(
+                (item) => ReviewQuestionnaireTemplate.fromJson(
+                  item as Map<String, dynamic>,
+                ),
+              )
+              .toList(growable: false)
+        : null,
+    toJson: (templates) =>
+        templates?.map((item) => item.toJson()).toList(growable: false),
+    empty: () => null,
+    cacheInMemory: false,
+  );
+  static final JsonLocalStore<List<ReviewSubmission>> _submissionsStore =
+      JsonLocalStore<List<ReviewSubmission>>(
+        key: _submissionsKey,
+        secure: true,
+        fromJson: (decoded) => decoded is List
+            ? decoded
+                  .map(
+                    (item) =>
+                        ReviewSubmission.fromJson(item as Map<String, dynamic>),
+                  )
+                  .toList()
+            : <ReviewSubmission>[],
+        toJson: (submissions) =>
+            submissions.map((item) => item.toJson()).toList(growable: false),
+        empty: () => <ReviewSubmission>[],
+        cacheInMemory: false,
+      );
   static final CommandSnapshotCache<ReviewInboxSnapshot> _cache =
       CommandCacheRegistry.register(
         CommandSnapshotCache<ReviewInboxSnapshot>(
@@ -21,7 +53,11 @@ class ReviewInboxService {
         const {RefreshDomain.training, RefreshDomain.athletics},
       );
 
-  static void clearCache() => _cache.clear();
+  static void clearCache() {
+    _cache.clear();
+    _templatesStore.clearCache();
+    _submissionsStore.clearCache();
+  }
 
   Future<ReviewInboxSnapshot> build({
     required CommunityCommandSnapshot communitySnapshot,
@@ -152,37 +188,13 @@ class ReviewInboxService {
   }
 
   Future<List<ReviewQuestionnaireTemplate>> getTemplates() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_templatesKey);
-    if (raw == null || raw.isEmpty) {
-      final defaults = _defaultTemplates();
-      await prefs.setString(
-        _templatesKey,
-        jsonEncode(
-          defaults.map((item) => item.toJson()).toList(growable: false),
-        ),
-      );
-      return defaults;
+    final loaded = await _templatesStore.load();
+    if (loaded != null && loaded.isNotEmpty) {
+      return loaded;
     }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map(
-            (item) => ReviewQuestionnaireTemplate.fromJson(
-              item as Map<String, dynamic>,
-            ),
-          )
-          .toList(growable: false);
-    } catch (_) {
-      final defaults = _defaultTemplates();
-      await prefs.setString(
-        _templatesKey,
-        jsonEncode(
-          defaults.map((item) => item.toJson()).toList(growable: false),
-        ),
-      );
-      return defaults;
-    }
+    final defaults = _defaultTemplates();
+    await _templatesStore.save(defaults);
+    return defaults;
   }
 
   Future<void> submitTemplate(
@@ -218,14 +230,7 @@ class ReviewInboxService {
       ),
     );
 
-    final encoded = jsonEncode(
-      submissions.map((item) => item.toJson()).toList(growable: false),
-    );
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _submissionsKey,
-      encoded,
-      expectedEpoch: clearEpoch,
-    );
+    await _submissionsStore.save(submissions);
     if (_cache.epoch != epoch ||
         SecureStorageService.instance.clearEpoch != clearEpoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
@@ -248,14 +253,7 @@ class ReviewInboxService {
     final index = submissions.indexWhere((item) => item.id == submissionId);
     if (index < 0) return;
     submissions[index] = submissions[index].copyWith(reviewed: true);
-    final encoded = jsonEncode(
-      submissions.map((item) => item.toJson()).toList(growable: false),
-    );
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _submissionsKey,
-      encoded,
-      expectedEpoch: clearEpoch,
-    );
+    await _submissionsStore.save(submissions);
     if (_cache.epoch != epoch ||
         SecureStorageService.instance.clearEpoch != clearEpoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
@@ -265,24 +263,7 @@ class ReviewInboxService {
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
-  Future<List<ReviewSubmission>> _loadSubmissions() async {
-    final raw = await SecureStorageService.instance.getStringMigrated(
-      _submissionsKey,
-    );
-    if (raw == null || raw.isEmpty) {
-      return <ReviewSubmission>[];
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map(
-            (item) => ReviewSubmission.fromJson(item as Map<String, dynamic>),
-          )
-          .toList();
-    } catch (_) {
-      return <ReviewSubmission>[];
-    }
-  }
+  Future<List<ReviewSubmission>> _loadSubmissions() => _submissionsStore.load();
 
   int _priorityFromAnswers(List<ReviewQuestionAnswer> answers) {
     var score = 35;

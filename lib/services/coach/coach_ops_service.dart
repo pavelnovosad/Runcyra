@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/challenge_hub_models.dart';
 import '../../models/coach_ops_models.dart';
@@ -11,6 +8,7 @@ import '../../models/user_profile.dart';
 import '../challenges/challenge_hub_service.dart';
 import '../community/community_command_service.dart';
 import '../habits/habit_service.dart';
+import '../json_local_store.dart';
 import '../nutrition/nutrition_command_service.dart';
 import '../review/review_inbox_service.dart';
 
@@ -32,6 +30,38 @@ class CoachOpsService {
 
   static const String _seatsKey = 'coach_ops_seats_v1';
   static const String _revenueKey = 'coach_ops_revenue_lanes_v1';
+  static final JsonLocalStore<List<CoachSeatCard>?> _seatsStore =
+      JsonLocalStore<List<CoachSeatCard>?>(
+        key: _seatsKey,
+        fromJson: (decoded) => decoded is List
+            ? decoded
+                  .map(
+                    (item) =>
+                        CoachSeatCard.fromJson(item as Map<String, dynamic>),
+                  )
+                  .toList(growable: false)
+            : null,
+        toJson: (seats) =>
+            seats?.map((item) => item.toJson()).toList(growable: false),
+        empty: () => null,
+        cacheInMemory: false,
+      );
+  static final JsonLocalStore<List<RevenueLaneCard>?> _revenueStore =
+      JsonLocalStore<List<RevenueLaneCard>?>(
+        key: _revenueKey,
+        fromJson: (decoded) => decoded is List
+            ? decoded
+                  .map(
+                    (item) =>
+                        RevenueLaneCard.fromJson(item as Map<String, dynamic>),
+                  )
+                  .toList(growable: false)
+            : null,
+        toJson: (lanes) =>
+            lanes?.map((item) => item.toJson()).toList(growable: false),
+        empty: () => null,
+        cacheInMemory: false,
+      );
 
   final HabitService _habitService;
   final NutritionCommandService _nutritionService;
@@ -306,37 +336,11 @@ class CoachOpsService {
     return (total / lanes.length).round().clamp(0, 100);
   }
 
-  Future<List<CoachSeatCard>> _loadSeats() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_seatsKey);
-    if (raw == null || raw.isEmpty) {
-      return _defaultSeats;
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map((item) => CoachSeatCard.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false);
-    } catch (_) {
-      return _defaultSeats;
-    }
-  }
+  Future<List<CoachSeatCard>> _loadSeats() async =>
+      (await _seatsStore.load()) ?? _defaultSeats;
 
-  Future<List<RevenueLaneCard>> _loadRevenueLanes() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_revenueKey);
-    if (raw == null || raw.isEmpty) {
-      return _defaultRevenueLanes;
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map((item) => RevenueLaneCard.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false);
-    } catch (_) {
-      return _defaultRevenueLanes;
-    }
-  }
+  Future<List<RevenueLaneCard>> _loadRevenueLanes() async =>
+      (await _revenueStore.load()) ?? _defaultRevenueLanes;
 
   List<CoachSeatCard> get _defaultSeats => const <CoachSeatCard>[
     CoachSeatCard(

@@ -1,6 +1,5 @@
 import 'dart:async';
-import '../crash_reporting_service.dart';
-import 'dart:convert';
+import '../json_local_store.dart';
 import 'dart:math' as math;
 import 'package:latlong2/latlong.dart' as ll;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,12 +13,23 @@ class LiveSegmentService {
 
   static const String _starredSegmentsKey = 'starred_segments_catalog';
   static const String _segmentPrPrefix = 'segment_pr_time_';
+  static final JsonLocalStore<List<String>> _starredStore =
+      JsonLocalStore<List<String>>(
+        key: _starredSegmentsKey,
+        fromJson: (decoded) => decoded is List
+            ? decoded.map((e) => e.toString()).toList(growable: false)
+            : const <String>[],
+        toJson: (ids) => ids,
+        empty: () => const <String>[],
+        cacheInMemory: false,
+      );
 
   List<LiveSegment>? _segmentsCache;
 
   /// Clears cached starred segments and PR state on sign-out.
   void clearCache() {
     _segmentsCache = null;
+    _starredStore.clearCache();
   }
 
   /// Default athletic segments around iconic landmarks
@@ -128,22 +138,7 @@ class LiveSegmentService {
     if (_segmentsCache != null) return _segmentsCache!;
 
     final prefs = await SharedPreferences.getInstance();
-    final starredJson = prefs.getString(_starredSegmentsKey);
-    final starredIds = <String>{};
-    if (starredJson != null) {
-      try {
-        final decoded = jsonDecode(starredJson) as List<dynamic>;
-        starredIds.addAll(decoded.map((e) => e.toString()));
-      } catch (e, st) {
-        unawaited(
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'live_segment_service_error',
-          ),
-        );
-      }
-    }
+    final starredIds = (await _starredStore.load()).toSet();
 
     final merged = defaultSegments.map((segment) {
       final prSeconds = prefs.getInt('$_segmentPrPrefix${segment.id}');
@@ -170,12 +165,11 @@ class LiveSegmentService {
     );
     segments[index] = updated;
 
-    final prefs = await SharedPreferences.getInstance();
     final starredIds = segments
         .where((s) => s.isStarred)
         .map((s) => s.id)
         .toList();
-    await prefs.setString(_starredSegmentsKey, jsonEncode(starredIds));
+    await _starredStore.save(starredIds);
   }
 
   /// Saves a newly achieved PR for a segment

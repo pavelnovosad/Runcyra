@@ -1,6 +1,4 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/gamification/streak_wager_models.dart';
 import '../../models/training_session.dart';
@@ -9,6 +7,7 @@ import '../../models/xp_transaction.dart';
 import '../effects/celebration_service.dart';
 import '../haptic_service.dart';
 import '../aws/aws_backup_service.dart';
+import '../json_local_store.dart';
 import '../training/training_service.dart';
 
 /// Service managing discipline streak wagers (Loss Aversion commitment device).
@@ -19,45 +18,31 @@ class StreakWagerService {
   static const String _activeWagerKey = 'streak_wager_active_v2';
   static const String _wagerHistoryKey = 'streak_wager_history_v2';
 
-  StreakWager? _cachedWager;
-  String? _cachedWagerRaw;
+  final JsonLocalStore<StreakWager?> _activeWagerStore =
+      JsonLocalStore<StreakWager?>(
+        key: _activeWagerKey,
+        fromJson: (decoded) => decoded is Map
+            ? StreakWager.fromJson(Map<String, dynamic>.from(decoded))
+            : null,
+        toJson: (wager) => wager?.toJson(),
+        empty: () => null,
+      );
+  final JsonLocalListStore<StreakWager> _historyStore =
+      JsonLocalListStore<StreakWager>(
+        key: _wagerHistoryKey,
+        fromJson: StreakWager.fromJson,
+        toJson: (wager) => wager.toJson(),
+      );
   int _cacheEpoch = 0;
 
   void clearCache() {
     _cacheEpoch++;
-    _cachedWager = null;
-    _cachedWagerRaw = null;
+    _activeWagerStore.clearCache();
+    _historyStore.clearCache();
   }
 
   /// Fetches the currently active discipline wager for the week, if any.
-  Future<StreakWager?> getActiveWager() async {
-    final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_activeWagerKey);
-    if (raw == null) {
-      if (epoch == _cacheEpoch) {
-        _cachedWager = null;
-        _cachedWagerRaw = null;
-      }
-      return null;
-    }
-    if (_cachedWager != null && _cachedWagerRaw == raw) {
-      return _cachedWager;
-    }
-
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final wager = StreakWager.fromJson(decoded);
-      if (epoch == _cacheEpoch) {
-        _cachedWager = wager;
-        _cachedWagerRaw = raw;
-      }
-      return wager;
-    } catch (e) {
-      debugPrint('[StreakWagerService] Error reading active wager: $e');
-      return null;
-    }
-  }
+  Future<StreakWager?> getActiveWager() => _activeWagerStore.load();
 
   /// Places a new weekly discipline wager.
   ///
@@ -155,19 +140,15 @@ class StreakWagerService {
       createdAt: currentTime,
     );
 
-    final prefs = await SharedPreferences.getInstance();
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return false;
     }
-    final encoded = jsonEncode(wager.toJson());
-    await prefs.setString(_activeWagerKey, encoded);
+    await _activeWagerStore.save(wager);
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return false;
     }
-    _cachedWager = wager;
-    _cachedWagerRaw = encoded;
 
     HapticService.heavy();
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
@@ -248,19 +229,15 @@ class StreakWagerService {
     if (updatedWager.completedWorkouts == wager.completedWorkouts) {
       return wager;
     }
-    final prefs = await SharedPreferences.getInstance();
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return null;
     }
-    final encoded = jsonEncode(updatedWager.toJson());
-    await prefs.setString(_activeWagerKey, encoded);
+    await _activeWagerStore.save(updatedWager);
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return null;
     }
-    _cachedWager = updatedWager;
-    _cachedWagerRaw = encoded;
     return updatedWager;
   }
 
@@ -292,16 +269,11 @@ class StreakWagerService {
       return false;
     }
 
-    final prefs = await SharedPreferences.getInstance();
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return false;
     }
-    await prefs.remove(_activeWagerKey);
-    if (_cacheEpoch == epoch) {
-      _cachedWager = null;
-      _cachedWagerRaw = null;
-    }
+    await _activeWagerStore.clear();
     HapticService.medium();
     return true;
   }
@@ -317,22 +289,19 @@ class StreakWagerService {
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;
     }
-    final prefs = await SharedPreferences.getInstance();
+    await _activeWagerStore.clear();
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;
     }
-    await prefs.remove(_activeWagerKey);
-    if (_cacheEpoch != epoch ||
-        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
-      return;
-    }
-    _cachedWager = null;
-    _cachedWagerRaw = null;
 
-    final historyRaw = prefs.getStringList(_wagerHistoryKey) ?? <String>[];
-    historyRaw.add(jsonEncode(wager.toJson()));
-    await prefs.setStringList(_wagerHistoryKey, historyRaw);
+    final history = await _historyStore.load();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
+    history.add(wager);
+    await _historyStore.save(history);
   }
 
   static DateTime _getWeekStartMonday(DateTime dt) {

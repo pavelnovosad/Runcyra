@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/game_leaderboard.dart';
 import '../models/game_mode_athlete.dart';
 import '../models/user_profile.dart';
 import 'aws/aws_backup_service.dart';
+import 'json_local_store.dart';
 import 'sync/aws_sync_service.dart';
 
 class LeaderboardFilters {
@@ -27,6 +26,18 @@ class LeaderboardFilters {
 
 class GameLeaderboardService {
   static const String _cacheKey = 'game_mode_leaderboard_cache_v2';
+  static final JsonLocalStore<GameLeaderboardSnapshot?> _cacheStore =
+      JsonLocalStore<GameLeaderboardSnapshot?>(
+        key: _cacheKey,
+        fromJson: (decoded) => decoded is Map
+            ? GameLeaderboardSnapshot.fromJson(
+                Map<String, dynamic>.from(decoded),
+              )
+            : null,
+        toJson: (snapshot) => snapshot?.toJson(),
+        empty: () => null,
+        cacheInMemory: false,
+      );
   static GameLeaderboardSnapshot? _snapshotCache;
   static int _cacheEpoch = 0;
   static int get cacheEpoch => _cacheEpoch;
@@ -34,10 +45,7 @@ class GameLeaderboardService {
   static void clearCache() {
     _cacheEpoch++;
     _snapshotCache = null;
-  }
-
-  Future<SharedPreferences> _prefs() {
-    return SharedPreferences.getInstance();
+    _cacheStore.clearCache();
   }
 
   Future<GameLeaderboardSnapshot> getSnapshot({
@@ -185,27 +193,16 @@ class GameLeaderboardService {
       );
     }
 
-    final prefs = await _prefs();
+    final snapshot = await _cacheStore.load();
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return GameLeaderboardSnapshot.pending(currentUser: currentUser);
     }
-    final raw = prefs.getString(_cacheKey);
-    if (raw == null) {
+    if (snapshot == null) {
       return GameLeaderboardSnapshot.pending(currentUser: currentUser);
     }
-
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final snapshot = GameLeaderboardSnapshot.fromJson(decoded);
-      if (_cacheEpoch == epoch &&
-          AwsBackupService.instance.wipeEpoch == wipeEpoch) {
-        _snapshotCache = snapshot;
-      }
-      return _mergeCurrentUser(snapshot: snapshot, currentUser: currentUser);
-    } catch (_) {
-      return GameLeaderboardSnapshot.pending(currentUser: currentUser);
-    }
+    _snapshotCache = snapshot;
+    return _mergeCurrentUser(snapshot: snapshot, currentUser: currentUser);
   }
 
   GameLeaderboardSnapshot _applyLeaderboardSegmentFilters(
@@ -276,13 +273,11 @@ class GameLeaderboardService {
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;
     }
-    final encoded = jsonEncode(snapshot.toJson());
-    final prefs = await _prefs();
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;
     }
-    await prefs.setString(_cacheKey, encoded);
+    await _cacheStore.save(snapshot);
     if (_cacheEpoch != epoch ||
         AwsBackupService.instance.wipeEpoch != wipeEpoch) {
       return;

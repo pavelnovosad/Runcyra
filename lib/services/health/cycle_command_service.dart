@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 
 import '../../models/cycle_command_models.dart';
@@ -9,7 +7,7 @@ import '../app_refresh_service.dart';
 import '../command_snapshot_cache.dart';
 import '../habits/habit_service.dart';
 import '../aws/aws_backup_service.dart';
-import '../security/secure_storage_service.dart';
+import '../json_local_store.dart';
 import '../wellness/wellness_service.dart';
 
 class CycleCommandService {
@@ -21,6 +19,35 @@ class CycleCommandService {
 
   static const String _settingsKey = 'cycle_command_settings_v1';
   static const String _logsKey = 'cycle_command_logs_v1';
+  static final JsonLocalStore<CycleCommandSettings?> _settingsStore =
+      JsonLocalStore<CycleCommandSettings?>(
+        key: _settingsKey,
+        secure: true,
+        fromJson: (decoded) => decoded is Map
+            ? CycleCommandSettings.fromJson(Map<String, dynamic>.from(decoded))
+            : null,
+        toJson: (settings) => settings?.toJson(),
+        empty: () => null,
+        cacheInMemory: false,
+      );
+  static final JsonLocalStore<List<CycleLogEntry>> _logsStore =
+      JsonLocalStore<List<CycleLogEntry>>(
+        key: _logsKey,
+        secure: true,
+        fromJson: (decoded) => decoded is List
+            ? (decoded
+                  .map(
+                    (item) =>
+                        CycleLogEntry.fromJson(item as Map<String, dynamic>),
+                  )
+                  .toList(growable: true)
+                ..sort((a, b) => b.date.compareTo(a.date)))
+            : <CycleLogEntry>[],
+        toJson: (logs) =>
+            logs.map((item) => item.toJson()).toList(growable: false),
+        empty: () => <CycleLogEntry>[],
+        cacheInMemory: false,
+      );
   static final CommandSnapshotCache<CycleCommandSnapshot> _cache =
       CommandCacheRegistry.register(
         CommandSnapshotCache<CycleCommandSnapshot>(
@@ -29,7 +56,11 @@ class CycleCommandService {
         const {RefreshDomain.wellness},
       );
 
-  static void clearCache() => _cache.clear();
+  static void clearCache() {
+    _cache.clear();
+    _settingsStore.clearCache();
+    _logsStore.clearCache();
+  }
 
   final WellnessService _wellnessService;
   final HabitService _habitService;
@@ -223,65 +254,30 @@ class CycleCommandService {
   }
 
   Future<CycleCommandSettings> loadSettings() async {
-    final raw = await SecureStorageService.instance.getStringMigrated(
-      _settingsKey,
-    );
-    if (raw == null || raw.isEmpty) {
-      return CycleCommandSettings(
-        lastCycleStart: _day(DateTime.now().subtract(const Duration(days: 12))),
-        cycleLengthDays: 28,
-        periodLengthDays: 5,
-      );
-    }
-
-    try {
-      return CycleCommandSettings.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      );
-    } catch (_) {
-      return CycleCommandSettings(
-        lastCycleStart: _day(DateTime.now().subtract(const Duration(days: 12))),
-        cycleLengthDays: 28,
-        periodLengthDays: 5,
-      );
-    }
+    return (await _settingsStore.load()) ??
+        CycleCommandSettings(
+          lastCycleStart: _day(
+            DateTime.now().subtract(const Duration(days: 12)),
+          ),
+          cycleLengthDays: 28,
+          periodLengthDays: 5,
+        );
   }
 
   Future<void> saveSettings(CycleCommandSettings settings) async {
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _settingsKey,
-      jsonEncode(settings.toJson()),
-    );
+    await _settingsStore.save(settings);
     clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
-  Future<List<CycleLogEntry>> loadLogs() async {
-    final raw = await SecureStorageService.instance.getStringMigrated(_logsKey);
-    if (raw == null || raw.isEmpty) {
-      return <CycleLogEntry>[];
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final logs =
-          decoded
-              .map(
-                (item) => CycleLogEntry.fromJson(item as Map<String, dynamic>),
-              )
-              .toList(growable: false)
-            ..sort((a, b) => b.date.compareTo(a.date));
-      return logs;
-    } catch (_) {
-      return <CycleLogEntry>[];
-    }
-  }
+  Future<List<CycleLogEntry>> loadLogs() => _logsStore.load();
 
   Future<void> addLogEntry({
     required int flowLevel,
     required List<String> symptoms,
     required String note,
   }) async {
-    final logs = await loadLogs();
+    final logs = List<CycleLogEntry>.of(await loadLogs());
     final now = _day(DateTime.now());
     final entry = CycleLogEntry(
       id: now.microsecondsSinceEpoch.toString(),
@@ -298,10 +294,7 @@ class CycleCommandService {
       logs.insert(0, entry);
     }
 
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _logsKey,
-      jsonEncode(logs.map((item) => item.toJson()).toList(growable: false)),
-    );
+    await _logsStore.save(logs);
     clearCache();
     AwsBackupService.instance.scheduleSync();
   }
