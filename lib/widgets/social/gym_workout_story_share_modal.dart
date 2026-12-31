@@ -1239,7 +1239,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                 ),
                               ).copyWith(
                                 side: AppTheme.focusableBorderSide(
-                                  SovereignColors.controlBorder,
+                                  AppTheme.controlBorder,
                                 ),
                               ),
                         ),
@@ -1361,7 +1361,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             Text(
                               '(${(_tonnage / 1000.0).toStringAsFixed(1).replaceAll('.', ',')} t)',
                               style: TextStyle(
-                                color: SovereignColors.textTertiary,
+                                color: AppTheme.textTertiary,
                                 fontSize: 8,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1437,7 +1437,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                           Text(
                             '• $exercisesLabel',
                             style: TextStyle(
-                              color: SovereignColors.textTertiary,
+                              color: AppTheme.textTertiary,
                               fontSize: 8,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1530,7 +1530,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                 child: Text(
                   '+ ${_currentExercises.length - 3} další cviky v tréninku',
                   style: TextStyle(
-                    color: SovereignColors.textTertiary,
+                    color: AppTheme.textTertiary,
                     fontSize: 7.5,
                     fontStyle: FontStyle.italic,
                     fontWeight: FontWeight.w500,
@@ -1566,7 +1566,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : SovereignColors.textSecondary,
+            color: selected ? Colors.white : AppTheme.textSecondary,
             fontSize: 11,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
           ),

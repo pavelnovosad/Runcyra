@@ -221,40 +221,6 @@ class TrainingLoadModel {
     return null;
   }
 
-  /// Computes peer-reviewed Banister Exponential TRIMP (1991) with exact gender weighting.
-  static double computeBanisterTrimp({
-    required double durationSeconds,
-    required double averageHeartRateBpm,
-    required double restingHeartRateBpm,
-    required double maxHeartRateBpm,
-    bool isFemale = false,
-  }) {
-    final tMinutes = durationSeconds / 60.0;
-    final hrRange = math.max(1.0, maxHeartRateBpm - restingHeartRateBpm);
-    final deltaHr = math.min(
-      1.0,
-      math.max(0.0, (averageHeartRateBpm - restingHeartRateBpm) / hrRange),
-    );
-    final y = isFemale
-        ? 0.86 * math.exp(1.67 * deltaHr)
-        : 0.64 * math.exp(1.92 * deltaHr);
-    return ((tMinutes * deltaHr * y) * 10).round() / 10;
-  }
-
-  /// Computes Coupled EWMA ACWR (Gabbett & Windt 2016) with 7-day and 42-day time constants.
-  static double computeCoupledEwmaAcwr({
-    required double currentCtl,
-    required double currentAtl,
-    required double sessionTss,
-  }) {
-    final lambdaCtl = 1.0 - math.exp(-1.0 / ctlTimeConstant);
-    final lambdaAtl = 1.0 - math.exp(-1.0 / atlTimeConstant);
-    final newCtl = currentCtl + (lambdaCtl * (sessionTss - currentCtl));
-    final newAtl = currentAtl + (lambdaAtl * (sessionTss - currentAtl));
-    if (newCtl <= 0) return 1.0;
-    return ((newAtl / newCtl) * 100).round() / 100;
-  }
-
   /// TSS-equivalent load of a single session.
   ///
   /// Uses the best signal the session actually carries: cycling power, then

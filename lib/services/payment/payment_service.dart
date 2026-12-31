@@ -217,12 +217,6 @@ class PaymentService {
     }
   }
 
-  /// Verifies if the active user profile has a valid, active PRO or ELITE membership status.
-  Future<bool> checkProStatus() async {
-    final tier = await checkSubscriptionTier();
-    return tier.isProOrHigher;
-  }
-
   SubscriptionTier _tierFromCustomerInfo(CustomerInfo customerInfo) {
     final entitlements = customerInfo.entitlements.all;
     if (entitlements[_entitlementEliteId]?.isActive ?? false) {

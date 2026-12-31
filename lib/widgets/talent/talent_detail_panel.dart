@@ -13,7 +13,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import 'talent_glyph.dart';
 import 'talent_loadout_bar.dart';
 import 'talent_tree_theme.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Diagnostic read-out for the selected talent.
 ///
@@ -368,7 +368,7 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
             Text(
               ' / 99',
               style: TextStyle(
-                color: SovereignColors.textTertiary,
+                color: AppTheme.textTertiary,
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
               ),
@@ -652,7 +652,7 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
                   Text(
                     '${nodesWord(widget.pathLength)} · ${pointsWord(widget.pathCost)}',
                     style: TextStyle(
-                      color: SovereignColors.textMuted,
+                      color: AppTheme.textMuted,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
                     ),

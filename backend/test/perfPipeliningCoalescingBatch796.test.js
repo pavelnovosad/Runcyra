@@ -11,7 +11,6 @@ const {
   resolveUserSubscriptionTier,
   clearSubscriptionCache,
 } = require('../src/middleware/subscriptionGuard');
-const gamificationController = require('../src/controllers/gamificationController');
 
 test('resolveScopedRateLimitPolicy registers mapy-proxy for /api/v1/mapy and /api/mapy', () => {
   assert.deepEqual(rateLimiter.resolveScopedRateLimitPolicy('GET', '/api/v1/mapy/geocode'), {
@@ -91,49 +90,4 @@ test('resolveUserSubscriptionTier coalesces concurrent cache misses and recovers
   const retryTier = await resolveUserSubscriptionTier(retryReq);
   assert.equal(queryCount, 3);
   assert.equal(retryTier, 'pro');
-});
-
-test('gamificationController.checkUsageLimits executes tier lookup and usage count concurrently', async () => {
-  clearSubscriptionCache();
-  let active = 0;
-  let maxActive = 0;
-  const queries = [];
-
-  const mockPool = {
-    query: async (sql) => {
-      queries.push(sql);
-      active += 1;
-      maxActive = Math.max(maxActive, active);
-      await new Promise((r) => setTimeout(r, 25));
-      active -= 1;
-      if (sql.includes('FROM users')) {
-        return { rows: [{ id: 'user-usage-1', subscription_tier: 'pro' }] };
-      }
-      if (sql.includes('FROM activities')) {
-        return { rows: [{ activities_this_month: 7 }] };
-      }
-      return { rows: [] };
-    },
-  };
-
-  let jsonPayload = null;
-  const req = { userId: 'user-usage-1', app: { get: (k) => (k === 'db' ? mockPool : undefined) } };
-  const res = {
-    statusCode: 200,
-    status(code) {
-      this.statusCode = code;
-      return this;
-    },
-    json(payload) {
-      jsonPayload = payload;
-      return this;
-    },
-  };
-
-  await gamificationController.checkUsageLimits(req, res);
-
-  assert.equal(res.statusCode, 200);
-  assert.ok(jsonPayload, 'expected JSON limits response');
-  assert.equal(queries.length, 2);
-  assert.ok(maxActive >= 2, `expected concurrent tier + usage queries, got maxActive=${maxActive}`);
 });

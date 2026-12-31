@@ -295,7 +295,7 @@ class _AdaptiveAlertCommandScreenState
               value: progress.clamp(0.0, 1.0),
               minHeight: 8,
               color: accent,
-              backgroundColor: SovereignColors.progressTrack,
+              backgroundColor: AppTheme.progressTrack,
               semanticsLabel: title,
             ),
           ),

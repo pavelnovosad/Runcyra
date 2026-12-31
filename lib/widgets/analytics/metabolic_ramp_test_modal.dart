@@ -497,7 +497,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                         ),
                       ).copyWith(
                         side: AppTheme.focusableBorderSide(
-                          SovereignColors.controlBorder,
+                          AppTheme.controlBorder,
                         ),
                       ),
                   child: const Text(
@@ -633,7 +633,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
           Text(
             title,
             style: TextStyle(
-              color: SovereignColors.textMuted,
+              color: AppTheme.textMuted,
               fontSize: 8,
               fontWeight: FontWeight.w700,
             ),

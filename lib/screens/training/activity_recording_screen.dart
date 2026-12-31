@@ -7505,8 +7505,7 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                                           : _unlockController.value,
                                       semanticsLabel: 'Progress'.tr(),
                                       strokeWidth: 4,
-                                      backgroundColor:
-                                          SovereignColors.progressTrack,
+                                      backgroundColor: AppTheme.progressTrack,
                                       valueColor:
                                           const AlwaysStoppedAnimation<Color>(
                                             Color(0xFFE86A42),

@@ -3,14 +3,63 @@ import 'package:flutter/services.dart';
 
 import 'app_page_transitions.dart';
 import 'app_typography.dart';
-import 'sovereign_design_system.dart';
-export 'sovereign_design_system.dart';
 
 class AppTheme {
+  // Canvases
+  static const Color canvasBlack = Color(0xFF000000);
+  static const Color canvasObsidian = Color(0xFF0A0B0E);
+
+  // Surfaces & Cards
+  static const Color cardSurface = Color(0xFF141416);
+  static const Color cardElevated = Color(0xFF1C1C1E);
+  static const Color surfaceGlass = Color(0x1F141416);
+
+  // Functional Palette
+  /// Regenerace (Recovery / Ready) - Smaragdová
+  static const Color recoveryEmerald = Color(0xFF00E59B);
+
+  /// Zátěž (Strain / Pace / Speed) - Azurová
+  static const Color strainCyan = Color(0xFF00B2FF);
+
+  /// Tep / Kardio / Spánek - Malinově růžová
+  static const Color cardioPink = Color(0xFFFF2D55);
+
+  /// Varování - Jantarově žlutá
+  static const Color warningAmber = Color(0xFFFFD60A);
+
+  /// Přetrénování / Výstraha - Korálová
+  static const Color alertCoral = Color(0xFFFF453A);
+
+  /// Navigace - Sytě zelená (Mapy.cz styl)
+  static const Color navigationGreen = Color(0xFF00A300);
+
+  // Borders & Accents
+  /// Decorative-only hairline separator (1.19:1 on dark surfaces).
+  /// Do NOT use for interactive UI boundaries or progress tracks — use
+  /// [controlBorder] or [progressTrack] to satisfy WCAG 2.2 SC 1.4.11.
+  static Color get hairlineBorder => Colors.white.withValues(alpha: 0.08);
+  static const double hairlineBorderWidth = 0.8;
+
+  /// SC 1.4.11 compliant resting border for inputs and outlined buttons on dark surfaces (>=3.99:1).
+  static const Color controlBorder = Color(0xFF7A7A80);
+
+  /// SC 1.4.11 compliant unfilled progress track on dark surfaces (>=3.36:1).
+  static const Color progressTrack = Color(0xFF6E6E73);
+
+  // Typography Tones
+  static const Color textPrimary = Color(0xFFFFFFFF);
+  static const Color textSecondary = Color(0xFFA1A1AA);
+  static const Color textMuted = Color(0xFF98989F);
+  static const Color textTertiary = Color(0xFF8E8E93);
+
+  // Ambient Glow defaults (12-18% opacity)
+  static Color ambientRecoveryGlow = recoveryEmerald.withValues(alpha: 0.16);
+  static Color ambientStrainGlow = strainCyan.withValues(alpha: 0.16);
+  static Color ambientCardioGlow = cardioPink.withValues(alpha: 0.15);
+
   // The Sovereign System - Clean Obsidian & True Black
   static const Color primaryDarkBlue = Color(0xFF0A0B0E); // Deep Obsidian
-  static const Color primaryRed =
-      SovereignColors.cardioPink; // Raspberry / Cardio
+  static const Color primaryRed = cardioPink; // Raspberry / Cardio
   static const Color primaryWhite = Colors.white;
   static const Color primaryBlack = Colors.black;
   static const Color primaryGray = Color(
@@ -130,14 +179,14 @@ class AppTheme {
   }) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(radius),
     borderSide: BorderSide(
-      color: dark ? SovereignColors.controlBorder : inputBorderColor,
+      color: dark ? controlBorder : inputBorderColor,
       width: 1.0,
     ),
   );
 
   /// SC 1.4.11 compliant unfilled progress track token for light or dark surfaces.
   static Color progressTrackFor({required bool dark}) =>
-      dark ? SovereignColors.progressTrack : progressTrackColor;
+      dark ? progressTrack : progressTrackColor;
 
   /// Adjusts [accent] lightness until it reaches at least 3.0:1 contrast
   /// against [surface] for SC 1.4.11 interactive control boundaries.
@@ -160,7 +209,7 @@ class AppTheme {
   }) {
     final baseSurface = surface ?? (dark ? primaryDarkBlue : shellSurface);
     final restingBorder = borderColor == null
-        ? (dark ? SovereignColors.controlBorder : outlinedButtonBorderColor)
+        ? (dark ? controlBorder : outlinedButtonBorderColor)
         : accentBorderColor(borderColor, surface: baseSurface);
     return OutlinedButton.styleFrom(
       foregroundColor: foregroundColor,
@@ -315,8 +364,8 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: outlinedButtonStyle(
           dark: true,
-          surface: SovereignColors.cardElevated,
-          foregroundColor: SovereignColors.textPrimary,
+          surface: cardElevated,
+          foregroundColor: textPrimary,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -324,7 +373,7 @@ class AppTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: filledButtonStyleFor(SovereignColors.strainCyan).copyWith(
+        style: filledButtonStyleFor(strainCyan).copyWith(
           side: WidgetStateProperty.all(BorderSide.none),
           shape: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.focused)) {
@@ -359,63 +408,53 @@ class AppTheme {
   static const Color sliderTrackBorderColor = Color(0xFF76767A);
 
   // Sovereign Functional Accents
-  static const Color cyanAccent =
-      SovereignColors.strainCyan; // Strain / Pace / Speed #00B2FF
+  static const Color cyanAccent = strainCyan; // Strain / Pace / Speed #00B2FF
   static const Color blueAccent = Color(0xFF007AFF); // Apple System Blue
-  static const Color magentaAccent =
-      SovereignColors.cardioPink; // Cardio / Heart #FF2D55
+  static const Color magentaAccent = cardioPink; // Cardio / Heart #FF2D55
   static const Color orangeAccent = Color(0xFFFF9500); // Apple Orange
-  static const Color greenAccent =
-      SovereignColors.recoveryEmerald; // Recovery Emerald #00E59B
-  static const Color goldAccent =
-      SovereignColors.warningAmber; // Warning Amber #FFD60A
+  static const Color greenAccent = recoveryEmerald; // Recovery Emerald #00E59B
+  static const Color goldAccent = warningAmber; // Warning Amber #FFD60A
   static const Color purpleAccent = Color(
     0xFFBF5AF2,
   ); // Apple Sleep Deep Violet
 
   // Semantic status colors
-  static const Color success = SovereignColors.recoveryEmerald;
-  static const Color warning = SovereignColors.warningAmber;
-  static const Color danger = SovereignColors.alertCoral;
-  static const Color info = SovereignColors.strainCyan;
+  static const Color success = recoveryEmerald;
+  static const Color warning = warningAmber;
+  static const Color danger = alertCoral;
+  static const Color info = strainCyan;
 
   // Signature accent per functional module
-  static const Color accentTraining = SovereignColors.strainCyan;
-  static const Color accentWellness = SovereignColors.recoveryEmerald;
-  static const Color accentNutrition = SovereignColors.recoveryEmerald;
+  static const Color accentTraining = strainCyan;
+  static const Color accentWellness = recoveryEmerald;
+  static const Color accentNutrition = recoveryEmerald;
   static const Color accentGame = Color(0xFF007AFF);
-  static const Color accentSocial = SovereignColors.cardioPink;
-  static const Color accentRecords = SovereignColors.warningAmber;
+  static const Color accentSocial = cardioPink;
+  static const Color accentRecords = warningAmber;
 
   // Habit impact gradients
   static const List<Color> habitPositiveGradient = [
-    SovereignColors.recoveryEmerald,
-    SovereignColors.strainCyan,
+    recoveryEmerald,
+    strainCyan,
   ];
-  static const List<Color> habitNegativeGradient = [
-    SovereignColors.alertCoral,
-    SovereignColors.cardioPink,
-  ];
+  static const List<Color> habitNegativeGradient = [alertCoral, cardioPink];
 
   /// Resolves recovery color according to the 3-zone autonomic scale.
   static Color recoveryForScore(int score) {
-    if (score >= 67) return SovereignColors.recoveryEmerald;
-    if (score >= 34) return SovereignColors.warningAmber;
-    return SovereignColors.alertCoral;
+    if (score >= 67) return recoveryEmerald;
+    if (score >= 34) return warningAmber;
+    return alertCoral;
   }
 
   /// Resolves recovery gradient for score.
   static List<Color> recoveryGradientForScore(int score) {
     if (score >= 67) {
-      return const [
-        SovereignColors.recoveryEmerald,
-        SovereignColors.strainCyan,
-      ];
+      return const [recoveryEmerald, strainCyan];
     }
     if (score >= 34) {
-      return const [SovereignColors.warningAmber, orangeAccent];
+      return const [warningAmber, orangeAccent];
     }
-    return const [SovereignColors.alertCoral, Color(0xFFFF5252)];
+    return const [alertCoral, Color(0xFFFF5252)];
   }
 
   /// Resolves shoe foam cushioning integrity color.
@@ -423,9 +462,9 @@ class AppTheme {
   /// - Yellow (40-64% integrity)
   /// - Red (< 40% integrity)
   static Color cushioningColor(double integrity) {
-    if (integrity >= 0.65) return SovereignColors.recoveryEmerald;
-    if (integrity >= 0.40) return SovereignColors.warningAmber;
-    return SovereignColors.alertCoral;
+    if (integrity >= 0.65) return recoveryEmerald;
+    if (integrity >= 0.40) return warningAmber;
+    return alertCoral;
   }
 
   static ThemeData? _cachedTheme;

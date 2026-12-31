@@ -188,15 +188,11 @@ class ShopToolbar extends StatelessWidget {
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(
-                          color: SovereignColors.controlBorder,
-                        ),
+                        borderSide: BorderSide(color: AppTheme.controlBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(
-                          color: SovereignColors.controlBorder,
-                        ),
+                        borderSide: BorderSide(color: AppTheme.controlBorder),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),

@@ -36,13 +36,13 @@ class HabitCorrelationData {
     required this.metricDetail,
     required this.physiologicalExplanation,
     required this.loggedDays30,
-    this.accentColor = SovereignColors.recoveryEmerald,
+    this.accentColor = AppTheme.recoveryEmerald,
     this.category = 'Regenerace',
   });
 
   bool get isPositive => recoveryDeltaPercent >= 0;
   Color get color =>
-      isPositive ? SovereignColors.recoveryEmerald : SovereignColors.alertCoral;
+      isPositive ? AppTheme.recoveryEmerald : AppTheme.alertCoral;
 
   List<String> get metricPills => metricDetail
       .split('•')
@@ -91,7 +91,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Etanol blokuje vazokonstrikční tonus, dehydratuje kardiovaskulární systém a vyvolává sympatickou tachykardii během celého spánkového cyklu.',
       loggedDays30: 8,
-      accentColor: SovereignColors.alertCoral,
+      accentColor: AppTheme.alertCoral,
       category: 'Spánek & Toxiny',
     ),
     HabitCorrelationData(
@@ -119,7 +119,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Bisglycinát hořečnatý působí jako agonista GABA receptorů, uvolňuje napětí cévní stěny a prohlubuje fázi pomalých vln (SWS).',
       loggedDays30: 22,
-      accentColor: SovereignColors.recoveryEmerald,
+      accentColor: AppTheme.recoveryEmerald,
       category: 'Neuro-regenerace',
     ),
     HabitCorrelationData(
@@ -133,7 +133,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Stimulace bloudivého nervu (nervus vagus) urychluje noční přechod do parasympatického stavu a zkracuje latenci usnutí.',
       loggedDays30: 18,
-      accentColor: SovereignColors.strainCyan,
+      accentColor: AppTheme.strainCyan,
       category: 'Vagusová stimulace',
     ),
     HabitCorrelationData(
@@ -147,7 +147,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Krátkovlnné modré fotony (460 nm) potlačují sekreci epifýzového melatoninu a zpožďují nástup cirkadiánní spánkové brány.',
       loggedDays30: 15,
-      accentColor: SovereignColors.cardioPink,
+      accentColor: AppTheme.cardioPink,
       category: 'Cirkadiánní rytmus',
     ),
     HabitCorrelationData(
@@ -161,7 +161,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Poločas rozpadu kofeinu je 5 až 7 hodin. Zbytkový kofein kompetitivně blokuje adenosinové A1/A2A receptory v mozkové kůře.',
       loggedDays30: 10,
-      accentColor: SovereignColors.warningAmber,
+      accentColor: AppTheme.warningAmber,
       category: 'Centrální stimulace',
     ),
   ];
@@ -229,8 +229,8 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
       physiologicalExplanation: report.detail,
       loggedDays30: report.loggedDaysCount,
       accentColor: report.isPositive
-          ? SovereignColors.recoveryEmerald
-          : SovereignColors.alertCoral,
+          ? AppTheme.recoveryEmerald
+          : AppTheme.alertCoral,
       category: report.isPositive ? 'Positive' : 'Watch',
     );
   }
@@ -356,7 +356,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                         width: 3,
                         height: 14,
                         decoration: BoxDecoration(
-                          color: SovereignColors.strainCyan,
+                          color: AppTheme.strainCyan,
                           borderRadius: BorderRadius.circular(1.5),
                         ),
                       ),
@@ -403,10 +403,10 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: SovereignColors.strainCyan.withValues(alpha: 0.10),
+                  color: AppTheme.strainCyan.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: SovereignColors.strainCyan.withValues(alpha: 0.25),
+                    color: AppTheme.strainCyan.withValues(alpha: 0.25),
                     width: 0.6,
                   ),
                 ),
@@ -418,7 +418,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                       height: 6,
                       decoration: BoxDecoration(
                         color: AppTheme.resolveLightForeground(
-                          SovereignColors.strainCyan,
+                          AppTheme.strainCyan,
                           AppTheme.shellBackground,
                           tintAlpha: 0.10,
                           minRatio: 4.5,
@@ -432,7 +432,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
                         color: AppTheme.resolveLightForeground(
-                          SovereignColors.strainCyan,
+                          AppTheme.strainCyan,
                           AppTheme.shellBackground,
                           tintAlpha: 0.10,
                           minRatio: 4.5,
@@ -534,7 +534,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
             label: 'MAX PŘÍNOS',
             value: best == null ? '—' : '+${best.recoveryDeltaPercent} %',
             sublabel: best?.title ?? '—',
-            color: SovereignColors.recoveryEmerald,
+            color: AppTheme.recoveryEmerald,
             icon: Icons.trending_up_rounded,
           ),
         ),
@@ -544,7 +544,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
             label: 'MAX PROPAD',
             value: worst == null ? '—' : '${worst.recoveryDeltaPercent} %',
             sublabel: worst?.title ?? '—',
-            color: SovereignColors.alertCoral,
+            color: AppTheme.alertCoral,
             icon: Icons.trending_down_rounded,
           ),
         ),
@@ -554,7 +554,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
             label: 'HORIZONT',
             value: '$_pairedCheckInCount d',
             sublabel: '${_liveCorrelations.length} live',
-            color: SovereignColors.strainCyan,
+            color: AppTheme.strainCyan,
             icon: Icons.query_stats_rounded,
           ),
         ),
@@ -781,12 +781,9 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
               ),
               Row(
                 children: [
-                  _buildLegendIndicator(
-                    SovereignColors.recoveryEmerald,
-                    '+ Zlepšení',
-                  ),
+                  _buildLegendIndicator(AppTheme.recoveryEmerald, '+ Zlepšení'),
                   const SizedBox(width: 12),
-                  _buildLegendIndicator(SovereignColors.alertCoral, '- Propad'),
+                  _buildLegendIndicator(AppTheme.alertCoral, '- Propad'),
                 ],
               ),
             ],
@@ -1001,8 +998,9 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: SovereignColors.recoveryEmerald
-                                    .withValues(alpha: 0.30),
+                                color: AppTheme.recoveryEmerald.withValues(
+                                  alpha: 0.30,
+                                ),
                                 blurRadius: 6,
                               ),
                             ],
@@ -1024,7 +1022,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: SovereignColors.alertCoral.withValues(
+                                color: AppTheme.alertCoral.withValues(
                                   alpha: 0.30,
                                 ),
                                 blurRadius: 6,

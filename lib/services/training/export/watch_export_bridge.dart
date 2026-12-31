@@ -7,7 +7,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:athletics_app/models/training_plan.dart';
 import 'package:athletics_app/models/training/structured_interval_models.dart';
 import 'package:athletics_app/services/garmin/garmin_fit_encoder.dart';
-import 'package:athletics_app/services/native/watch_connectivity_service.dart';
 import 'package:athletics_app/services/sync/wearable_workout_sync_service.dart';
 
 /// Result of attempting a direct or fallback watch workout push.
@@ -205,32 +204,6 @@ class WatchExportBridge {
     }
 
     return file.path;
-  }
-
-  /// Sends a structured workout directly to Apple Watch via WorkoutKit when supported,
-  /// seamlessly falling back to file export/share for Garmin, COROS, Polar, Suunto, or simulators.
-  Future<WatchPushResult> sendWorkoutToWatch(
-    StructuredIntervalWorkout workout, {
-    WatchEcosystem ecosystem = WatchEcosystem.appleWatch,
-  }) async {
-    if (ecosystem == WatchEcosystem.appleWatch) {
-      final payload = generateAppleWorkoutKitPayload(workout);
-      final pushed = await WatchConnectivityService.instance
-          .pushStructuredWorkout(payload);
-      if (pushed) {
-        return const WatchPushResult(
-          pushedDirectly: true,
-          message: 'Odesláno přímo do Apple Watch (WorkoutKit)',
-        );
-      }
-    }
-
-    final path = await exportAndShareWorkout(workout, ecosystem: ecosystem);
-    return WatchPushResult(
-      pushedDirectly: false,
-      message: 'Exportováno pro ${ecosystem.displayName}',
-      exportedFilePath: path,
-    );
   }
 
   /// Deletes all temporary Apple Watch / FIT workout exports on sign-out.

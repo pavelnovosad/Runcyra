@@ -17,7 +17,7 @@ import '../../services/privacy/privacy_geofence_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../widgets/common/accessible_map_scope.dart';
 import '../../widgets/common/map_directional_pan_overlay.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Modal bottom sheet for configuring up to 3 privacy geofences (Home, Work, School).
 ///
@@ -546,9 +546,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                           horizontal: 14,
                           vertical: 10,
                         ),
-                        side: const BorderSide(
-                          color: SovereignColors.controlBorder,
-                        ),
+                        side: const BorderSide(color: AppTheme.controlBorder),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -770,7 +768,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         style: TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 13,
-                          color: SovereignColors.textSecondary,
+                          color: AppTheme.textSecondary,
                         ),
                       ),
                     )
@@ -824,7 +822,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                                       fontWeight: FontWeight.w600,
                                       color: zone.isEnabled
                                           ? Colors.white
-                                          : SovereignColors.textMuted,
+                                          : AppTheme.textMuted,
                                     ),
                                   ),
                                   const SizedBox(height: 2),

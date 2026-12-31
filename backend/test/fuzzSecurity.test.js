@@ -551,93 +551,90 @@ test('Vector 27: Message exceeding 2000 chars in AI Coach endpoint returns 400',
 });
 
 // ==============================================================================
-// GROUP 6: PHYSIOLOGICAL SAFETY BOUNDS & EDGE-CASE NUMBERS
+// GROUP 6: PHYSIOLOGICAL SAFETY BOUNDS & EDGE-CASE NUMBERS (UNIT)
 // ==============================================================================
 
-test('Vector 28: POST /api/ai/predict with vo2max = NaN returns 422 Unprocessable Entity', async () => {
-  const res = await sendRequest({
-    method: 'POST',
-    path: '/api/v1/ai/predict',
-    headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: { vo2max: 'NaN' },
+function runPhysiologicalValidator(body) {
+  let status = 200;
+  let json = null;
+  let nextCalled = false;
+  const req = { body };
+  const res = {
+    status(code) {
+      status = code;
+      return this;
+    },
+    json(payload) {
+      json = payload;
+      return this;
+    },
+  };
+  validatePhysiologicalMetrics(req, res, () => {
+    nextCalled = true;
   });
+  return { status, json, nextCalled };
+}
+
+test('Vector 28: validatePhysiologicalMetrics with vo2max = NaN returns 422 Unprocessable Entity', () => {
+  const res = runPhysiologicalValidator({ vo2max: 'NaN' });
 
   assert.notStrictEqual(res.status, 500, 'NaN vo2max must not cause 500 crash');
+  assert.strictEqual(res.nextCalled, false);
   assert.strictEqual(res.status, 422, 'NaN vo2max must return 422 validation error');
   assert.strictEqual(res.json?.code, 'VALIDATION_ERROR');
   assert.ok(res.json?.details?.vo2max);
 });
 
-test('Vector 29: POST /api/ai/predict with vo2max = Infinity returns 422 Unprocessable Entity', async () => {
-  const res = await sendRequest({
-    method: 'POST',
-    path: '/api/v1/ai/predict',
-    headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: { vo2max: 'Infinity' },
-  });
+test('Vector 29: validatePhysiologicalMetrics with vo2max = Infinity returns 422 Unprocessable Entity', () => {
+  const res = runPhysiologicalValidator({ vo2max: 'Infinity' });
 
   assert.notStrictEqual(res.status, 500, 'Infinity vo2max must not cause 500 crash');
+  assert.strictEqual(res.nextCalled, false);
   assert.strictEqual(res.status, 422, 'Infinity vo2max must return 422 validation error');
   assert.strictEqual(res.json?.code, 'VALIDATION_ERROR');
   assert.ok(res.json?.details?.vo2max);
 });
 
-test('Vector 30: POST /api/ai/predict with maxHeartRate = 50 (division by zero vector) returns 422', async () => {
-  const res = await sendRequest({
-    method: 'POST',
-    path: '/api/v1/ai/predict',
-    headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: { maxHeartRate: 50 },
-  });
+test('Vector 30: validatePhysiologicalMetrics with maxHeartRate = 50 (division by zero vector) returns 422', () => {
+  const res = runPhysiologicalValidator({ maxHeartRate: 50 });
 
   assert.notStrictEqual(
     res.status,
     500,
     'maxHeartRate=50 must not cause 500 division by zero crash'
   );
+  assert.strictEqual(res.nextCalled, false);
   assert.strictEqual(res.status, 422, 'maxHeartRate=50 must return 422');
   assert.strictEqual(res.json?.code, 'VALIDATION_ERROR');
   assert.ok(res.json?.details?.maxHeartRate);
 });
 
-test('Vector 31: POST /api/ai/predict with negative distance (-5000) returns 422', async () => {
-  const res = await sendRequest({
-    method: 'POST',
-    path: '/api/v1/ai/predict',
-    headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: { distance: -5000 },
-  });
+test('Vector 31: validatePhysiologicalMetrics with negative distance (-5000) returns 422', () => {
+  const res = runPhysiologicalValidator({ distance: -5000 });
 
   assert.notStrictEqual(res.status, 500, 'Negative distance must not cause 500 crash');
+  assert.strictEqual(res.nextCalled, false);
   assert.strictEqual(res.status, 422, 'Negative distance must return 422');
   assert.strictEqual(res.json?.code, 'VALIDATION_ERROR');
   assert.ok(res.json?.details?.distance);
 });
 
-test('Vector 32: POST /api/ai/predict with extreme fatigue (-999 / 999) returns 422', async () => {
-  const res = await sendRequest({
-    method: 'POST',
-    path: '/api/v1/ai/predict',
-    headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: { fatigue: -999, formScore: 500 },
-  });
+test('Vector 32: validatePhysiologicalMetrics with extreme fatigue (-999 / 999) returns 422', () => {
+  const res = runPhysiologicalValidator({ fatigue: -999, formScore: 500 });
 
   assert.notStrictEqual(res.status, 500, 'Extreme fatigue/formScore must not cause 500 crash');
+  assert.strictEqual(res.nextCalled, false);
   assert.strictEqual(res.status, 422, 'Extreme fatigue must return 422');
   assert.strictEqual(res.json?.code, 'VALIDATION_ERROR');
   assert.ok(res.json?.details?.fatigue);
   assert.ok(res.json?.details?.formScore);
 });
 
-test('Vector 33: POST /api/ai/predict with invalid lactateThresholdPace returns 422', async () => {
-  const res = await sendRequest({
-    method: 'POST',
-    path: '/api/v1/ai/predict',
-    headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: { lactateThresholdPace: '-4:30' },
-  });
+test('Vector 33: validatePhysiologicalMetrics with invalid lactateThresholdPace returns 422', () => {
+  const res = runPhysiologicalValidator({ lactateThresholdPace: '-4:30' });
 
   assert.notStrictEqual(res.status, 500, 'Negative pace must not cause 500 crash');
+  assert.strictEqual(res.nextCalled, false);
   assert.strictEqual(res.status, 422, 'Negative pace must return 422');
   assert.strictEqual(res.json?.code, 'VALIDATION_ERROR');
   assert.ok(res.json?.details?.lactateThresholdPace);

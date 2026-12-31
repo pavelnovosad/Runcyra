@@ -53,21 +53,6 @@ const ROUTE_RATE_LIMIT_POLICIES = [
     windowMs: 60000,
   },
   {
-    scope: 'gamification-read',
-    methods: new Set(['GET']),
-    pattern: /^(?:\/api\/v1|\/api)?\/gamification(?:\/|$)/,
-    max: 60,
-    windowMs: 60000,
-  },
-  {
-    scope: 'gamification-write',
-    methods: null,
-    pattern: /^(?:\/api\/v1|\/api)?\/gamification(?:\/|$)/,
-    max: 30,
-    windowMs: 60000,
-    excludeMethods: new Set(['GET']),
-  },
-  {
     scope: 'beacon-cheer',
     methods: new Set(['POST']),
     pattern: /^(?:\/api\/v1|\/api)?\/social\/beacon\/[^/]+\/cheer(?:\/|$)/,

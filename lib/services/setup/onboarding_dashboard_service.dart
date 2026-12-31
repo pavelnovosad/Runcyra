@@ -6,33 +6,6 @@ import '../../models/onboarding_dashboard_models.dart';
 class OnboardingDashboardService {
   const OnboardingDashboardService();
 
-  /// Fast estimated readiness/VO2max calculator for new signups.
-  /// Delivers concrete personalized value under 2 minutes.
-  Map<String, dynamic> calculateInstantOnboardingMetrics({
-    required double restingHeartRate,
-    required double maxHeartRate,
-    required int averageWeeklyKm,
-  }) {
-    final double estimatedVo2Max = 15.3 * (maxHeartRate / restingHeartRate);
-    final int readinessScore = restingHeartRate < 50
-        ? 90
-        : restingHeartRate < 60
-        ? 80
-        : restingHeartRate < 70
-        ? 70
-        : 60;
-
-    return {
-      'estimatedVo2Max': double.parse(
-        estimatedVo2Max.clamp(25.0, 95.0).toStringAsFixed(1),
-      ),
-      'readinessScore': readinessScore,
-      'recommendation': estimatedVo2Max > 50
-          ? 'High aerobic capacity detected. Begin with specialized structured VO2max pacing lanes.'
-          : 'Aerobic base building recommended. Begin with consistency-builder running zones.',
-    };
-  }
-
   OnboardingDashboardPreview build({required AthleteIdentityProfile identity}) {
     final modeTitle = _modeTitle(identity);
     final heroSummary = _heroSummary(identity);

@@ -5,7 +5,7 @@ import '../../models/matched_route_cluster.dart';
 import '../../services/haptic_service.dart';
 import 'matched_run_ghost_slider.dart';
 import '../cyra/cyra_disclosure_toggle.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Full history & interactive duel card for workouts matched to a route cluster or 400m stadium track.
 class MatchedRunHistoryCard extends StatefulWidget {
@@ -207,7 +207,7 @@ class _MatchedRunHistoryCardState extends State<MatchedRunHistoryCard> {
                                 style: TextStyle(
                                   fontFamily: 'SF Pro Text',
                                   fontSize: 11,
-                                  color: SovereignColors.textMuted,
+                                  color: AppTheme.textMuted,
                                 ),
                               ),
                             ],

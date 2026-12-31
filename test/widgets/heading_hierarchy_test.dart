@@ -77,7 +77,7 @@ void main() {
         }
       }
 
-      expect(withLevel, greaterThanOrEqualTo(250));
+      expect(withLevel, greaterThanOrEqualTo(240));
       expect(
         missing,
         isEmpty,

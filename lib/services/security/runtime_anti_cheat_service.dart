@@ -61,9 +61,8 @@ class RuntimeAntiCheatService {
 
   Stopwatch? _referenceStopwatch;
   DateTime? _referenceWallTime;
-  Timer? _watchdogTimer;
 
-  bool _isWatchdogRunning = false;
+  final bool _isWatchdogRunning = false;
   RuntimeThreatAssessment _latestAssessment = const CleanRuntime();
 
   RuntimeThreatAssessment get latestAssessment => _latestAssessment;
@@ -205,29 +204,5 @@ class RuntimeAntiCheatService {
 
     _latestAssessment = const CleanRuntime();
     return _latestAssessment;
-  }
-
-  /// Starts the automated periodic security watchdog.
-  void startWatchdog({
-    Duration interval = const Duration(seconds: 15),
-    void Function(RuntimeThreatAssessment threat)? onThreatDetected,
-  }) {
-    if (_isWatchdogRunning) return;
-    _isWatchdogRunning = true;
-    initialize();
-
-    _watchdogTimer = Timer.periodic(interval, (_) async {
-      final threat = await performFullAudit();
-      if (!threat.isClean && onThreatDetected != null) {
-        onThreatDetected(threat);
-      }
-    });
-  }
-
-  /// Stops the watchdog timer.
-  void stopWatchdog() {
-    _watchdogTimer?.cancel();
-    _watchdogTimer = null;
-    _isWatchdogRunning = false;
   }
 }

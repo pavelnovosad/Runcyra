@@ -189,7 +189,7 @@ class CommandSectionHeader extends StatelessWidget {
           Text(
             subtitle!,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: SovereignColors.textSecondary,
+              color: AppTheme.textSecondary,
               height: 1.45,
             ),
           ),
@@ -379,7 +379,7 @@ class CommandMetricCard extends StatelessWidget {
         border: Border.all(
           color: darkTranslucent
               ? item.accent.withValues(alpha: 0.18)
-              : SovereignColors.hairlineBorder,
+              : AppTheme.hairlineBorder,
           width: darkTranslucent ? 1.0 : 0.5,
         ),
       ),
@@ -423,7 +423,7 @@ class CommandMetricCard extends StatelessWidget {
               value: clamped,
               minHeight: 8,
               color: item.accent,
-              backgroundColor: SovereignColors.progressTrack,
+              backgroundColor: AppTheme.progressTrack,
               semanticsLabel: item.label,
             ),
           ),
@@ -431,7 +431,7 @@ class CommandMetricCard extends StatelessWidget {
           Text(
             item.summary,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: SovereignColors.textSecondary,
+              color: AppTheme.textSecondary,
               height: 1.45,
             ),
           ),

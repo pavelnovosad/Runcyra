@@ -43,19 +43,19 @@ class ShoeCushioningWhoopRing extends StatelessWidget {
     final String statusLabel;
 
     if (effectiveDistanceKm > 750 || clamped < 0.40) {
-      statusColor = SovereignColors.alertCoral;
+      statusColor = AppTheme.alertCoral;
       statusLabel = 'Nutná výměna';
     } else if (effectiveDistanceKm >= 450 || clamped < 0.65) {
-      statusColor = SovereignColors.warningAmber;
+      statusColor = AppTheme.warningAmber;
       statusLabel = 'Opotřebení pěny';
     } else {
-      statusColor = SovereignColors.recoveryEmerald;
+      statusColor = AppTheme.recoveryEmerald;
       statusLabel = 'Vynikající stav';
     }
 
     final gradient = [
       statusColor,
-      Color.lerp(statusColor, SovereignColors.strainCyan, 0.35)!,
+      Color.lerp(statusColor, AppTheme.strainCyan, 0.35)!,
     ];
 
     return Column(

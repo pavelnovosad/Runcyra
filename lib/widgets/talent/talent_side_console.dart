@@ -7,7 +7,7 @@ import 'talent_projection_card.dart';
 import 'talent_resonance_bar.dart';
 import 'talent_stat_console.dart';
 import 'talent_tree_theme.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Biometric console: radar plus the six attribute rails.
 ///
@@ -140,7 +140,7 @@ class TalentSideConsole extends StatelessWidget {
                 ? 'Volné body můžeš rozdělit přímo do atributů, nebo je uložit do talentů ve stromu.'
                 : 'Body získáš závoděním, tréninkem a postupem akademie.',
             style: TextStyle(
-              color: SovereignColors.textMuted,
+              color: AppTheme.textMuted,
               fontSize: 10,
               height: 1.4,
             ),

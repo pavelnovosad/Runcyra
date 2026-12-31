@@ -101,9 +101,7 @@ class ActivitiesRepository extends BaseRepository {
 
   _triggerDerivedRefresh(userId) {
     if (!userId) return;
-    const { refreshUserGamificationSummary } = require('../../controllers/gamificationController');
     const { invalidateAthleteStoryCache } = require('../../controllers/aiController');
-    refreshUserGamificationSummary(null, userId).catch(() => {});
     invalidateAthleteStoryCache(userId);
   }
 
@@ -467,11 +465,7 @@ class ActivitiesRepository extends BaseRepository {
       userId,
     ]);
     if (userId) {
-      const {
-        refreshUserGamificationSummary,
-      } = require('../../controllers/gamificationController');
       const { invalidateAthleteStoryCache } = require('../../controllers/aiController');
-      refreshUserGamificationSummary(null, userId).catch(() => {});
       invalidateAthleteStoryCache(userId);
     }
   }

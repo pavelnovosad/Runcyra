@@ -582,7 +582,7 @@ class _RunFinisherStoryShareModalState
                           ),
                         ).copyWith(
                           side: AppTheme.focusableBorderSide(
-                            SovereignColors.controlBorder,
+                            AppTheme.controlBorder,
                           ),
                         ),
                     onPressed: (_isSavingToGallery || _isSharing)

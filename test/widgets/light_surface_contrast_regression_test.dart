@@ -1951,7 +1951,7 @@ void main() {
           (
             'Today delta emerald',
             AppTheme.resolveLightForeground(
-              SovereignColors.recoveryEmerald,
+              AppTheme.recoveryEmerald,
               white,
               minRatio: 4.5,
             ),
@@ -1961,7 +1961,7 @@ void main() {
           (
             'Today delta amber',
             AppTheme.resolveLightForeground(
-              SovereignColors.warningAmber,
+              AppTheme.warningAmber,
               white,
               minRatio: 4.5,
             ),
@@ -1971,7 +1971,7 @@ void main() {
           (
             'Today delta coral',
             AppTheme.resolveLightForeground(
-              SovereignColors.alertCoral,
+              AppTheme.alertCoral,
               white,
               minRatio: 4.5,
             ),
@@ -1981,7 +1981,7 @@ void main() {
           (
             'HabitJournal 30denní graf link',
             AppTheme.resolveLightForeground(
-              SovereignColors.strainCyan,
+              AppTheme.strainCyan,
               bg,
               minRatio: 4.5,
             ),
@@ -1991,41 +1991,35 @@ void main() {
           (
             'HabitJournal pill cyan on 0.10 tint',
             AppTheme.resolveLightForeground(
-              SovereignColors.strainCyan,
+              AppTheme.strainCyan,
               bg,
               tintAlpha: 0.10,
               minRatio: 4.5,
             ),
-            Color.alphaBlend(
-              SovereignColors.strainCyan.withValues(alpha: 0.10),
-              bg,
-            ),
+            Color.alphaBlend(AppTheme.strainCyan.withValues(alpha: 0.10), bg),
             null,
           ),
           (
             'HabitJournal badge cyan on 0.14 tint',
             AppTheme.resolveLightForeground(
-              SovereignColors.strainCyan,
+              AppTheme.strainCyan,
               bg,
               tintAlpha: 0.14,
               minRatio: 4.5,
             ),
-            Color.alphaBlend(
-              SovereignColors.strainCyan.withValues(alpha: 0.14),
-              bg,
-            ),
+            Color.alphaBlend(AppTheme.strainCyan.withValues(alpha: 0.14), bg),
             null,
           ),
           (
             'HabitAnalytics recovery emerald on 0.12 tint',
             AppTheme.resolveLightForeground(
-              SovereignColors.recoveryEmerald,
+              AppTheme.recoveryEmerald,
               white,
               tintAlpha: 0.12,
               minRatio: 4.5,
             ),
             Color.alphaBlend(
-              SovereignColors.recoveryEmerald.withValues(alpha: 0.12),
+              AppTheme.recoveryEmerald.withValues(alpha: 0.12),
               white,
             ),
             null,
@@ -2033,13 +2027,13 @@ void main() {
           (
             'HabitAnalytics alert coral on 0.12 tint',
             AppTheme.resolveLightForeground(
-              SovereignColors.alertCoral,
+              AppTheme.alertCoral,
               white,
               tintAlpha: 0.12,
               minRatio: 4.5,
             ),
             Color.alphaBlend(
-              SovereignColors.alertCoral.withValues(alpha: 0.12),
+              AppTheme.alertCoral.withValues(alpha: 0.12),
               white,
             ),
             null,
@@ -2062,11 +2056,11 @@ void main() {
           greaterThanOrEqualTo(3.0),
         );
         for (final accent in [
-          SovereignColors.warningAmber,
-          SovereignColors.alertCoral,
-          SovereignColors.recoveryEmerald,
-          SovereignColors.strainCyan,
-          SovereignColors.cardioPink,
+          AppTheme.warningAmber,
+          AppTheme.alertCoral,
+          AppTheme.recoveryEmerald,
+          AppTheme.strainCyan,
+          AppTheme.cardioPink,
         ]) {
           final tintedBg = Color.alphaBlend(
             accent.withValues(alpha: 0.12),
@@ -2239,17 +2233,17 @@ void main() {
           greaterThanOrEqualTo(4.5),
         );
         expect(
-          AppTheme.contrastRatio(SovereignColors.controlBorder, panelBg),
+          AppTheme.contrastRatio(AppTheme.controlBorder, panelBg),
           greaterThanOrEqualTo(3.0),
         );
         expect(
-          AppTheme.contrastRatio(SovereignColors.strainCyan, panelBg),
+          AppTheme.contrastRatio(AppTheme.strainCyan, panelBg),
           greaterThanOrEqualTo(3.0),
         );
         expect(
           AppTheme.contrastRatio(
-            AppTheme.onSurfaceForBackground(SovereignColors.strainCyan),
-            SovereignColors.strainCyan,
+            AppTheme.onSurfaceForBackground(AppTheme.strainCyan),
+            AppTheme.strainCyan,
           ),
           greaterThanOrEqualTo(4.5),
         );

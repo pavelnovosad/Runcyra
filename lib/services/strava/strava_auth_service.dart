@@ -175,15 +175,6 @@ class StravaAuthService {
     await _secureStorage.write(key: _customSecretKey, value: secret.trim());
   }
 
-  /// Get current auth token, reading from secure storage if needed
-  Future<String?> getAuthToken() async {
-    if (_apiClient.authToken != null && _apiClient.authToken!.isNotEmpty) {
-      return _apiClient.authToken;
-    }
-    final prefs = await _getSecureStorage();
-    return prefs[_tokenKey];
-  }
-
   Map<String, String> _extractAuthParams(Uri uri) {
     final params = <String, String>{...uri.queryParameters};
     if (uri.fragment.isEmpty) {

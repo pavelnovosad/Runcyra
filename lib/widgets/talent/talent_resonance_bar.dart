@@ -5,7 +5,7 @@ import '../cyra/cyra_focusable_tap.dart';
 
 import '../../models/talent_resonance.dart';
 import 'talent_tree_theme.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// The resonance ladder of one branch, shown as a segmented track.
 ///
@@ -112,7 +112,7 @@ class TalentResonanceBar extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: SovereignColors.textSecondary,
+              color: AppTheme.textSecondary,
               fontSize: 9.5,
               height: 1.35,
               fontWeight: FontWeight.w700,

@@ -1094,7 +1094,7 @@ class _TrainingCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(3),
                           child: LinearProgressIndicator(
                             value: t.$2,
-                            backgroundColor: SovereignColors.progressTrack,
+                            backgroundColor: AppTheme.progressTrack,
                             valueColor: AlwaysStoppedAnimation(t.$3),
                             minHeight: 5,
                             semanticsLabel: t.$1.tr(),

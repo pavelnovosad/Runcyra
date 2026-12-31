@@ -50,7 +50,7 @@ class WhoopRadialRing extends StatelessWidget {
   /// Background track stroke width. Default is 6.5 for size >= 100, 5.0 for smaller.
   final double? trackStrokeWidth;
 
-  /// Colors along the active arc. Defaults to [SovereignColors.recoveryEmerald, SovereignColors.strainCyan].
+  /// Colors along the active arc. Defaults to [AppTheme.recoveryEmerald, AppTheme.strainCyan].
   final List<Color>? gradientColors;
 
   /// Subtle luminous blur glow color. If null, uses the first gradient color.
@@ -92,8 +92,8 @@ class WhoopRadialRing extends StatelessWidget {
     final resolvedGradient =
         gradientColors ??
         (maxValue == 21.0
-            ? const [SovereignColors.strainCyan, SovereignColors.strainCyan]
-            : [SovereignColors.recoveryEmerald, SovereignColors.strainCyan]);
+            ? const [AppTheme.strainCyan, AppTheme.strainCyan]
+            : [AppTheme.recoveryEmerald, AppTheme.strainCyan]);
 
     final resolvedGlow = glowColor ?? resolvedGradient.first;
 

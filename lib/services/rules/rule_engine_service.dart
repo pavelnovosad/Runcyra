@@ -1,22 +1,27 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/decision_replay_models.dart';
 import '../../models/rule_engine_models.dart';
 import '../../models/user_profile.dart';
 import '../decisions/decision_replay_service.dart';
-import '../aws/aws_backup_service.dart';
 
 import '../app_refresh_service.dart';
 import '../command_snapshot_cache.dart';
+import '../json_local_store.dart';
 
 class RuleEngineService {
   RuleEngineService({DecisionReplayService? decisionReplayService})
     : _decisionReplayService = decisionReplayService ?? DecisionReplayService();
 
   static const String _enabledRulesKey = 'rule_engine_enabled_rules_v1';
+  static final JsonLocalStore<Set<String>> _enabledRulesStore =
+      JsonLocalStore<Set<String>>(
+        key: _enabledRulesKey,
+        fromJson: (raw) =>
+            (raw! as List<dynamic>).map((item) => item.toString()).toSet(),
+        toJson: (ids) => ids.toList(growable: false),
+        empty: () => <String>{},
+      );
   static final CommandSnapshotCache<RuleEngineSnapshot> _cache =
       CommandCacheRegistry.register(
         CommandSnapshotCache<RuleEngineSnapshot>(
@@ -122,20 +127,6 @@ class RuleEngineService {
     );
   }
 
-  Future<void> toggleRule(String ruleId) async {
-    final enabled = await _loadEnabledIds();
-    if (!enabled.add(ruleId)) {
-      enabled.remove(ruleId);
-    }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _enabledRulesKey,
-      jsonEncode(enabled.toList(growable: false)),
-    );
-    clearCache();
-    AwsBackupService.instance.scheduleSync();
-  }
-
   List<PersonalRuleCard> _buildRules({
     required DecisionReplaySnapshot replay,
     required Set<String> enabledIds,
@@ -197,17 +188,5 @@ class RuleEngineService {
     return rules;
   }
 
-  Future<Set<String>> _loadEnabledIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_enabledRulesKey);
-    if (raw == null || raw.isEmpty) {
-      return <String>{};
-    }
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded.map((item) => item.toString()).toSet();
-    } catch (_) {
-      return <String>{};
-    }
-  }
+  Future<Set<String>> _loadEnabledIds() => _enabledRulesStore.load();
 }

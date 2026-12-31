@@ -232,7 +232,7 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
               child: LinearProgressIndicator(
                 value: snapshot.nextMilestoneProgress,
                 minHeight: 9,
-                backgroundColor: SovereignColors.progressTrack,
+                backgroundColor: AppTheme.progressTrack,
                 color: const Color(0xFFF59E0B),
                 semanticsLabel: snapshot.nextMilestoneLabel,
               ),

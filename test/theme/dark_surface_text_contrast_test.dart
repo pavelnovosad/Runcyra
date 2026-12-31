@@ -8,12 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('SovereignColors dark typography token contrast (WCAG 2.2 SC 1.4.3)', () {
+  group('AppTheme dark typography token contrast (WCAG 2.2 SC 1.4.3)', () {
     const tokens = <String, Color>{
-      'textPrimary': SovereignColors.textPrimary,
-      'textSecondary': SovereignColors.textSecondary,
-      'textMuted': SovereignColors.textMuted,
-      'textTertiary': SovereignColors.textTertiary,
+      'textPrimary': AppTheme.textPrimary,
+      'textSecondary': AppTheme.textSecondary,
+      'textMuted': AppTheme.textMuted,
+      'textTertiary': AppTheme.textTertiary,
     };
 
     const solidSurfaces = <String, Color>{
@@ -54,7 +54,7 @@ void main() {
     };
 
     test(
-      'all four SovereignColors tokens achieve >= 4.5:1 across dark canvases and input fills',
+      'all four AppTheme tokens achieve >= 4.5:1 across dark canvases and input fills',
       () {
         for (final tokenEntry in tokens.entries) {
           final surfaceMap = tokenEntry.key == 'textTertiary'
@@ -81,7 +81,7 @@ void main() {
               ratio,
               greaterThanOrEqualTo(4.5),
               reason:
-                  'SovereignColors.${tokenEntry.key} on ${surfaceEntry.key} '
+                  'AppTheme.${tokenEntry.key} on ${surfaceEntry.key} '
                   'measured ${ratio.toStringAsFixed(2)}:1 (< 4.5:1)',
             );
           }
@@ -147,7 +147,7 @@ void main() {
           isEmpty,
           reason:
               'Found unexempted low-opacity white text style(s) (use '
-              'SovereignColors.textSecondary/textMuted/textTertiary, or annotate '
+              'AppTheme.textSecondary/textMuted/textTertiary, or annotate '
               'disabled controls with `// wcag-inactive: ...`):\n'
               '${violations.join('\n')}',
         );
@@ -164,12 +164,12 @@ void main() {
         MaterialApp(
           theme: AppTheme.getTheme(),
           home: const Scaffold(
-            backgroundColor: SovereignColors.cardElevated,
+            backgroundColor: AppTheme.cardElevated,
             body: Center(
               child: SpaceHeroOrb(
                 score: 84,
                 label: 'Readiness',
-                accent: SovereignColors.recoveryEmerald,
+                accent: AppTheme.recoveryEmerald,
                 size: 140,
               ),
             ),
@@ -189,7 +189,7 @@ void main() {
         MaterialApp(
           theme: AppTheme.getTheme(),
           home: const Scaffold(
-            backgroundColor: SovereignColors.cardElevated,
+            backgroundColor: AppTheme.cardElevated,
             body: Padding(
               padding: EdgeInsets.all(16),
               child: LiveTrainingBar(),
@@ -210,7 +210,7 @@ void main() {
           MaterialApp(
             theme: AppTheme.getTheme(),
             home: const Scaffold(
-              backgroundColor: SovereignColors.cardElevated,
+              backgroundColor: AppTheme.cardElevated,
               body: AthleteConnectionsSheet(currentUserId: 'test-user-1'),
             ),
           ),

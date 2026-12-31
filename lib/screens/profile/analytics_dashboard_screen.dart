@@ -311,7 +311,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                         value: _productHealthScore / 100.0,
                         semanticsLabel: 'Progress'.tr(),
                         strokeWidth: 6,
-                        backgroundColor: SovereignColors.progressTrack,
+                        backgroundColor: AppTheme.progressTrack,
                         valueColor: AlwaysStoppedAnimation<Color>(healthColor),
                       ),
                     ),
@@ -510,7 +510,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                             child: LinearProgressIndicator(
                               value: percent,
                               minHeight: 6,
-                              backgroundColor: SovereignColors.progressTrack,
+                              backgroundColor: AppTheme.progressTrack,
                               valueColor: const AlwaysStoppedAnimation<Color>(
                                 _neonGreen,
                               ),
@@ -832,7 +832,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                         child: LinearProgressIndicator(
                           value: hasData ? ratio.clamp(0.0, 1.0) : 0.0,
                           minHeight: 5,
-                          backgroundColor: SovereignColors.progressTrack,
+                          backgroundColor: AppTheme.progressTrack,
                           valueColor: AlwaysStoppedAnimation<Color>(barColor),
                           semanticsLabel: hasData
                               ? 'Latency budget: ${latency}ms / ${budget}ms'

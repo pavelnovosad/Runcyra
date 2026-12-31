@@ -408,10 +408,6 @@ class ActivityRecordingService extends ChangeNotifier {
 
   int get currentCadence => _currentCadence.round();
 
-  void setCurrentHeartRate(double hr) {
-    _currentHeartRate = hr;
-  }
-
   int? get currentHeartRate => _currentHeartRate > 0
       ? _currentHeartRate.round()
       : (_isRecording && _currentSpeedKmh > 0

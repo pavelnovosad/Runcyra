@@ -11,7 +11,6 @@ import '../training/training_service.dart';
 import '../training/training_plan_service.dart';
 import '../../models/synced_activity.dart';
 import '../../models/training_session.dart';
-import '../../models/user_zones.dart';
 
 class ActivitySyncProgress {
   final bool isRunning;
@@ -532,11 +531,6 @@ class ActivitySyncService {
       debugPrint('Failed to get synced activities: $e');
       return [];
     }
-  }
-
-  /// Invalidate local session cache (call after saving new sessions)
-  void invalidateCache() {
-    _localSessionIds = null;
   }
 
   /// Sync all activities from backend to local storage
@@ -1144,15 +1138,5 @@ class ActivitySyncService {
       excludeLocal: true,
       hydrateDetails: hydrateDetails,
     );
-  }
-
-  /// Convert synced activities to TrainingSession for UI compatibility
-  List<TrainingSession> toTrainingSessions(
-    List<SyncedActivity> activities, {
-    UserZoneConfig? zoneConfig,
-  }) {
-    return activities
-        .map((activity) => activity.toTrainingSession(zoneConfig: zoneConfig))
-        .toList();
   }
 }

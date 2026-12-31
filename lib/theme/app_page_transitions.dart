@@ -90,6 +90,9 @@ class CyraPageTransitionsBuilder extends PageTransitionsBuilder {
 class _CyraCupertinoTransitionsBuilder extends PageTransitionsBuilder {
   const _CyraCupertinoTransitionsBuilder();
 
+  // TODO(sdk-upgrade): Flutter 3.50+ moves CupertinoPageTransitionsBuilder to
+  // package:flutter/cupertino.dart; keep using material.dart export while CI is
+  // pinned to Flutter 3.41.6 (where cupertino.dart does not export it).
   static const CupertinoPageTransitionsBuilder _native =
       CupertinoPageTransitionsBuilder();
 

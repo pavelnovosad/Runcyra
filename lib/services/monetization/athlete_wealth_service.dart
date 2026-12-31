@@ -392,10 +392,6 @@ class AthleteWealthService {
     return true;
   }
 
-  /// Consumes 1 Streak Shield when a training day is missed. Returns true if available.
-  Future<bool> spendStreakShield({String? reason}) =>
-      spendStreakShields(1, reason: reason);
-
   /// Purchases a Streak Shield with Diamond Gems (25 gems).
   Future<bool> buyStreakShieldWithGems() async {
     if (state.diamondGems < streakShieldGemCost) return false;

@@ -5,7 +5,6 @@ const StravaService = require('./stravaService');
 const { decodePolyline } = require('../utils/polylineDecoder');
 const syncJobsRepo = require('../features/activities/SyncJobsRepository');
 const { processActivityStreams } = require('./stravaStreamProcessor');
-const { refreshUserGamificationSummary } = require('../controllers/gamificationController');
 const { invalidateAthleteStoryCache } = require('../controllers/aiController');
 const { randomUUID } = require('crypto');
 
@@ -208,7 +207,7 @@ class SyncService {
    * Sync a single activity from Strava
    * @param {string|number} stravaAthleteId
    * @param {string|number} stravaActivityId
-   * @param {{ connection?: Object, accessToken?: string, existingState?: Object|null, skipGamificationRefresh?: boolean, skipSyncJobTracking?: boolean }} [context]
+   * @param {{ connection?: Object, accessToken?: string, existingState?: Object|null, skipSyncJobTracking?: boolean }} [context]
    * @returns {Promise<boolean>} true if created or enriched, false if skipped
    */
   static async syncActivity(stravaAthleteId, stravaActivityId, context = {}) {
@@ -298,9 +297,6 @@ class SyncService {
         );
 
         await this.syncSplits(existing.id, activityData, { isNewActivity: false });
-        if (!context.skipGamificationRefresh) {
-          refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
-        }
         invalidateAthleteStoryCache(connection.user_id);
         console.log(`Activity ${stravaActivityId} already synced`);
 
@@ -374,9 +370,6 @@ class SyncService {
 
       // Fetch and store splits if available (skip no-op delete on newly created activity)
       await this.syncSplits(activity.id, activityData, { isNewActivity: true });
-      if (!context.skipGamificationRefresh) {
-        refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
-      }
       invalidateAthleteStoryCache(connection.user_id);
 
       if (!context.skipSyncJobTracking) {
@@ -514,7 +507,7 @@ class SyncService {
 
   /**
    * Full sync of all activities for a user with bounded concurrency,
-   * 200-item pagination, batch sync-state lookup, and single gamification refresh.
+   * 200-item pagination, and batch sync-state lookup.
    */
   static async fullSync(connection) {
     const SYNC_CONCURRENCY = 3;
@@ -560,7 +553,6 @@ class SyncService {
               const ctx = {
                 connection,
                 accessToken,
-                skipGamificationRefresh: true,
                 skipSyncJobTracking: true,
               };
               if (stateMap) {
@@ -586,7 +578,6 @@ class SyncService {
     }
 
     if (syncedCount > 0) {
-      refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
       invalidateAthleteStoryCache(connection.user_id);
     }
   }

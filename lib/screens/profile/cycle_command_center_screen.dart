@@ -368,7 +368,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: SovereignColors.progressTrack,
+                    backgroundColor: AppTheme.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

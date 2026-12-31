@@ -616,7 +616,7 @@ class _CollectionProgress extends StatelessWidget {
             child: LinearProgressIndicator(
               value: ratio,
               minHeight: 4,
-              backgroundColor: SovereignColors.progressTrack,
+              backgroundColor: AppTheme.progressTrack,
               valueColor: const AlwaysStoppedAnimation(ShopTokens.gold),
               semanticsLabel: 'Collection progress',
             ),

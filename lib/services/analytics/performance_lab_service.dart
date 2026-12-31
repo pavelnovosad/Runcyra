@@ -139,22 +139,4 @@ class PerformanceLabService {
       );
     }).toList();
   }
-
-  /// Calculates running power estimate in Watts.
-  /// Standard GO-Power estimate: Power = Mass(kg) * Gravity(9.81) * Velocity(m/s) * (Effort + GradePct)
-  double calculateRunningPower({
-    required double weightKg,
-    required double speedMps,
-    double gradePct = 0.0,
-    double runningEfficiency = 0.98,
-  }) {
-    if (speedMps <= 0) return 0.0;
-    // Energetic cost of running on flat terrain is approx 0.98 J/kg/m
-    final double flatCost = 0.98 * weightKg * speedMps;
-    final double gradeIncline = gradePct > 0
-        ? (gradePct / 100.0) * weightKg * 9.81 * speedMps
-        : 0.0;
-    final double rawPower = (flatCost + gradeIncline) / runningEfficiency;
-    return double.parse(rawPower.toStringAsFixed(1));
-  }
 }

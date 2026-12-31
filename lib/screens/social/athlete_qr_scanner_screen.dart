@@ -182,10 +182,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                 Text(
                   'Nyní můžete vzájemně sledovat své živé tréninky na stadionu i trati.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: SovereignColors.textSecondary,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 24),
                 ConstrainedBox(

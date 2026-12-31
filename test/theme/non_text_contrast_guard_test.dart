@@ -237,7 +237,7 @@ void main() {
             'Found low-contrast SC 1.4.11 override(s) (use '
             'AppTheme.inputBorderColor / outlinedButtonBorderColor / '
             'progressTrackColor / accentBorderColor on light surfaces, or '
-            'SovereignColors.controlBorder / progressTrack on dark surfaces):\n'
+            'AppTheme.controlBorder / progressTrack on dark surfaces):\n'
             '${violations.join('\n')}',
       );
     },

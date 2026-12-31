@@ -235,10 +235,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             const SizedBox(height: 2),
             Text(
               sublabel,
-              style: TextStyle(
-                color: SovereignColors.textSecondary,
-                fontSize: 10,
-              ),
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
             ),
           ],
         ),
@@ -572,9 +569,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
-                    side: const BorderSide(
-                      color: SovereignColors.controlBorder,
-                    ),
+                    side: const BorderSide(color: AppTheme.controlBorder),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -601,7 +596,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                         ),
                       ).copyWith(
                         side: AppTheme.focusableBorderSide(
-                          SovereignColors.controlBorder,
+                          AppTheme.controlBorder,
                         ),
                       ),
                 ),
@@ -635,9 +630,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ).copyWith(
-                  side: AppTheme.focusableBorderSide(
-                    SovereignColors.controlBorder,
-                  ),
+                  side: AppTheme.focusableBorderSide(AppTheme.controlBorder),
                 ),
           ),
         ],
@@ -671,9 +664,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ).copyWith(
-                    side: AppTheme.focusableBorderSide(
-                      SovereignColors.controlBorder,
-                    ),
+                    side: AppTheme.focusableBorderSide(AppTheme.controlBorder),
                   ),
             ),
           ),

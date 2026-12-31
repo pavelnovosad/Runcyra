@@ -212,7 +212,7 @@ class StatBar extends StatelessWidget {
               builder: (context, value, _) => LinearProgressIndicator(
                 value: value,
                 minHeight: 4,
-                backgroundColor: SovereignColors.progressTrack,
+                backgroundColor: AppTheme.progressTrack,
                 valueColor: AlwaysStoppedAnimation(line.colour),
                 semanticsLabel: '${line.label}: ${line.value}',
               ),

@@ -556,7 +556,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
         Text(
           label,
           style: TextStyle(
-            color: SovereignColors.textTertiary,
+            color: AppTheme.textTertiary,
             fontSize: 9.5,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,

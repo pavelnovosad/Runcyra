@@ -519,7 +519,7 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 6,
                     color: metric.accent,
-                    backgroundColor: SovereignColors.progressTrack,
+                    backgroundColor: AppTheme.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

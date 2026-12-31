@@ -140,19 +140,6 @@ class RecommendationService {
     };
   }
 
-  String getExplanation(String metric) {
-    switch (metric.toLowerCase()) {
-      case 'protein':
-        return 'Essential for muscle repair and ultra-endurance recovery. Athletes should aim for 1.6-2.4g per kg of body weight.';
-      case 'carbs':
-        return 'The primary fuel for high-intensity athletics. Requirements vary from 3g/kg for recovery to 7-10g/kg for loading.';
-      case 'fat':
-        return 'Crucial for hormone production and absorption of fat-soluble vitamins (A, D, E, K).';
-      default:
-        return 'Balanced nutrition is key for peak performance.';
-    }
-  }
-
   /// Dynamically scales daily calories, carbs, protein, and hydration based on
   /// today's planned/completed training, race countdown, and gym lower-body fatigue.
   DynamicNutritionDirective calculateDynamicTrainingTargets(

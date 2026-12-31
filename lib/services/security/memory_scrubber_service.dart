@@ -37,14 +37,6 @@ class MemoryScrubber {
     // Pass 3: Zeroize
     buffer.fillRange(0, buffer.length, 0);
   }
-
-  /// Wipes an integer list in memory.
-  static void wipeList(List<int> bytes) {
-    if (bytes.isEmpty) return;
-    for (int i = 0; i < bytes.length; i++) {
-      bytes[i] = 0;
-    }
-  }
 }
 
 /// RAII container for sensitive cryptographic material and decrypted health payloads.

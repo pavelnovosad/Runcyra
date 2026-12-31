@@ -13,24 +13,8 @@ const StravaConnection = require('../src/models/StravaConnection');
 const StravaService = require('../src/services/stravaService');
 const SyncService = require('../src/services/syncService');
 const syncJobsRepo = require('../src/features/activities/SyncJobsRepository');
-const gamificationController = require('../src/controllers/gamificationController');
 const redisService = require('../src/services/redisService');
 const db = require('../src/config/database');
-
-function makeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(c) {
-      this.statusCode = c;
-      return this;
-    },
-    json(p) {
-      this.body = p;
-      return this;
-    },
-  };
-}
 
 test('Batch 801 (b79137a8, b8515e06, e96724e0): versioned migrations apply forward and roll back cleanly', async () => {
   const idxMigration = MIGRATIONS.find(
@@ -193,7 +177,6 @@ test('Batch 801 (b8515e06): SyncService trims redundant token decryption, split 
       connection: { user_id: 'u-sync-801', strava_athlete_id: 'ath-801' },
       accessToken: 'tok',
       existingState: null,
-      skipGamificationRefresh: true,
       skipSyncJobTracking: true,
     });
     assert.equal(deleteSplitCalls, 0, 'New activity insert must skip deleteByActivityId');
@@ -204,7 +187,6 @@ test('Batch 801 (b8515e06): SyncService trims redundant token decryption, split 
       connection: { user_id: 'u-sync-801', strava_athlete_id: 'ath-801' },
       accessToken: 'tok',
       existingState: { id: 'upd-act-801', has_detailed_streams: false },
-      skipGamificationRefresh: true,
       skipSyncJobTracking: true,
     });
     assert.equal(deleteSplitCalls, 1, 'Existing activity enrichment must still clear stale splits');
@@ -223,174 +205,6 @@ test('Batch 801 (b8515e06): SyncService trims redundant token decryption, split 
   }
 });
 
-test('Batch 801 (e96724e0): getProfile coalesces concurrent misses, reads summary table, expires stale streaks live, and leaderboard trims aroundUser', async () => {
-  gamificationController.clearGamificationCaches();
-  let summaryQueries = 0;
-  let weeklyQueries = 0;
-
-  // 5 days ago -> streak must reset live to 0 even though summary column still holds 9
-  const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const mockPool = {
-    query: async (sql) => {
-      if (sql.includes('FROM user_gamification_summary') && sql.includes('WHERE user_id = $1')) {
-        summaryQueries++;
-        await new Promise((r) => setTimeout(r, 20));
-        return {
-          rows: [
-            {
-              total_runs: 12,
-              total_distance_meters: 120000,
-              farthest_run: 21500,
-              best_5k_seconds: 1200,
-              best_marathon_seconds: null,
-              current_streak: 9,
-              longest_streak: 14,
-              total_xp: 900,
-              level: 1,
-              last_activity_date: fiveDaysAgo,
-            },
-          ],
-        };
-      }
-      if (sql.includes("INTERVAL '7 days'")) {
-        weeklyQueries++;
-        return { rows: [{ weekly_volume_meters: 15000 }] };
-      }
-      if (sql.includes('ARRAY_AGG')) {
-        throw new Error('getProfile must not run full-history ARRAY_AGG scan on existing summary');
-      }
-      // Leaderboard query
-      const rows = Array.from({ length: 12 }, (_, i) => ({
-        user_id: `lb-u-${i + 1}`,
-        total_runs: 100 - i,
-        total_distance_meters: 500000 - i * 1000,
-        current_streak: 5,
-        total_xp: 5000 - i * 100,
-        level: 6,
-      }));
-      return { rows };
-    },
-  };
-
-  const fakeApp = { get: (k) => (k === 'db' ? mockPool : undefined) };
-  const responses = await Promise.all(
-    Array.from({ length: 10 }, () => {
-      const res = makeRes();
-      return gamificationController
-        .getProfile({ params: { userId: 'u-prof-801' }, app: fakeApp }, res, () => {})
-        .then(() => res);
-    })
-  );
-
-  assert.equal(summaryQueries, 1, '10 concurrent profile misses must coalesce into 1 summary read');
-  assert.equal(weeklyQueries, 1, '10 concurrent profile misses must coalesce into 1 7-day read');
-  for (const r of responses) {
-    assert.equal(r.statusCode, 200);
-    assert.equal(r.body.streak.currentStreak, 0, 'Expired streak must reset live before sweep');
-    assert.equal(r.body.streak.streakActive, false);
-    assert.equal(r.body.streak.longestStreak, 14);
-    assert.equal(r.body.stats.totalRuns, 12);
-    assert.equal(r.body.stats.totalDistance, 120);
-  }
-
-  // Leaderboard: caller IN top200 -> aroundUser is []
-  const lbInRes = makeRes();
-  await gamificationController.getGlobalLeaderboard(
-    { userId: 'lb-u-1', app: fakeApp },
-    lbInRes,
-    () => {}
-  );
-  assert.equal(lbInRes.body.top200.length, 12);
-  assert.equal(lbInRes.body.aroundUser.length, 0);
-
-  // Leaderboard: caller OUTSIDE top200 -> aroundUser bounded to <= 5 entries
-  const lbOutRes = makeRes();
-  await gamificationController.getGlobalLeaderboard(
-    { userId: 'outside-user-999', app: fakeApp },
-    lbOutRes,
-    () => {}
-  );
-  assert.equal(lbOutRes.body.top200.length, 12);
-  assert.equal(lbOutRes.body.aroundUser.length, 5);
-
-  gamificationController.clearGamificationCaches();
-});
-
-test('Batch 840: invalidateUserGamificationCache evicts profile and blocks stale in-flight write', async () => {
-  gamificationController.clearGamificationCaches();
-  let queryCalls = 0;
-  let releaseQuery;
-  const queryGate = new Promise((resolve) => {
-    releaseQuery = resolve;
-  });
-  const fakeApp = {
-    get: () => ({
-      query: async (sql) => {
-        if (sql.includes('FROM user_gamification_summary')) {
-          queryCalls += 1;
-          await queryGate;
-          return {
-            rows: [
-              {
-                total_runs: 5,
-                total_distance_meters: 25000,
-                farthest_run: 10000,
-                best_5k_seconds: 1500,
-                best_marathon_seconds: null,
-                current_streak: 2,
-                longest_streak: 4,
-                total_xp: 500,
-                level: 1,
-                last_activity_date: new Date().toISOString(),
-              },
-            ],
-          };
-        }
-        return { rows: [{ weekly_volume_meters: 10000 }] };
-      },
-    }),
-  };
-
-  const makeRes = () => ({
-    statusCode: 200,
-    body: null,
-    status(c) {
-      this.statusCode = c;
-      return this;
-    },
-    json(p) {
-      this.body = p;
-      return this;
-    },
-  });
-
-  const firstRes = makeRes();
-  const firstPromise = gamificationController.getProfile(
-    { params: { userId: 'gdpr-race-user' }, app: fakeApp },
-    firstRes,
-    () => {}
-  );
-  await new Promise((r) => setTimeout(r, 15));
-  await gamificationController.invalidateUserGamificationCache('gdpr-race-user');
-  releaseQuery();
-  await firstPromise;
-
-  // After invalidation + completion of stale in-flight query, a fresh read MUST re-query DB.
-  const secondRes = makeRes();
-  const secondPromise = gamificationController.getProfile(
-    { params: { userId: 'gdpr-race-user' }, app: fakeApp },
-    secondRes,
-    () => {}
-  );
-  await secondPromise;
-  assert.ok(
-    queryCalls >= 2,
-    `Expected stale in-flight write to be blocked, got ${queryCalls} queries`
-  );
-  gamificationController.clearGamificationCaches();
-});
-
 test.after(async () => {
-  gamificationController.clearGamificationCaches();
   await Promise.allSettled([redisService.closeRedisClient(), db.pool.end()]);
 });

@@ -407,7 +407,7 @@ class _DeviceCompromisedScreen extends StatelessWidget {
                             foregroundColor: Colors.white,
                           ).copyWith(
                             side: AppTheme.focusableBorderSide(
-                              SovereignColors.controlBorder,
+                              AppTheme.controlBorder,
                             ),
                           ),
                       icon: const Icon(Icons.support_agent_rounded, size: 18),
@@ -1465,7 +1465,7 @@ class _RuncyraStartupScreenState extends State<_RuncyraStartupScreen>
                           'ATHLETIC INTELLIGENCE',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: SovereignColors.textTertiary,
+                            color: AppTheme.textTertiary,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 3.2,

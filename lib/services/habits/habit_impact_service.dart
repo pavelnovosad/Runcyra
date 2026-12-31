@@ -104,7 +104,7 @@ class HabitImpactReport {
   final int loggedDaysCount;
 
   Color get accentColor =>
-      isPositive ? SovereignColors.recoveryEmerald : SovereignColors.alertCoral;
+      isPositive ? AppTheme.recoveryEmerald : AppTheme.alertCoral;
 }
 
 /// Service managing the 5-second rapid habit check-in and calculating biometric correlations.

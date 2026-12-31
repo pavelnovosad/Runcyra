@@ -428,7 +428,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                       borderRadius: BorderRadius.circular(3),
                       child: LinearProgressIndicator(
                         value: isLast ? null : 1.0 - prog,
-                        backgroundColor: SovereignColors.progressTrack,
+                        backgroundColor: AppTheme.progressTrack,
                         valueColor: AlwaysStoppedAnimation(
                           prog < 0.2
                               ? _green
@@ -1578,7 +1578,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: r.athleteMudSplatter,
-                    backgroundColor: SovereignColors.progressTrack,
+                    backgroundColor: AppTheme.progressTrack,
                     valueColor: const AlwaysStoppedAnimation<Color>(_gold),
                     minHeight: 8,
                     semanticsLabel: 'Mud splatter',
@@ -1952,7 +1952,7 @@ class _AnimatedGainBar extends AnimatedWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: SovereignColors.progressTrack,
+              backgroundColor: AppTheme.progressTrack,
               valueColor: AlwaysStoppedAnimation(barColour),
               minHeight: 8,
               semanticsLabel: '$label: +$value',

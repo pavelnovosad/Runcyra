@@ -26,6 +26,8 @@ class MapConquestContributionSummary {
 
 class MapConquestSeasonService {
   static final DateTime _anchor = DateTime(2026, 1, 1);
+  static Future<SharedPreferences> _getPrefs() =>
+      SharedPreferences.getInstance();
 
   static void _recordSeasonError(Object error, StackTrace stackTrace) {
     unawaited(
@@ -91,7 +93,7 @@ class MapConquestSeasonService {
   /// Load claimed milestones from persistent storage
   static Future<Set<String>> getClaimedMilestones() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final list = prefs.getStringList(_claimedMilestonesKey);
       return list?.toSet() ?? <String>{};
     } catch (e, st) {
@@ -103,7 +105,7 @@ class MapConquestSeasonService {
   /// Mark milestone as claimed in storage
   static Future<void> claimMilestone(String milestoneId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getStringList(_claimedMilestonesKey) ?? <String>[];
       if (!current.contains(milestoneId)) {
         current.add(milestoneId);
@@ -119,7 +121,7 @@ class MapConquestSeasonService {
   /// Load equipped relics from persistent storage
   static Future<Set<String>> getEquippedRelics() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final list = prefs.getStringList(_equippedRelicsKey);
       return list?.toSet() ?? <String>{'relic_radar'};
     } catch (e, st) {
@@ -131,7 +133,7 @@ class MapConquestSeasonService {
   /// Toggle relic equipped status
   static Future<Set<String>> toggleRelicEquip(String relicId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current =
           (prefs.getStringList(_equippedRelicsKey) ?? <String>['relic_radar'])
               .toSet();
@@ -155,7 +157,7 @@ class MapConquestSeasonService {
   /// Load fortified sectors from persistent storage
   static Future<Map<String, DateTime>> getFortifiedSectors() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_fortifiedSectorsKey);
       if (raw == null) return <String, DateTime>{};
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -181,7 +183,7 @@ class MapConquestSeasonService {
     Duration duration = const Duration(hours: 48),
   }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = await getFortifiedSectors();
       current[sectorId] = DateTime.now().add(duration);
       final encoded = jsonEncode(
@@ -197,7 +199,7 @@ class MapConquestSeasonService {
   /// Load claimed supply drops
   static Future<Set<String>> getClaimedSupplyDrops() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getStringList(_claimedSupplyDropsKey)?.toSet() ?? <String>{};
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -208,7 +210,7 @@ class MapConquestSeasonService {
   /// Claim a tactical supply drop
   static Future<void> claimSupplyDrop(String dropId, int crystals) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getStringList(_claimedSupplyDropsKey) ?? <String>[];
       if (!current.contains(dropId)) {
         current.add(dropId);
@@ -224,7 +226,7 @@ class MapConquestSeasonService {
   /// Load sectors where the player is crowned Overlord
   static Future<Set<String>> getOverlordSectors() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getStringList(_overlordSectorsKey)?.toSet() ?? <String>{};
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -235,7 +237,7 @@ class MapConquestSeasonService {
   /// Claim victory over a guardian and become Sector Overlord
   static Future<void> claimOverlordSector(String sectorId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getStringList(_overlordSectorsKey) ?? <String>[];
       if (!current.contains(sectorId)) {
         current.add(sectorId);
@@ -251,7 +253,7 @@ class MapConquestSeasonService {
   /// Load levels of relics
   static Future<Map<String, int>> getRelicLevels() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_relicLevelsKey);
       if (raw == null) return <String, int>{};
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -267,7 +269,7 @@ class MapConquestSeasonService {
     try {
       final balance = await getNanoCrystals();
       if (balance < cost) return false;
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final levels = await getRelicLevels();
       final currentLvl = levels[relicId] ?? 1;
       if (currentLvl >= 3) return false;
@@ -285,7 +287,7 @@ class MapConquestSeasonService {
   /// Load player Nano-Crystals balance
   static Future<int> getNanoCrystals() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getInt(_nanoCrystalsKey) ?? 320;
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -296,7 +298,7 @@ class MapConquestSeasonService {
   /// Add Nano-Crystals
   static Future<void> addNanoCrystals(int amount) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getInt(_nanoCrystalsKey) ?? 320;
       await prefs.setInt(_nanoCrystalsKey, current + amount);
     } catch (e, st) {
@@ -307,7 +309,7 @@ class MapConquestSeasonService {
   /// Spend Nano-Crystals
   static Future<void> spendNanoCrystals(int amount) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getInt(_nanoCrystalsKey) ?? 320;
       await prefs.setInt(_nanoCrystalsKey, math.max(0, current - amount));
     } catch (e, st) {
@@ -318,7 +320,7 @@ class MapConquestSeasonService {
   /// Load Conquest War Chest charge (0-100%)
   static Future<int> getWarChestCharge() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getInt(_warChestChargeKey) ?? 45;
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -329,7 +331,7 @@ class MapConquestSeasonService {
   /// Charge the war chest
   static Future<void> chargeWarChest(int amount) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getInt(_warChestChargeKey) ?? 45;
       await prefs.setInt(_warChestChargeKey, math.min(100, current + amount));
     } catch (e, st) {
@@ -340,7 +342,7 @@ class MapConquestSeasonService {
   /// Get current streak from preferences
   static Future<int> getConquestStreak() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getInt(_conquestStreakKey) ?? 3;
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -351,7 +353,7 @@ class MapConquestSeasonService {
   /// Set current streak in preferences
   static Future<void> setConquestStreak(int streak) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setInt(_conquestStreakKey, streak);
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -361,7 +363,7 @@ class MapConquestSeasonService {
   /// Get current treasury score from preferences
   static Future<int> getTreasuryScore() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getInt(_treasuryScoreKey) ?? 0;
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -372,7 +374,7 @@ class MapConquestSeasonService {
   /// Add points to faction treasury score
   static Future<void> addTreasuryScore(int pts) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getInt(_treasuryScoreKey) ?? 0;
       await prefs.setInt(_treasuryScoreKey, current + pts);
     } catch (e, st) {
@@ -383,7 +385,7 @@ class MapConquestSeasonService {
   /// Open war chest and grant premium reward
   static Future<int> openWarChest() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setInt(_warChestChargeKey, 0);
       const bonusReward = 260;
       await addNanoCrystals(bonusReward);
@@ -397,7 +399,7 @@ class MapConquestSeasonService {
   /// Load defended sieges
   static Future<Set<String>> getDefendedSieges() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getStringList(_defendedSiegesKey)?.toSet() ?? <String>{};
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -412,7 +414,7 @@ class MapConquestSeasonService {
     int rewardDividendPts = 300,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getStringList(_defendedSiegesKey) ?? <String>[];
       if (!current.contains(siegeId)) {
         current.add(siegeId);
@@ -428,7 +430,7 @@ class MapConquestSeasonService {
   /// Load accepted contracts
   static Future<Set<String>> getAcceptedContracts() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getStringList(_acceptedContractsKey)?.toSet() ?? <String>{};
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -439,7 +441,7 @@ class MapConquestSeasonService {
   /// Accept a contract
   static Future<void> acceptContract(String contractId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getStringList(_acceptedContractsKey) ?? <String>[];
       if (!current.contains(contractId)) {
         current.add(contractId);
@@ -453,7 +455,7 @@ class MapConquestSeasonService {
   /// Abandon a contract
   static Future<void> abandonContract(String contractId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getStringList(_acceptedContractsKey) ?? <String>[];
       current.remove(contractId);
       await prefs.setStringList(_acceptedContractsKey, current);
@@ -465,7 +467,7 @@ class MapConquestSeasonService {
   /// Load completed contracts
   static Future<Set<String>> getCompletedContracts() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getStringList(_completedContractsKey)?.toSet() ?? <String>{};
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -476,7 +478,7 @@ class MapConquestSeasonService {
   /// Complete a contract
   static Future<void> completeContract(String contractId, int crystals) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current = prefs.getStringList(_completedContractsKey) ?? <String>[];
       if (!current.contains(contractId)) {
         current.add(contractId);
@@ -492,7 +494,7 @@ class MapConquestSeasonService {
   /// Load defeated titan bosses
   static Future<Set<String>> getDefeatedTitanBosses() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       return prefs.getStringList(_defeatedTitanBossesKey)?.toSet() ??
           <String>{};
     } catch (e, st) {
@@ -504,7 +506,7 @@ class MapConquestSeasonService {
   /// Defeat a titan boss
   static Future<void> defeatTitanBoss(String bossId, int crystals) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final current =
           prefs.getStringList(_defeatedTitanBossesKey) ?? <String>[];
       if (!current.contains(bossId)) {
@@ -521,7 +523,7 @@ class MapConquestSeasonService {
   /// Load all player hex buildings
   static Future<Map<String, ConquestHexBuilding>> getHexBuildings() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_hexBuildingsKey);
       if (raw == null) return <String, ConquestHexBuilding>{};
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -576,7 +578,7 @@ class MapConquestSeasonService {
       );
 
       currentBuildings[hexId] = updatedBuilding;
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final encoded = currentBuildings.map((k, v) => MapEntry(k, v.toJson()));
       await prefs.setString(_hexBuildingsKey, jsonEncode(encoded));
       await spendNanoCrystals(cost);
@@ -596,7 +598,7 @@ class MapConquestSeasonService {
       if (existing == null) return false;
 
       currentBuildings.remove(hexId);
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final encoded = currentBuildings.map((k, v) => MapEntry(k, v.toJson()));
       await prefs.setString(_hexBuildingsKey, jsonEncode(encoded));
       final refund = (existing.type.baseCost * 0.5).round();
@@ -613,7 +615,7 @@ class MapConquestSeasonService {
     ll.LatLng? userLocation,
   }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_anomaliesKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -709,7 +711,7 @@ class MapConquestSeasonService {
       );
       anomalies[index] = target;
 
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _anomaliesKey,
         jsonEncode(anomalies.map((a) => a.toJson()).toList()),
@@ -727,7 +729,7 @@ class MapConquestSeasonService {
   /// Load dynamic frontline sectors and rival border pressure
   static Future<List<ConquestFrontlineSector>> getFrontlineSectors() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_frontlineSectorsKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -788,7 +790,7 @@ class MapConquestSeasonService {
       );
       list[index] = updated;
 
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _frontlineSectorsKey,
         jsonEncode(list.map((s) => s.toJson()).toList()),
@@ -805,7 +807,7 @@ class MapConquestSeasonService {
   /// Load active offline ghost duel if any
   static Future<ConquestGhostDuel?> getActiveGhostDuel() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_activeGhostDuelKey);
       if (raw == null) return null;
       return ConquestGhostDuel.fromJson(
@@ -845,7 +847,7 @@ class MapConquestSeasonService {
         crystalReward: (targetDistanceKm * 60).round().clamp(150, 600),
       );
 
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(_activeGhostDuelKey, jsonEncode(duel.toJson()));
       return true;
     } catch (e, st) {
@@ -857,7 +859,7 @@ class MapConquestSeasonService {
   /// Cancel current ghost duel
   static Future<void> cancelGhostDuel() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.remove(_activeGhostDuelKey);
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -867,7 +869,7 @@ class MapConquestSeasonService {
   /// Get completed ghost duels history
   static Future<List<ConquestGhostDuel>> getCompletedGhostDuels() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_completedGhostDuelsKey);
       if (raw == null) return const [];
       final list = (jsonDecode(raw) as List<dynamic>)
@@ -887,7 +889,7 @@ class MapConquestSeasonService {
     List<GpsRoute>? routes,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_speedTrapsKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -913,7 +915,7 @@ class MapConquestSeasonService {
   /// Save speed traps
   static Future<void> saveSpeedTraps(List<ConquestSpeedTrap> traps) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _speedTrapsKey,
         jsonEncode(traps.map((t) => t.toJson()).toList()),
@@ -953,7 +955,7 @@ class MapConquestSeasonService {
   ]) async {
     final now = referenceDate ?? DateTime.now();
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_emergencyIncursionsKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -982,7 +984,7 @@ class MapConquestSeasonService {
     List<ConquestEmergencyIncursion> incursions,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _emergencyIncursionsKey,
         jsonEncode(incursions.map((i) => i.toJson()).toList()),
@@ -1019,7 +1021,7 @@ class MapConquestSeasonService {
   ]) async {
     final now = referenceDate ?? DateTime.now();
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_districtGovernorKey);
       if (raw != null) {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -1046,7 +1048,7 @@ class MapConquestSeasonService {
     ConquestDistrictGovernor governor,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _districtGovernorKey,
         jsonEncode(governor.toJson()),
@@ -1117,7 +1119,7 @@ class MapConquestSeasonService {
   /// Load crafted Nanite Boosters from persistent storage
   static Future<List<ConquestNaniteBooster>> getNaniteBoosters() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_naniteBoostersKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -1145,7 +1147,7 @@ class MapConquestSeasonService {
     List<ConquestNaniteBooster> boosters,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _naniteBoostersKey,
         jsonEncode(boosters.map((b) => b.toJson()).toList()),
@@ -1270,7 +1272,7 @@ class MapConquestSeasonService {
     List<GpsRoute>? routes,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_biomeMasteriesKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -1294,7 +1296,7 @@ class MapConquestSeasonService {
     List<ConquestBiomeMastery> masteries,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _biomeMasteriesKey,
         jsonEncode(masteries.map((m) => m.toJson()).toList()),
@@ -1366,7 +1368,7 @@ class MapConquestSeasonService {
   ]) async {
     final now = referenceDate ?? DateTime.now();
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_patrolDronesKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -1409,7 +1411,7 @@ class MapConquestSeasonService {
   /// Save patrol drones
   static Future<void> savePatrolDrones(List<ConquestPatrolDrone> drones) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _patrolDronesKey,
         jsonEncode(drones.map((d) => d.toJson()).toList()),
@@ -1531,7 +1533,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_expeditionsKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -1556,7 +1558,7 @@ class MapConquestSeasonService {
     List<ConquestExpedition> expeditions,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _expeditionsKey,
         jsonEncode(expeditions.map((e) => e.toJson()).toList()),
@@ -1659,7 +1661,7 @@ class MapConquestSeasonService {
   ]) async {
     final now = referenceDate ?? DateTime.now();
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_warBannersKey);
       if (raw != null) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -1685,7 +1687,7 @@ class MapConquestSeasonService {
   /// Save war banners to storage
   static Future<void> saveWarBanners(List<ConquestWarBanner> banners) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _warBannersKey,
         jsonEncode(banners.map((b) => b.toJson()).toList()),
@@ -1843,7 +1845,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_kineticRunesKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultKineticRunes(routes, now);
@@ -1866,7 +1868,7 @@ class MapConquestSeasonService {
   /// Save kinetic runes
   static Future<void> saveKineticRunes(List<ConquestKineticRune> runes) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _kineticRunesKey,
         jsonEncode(runes.map((r) => r.toJson()).toList()),
@@ -1992,7 +1994,7 @@ class MapConquestSeasonService {
     DateTime? referenceDate,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_citadelRaidsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultCitadelRaids(routes, referenceDate);
@@ -2015,7 +2017,7 @@ class MapConquestSeasonService {
   /// Save enemy faction citadel raids to persistent storage
   static Future<void> saveCitadelRaids(List<ConquestCitadelRaid> raids) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _citadelRaidsKey,
         jsonEncode(raids.map((r) => r.toJson()).toList()),
@@ -2118,7 +2120,7 @@ class MapConquestSeasonService {
     DateTime? referenceDate,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_cyberAugmentsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultCyberAugments(routes, referenceDate);
@@ -2143,7 +2145,7 @@ class MapConquestSeasonService {
     List<ConquestCyberAugment> augments,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _cyberAugmentsKey,
         jsonEncode(augments.map((a) => a.toJson()).toList()),
@@ -2293,7 +2295,7 @@ class MapConquestSeasonService {
     DateTime? referenceDate,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_specialOperationsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultSpecialOperations(routes, referenceDate);
@@ -2318,7 +2320,7 @@ class MapConquestSeasonService {
     List<ConquestSpecialOperation> operations,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _specialOperationsKey,
         jsonEncode(operations.map((o) => o.toJson()).toList()),
@@ -2492,7 +2494,7 @@ class MapConquestSeasonService {
   /// Load combat doctrines from storage or initialize defaults
   static Future<List<ConquestCombatDoctrine>> getCombatDoctrines() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_combatDoctrinesKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultCombatDoctrines();
@@ -2517,7 +2519,7 @@ class MapConquestSeasonService {
     List<ConquestCombatDoctrine> doctrines,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _combatDoctrinesKey,
         jsonEncode(doctrines.map((d) => d.toJson()).toList()),
@@ -2687,7 +2689,7 @@ class MapConquestSeasonService {
   /// Load supply convoys from storage or initialize defaults
   static Future<List<ConquestSupplyConvoy>> getSupplyConvoys() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_supplyConvoysKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultSupplyConvoys();
@@ -2712,7 +2714,7 @@ class MapConquestSeasonService {
     List<ConquestSupplyConvoy> convoys,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _supplyConvoysKey,
         jsonEncode(convoys.map((c) => c.toJson()).toList()),
@@ -2799,7 +2801,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_orbitalSatellitesKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultOrbitalSatellites(routes, now);
@@ -2826,7 +2828,7 @@ class MapConquestSeasonService {
     List<ConquestOrbitalSatellite> satellites,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _orbitalSatellitesKey,
         jsonEncode(satellites.map((s) => s.toJson()).toList()),
@@ -2959,7 +2961,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_geothermalDrillsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultGeothermalDrills(routes, now);
@@ -2986,7 +2988,7 @@ class MapConquestSeasonService {
     List<ConquestGeothermalDrill> drills,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _geothermalDrillsKey,
         jsonEncode(drills.map((d) => d.toJson()).toList()),
@@ -3093,7 +3095,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_hyperloopLinesKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultHyperloopLines(routes, now);
@@ -3120,7 +3122,7 @@ class MapConquestSeasonService {
     List<ConquestHyperloopLine> lines,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _hyperloopLinesKey,
         jsonEncode(lines.map((l) => l.toJson()).toList()),
@@ -3251,7 +3253,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_fusionReactorsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultFusionReactors(routes, now);
@@ -3278,7 +3280,7 @@ class MapConquestSeasonService {
     List<ConquestFusionReactor> reactors,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _fusionReactorsKey,
         jsonEncode(reactors.map((r) => r.toJson()).toList()),
@@ -3471,7 +3473,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_forwardBasesKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultForwardBases(routes, now);
@@ -3496,7 +3498,7 @@ class MapConquestSeasonService {
   /// Save forward operating bases to storage
   static Future<void> saveForwardBases(List<ConquestForwardBase> bases) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _forwardBasesKey,
         jsonEncode(bases.map((b) => b.toJson()).toList()),
@@ -3672,7 +3674,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_regionalWondersKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultRegionalWonders(routes, now);
@@ -3699,7 +3701,7 @@ class MapConquestSeasonService {
     List<ConquestRegionalWonder> wonders,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _regionalWondersKey,
         jsonEncode(wonders.map((w) => w.toJson()).toList()),
@@ -3856,7 +3858,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_chronoRiftsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultChronoRifts(now);
@@ -3878,7 +3880,7 @@ class MapConquestSeasonService {
   /// Save Precursor Chrono-Rifts to storage
   static Future<void> saveChronoRifts(List<ConquestChronoRift> rifts) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _chronoRiftsKey,
         jsonEncode(rifts.map((r) => r.toJson()).toList()),
@@ -4026,7 +4028,7 @@ class MapConquestSeasonService {
   /// Load Modular Nanite Bio-Mech Exo-Chassis from storage or initialize defaults
   static Future<ConquestExoChassis> getExoChassis() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_exoChassisKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultExoChassis();
@@ -4045,7 +4047,7 @@ class MapConquestSeasonService {
   /// Save Modular Nanite Bio-Mech Exo-Chassis to storage
   static Future<void> saveExoChassis(ConquestExoChassis chassis) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(_exoChassisKey, jsonEncode(chassis.toJson()));
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -4287,7 +4289,7 @@ class MapConquestSeasonService {
   /// Load tactical gadgets from storage or initialize defaults
   static Future<List<ConquestTacticalGadget>> getTacticalGadgets() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_tacticalGadgetsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultTacticalGadgets();
@@ -4312,7 +4314,7 @@ class MapConquestSeasonService {
     List<ConquestTacticalGadget> gadgets,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final encoded = jsonEncode(gadgets.map((g) => g.toJson()).toList());
       await prefs.setString(_tacticalGadgetsKey, encoded);
     } catch (e, st) {
@@ -4570,7 +4572,7 @@ class MapConquestSeasonService {
   /// Load active drafted perk cards from storage
   static Future<List<ConquestRoguelitePerkCard>> getActivePerkCards() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_activePerkCardsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultPerkCards();
@@ -4597,7 +4599,7 @@ class MapConquestSeasonService {
     List<ConquestRoguelitePerkCard> cards,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final encoded = jsonEncode(cards.map((c) => c.toJson()).toList());
       await prefs.setString(_activePerkCardsKey, encoded);
     } catch (e, st) {
@@ -4702,7 +4704,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_worldEventsKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultWorldEvents(routes ?? const [], now);
@@ -4724,7 +4726,7 @@ class MapConquestSeasonService {
   /// Save world events to persistent storage
   static Future<void> saveWorldEvents(List<ConquestWorldEvent> events) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final encoded = jsonEncode(events.map((e) => e.toJson()).toList());
       await prefs.setString(_worldEventsKey, encoded);
     } catch (e, st) {
@@ -4853,7 +4855,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_grandPrixStateKey);
       final ref = now ?? DateTime.now();
       if (raw != null && raw.isNotEmpty) {
@@ -4881,7 +4883,7 @@ class MapConquestSeasonService {
     ConquestSundayGrandPrixState state,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(_grandPrixStateKey, jsonEncode(state.toJson()));
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -4917,7 +4919,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_kineticComboStateKey);
       final ref = now ?? DateTime.now();
       if (raw != null && raw.isNotEmpty) {
@@ -4945,7 +4947,7 @@ class MapConquestSeasonService {
     ConquestKineticComboState state,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(_kineticComboStateKey, jsonEncode(state.toJson()));
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -5014,7 +5016,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_sectorBiomeAnomaliesKey);
       final ref = now ?? DateTime.now();
       if (raw != null && raw.isNotEmpty) {
@@ -5047,7 +5049,7 @@ class MapConquestSeasonService {
     List<ConquestSectorBiomeAnomaly> anomalies,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _sectorBiomeAnomaliesKey,
         jsonEncode(anomalies.map((a) => a.toJson()).toList()),
@@ -5131,7 +5133,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_bountyContractsKey);
       final ref = now ?? DateTime.now();
       if (raw != null && raw.isNotEmpty) {
@@ -5162,7 +5164,7 @@ class MapConquestSeasonService {
     List<ConquestBountyContract> bounties,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _bountyContractsKey,
         jsonEncode(bounties.map((b) => b.toJson()).toList()),
@@ -5272,7 +5274,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_districtBeltsKey);
       if (raw != null && raw.isNotEmpty) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -5297,7 +5299,7 @@ class MapConquestSeasonService {
     List<ConquestDistrictBelt> belts,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _districtBeltsKey,
         jsonEncode(belts.map((b) => b.toJson()).toList()),
@@ -5425,7 +5427,7 @@ class MapConquestSeasonService {
   /// Load or generate offline Cyber-Companions
   static Future<List<ConquestCompanion>> getCompanions([DateTime? now]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_companionsKey);
       if (raw != null && raw.isNotEmpty) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -5448,7 +5450,7 @@ class MapConquestSeasonService {
   /// Save Cyber-Companions
   static Future<void> saveCompanions(List<ConquestCompanion> companions) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _companionsKey,
         jsonEncode(companions.map((c) => c.toJson()).toList()),
@@ -5579,7 +5581,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_sabotageTargetsKey);
       if (raw != null && raw.isNotEmpty) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -5604,7 +5606,7 @@ class MapConquestSeasonService {
     List<ConquestSabotageTarget> targets,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _sabotageTargetsKey,
         jsonEncode(targets.map((t) => t.toJson()).toList()),
@@ -5671,7 +5673,7 @@ class MapConquestSeasonService {
   /// Load or generate offline Decryption Disks
   static Future<List<ConquestDecryptionDisk>> getDecryptionDisks() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_decryptionDisksKey);
       if (raw != null && raw.isNotEmpty) {
         final list = (jsonDecode(raw) as List<dynamic>)
@@ -5696,7 +5698,7 @@ class MapConquestSeasonService {
     List<ConquestDecryptionDisk> disks,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(
         _decryptionDisksKey,
         jsonEncode(disks.map((d) => d.toJson()).toList()),
@@ -5730,7 +5732,7 @@ class MapConquestSeasonService {
     DateTime? referenceDate,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_decryptionTerminalKey);
       if (raw != null && raw.isNotEmpty) {
         final state = ConquestDecryptionTerminalState.fromJson(
@@ -5752,7 +5754,7 @@ class MapConquestSeasonService {
     ConquestDecryptionTerminalState state,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(_decryptionTerminalKey, jsonEncode(state.toJson()));
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -5869,7 +5871,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_blackMarketStateKey);
       if (raw == null || raw.isEmpty) {
         final defaults = _buildDefaultBlackMarketState(now);
@@ -5903,7 +5905,7 @@ class MapConquestSeasonService {
     ConquestBlackMarketState state,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(_blackMarketStateKey, jsonEncode(state.toJson()));
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -6271,7 +6273,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_warCouncilStateKey);
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -6290,7 +6292,7 @@ class MapConquestSeasonService {
   /// Save Faction Sky Dreadnought & War Council State
   static Future<void> saveWarCouncilState(ConquestWarCouncilState state) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(_warCouncilStateKey, jsonEncode(state.toJson()));
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -6608,7 +6610,7 @@ class MapConquestSeasonService {
     DateTime? now,
   ]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       final raw = prefs.getString(_apexExpansionStateKey);
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -6629,7 +6631,7 @@ class MapConquestSeasonService {
     ConquestApexExpansionState state,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getPrefs();
       await prefs.setString(_apexExpansionStateKey, jsonEncode(state.toJson()));
     } catch (e, st) {
       _recordSeasonError(e, st);
@@ -9942,7 +9944,7 @@ class MapConquestSeasonService {
 
         final completedDuels = (await getCompletedGhostDuels()).toList();
         completedDuels.insert(0, resolvedGhostDuel);
-        final prefs = await SharedPreferences.getInstance();
+        final prefs = await _getPrefs();
         await prefs.setString(
           _completedGhostDuelsKey,
           jsonEncode(completedDuels.take(20).map((d) => d.toJson()).toList()),

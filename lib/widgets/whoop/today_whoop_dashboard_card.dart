@@ -171,7 +171,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     strokeWidth: 2,
                     semanticsLabel: 'Loading'.tr(),
                     color: AppTheme.resolveLightForeground(
-                      SovereignColors.recoveryEmerald,
+                      AppTheme.recoveryEmerald,
                       AppTheme.shellSurface,
                       minRatio: 4.5,
                     ),
@@ -241,10 +241,10 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: SovereignColors.alertCoral.withValues(alpha: 0.12),
+              color: AppTheme.alertCoral.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: SovereignColors.alertCoral.withValues(alpha: 0.35),
+                color: AppTheme.alertCoral.withValues(alpha: 0.35),
                 width: 0.8,
               ),
             ),
@@ -254,7 +254,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 Icon(
                   Icons.warning_amber_rounded,
                   color: AppTheme.resolveLightForeground(
-                    SovereignColors.alertCoral,
+                    AppTheme.alertCoral,
                     AppTheme.shellSurface,
                     tintAlpha: 0.12,
                     minRatio: 3.0,
@@ -525,8 +525,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     unit: '',
                     deltaText: '${snapshot.sleepPerformancePercent}% potřeby',
                     deltaColor: snapshot.sleepPerformancePercent >= 85
-                        ? SovereignColors.recoveryEmerald
-                        : SovereignColors.warningAmber,
+                        ? AppTheme.recoveryEmerald
+                        : AppTheme.warningAmber,
                     subtitle: snapshot.sleepDebtMinutes > 0
                         ? 'Dluh +${snapshot.sleepDebtMinutes}m'
                         : 'Bez dluhu',
@@ -548,8 +548,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                         ? 'Zvýšený'
                         : 'V normě',
                     deltaColor: snapshot.isSicknessWarning
-                        ? SovereignColors.alertCoral
-                        : SovereignColors.recoveryEmerald,
+                        ? AppTheme.alertCoral
+                        : AppTheme.recoveryEmerald,
                     subtitle: snapshot.isSicknessWarning
                         ? 'Varování'
                         : 'Stabilní',
@@ -720,14 +720,10 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
     if (delta.abs() < 0.5) return const Color(0xFF6C6C70);
     if (invertGood) {
       // Lower RHR is good
-      return delta < 0
-          ? SovereignColors.recoveryEmerald
-          : SovereignColors.warningAmber;
+      return delta < 0 ? AppTheme.recoveryEmerald : AppTheme.warningAmber;
     } else {
       // Higher HRV is good
-      return delta > 0
-          ? SovereignColors.recoveryEmerald
-          : SovereignColors.warningAmber;
+      return delta > 0 ? AppTheme.recoveryEmerald : AppTheme.warningAmber;
     }
   }
 

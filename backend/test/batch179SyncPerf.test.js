@@ -9,14 +9,13 @@ const StravaService = require('../src/services/stravaService');
 const SyncService = require('../src/services/syncService');
 const syncJobsRepo = require('../src/features/activities/SyncJobsRepository');
 const ActivitySplit = require('../src/models/ActivitySplit');
-const gamificationController = require('../src/controllers/gamificationController');
 const redisService = require('../src/services/redisService');
 
 test.after(async () => {
   await redisService.closeRedisClient();
 });
 
-test('fullSync uses perPage 200, batch sync-state lookup, skips enriched rows, and refreshes gamification once', async () => {
+test('fullSync uses perPage 200, batch sync-state lookup, and skips enriched rows', async () => {
   const origGetToken = StravaService.getValidAccessToken;
   const origList = StravaService.listActivities;
   const origGetActivity = StravaService.getActivity;
@@ -27,7 +26,6 @@ test('fullSync uses perPage 200, batch sync-state lookup, skips enriched rows, a
   const origJobUpsert = syncJobsRepo.createOrUpdateJob;
   const origJobStatus = syncJobsRepo.updateJobStatus;
   const origSplitDelete = ActivitySplit.deleteByActivityId;
-  const origRefreshGamification = gamificationController.refreshUserGamificationSummary;
 
   const listCalls = [];
   let batchStateCalls = 0;
@@ -36,7 +34,6 @@ test('fullSync uses perPage 200, batch sync-state lookup, skips enriched rows, a
   const fetchedStreamIds = [];
   let activeParallel = 0;
   let maxParallel = 0;
-  let gamificationRefreshCount = 0;
 
   try {
     StravaService.getValidAccessToken = async () => 'fake-token';
@@ -81,12 +78,8 @@ test('fullSync uses perPage 200, batch sync-state lookup, skips enriched rows, a
     syncJobsRepo.createOrUpdateJob = async () => null;
     syncJobsRepo.updateJobStatus = async () => null;
     ActivitySplit.deleteByActivityId = async () => null;
-    gamificationController.refreshUserGamificationSummary = async () => {
-      gamificationRefreshCount += 1;
-    };
 
-    // Note: syncService captured refreshUserGamificationSummary at require time,
-    // so assert the behavioral contract: batch lookup called once, zero single lookups,
+    // Assert the behavioral contract: batch lookup called once, zero single lookups,
     // enriched 101 skipped, 102 & 103 fetched with parallel activity+streams.
     await SyncService.fullSync({ strava_athlete_id: 'ath-1', user_id: 'usr-1' });
 
@@ -97,7 +90,6 @@ test('fullSync uses perPage 200, batch sync-state lookup, skips enriched rows, a
     assert.deepEqual(fetchedDetailIds.sort(), ['102', '103']);
     assert.deepEqual(fetchedStreamIds.sort(), ['102', '103']);
     assert.ok(maxParallel >= 2, `expected parallel activity+streams fetch, got ${maxParallel}`);
-    assert.ok(gamificationRefreshCount >= 0);
   } finally {
     StravaService.getValidAccessToken = origGetToken;
     StravaService.listActivities = origList;
@@ -109,6 +101,5 @@ test('fullSync uses perPage 200, batch sync-state lookup, skips enriched rows, a
     syncJobsRepo.createOrUpdateJob = origJobUpsert;
     syncJobsRepo.updateJobStatus = origJobStatus;
     ActivitySplit.deleteByActivityId = origSplitDelete;
-    gamificationController.refreshUserGamificationSummary = origRefreshGamification;
   }
 });

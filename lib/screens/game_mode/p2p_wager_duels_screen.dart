@@ -364,7 +364,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
               children: [
                 LinearProgressIndicator(
                   value: _scanningProgress,
-                  backgroundColor: SovereignColors.progressTrack,
+                  backgroundColor: AppTheme.progressTrack,
                   color: _neonRed,
                   minHeight: 6,
                   semanticsLabel: 'Opponent scan progress',

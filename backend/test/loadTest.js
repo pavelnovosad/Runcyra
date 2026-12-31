@@ -27,10 +27,10 @@ async function executeLoadTest() {
   const start = Date.now();
 
   for (let i = 0; i < totalRequests; i++) {
-    const isAi = i % 2 === 0;
-    const requestPromise = isAi
-      ? client.post('/api/v1/ai/predict', { vo2max: 50 + (i % 5), fatigue: 40 }, aiAuth)
-      : client.get('/api/v1/gamification/leaderboard', aiAuth);
+    const isHealth = i % 2 === 0;
+    const requestPromise = isHealth
+      ? client.get('/health/live')
+      : client.get('/api/v1/ai/coach/chat/sessions', aiAuth);
     requests.push(requestPromise);
   }
 

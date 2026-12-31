@@ -11,18 +11,6 @@ class MenstrualCycleService {
     return _commandService.build();
   }
 
-  Future<void> saveLog({
-    required int flowLevel,
-    required List<String> symptoms,
-    required String note,
-  }) async {
-    await _commandService.addLogEntry(
-      flowLevel: flowLevel,
-      symptoms: symptoms,
-      note: note,
-    );
-  }
-
   Future<void> saveSettings({
     required DateTime lastCycleStart,
     required int cycleLengthDays,

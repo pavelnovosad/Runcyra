@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Persisted notification preferences controlling category toggles, daily
 /// training reminder time, and optional quiet hours.
 class NotificationPreferencesService {
+  static Future<SharedPreferences> _getPrefs() =>
+      SharedPreferences.getInstance();
   NotificationPreferencesService._();
   static final NotificationPreferencesService instance =
       NotificationPreferencesService._();
@@ -55,7 +57,7 @@ class NotificationPreferencesService {
   }
 
   Future<void> reload() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     _trainingRemindersEnabled = prefs.getBool(_kTrainingReminders) ?? true;
     _planAdaptationsEnabled = prefs.getBool(_kPlanAdaptations) ?? true;
     _weeklySummaryEnabled = prefs.getBool(_kWeeklySummary) ?? true;
@@ -72,35 +74,35 @@ class NotificationPreferencesService {
   Future<void> setTrainingRemindersEnabled(bool value) async {
     _trainingRemindersEnabled = value;
     _loaded = true;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setBool(_kTrainingReminders, value);
   }
 
   Future<void> setPlanAdaptationsEnabled(bool value) async {
     _planAdaptationsEnabled = value;
     _loaded = true;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setBool(_kPlanAdaptations, value);
   }
 
   Future<void> setWeeklySummaryEnabled(bool value) async {
     _weeklySummaryEnabled = value;
     _loaded = true;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setBool(_kWeeklySummary, value);
   }
 
   Future<void> setCycleRemindersEnabled(bool value) async {
     _cycleRemindersEnabled = value;
     _loaded = true;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setBool(_kCycleReminders, value);
   }
 
   Future<void> setDailyChallengesEnabled(bool value) async {
     _dailyChallengesEnabled = value;
     _loaded = true;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setBool(_kDailyChallenges, value);
   }
 
@@ -108,7 +110,7 @@ class NotificationPreferencesService {
     _reminderHour = hour.clamp(0, 23);
     _reminderMinute = minute.clamp(0, 59);
     _loaded = true;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setInt(_kReminderHour, _reminderHour);
     await prefs.setInt(_kReminderMinute, _reminderMinute);
   }
@@ -122,7 +124,7 @@ class NotificationPreferencesService {
     if (startHour != null) _quietStartHour = startHour.clamp(0, 23);
     if (endHour != null) _quietEndHour = endHour.clamp(0, 23);
     _loaded = true;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setBool(_kQuietHoursEnabled, _quietHoursEnabled);
     await prefs.setInt(_kQuietStartHour, _quietStartHour);
     await prefs.setInt(_kQuietEndHour, _quietEndHour);

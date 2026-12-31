@@ -705,13 +705,6 @@ class OfflineMutationQueue {
     return List.unmodifiable(_conflictLog);
   }
 
-  /// Clears the conflict history log.
-  Future<void> clearConflictHistory() async {
-    await init();
-    _conflictLog.clear();
-    await _persistConflicts();
-  }
-
   /// Processes queued mutations sequentially in strict FIFO order, respecting:
   /// - Battery & Network policy (defers non-critical when low battery or on mobile data)
   /// - Exponential backoff delays

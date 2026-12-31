@@ -2718,7 +2718,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                 child: LinearProgressIndicator(
                   value: metric.progress.clamp(0, 1),
                   minHeight: 4,
-                  backgroundColor: SovereignColors.progressTrack,
+                  backgroundColor: AppTheme.progressTrack,
                   valueColor: AlwaysStoppedAnimation<Color>(color),
                   semanticsLabel: metric.label,
                 ),
@@ -2808,7 +2808,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                       child: LinearProgressIndicator(
                         value: (item.score / 100).clamp(0, 1),
                         minHeight: 5,
-                        backgroundColor: SovereignColors.progressTrack,
+                        backgroundColor: AppTheme.progressTrack,
                         valueColor: AlwaysStoppedAnimation<Color>(color),
                         semanticsLabel: '${item.label}: ${item.score}/100',
                       ),

@@ -32,11 +32,11 @@ extension WhoopRecoveryZoneX on WhoopRecoveryZone {
   Color get color {
     switch (this) {
       case WhoopRecoveryZone.green:
-        return SovereignColors.recoveryEmerald;
+        return AppTheme.recoveryEmerald;
       case WhoopRecoveryZone.yellow:
-        return SovereignColors.warningAmber;
+        return AppTheme.warningAmber;
       case WhoopRecoveryZone.red:
-        return SovereignColors.alertCoral;
+        return AppTheme.alertCoral;
     }
   }
 }

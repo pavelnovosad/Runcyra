@@ -308,7 +308,7 @@ class _ProtocolCommandCenterScreenState
               value: protocol.progress.clamp(0.0, 1.0),
               minHeight: 8,
               color: protocol.accent,
-              backgroundColor: SovereignColors.progressTrack,
+              backgroundColor: AppTheme.progressTrack,
               semanticsLabel: protocol.title,
             ),
           ),

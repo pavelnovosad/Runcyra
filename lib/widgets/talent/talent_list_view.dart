@@ -6,7 +6,7 @@ import 'talent_glyph.dart';
 import 'talent_node_card.dart';
 import 'talent_tree_layout.dart';
 import 'talent_tree_theme.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Linear, scrollable rendering of a branch.
 ///
@@ -173,7 +173,7 @@ class _Row extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: SovereignColors.textSecondary,
+                          color: AppTheme.textSecondary,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                         ),

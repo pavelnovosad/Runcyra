@@ -39,9 +39,4 @@ class LiveNotificationService {
     // In a production backend setup with FCM / APNs, this sends to the specific device tokens
     // of eligible followers returned by getLiveEligibleFollowerIds.
   }
-
-  /// Formats a deep link URL for sharing live runs.
-  String createLiveDeepLink(String runnerId) {
-    return 'https://runcyra.app/live/$runnerId';
-  }
 }

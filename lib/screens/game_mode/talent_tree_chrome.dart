@@ -9,7 +9,7 @@ import '../../models/talent_resonance.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/talent/talent_presets_sheet.dart';
 import '../../widgets/talent/talent_tree_theme.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Dialogs, sheets and toasts of the talent nexus.
 ///
@@ -288,10 +288,10 @@ Future<String?> _askPresetName(
                 labelText: 'Build name'.tr(dialogContext),
                 labelStyle: const TextStyle(color: Colors.white70),
                 hintText: 'Sprinter, Distance runner…'.tr(dialogContext),
-                hintStyle: TextStyle(color: SovereignColors.textMuted),
+                hintStyle: TextStyle(color: AppTheme.textMuted),
                 errorText: errorText,
                 enabledBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: SovereignColors.controlBorder),
+                  borderSide: BorderSide(color: AppTheme.controlBorder),
                 ),
                 focusedBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: palette.core),

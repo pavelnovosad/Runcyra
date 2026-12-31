@@ -1447,7 +1447,7 @@ class _WeeklyAuraPainter extends CustomPainter {
     final swipeText = _cachedTextPainter(
       text: 'SWIPE UP TO DECODE CELLULAR ENERGY',
       style: TextStyle(
-        color: SovereignColors.textTertiary,
+        color: AppTheme.textTertiary,
         fontSize: 5,
         fontWeight: FontWeight.bold,
         letterSpacing: 1.5,

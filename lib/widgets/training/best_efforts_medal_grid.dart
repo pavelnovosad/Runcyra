@@ -6,7 +6,7 @@ import '../../localization/app_strings.dart';
 import '../../models/best_estimated_effort.dart';
 import '../../services/haptic_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Minimalist Apple Frosted Glass Medal Grid displaying Best Estimated Efforts from a workout.
 ///
@@ -105,7 +105,7 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
                 style: TextStyle(
                   fontFamily: 'SF Pro Text',
                   fontSize: 13,
-                  color: SovereignColors.textSecondary,
+                  color: AppTheme.textSecondary,
                 ),
               ),
             ),

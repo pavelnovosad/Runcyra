@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 import '../../services/haptic_service.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Motivational stage metadata for 0-100 scores
 class ScoreMotivationTier {
@@ -137,7 +137,7 @@ class AppleScoreOrb extends StatelessWidget {
                     Text(
                       '/100',
                       style: TextStyle(
-                        color: SovereignColors.textTertiary,
+                        color: AppTheme.textTertiary,
                         fontSize: size > 100 ? 10.5 : 9,
                         fontWeight: FontWeight.w600,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],

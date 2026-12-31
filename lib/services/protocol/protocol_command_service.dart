@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/challenge_hub_models.dart';
 import '../../models/habit_models.dart';
@@ -21,6 +18,7 @@ import '../wellness/sleep_command_service.dart';
 
 import '../app_refresh_service.dart';
 import '../command_snapshot_cache.dart';
+import '../json_local_store.dart';
 
 class ProtocolCommandService {
   ProtocolCommandService({
@@ -38,6 +36,14 @@ class ProtocolCommandService {
        _resourceVaultService = resourceVaultService ?? ResourceVaultService();
 
   static const String _activeKey = 'protocol_command_active_v1';
+  static final JsonLocalStore<ActiveProtocolState?> _activeStore =
+      JsonLocalStore<ActiveProtocolState?>(
+        key: _activeKey,
+        fromJson: (raw) =>
+            ActiveProtocolState.fromJson(raw! as Map<String, dynamic>),
+        toJson: (state) => state?.toJson(),
+        empty: () => null,
+      );
   static final CommandSnapshotCache<ProtocolCommandSnapshot> _cache =
       CommandCacheRegistry.register(
         CommandSnapshotCache<ProtocolCommandSnapshot>(
@@ -193,20 +199,18 @@ class ProtocolCommandService {
   }
 
   Future<void> activateProtocol(String protocolId) async {
-    final prefs = await SharedPreferences.getInstance();
     final next = ActiveProtocolState(
       protocolId: protocolId,
       startedAt: DateTime.now(),
       completedStepIds: const <String>[],
     );
-    await prefs.setString(_activeKey, jsonEncode(next.toJson()));
+    await _activeStore.save(next);
     clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> clearActiveProtocol() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_activeKey);
+    await _activeStore.clear();
     clearCache();
     AwsBackupService.instance.scheduleSync();
   }
@@ -228,8 +232,7 @@ class ProtocolCommandService {
       startedAt: current.startedAt,
       completedStepIds: nextIds.toList(growable: false),
     );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_activeKey, jsonEncode(next.toJson()));
+    await _activeStore.save(next);
     clearCache();
     AwsBackupService.instance.scheduleSync();
   }
@@ -607,18 +610,5 @@ class ProtocolCommandService {
     );
   }
 
-  Future<ActiveProtocolState?> _loadActiveState() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_activeKey);
-    if (raw == null || raw.isEmpty) {
-      return null;
-    }
-    try {
-      return ActiveProtocolState.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<ActiveProtocolState?> _loadActiveState() => _activeStore.load();
 }

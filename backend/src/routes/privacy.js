@@ -14,7 +14,6 @@ const StravaService = require('../services/stravaService');
 const { decryptToken } = require('../utils/tokenCrypto');
 const { invalidateUserSubscriptionCache } = require('../middleware/subscriptionGuard');
 const { invalidateAthleteStoryCache } = require('../controllers/aiController');
-const { invalidateUserGamificationCache } = require('../controllers/gamificationController');
 
 const EXPORT_QUERY_CONCURRENCY = 2;
 
@@ -138,7 +137,7 @@ router.delete('/me', authenticate, async (req, res) => {
       inTx = false;
     }
 
-    // Invalidate any cached subscription tier / profile / AI story / gamification entry immediately on erasure
+    // Invalidate any cached subscription tier / profile / AI story entry immediately on erasure
     invalidateUserSubscriptionCache(userId);
     try {
       invalidateAthleteStoryCache(userId);
@@ -147,15 +146,6 @@ router.delete('/me', authenticate, async (req, res) => {
         '[GDPR] AI story cache invalidation warning for user',
         userId,
         storyCacheErr.message
-      );
-    }
-    try {
-      await invalidateUserGamificationCache(userId);
-    } catch (gamCacheErr) {
-      console.error(
-        '[GDPR] Gamification cache invalidation warning for user',
-        userId,
-        gamCacheErr.message
       );
     }
 

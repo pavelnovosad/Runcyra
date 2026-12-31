@@ -106,7 +106,7 @@ class TalentPresetsSheet extends StatelessWidget {
                     ? 'Zatím nemáš co uložit — utrať pár bodů a build si ulož.'
                     : 'Ulož si aktuální build a můžeš se k němu kdykoliv vrátit.',
                 style: TextStyle(
-                  color: SovereignColors.textSecondary,
+                  color: AppTheme.textSecondary,
                   fontSize: 12,
                   height: 1.45,
                 ),
@@ -214,7 +214,7 @@ class _PresetTile extends StatelessWidget {
                     'slots': preset.equipped.length,
                   }),
                   style: TextStyle(
-                    color: SovereignColors.textMuted,
+                    color: AppTheme.textMuted,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                   ),

@@ -177,27 +177,24 @@ void main() {
       }
       for (final entry in darkSurfaces.entries) {
         expect(
-          _contrastRatio(SovereignColors.controlBorder, entry.value),
+          _contrastRatio(AppTheme.controlBorder, entry.value),
           greaterThanOrEqualTo(3.0),
-          reason: 'SovereignColors.controlBorder on ${entry.key}',
+          reason: 'AppTheme.controlBorder on ${entry.key}',
         );
         expect(
-          _contrastRatio(SovereignColors.progressTrack, entry.value),
+          _contrastRatio(AppTheme.progressTrack, entry.value),
           greaterThanOrEqualTo(3.0),
-          reason: 'SovereignColors.progressTrack on ${entry.key}',
+          reason: 'AppTheme.progressTrack on ${entry.key}',
         );
       }
       // Verify focusableBorderSide preserves AppTheme.focusRingColor when focused.
-      final side = AppTheme.focusableBorderSide(SovereignColors.controlBorder);
+      final side = AppTheme.focusableBorderSide(AppTheme.controlBorder);
       expect(
         side.resolve(<WidgetState>{WidgetState.focused}).color,
         AppTheme.focusRingColor,
       );
       expect(side.resolve(<WidgetState>{WidgetState.focused}).width, 2.5);
-      expect(
-        side.resolve(<WidgetState>{}).color,
-        SovereignColors.controlBorder,
-      );
+      expect(side.resolve(<WidgetState>{}).color, AppTheme.controlBorder);
     },
   );
 }

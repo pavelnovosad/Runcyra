@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/social/feed_models.dart';
-import '../../models/training_session.dart';
 import '../api/api_client.dart';
 import '../api/api_config.dart';
 import '../effects/celebration_service.dart';
@@ -209,44 +208,6 @@ class FeedService {
             }),
       );
     }
-  }
-
-  /// Publishes a [TrainingSession] with optional contextual highlight badge and tonnage.
-  Future<void> publishFromTrainingSession(
-    TrainingSession session, {
-    required String userId,
-    required String userName,
-    String? highlightBadge,
-    double? tonnageKg,
-  }) async {
-    String? paceLabel;
-    final avgPaceMin = session.averagePaceMinutesPerKm;
-    if (avgPaceMin != null && avgPaceMin > 0) {
-      final mins = avgPaceMin.floor();
-      final secs = ((avgPaceMin - mins) * 60).round().toString().padLeft(
-        2,
-        '0',
-      );
-      paceLabel = '$mins:$secs /km';
-    }
-
-    final entry = FeedActivityEntry(
-      id: 'feed_${session.id}',
-      userId: userId,
-      userName: userName,
-      title: session.activityTypeLabel ?? session.activityType.displayName,
-      activityType: session.activityType.name,
-      distanceKm: session.distance,
-      duration: session.duration,
-      kudosCount: 0,
-      comments: const [],
-      likedByUsers: const [],
-      timestamp: session.dateTime,
-      highlightBadge: highlightBadge,
-      tonnageKg: tonnageKg,
-      averagePaceLabel: paceLabel,
-    );
-    await publishActivity(entry);
   }
 
   /// Toggles kudos on an activity, triggering celebration particles if liked by self.

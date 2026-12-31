@@ -119,7 +119,7 @@ class SpaceHeroOrb extends StatelessWidget {
                           Text(
                             '/100',
                             style: TextStyle(
-                              color: SovereignColors.textTertiary,
+                              color: AppTheme.textTertiary,
                               fontSize: size > 100 ? 11 : 9.5,
                               fontWeight: FontWeight.w600,
                               fontFeatures: const [

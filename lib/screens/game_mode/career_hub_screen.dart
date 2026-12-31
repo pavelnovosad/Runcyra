@@ -1956,7 +1956,7 @@ class _ChallengeRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
               child: LinearProgressIndicator(
                 value: completed ? 1.0 : progress,
-                backgroundColor: SovereignColors.progressTrack,
+                backgroundColor: AppTheme.progressTrack,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   completed ? Colors.green[400]! : const Color(0xFF00D1FA),
                 ),
@@ -2216,7 +2216,7 @@ class _StatsHistorySheet extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: level / 100.0,
-              backgroundColor: SovereignColors.progressTrack,
+              backgroundColor: AppTheme.progressTrack,
               valueColor: const AlwaysStoppedAnimation<Color>(
                 Color(0xFF00D1FA),
               ),

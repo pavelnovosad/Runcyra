@@ -211,7 +211,7 @@ class AthleteQrSheet extends StatelessWidget {
                           ),
                         ).copyWith(
                           side: AppTheme.focusableBorderSide(
-                            SovereignColors.controlBorder,
+                            AppTheme.controlBorder,
                           ),
                         ),
                   ),

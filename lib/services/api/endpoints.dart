@@ -3,8 +3,6 @@ import 'api_config.dart';
 /// API endpoint definitions
 class Endpoints {
   // Auth endpoints
-  static String stravaConnect(String userId) =>
-      '${ApiConfig.stravaConnectEndpoint}/$userId';
   static String stravaCallback = ApiConfig.stravaCallbackEndpoint;
   static String stravaExchange = ApiConfig.stravaExchangeEndpoint;
   static String stravaStatus = ApiConfig.stravaStatusEndpoint;

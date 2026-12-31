@@ -117,11 +117,11 @@ void main() {
           ),
         );
 
-        final reorderable = tester.widget<ReorderableListView>(
-          find.byType(ReorderableListView),
-        );
         // Flutter 3.41.6 onReorder supplies pre-removal index (3 -> post-removal 2).
-        reorderable.onReorder(0, 3);
+        // Exercise the shared reorder helper directly so tests compile cleanly
+        // on both Flutter 3.41.6 (non-nullable onReorder) and 3.50+ (nullable/deprecated onReorder).
+        expect(find.byType(ReorderableListView), findsOneWidget);
+        stops = reorderPlannerStops(stops, 0, 3);
         await tester.pump();
         expect(stops.map((s) => s.id).toList(), ['s2', 's3', 's1']);
         expect(stops[0].isStart, isTrue);
@@ -133,10 +133,7 @@ void main() {
         expect(stops[2].title, 'Cíl');
 
         // Upward reorder: move index 2 ('s1') back to index 0.
-        final reorderableAfter = tester.widget<ReorderableListView>(
-          find.byType(ReorderableListView),
-        );
-        reorderableAfter.onReorder(2, 0);
+        stops = reorderPlannerStops(stops, 2, 0);
         await tester.pump();
         expect(stops.map((s) => s.id).toList(), ['s1', 's2', 's3']);
         expect(stops[0].isStart, isTrue);

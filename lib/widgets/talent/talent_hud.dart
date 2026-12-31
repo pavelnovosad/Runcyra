@@ -7,7 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'talent_tree_layout.dart';
 import 'talent_tree_theme.dart';
 import '../../localization/app_strings.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Frosted top bar of the talent nexus: identity, spendable points, currency
 /// and the two destructive/committing actions.
@@ -124,7 +124,7 @@ class TalentHud extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: SovereignColors.textSecondary,
+                          color: AppTheme.textSecondary,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                         ),
@@ -739,7 +739,7 @@ class _BranchTab extends StatelessWidget {
                   Text(
                     '${constellation.unlockedCount}/${constellation.total}',
                     style: TextStyle(
-                      color: selected ? p.spark : SovereignColors.textTertiary,
+                      color: selected ? p.spark : AppTheme.textTertiary,
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                     ),

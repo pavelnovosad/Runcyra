@@ -487,7 +487,7 @@ class _StatRail extends StatelessWidget {
                     LinearProgressIndicator(
                       value: v.clamp(0.0, 1.0),
                       minHeight: 5,
-                      backgroundColor: SovereignColors.progressTrack,
+                      backgroundColor: AppTheme.progressTrack,
                       valueColor: AlwaysStoppedAnimation<Color>(color),
                       semanticsLabel:
                           '${TalentStatPalette.label(statKey)}: ${value.round()}',

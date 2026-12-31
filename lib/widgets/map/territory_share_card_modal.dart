@@ -457,7 +457,7 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                           ),
                         ).copyWith(
                           side: AppTheme.focusableBorderSide(
-                            SovereignColors.controlBorder,
+                            AppTheme.controlBorder,
                           ),
                         ),
                     child: const Text(

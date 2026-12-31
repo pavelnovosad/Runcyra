@@ -168,7 +168,14 @@ test('aiController enforces chat session ownership (IDOR fix)', () => {
   const path = require('path');
   const src = fs.readFileSync(path.join(__dirname, '../src/controllers/aiController.js'), 'utf8');
 
-  assert.ok(/CheckSessionOwner/.test(src), 'aiController must query and verify chat session owner');
+  assert.ok(
+    /GetChatMessagesWithOwnership/.test(src),
+    'aiController must verify chat session owner when reading messages'
+  );
+  assert.ok(
+    /VerifyOwnerSaveMessageAndGetContext/.test(src),
+    'aiController must verify chat session owner when posting messages'
+  );
 });
 
 test('privacy route revokes JWT token on erasure', () => {
@@ -282,159 +289,44 @@ test('Lambda verify_hmac includes anti-replay timestamp verification', () => {
   );
 });
 
-test('gamificationController binds actor identity to req.userId and resolves tier server-side', async () => {
-  const gamificationController = require('../src/controllers/gamificationController');
-
-  let challengeBody = null;
-  await gamificationController.createChallenge(
-    {
-      userId: 'real-athlete-1',
-      body: { creatorId: 'spoofed-creator', type: 'distance', target: 50, duration: 7 },
-    },
-    {
-      status: () => ({ json: (b) => (challengeBody = b) }),
-      json: (b) => {
-        challengeBody = b;
-      },
-    }
-  );
-  assert.equal(challengeBody.creatorId, 'real-athlete-1');
-
-  let joinBody = null;
-  await gamificationController.joinChallenge(
-    {
-      userId: 'real-athlete-2',
-      body: { challenge: challengeBody, userId: 'spoofed-joiner' },
-    },
-    {
-      status: () => ({ json: (b) => (joinBody = b) }),
-      json: (b) => {
-        joinBody = b;
-      },
-    }
-  );
-  assert.ok(
-    joinBody.participants.some((p) => p.userId === 'real-athlete-2'),
-    'joinChallenge must bind to req.userId'
-  );
-  assert.ok(
-    !joinBody.participants.some((p) => p.userId === 'spoofed-joiner'),
-    'joinChallenge must ignore req.body.userId'
-  );
-
-  let progressBody = null;
-  await gamificationController.updateChallengeProgress(
-    {
-      userId: 'real-athlete-2',
-      body: { challenge: joinBody, userId: 'real-athlete-1', progress: 42 },
-    },
-    {
-      status: () => ({ json: (b) => (progressBody = b) }),
-      json: (b) => {
-        progressBody = b;
-      },
-    }
-  );
-  assert.equal(progressBody.participants.find((p) => p.userId === 'real-athlete-2')?.progress, 42);
-  assert.equal(
-    progressBody.participants.find((p) => p.userId === 'real-athlete-1')?.progress,
-    0,
-    'Spoofed body userId must not mutate another athlete progress'
-  );
-
-  let accessBody = null;
-  await gamificationController.checkAccess(
-    {
-      userId: 'free-athlete-2',
-      body: { tierId: 'elite', feature: 'ai_coaching' },
-      app: { get: () => ({ query: async () => ({ rows: [{ subscription_tier: 'free' }] }) }) },
-    },
-    {
-      status: () => ({ json: (b) => (accessBody = b) }),
-      json: (b) => {
-        accessBody = b;
-      },
-    }
-  );
-  assert.equal(accessBody.hasAccess, false, 'Spoofed body tierId must not grant Pro/Elite access');
-  assert.equal(accessBody.currentTier, 'free');
-});
-
-test('getGlobalLeaderboard coalesces concurrent cache-miss queries into a single DB query', async () => {
-  const gamificationController = require('../src/controllers/gamificationController');
-  let queryCalls = 0;
-  const mockDb = {
-    query: async () => {
-      queryCalls++;
-      await new Promise((r) => setTimeout(r, 25));
-      return {
-        rows: [
-          {
-            user_id: 'u-top-1',
-            email: 'pavel@runcyra.app',
-            total_runs: 12,
-            total_distance: 120000,
-            farthest_run: 21100,
-            activity_dates: ['2026-12-14', '2026-12-15'],
-          },
-        ],
-      };
-    },
+test('Removed gamification, nutrition, and dead AI routes return HTTP 404 on /api/v1 and legacy /api mounts', async () => {
+  const { createApp } = require('../src/app');
+  const TokenService = require('../src/services/tokenService');
+  const authHeaders = {
+    Authorization: `Bearer ${TokenService.generateToken('00000000-0000-4000-8000-000000000199')}`,
   };
-
-  const callLeaderboard = () =>
-    new Promise((resolve) => {
-      gamificationController.getGlobalLeaderboard(
-        { userId: 'u-top-1', query: {}, app: { get: () => mockDb } },
-        { json: resolve, status: () => ({ json: resolve }) }
-      );
-    });
-
-  const [res1, res2] = await Promise.all([callLeaderboard(), callLeaderboard()]);
-  assert.equal(queryCalls, 1, 'Concurrent cache-miss calls must coalesce into 1 SQL query');
-  assert.equal(res1.top200.length, 1);
-  assert.equal(res2.top200.length, 1);
-  assert.equal(res1.top200[0].userId, undefined, 'Raw userId UUID must never be exposed');
-  assert.match(res1.top200[0].userRef, /^[0-9a-f]{16}$/);
-  assert.equal(res1.top200[0].username, 'Athlete #1');
-  assert.equal(res1.currentUser.userRef, res1.top200[0].userRef);
-});
-
-test('Express leaderboard route requires authenticate and strips userId/email from SQL and JSON', async () => {
-  const fs = require('fs');
-  const path = require('path');
-  const gamificationRouteSrc = fs.readFileSync(
-    path.join(__dirname, '../src/routes/gamification.js'),
-    'utf8'
-  );
-  assert(
-    /router\.get\(\s*'\/leaderboard',\s*authenticate,\s*publicReadLimiter,\s*gamificationController\.getGlobalLeaderboard,?\s*\)/.test(
-      gamificationRouteSrc
-    )
-  );
-  const controllerSrc = fs.readFileSync(
-    path.join(__dirname, '../src/controllers/gamificationController.js'),
-    'utf8'
-  );
-  assert(!controllerSrc.includes("email.split('@')"));
-  assert(!controllerSrc.includes('LEFT JOIN users'));
-
-  const app = require('../src/app');
-  const server = app.listen(0);
+  const testApp = createApp({ query: async () => ({ rows: [] }) });
+  const server = testApp.listen(0);
   try {
     const port = server.address().port;
-    const v1Res = await fetch(`http://127.0.0.1:${port}/api/v1/gamification/leaderboard`);
-    assert.equal(
-      v1Res.status,
-      401,
-      '/api/v1/gamification/leaderboard must reject unauthenticated requests'
-    );
-    const legacyRes = await fetch(`http://127.0.0.1:${port}/api/gamification/leaderboard`);
-    assert.equal(
-      legacyRes.status,
-      404,
-      'legacy /api/gamification/leaderboard must be removed (404)'
-    );
+    const unauthRemovedPaths = [
+      '/api/v1/gamification/leaderboard',
+      '/api/gamification/leaderboard',
+      '/api/v1/gamification/profile/00000000-0000-4000-8000-000000000001',
+      '/api/gamification/subscription/tiers',
+      '/api/v1/nutrition/history/00000000-0000-4000-8000-000000000001',
+      '/api/nutrition/log',
+      '/api/ai/race-strategy',
+    ];
+    for (const p of unauthRemovedPaths) {
+      const res = await fetch(`http://127.0.0.1:${port}${p}`);
+      assert.equal(res.status, 404, `Expected 404 for removed route ${p}, got ${res.status}`);
+    }
+    const authRemovedAiPaths = [
+      '/api/v1/ai/daily',
+      '/api/v1/ai/weekly',
+      '/api/v1/ai/predict',
+      '/api/v1/ai/training-plan',
+      '/api/v1/ai/nutrition/fueling-windows',
+      '/api/v1/ai/nutrition/drift',
+    ];
+    for (const p of authRemovedAiPaths) {
+      const res = await fetch(`http://127.0.0.1:${port}${p}`, { headers: authHeaders });
+      assert.equal(res.status, 404, `Expected 404 for removed AI route ${p}, got ${res.status}`);
+    }
+    // Active /api/v1/ai routes remain mounted and require auth (401 without token)
+    const activeRes = await fetch(`http://127.0.0.1:${port}/api/v1/ai/coach/chat/sessions`);
+    assert.equal(activeRes.status, 401, 'Active AI chat sessions route must stay mounted (401)');
   } finally {
     await new Promise((r) => server.close(r));
   }
@@ -839,35 +731,6 @@ test('handleRevenueCatWebhook enforces secret, PRODUCTION environment, strict UU
     if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = prevNodeEnv;
   }
-});
-
-test('gamificationController.checkUsageLimits ignores spoofed req.body.usage and queries PostgreSQL', async () => {
-  const gamificationController = require('../src/controllers/gamificationController');
-  let usageBody = null;
-  await gamificationController.checkUsageLimits(
-    {
-      userId: 'free-athlete-usage',
-      body: { usage: { activitiesThisMonth: 0 } },
-      app: {
-        get: () => ({
-          query: async (sql) => {
-            if (String(sql).includes('subscription_tier')) {
-              return { rows: [{ subscription_tier: 'free' }] };
-            }
-            return { rows: [{ activities_this_month: 25 }] };
-          },
-        }),
-      },
-    },
-    {
-      status: () => ({ json: (b) => (usageBody = b) }),
-      json: (b) => {
-        usageBody = b;
-      },
-    }
-  );
-  assert.equal(usageBody.withinLimits, false, 'Server DB count > 20 must exceed free tier limit');
-  assert.equal(usageBody.exceededLimits[0].used, 25);
 });
 
 test('Lambda POST /login verifies Apple RS256 identity tokens and derives SESSION_SECRET key', () => {
@@ -3580,147 +3443,6 @@ test('Batch 163: privacy routes bound GET export concurrency to <= 2 and elimina
   }
 });
 
-test('Batch 163: leaderboard reads user_gamification_summary, serves stale cache on DB error, and streak sweep is O(1)', async () => {
-  const {
-    getGlobalLeaderboard,
-    clearGamificationCaches,
-  } = require('../src/controllers/gamificationController');
-  const { gamificationStreakSweepJob } = require('../src/jobs/scheduledJobs');
-
-  clearGamificationCaches();
-  const capturedSql = [];
-  let shouldFail = false;
-
-  const mockPool = {
-    query: async (sql) => {
-      capturedSql.push(sql);
-      if (shouldFail) throw new Error('Simulated DB timeout');
-      return {
-        rows: [
-          {
-            user_id: 'u-lb-1',
-            total_runs: 12,
-            total_distance_meters: 120000,
-            current_streak: 4,
-            total_xp: 900,
-            level: 1,
-          },
-        ],
-      };
-    },
-  };
-
-  const makeRes = () => {
-    const res = {
-      statusCode: 200,
-      body: null,
-      status(code) {
-        this.statusCode = code;
-        return this;
-      },
-      json(payload) {
-        this.body = payload;
-        return this;
-      },
-    };
-    return res;
-  };
-
-  const redisService = require('../src/services/redisService');
-  const redisClient = redisService.getRedisClient();
-  const origGet = redisClient?.get;
-  const origSet = redisClient?.set;
-  if (redisClient) {
-    redisService.resetRedisCircuit();
-    Object.defineProperty(redisClient, 'isReady', { get: () => true, configurable: true });
-    redisClient.get = async () => null;
-    redisClient.set = async () => 'OK';
-  }
-
-  try {
-    const res1 = makeRes();
-    await getGlobalLeaderboard({ userId: 'u-lb-1', app: { get: () => mockPool } }, res1);
-    assert.equal(res1.statusCode, 200);
-    assert.equal(res1.body.top200.length, 1);
-    assert.equal(res1.body.status, 'synced');
-    assert.ok(
-      capturedSql[0] && capturedSql[0].includes('FROM user_gamification_summary'),
-      'Leaderboard must read from user_gamification_summary'
-    );
-
-    // Expire L1 cache while keeping lastGoodLeaderboard and simulate DB failure -> stale fallback
-    clearGamificationCaches({ keepStale: true });
-    shouldFail = true;
-    const resStale = makeRes();
-    await getGlobalLeaderboard({ userId: 'u-lb-1', app: { get: () => mockPool } }, resStale);
-    assert.equal(resStale.statusCode, 200);
-    assert.equal(resStale.body.status, 'stale');
-    assert.equal(resStale.body.isCached, true);
-    assert.equal(resStale.body.top200.length, 1);
-    shouldFail = false;
-
-    let sweepQueries = 0;
-    await gamificationStreakSweepJob({
-      query: async (sql) => {
-        sweepQueries++;
-        assert.ok(sql.includes('UPDATE user_gamification_summary'));
-        return { rows: [] };
-      },
-    });
-    assert.equal(sweepQueries, 1, 'gamificationStreakSweepJob must run 1 O(1) query');
-
-    // Verify Redis read path on cache miss
-    if (redisClient) {
-      redisService.resetRedisCircuit();
-      redisClient.get = async (key) => {
-        if (key === 'gamification:leaderboard:v1') {
-          return JSON.stringify({
-            entries: [
-              {
-                userRef: 'abc',
-                rank: 1,
-                username: 'Athlete #1',
-                totalXP: 500,
-                level: 1,
-                totalDistance: 10,
-                currentStreak: 2,
-              },
-            ],
-            lastUpdated: '2026-12-19T00:00:00Z',
-          });
-        }
-        return null;
-      };
-      clearGamificationCaches();
-      const resRedis = makeRes();
-      let dbHits = 0;
-      await getGlobalLeaderboard(
-        {
-          userId: 'u-lb-1',
-          app: {
-            get: () => ({
-              query: async () => {
-                dbHits++;
-                return { rows: [] };
-              },
-            }),
-          },
-        },
-        resRedis
-      );
-      assert.equal(dbHits, 0, 'Redis cache hit must skip PostgreSQL query');
-      assert.equal(resRedis.body.top200.length, 1);
-    }
-  } finally {
-    if (redisClient) {
-      delete redisClient.isReady;
-      if (origGet) redisClient.get = origGet;
-      if (origSet) redisClient.set = origSet;
-    }
-    clearGamificationCaches();
-  }
-});
-
 test('Batch 163: subscriptionGuard caches per pool, aiController has zero SELECT *, chat CTEs & story coalescing work', async () => {
   const fs = require('fs');
   const path = require('path');
@@ -4062,12 +3784,12 @@ test('Batch 163b: pipelinedAuthAndLimit coalesces scoped limiters, skips duplica
     'beacon-cheer'
   );
   assert.equal(
-    rateLimiter.resolveScopedRateLimitPolicy('GET', '/api/gamification/leaderboard')?.scope,
-    'gamification-read'
+    rateLimiter.resolveScopedRateLimitPolicy('GET', '/api/gamification/leaderboard'),
+    null
   );
   assert.equal(
-    rateLimiter.resolveScopedRateLimitPolicy('POST', '/api/gamification/challenge')?.scope,
-    'gamification-write'
+    rateLimiter.resolveScopedRateLimitPolicy('POST', '/api/gamification/challenge'),
+    null
   );
 
   // Verify 1 Redis MULTI/EXEC RTT covers auth revocation + global + scoped bucket,
@@ -4438,20 +4160,6 @@ test('Batch 165: CI concurrency queues main pushes, Lambda auth/session/JSON opt
   assert.ok(activityCtrl.includes('syncJobsRepo.findByIdForUser('));
   assert.equal(activityCtrl.includes('SELECT * FROM sync_jobs'), false);
 
-  const nutritionRepo = fs.readFileSync(
-    path.join(repoRoot, 'backend/src/features/nutrition/NutritionRepository.js'),
-    'utf8'
-  );
-  assert.equal(nutritionRepo.includes('SELECT *'), false);
-  assert.equal(nutritionRepo.includes('RETURNING *'), false);
-  assert.ok(nutritionRepo.includes('LIMIT 365'));
-
-  const nutritionRoute = fs.readFileSync(
-    path.join(repoRoot, 'backend/src/routes/nutrition.js'),
-    'utf8'
-  );
-  assert.ok(nutritionRoute.includes('getTotalTrainingLoadInRange('));
-
   const socialRoute = fs.readFileSync(path.join(repoRoot, 'backend/src/routes/social.js'), 'utf8');
   assert.ok(socialRoute.includes('LEFT JOIN LATERAL'));
   assert.ok(socialRoute.includes('FROM public.live_beacons'));
@@ -4486,7 +4194,7 @@ test('Batch 166: stats SQL aggregation, sargable nutrition range, parallel dev s
     'utf8'
   );
   assert.equal(aiCtrl.includes('start_date::date'), false);
-  assert.ok(aiCtrl.includes('start_date >= $2 AND start_date < $3'));
+  assert.ok(aiCtrl.includes("INTERVAL '7 days'"));
 
   const devRoute = fs.readFileSync(path.join(repoRoot, 'backend/src/routes/dev.js'), 'utf8');
   assert.ok(devRoute.includes('Promise.all(['));

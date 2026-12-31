@@ -47,14 +47,6 @@ class LiveSpectatorService extends ChangeNotifier {
       _runnersStreamController.stream;
 
   bool get isDemoModeEnabled => _isDemoModeEnabled;
-  void setDemoMode(bool enabled) {
-    if (enabled && _demoRunners.isEmpty) {
-      seedDemoRunnersForTesting();
-      return;
-    }
-    _isDemoModeEnabled = enabled;
-    _emitRunners();
-  }
 
   /// Initialize presence listener in local/demo mode.
   void _initializePresenceListener() {

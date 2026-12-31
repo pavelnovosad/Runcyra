@@ -6,7 +6,7 @@ import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/activity_recording_service.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Interactive Elevation & Telemetry Scrubber Card for workout analysis.
 /// Allows athletes to drag horizontally across the elevation profile to inspect
@@ -334,7 +334,7 @@ class _InteractiveRouteScrubberCardState
               Text(
                 'Posunem prstu procházej trasu',
                 style: TextStyle(
-                  color: SovereignColors.textMuted,
+                  color: AppTheme.textMuted,
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
                 ),

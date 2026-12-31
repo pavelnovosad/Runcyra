@@ -242,7 +242,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                       children: [
                         _buildSwitchTile(
                           icon: Icons.coffee_rounded,
-                          iconColor: SovereignColors.warningAmber,
+                          iconColor: AppTheme.warningAmber,
                           title: 'Kofein po 14:00',
                           subtitle: 'Káva, energy drink, černý čaj odpoledne',
                           value: _todayEntry?.caffeineAfter14 ?? false,
@@ -251,7 +251,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildDivider(),
                         _buildSwitchTile(
                           icon: Icons.local_bar_rounded,
-                          iconColor: SovereignColors.alertCoral,
+                          iconColor: AppTheme.alertCoral,
                           title: 'Alkohol večer',
                           subtitle: 'Pivo, víno nebo koktejl před spaním',
                           value: _todayEntry?.alcoholEvening ?? false,
@@ -260,7 +260,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildDivider(),
                         _buildSwitchTile(
                           icon: Icons.medication_liquid_rounded,
-                          iconColor: SovereignColors.recoveryEmerald,
+                          iconColor: AppTheme.recoveryEmerald,
                           title: 'Hořčík / Melatonin',
                           subtitle: 'Bisglycinát, zinek, elektrolyty na noc',
                           value: _todayEntry?.magnesiumSupplements ?? false,
@@ -269,7 +269,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildDivider(),
                         _buildSwitchTile(
                           icon: Icons.ac_unit_rounded,
-                          iconColor: SovereignColors.strainCyan,
+                          iconColor: AppTheme.strainCyan,
                           title: 'Studená sprcha / Otužování',
                           subtitle:
                               'Ranní nebo večerní chladový stimul na vagus',
@@ -279,7 +279,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildDivider(),
                         _buildSwitchTile(
                           icon: Icons.smartphone_rounded,
-                          iconColor: SovereignColors.cardioPink,
+                          iconColor: AppTheme.cardioPink,
                           title: 'Modré světlo / Mobil v posteli',
                           subtitle:
                               'Displej telefonu či notebooku < 30 min před spaním',
@@ -316,7 +316,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: SovereignColors.recoveryEmerald.withValues(
+                              color: AppTheme.recoveryEmerald.withValues(
                                 alpha: 0.30,
                               ),
                               blurRadius: 10,
@@ -375,7 +375,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                             width: 3,
                             height: 14,
                             decoration: BoxDecoration(
-                              color: SovereignColors.strainCyan,
+                              color: AppTheme.strainCyan,
                               borderRadius: BorderRadius.circular(1.5),
                             ),
                           ),
@@ -413,7 +413,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                                 style: TextStyle(
                                   fontFamily: 'SF Pro Text',
                                   color: AppTheme.resolveLightForeground(
-                                    SovereignColors.strainCyan,
+                                    AppTheme.strainCyan,
                                     AppTheme.shellBackground,
                                     minRatio: 4.5,
                                   ),
@@ -500,10 +500,10 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: SovereignColors.strainCyan.withValues(alpha: 0.10),
+                  color: AppTheme.strainCyan.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: SovereignColors.strainCyan.withValues(alpha: 0.25),
+                    color: AppTheme.strainCyan.withValues(alpha: 0.25),
                     width: 0.6,
                   ),
                 ),
@@ -515,7 +515,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                       height: 6,
                       decoration: BoxDecoration(
                         color: AppTheme.resolveLightForeground(
-                          SovereignColors.strainCyan,
+                          AppTheme.strainCyan,
                           AppTheme.shellBackground,
                           tintAlpha: 0.10,
                           minRatio: 4.5,
@@ -529,7 +529,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
                         color: AppTheme.resolveLightForeground(
-                          SovereignColors.strainCyan,
+                          AppTheme.strainCyan,
                           AppTheme.shellBackground,
                           tintAlpha: 0.10,
                           minRatio: 4.5,
@@ -577,9 +577,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
-                        color: SovereignColors.strainCyan.withValues(
-                          alpha: 0.14,
-                        ),
+                        color: AppTheme.strainCyan.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -587,7 +585,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         style: TextStyle(
                           fontFamily: 'SF Pro Text',
                           color: AppTheme.resolveLightForeground(
-                            SovereignColors.strainCyan,
+                            AppTheme.strainCyan,
                             AppTheme.shellBackground,
                             tintAlpha: 0.14,
                             minRatio: 4.5,
@@ -737,8 +735,8 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
 
   Widget _buildImpactCard(HabitImpactReport report) {
     final Color badgeColor = report.isPositive
-        ? SovereignColors.recoveryEmerald
-        : SovereignColors.alertCoral;
+        ? AppTheme.recoveryEmerald
+        : AppTheme.alertCoral;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

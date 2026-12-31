@@ -7,8 +7,7 @@ const http = require('http');
 const axios = require('axios');
 const app = require('../src/app');
 const database = require('../src/config/database');
-const PerformancePredictionEngine = require('../src/services/ai/performancePrediction');
-const GamificationService = require('../src/services/gamification/gamificationService');
+const SportsScienceModels = require('../src/services/ai/sportsScienceModels');
 
 let TEST_PORT = process.env.TEST_PORT || 3001;
 const client = axios.create({
@@ -40,64 +39,21 @@ async function runTests() {
     console.log('RUNNING RUNCYRA CORE BACKEND TESTS (UNIT)');
     console.log('--------------------------------------------------');
 
-    // Test 1: Performance Prediction Engine with typical data
+    // Test 1: SportsScienceModels TRIMP & fatigue calculations
     try {
-      console.log('Test 1: Performance Prediction Engine with typical data...');
-      const result = PerformancePredictionEngine.predictPerformance({
-        vo2max: 52,
-        lactateThresholdPace: 4.5, // 4:30 min/km
-        recentRaceTimes: [{ distance: '10k', actualSeconds: 2700, predictedSeconds: 2800 }],
-        fatigue: 45,
-        formScore: 72,
-        trainingAge: 24,
+      console.log('Test 1: SportsScienceModels TRIMP & fatigue calculations...');
+      const trimp = SportsScienceModels.calculateTRIMP({
+        duration: 1800,
+        distance: 5000,
+        avgHeartRate: 155,
+        maxHeartRate: 190,
       });
+      assert.equal(typeof trimp, 'number');
+      assert.ok(Number.isFinite(trimp) && trimp >= 0);
 
-      assert.ok(result);
-      assert.ok(result.predictions);
-      assert.equal(typeof result.vo2maxEfficiency, 'number');
-      assert.equal(isNaN(result.vo2maxEfficiency), false, 'VO2max efficiency should not be NaN');
-      assert.equal(result.predictedVO2max, 52);
-
-      // Marathon time assertions in seconds
-      assert.ok(result.predictions.marathon);
-      assert.equal(typeof result.predictions.marathon.timeSeconds, 'number');
-      assert.equal(
-        isNaN(result.predictions.marathon.timeSeconds),
-        false,
-        'Marathon time should not be NaN'
-      );
-      assert.ok(result.predictions.marathon.timeFormatted);
-      assert.ok(!result.predictions.marathon.timeFormatted.includes('NaN'));
-
-      // Verify 5K time is formatted and in realistic bounds
-      assert.ok(
-        result.predictions.fiveK.timeSeconds > 600,
-        '5K time should be greater than 10 minutes'
-      );
-
-      // Verify precise realistic human bounds for all distances
-      // 5K: 15 to 30 mins (900s to 1800s)
-      assert.ok(
-        result.predictions.fiveK.timeSeconds >= 900 && result.predictions.fiveK.timeSeconds <= 1800,
-        `5K predicted time (${result.predictions.fiveK.timeSeconds}s) is not within realistic bounds (900s - 1800s)`
-      );
-      // 10K: 30 to 65 mins (1800s to 3900s)
-      assert.ok(
-        result.predictions.tenK.timeSeconds >= 1800 && result.predictions.tenK.timeSeconds <= 3900,
-        `10K predicted time (${result.predictions.tenK.timeSeconds}s) is not within realistic bounds (1800s - 3900s)`
-      );
-      // Half Marathon: 70 to 140 mins (4200s to 8400s)
-      assert.ok(
-        result.predictions.halfMarathon.timeSeconds >= 4200 &&
-          result.predictions.halfMarathon.timeSeconds <= 8400,
-        `HM predicted time (${result.predictions.halfMarathon.timeSeconds}s) is not within realistic bounds (4200s - 8400s)`
-      );
-      // Marathon: 2.5 to 5 hours (9000s to 18000s)
-      assert.ok(
-        result.predictions.marathon.timeSeconds >= 9000 &&
-          result.predictions.marathon.timeSeconds <= 18000,
-        `Marathon predicted time (${result.predictions.marathon.timeSeconds}s) is not within realistic bounds (9000s - 18000s)`
-      );
+      const fatigue = SportsScienceModels.calculateFatigueScore([40, 50, 60], [35, 40, 45, 50]);
+      assert.equal(typeof fatigue, 'number');
+      assert.ok(Number.isFinite(fatigue));
 
       console.log('✓ Test 1 Passed!');
     } catch (error) {
@@ -105,63 +61,22 @@ async function runTests() {
       process.exit(1);
     }
 
-    // Test 2: AI Input Guards & Empty inputs
+    // Test 2: SportsScienceModels form score with default/safe inputs
     try {
-      console.log('Test 2: Performance Prediction Engine with invalid/empty inputs...');
-      const result = PerformancePredictionEngine.predictPerformance({});
-
-      assert.ok(result);
-      assert.equal(result.predictedVO2max, 50.0, 'Should fall back to default VO2max');
-      assert.ok(result.predictions);
-      assert.equal(isNaN(result.predictions.marathon.timeSeconds), false, 'Should not return NaN');
+      console.log('Test 2: SportsScienceModels form score bounds...');
+      const form = SportsScienceModels.calculateFormScore({
+        fitnessTrend: 0,
+        recoveryScore: 65,
+        vo2maxTrend: 0,
+        consistency: 0.5,
+        fatiguePenalty: 0,
+      });
+      assert.ok(form && typeof form.score === 'number');
+      assert.ok(Number.isFinite(form.score));
 
       console.log('✓ Test 2 Passed!');
     } catch (error) {
       console.error('✗ Test 2 Failed:', error);
-      process.exit(1);
-    }
-
-    // Test 3: Gamification Level Calculations
-    try {
-      console.log('Test 3: Gamification level progress calculations...');
-      const lvl1 = GamificationService.calculateLevel(500);
-      assert.equal(lvl1.level, 1);
-      assert.equal(lvl1.xpForCurrentLevel, 500);
-      assert.equal(lvl1.progressPercent, 50);
-
-      const lvl2 = GamificationService.calculateLevel(1500);
-      assert.equal(lvl2.level, 2);
-      assert.equal(lvl2.xpForCurrentLevel, 500);
-      assert.equal(lvl2.progressPercent, 50);
-
-      console.log('✓ Test 3 Passed!');
-    } catch (error) {
-      console.error('✗ Test 3 Failed:', error);
-      process.exit(1);
-    }
-
-    // Test 4: Gamification Streaks
-    try {
-      console.log('Test 4: Gamification streak logic...');
-      const today = new Date();
-      const yesterday = new Date();
-      yesterday.setDate(today.getDate() - 1);
-      const twoDaysAgo = new Date();
-      twoDaysAgo.setDate(today.getDate() - 2);
-
-      const activityDates = [
-        today.toISOString(),
-        yesterday.toISOString(),
-        twoDaysAgo.toISOString(),
-      ];
-
-      const streaks = GamificationService.calculateStreaks(activityDates);
-      assert.equal(streaks.currentStreak, 3, 'Streak should be 3 days');
-      assert.equal(streaks.streakActive, true);
-
-      console.log('✓ Test 4 Passed!');
-    } catch (error) {
-      console.error('✗ Test 4 Failed:', error);
       process.exit(1);
     }
 
@@ -301,95 +216,6 @@ async function runTests() {
       console.log('✓ Test 4E Passed!');
     } catch (error) {
       console.error('✗ Test 4E Failed:', error);
-      process.exit(1);
-    }
-
-    // Test 4F: TrainingPlanGenerator next-level upgrades (maturity, typology, missed session, grade session)
-    try {
-      console.log('Test 4F: TrainingPlanGenerator upgrades...');
-      const TrainingPlanGenerator = require('../src/services/ai/trainingPlanGenerator');
-
-      const mat = TrainingPlanGenerator.getTrainingMaturity({
-        loggedWorkoutsCount: 35,
-        weeksActive: 10,
-        consistencyScore: 0.8,
-      });
-      assert.equal(mat.level, 'trustworthy personalization');
-
-      const mat2 = TrainingPlanGenerator.getTrainingMaturity({
-        loggedWorkoutsCount: 5,
-        weeksActive: 1,
-        consistencyScore: 0.4,
-      });
-      assert.equal(mat2.level, 'new athlete');
-
-      const typo = TrainingPlanGenerator.getAthleteTypology({
-        adherenceRate: 0.95,
-        avgSleepHours: 8.0,
-        vo2Max: 54,
-        recentInjuryCount: 0,
-      });
-      assert.equal(typo.primaryType, 'highly consistent');
-
-      const mockPlan = {
-        weeks: [
-          {
-            weekNumber: 1,
-            days: [
-              { day: 'Monday', type: 'easy', duration: 40, intensity: 'low' },
-              { day: 'Tuesday', type: 'rest' },
-            ],
-          },
-        ],
-      };
-      const updatedPlan = TrainingPlanGenerator.handleMissedSession(
-        mockPlan,
-        1,
-        'Monday',
-        'reschedule'
-      );
-      assert.ok(updatedPlan.weeks[0].days[0].status === 'missed');
-      assert.ok(updatedPlan.weeks[0].days[1].status === 'rescheduled');
-      assert.ok(updatedPlan.weeks[0].days[1].rescheduledFrom === 'Monday');
-
-      const gradeRes = TrainingPlanGenerator.gradeSession(
-        { duration: 38, hrDrift: 4 },
-        { duration: 40, intensity: 'medium' }
-      );
-      assert.equal(gradeRes.grade, 'nailed it');
-
-      const gradeJunk = TrainingPlanGenerator.gradeSession(
-        { duration: 38, hrDrift: 12 },
-        { duration: 40, intensity: 'medium' }
-      );
-      assert.equal(gradeJunk.grade, 'junk fatigue session');
-
-      console.log('✓ Test 4F Passed!');
-    } catch (error) {
-      console.error('✗ Test 4F Failed:', error);
-      process.exit(1);
-    }
-
-    // Test 4G: NutritionIntelligenceService upgrades (fueling windows, macro drift, templates)
-    try {
-      console.log('Test 4G: NutritionIntelligenceService upgrades...');
-      const NutritionIntelligenceService = require('../src/services/ai/nutrition_intelligence');
-
-      const windows = NutritionIntelligenceService.getFuelingWindows('long_run', 130);
-      assert.ok(windows.intraWorkout.includes('Target 60-90g'));
-
-      const mockLogs = [
-        { macros: { carbs: 120, protein: 60, fat: 20 }, hydration: 40 },
-        { macros: { carbs: 110, protein: 55, fat: 18 }, hydration: 38 },
-        { macros: { carbs: 115, protein: 58, fat: 22 }, hydration: 45 },
-      ];
-      const drift = NutritionIntelligenceService.detectMacroDrift(mockLogs);
-      assert.equal(drift.detected, true);
-      assert.ok(drift.warnings.some((w) => w.type === 'consecutive_low_protein'));
-
-      console.log('✓ Test 4G Passed!');
-    } catch (error) {
-      console.error('✗ Test 4G Failed:', error);
       process.exit(1);
     }
   }
@@ -538,17 +364,6 @@ async function runTests() {
       headers: { Authorization: `Bearer ${TokenService8.generateToken(DEGRADED_USER_ID)}` },
     };
 
-    const { clearGamificationCaches } = require('../src/controllers/gamificationController');
-    const { getRedisClient, withRedisTimeout } = require('../src/services/redisService');
-    clearGamificationCaches();
-    const redis8 = getRedisClient();
-    if (redis8 && redis8.isReady) {
-      await withRedisTimeout(
-        redis8.del(['gamification:leaderboard:v1', `gamification:profile:v1:${DEGRADED_USER_ID}`]),
-        150
-      ).catch(() => {});
-    }
-
     await withDomainDbOutage(async () => {
       // Test Degraded Activities
       const resAct = await client.get(`/api/v1/activities/${DEGRADED_USER_ID}`, authHeaders8);
@@ -558,29 +373,21 @@ async function runTests() {
       assert.ok(Array.isArray(resAct.data.activities));
       assert.equal(resAct.data.activities.length, 0);
 
-      // Test Degraded Nutrition History
+      // Removed routes must return HTTP 404 even during DB outage
       const resNut = await client.get(
         `/api/v1/nutrition/history/${DEGRADED_USER_ID}`,
         authHeaders8
       );
-      assert.equal(resNut.status, 503);
-      assert.equal(resNut.data.degraded, true);
-      assert.ok(Array.isArray(resNut.data.history));
+      assert.equal(resNut.status, 404);
 
-      // Test Degraded Gamification Profile
       const resProf = await client.get(
         `/api/v1/gamification/profile/${DEGRADED_USER_ID}`,
         authHeaders8
       );
-      assert.equal(resProf.status, 503);
-      assert.equal(resProf.data.degraded, true);
-      assert.ok(resProf.data.level);
+      assert.equal(resProf.status, 404);
 
-      // Test Degraded Leaderboard
       const resLead = await client.get('/api/v1/gamification/leaderboard', authHeaders8);
-      assert.equal(resLead.status, 503);
-      assert.equal(resLead.data.degraded, true);
-      assert.ok(Array.isArray(resLead.data.top200));
+      assert.equal(resLead.status, 404);
     });
 
     console.log('✓ Test 8 Passed!');
@@ -642,45 +449,24 @@ async function runTests() {
     closeAndExit(1);
   }
 
-  // Test 9C: Next-level AI endpoints and Request Replay buffer
+  // Test 9C: Removed AI routes return 404 and Request Replay buffer stays credential-free
   try {
-    console.log('Test 9C: POST Next-level AI endpoints and Replay Request...');
+    console.log('Test 9C: Removed AI routes (404) and Replay Request...');
 
-    // 1. Missed workout session endpoint
-    const resMissed = await client.post(
-      '/api/v1/ai/training/missed-session',
-      {
-        plan: {
-          weeks: [
-            {
-              weekNumber: 1,
-              days: [
-                { day: 'Monday', type: 'easy', duration: 40, intensity: 'low' },
-                { day: 'Tuesday', type: 'rest' },
-              ],
-            },
-          ],
-        },
-        weekNum: 1,
-        dayName: 'Monday',
-        recoveryChoice: 'reschedule',
-      },
+    // 1. Removed AI endpoints return 404
+    const resMissed = await client.post('/api/v1/ai/training/missed-session', {}, aiAuth());
+    assert.equal(resMissed.status, 404);
+
+    const resFuel = await client.post('/api/v1/ai/nutrition/fueling-windows', {}, aiAuth());
+    assert.equal(resFuel.status, 404);
+
+    // 2. Capture an active authenticated POST request for replay check
+    const resStory = await client.post(
+      '/api/v1/ai/athlete-story',
+      { userId: AI_USER_ID },
       aiAuth()
     );
-    assert.equal(resMissed.status, 200);
-    assert.equal(resMissed.data.missedSessionAction.choice, 'reschedule');
-
-    // 2. Fueling Windows advice endpoint
-    const resFuel = await client.post(
-      '/api/v1/ai/nutrition/fueling-windows',
-      {
-        workoutType: 'long_run',
-        trainingLoad: 140,
-      },
-      aiAuth()
-    );
-    assert.equal(resFuel.status, 200);
-    assert.ok(resFuel.data.intraWorkout);
+    assert.equal(resStory.status, 200);
 
     // 3. Inspect Sync statistics
     const resInspect = await client.get('/api/v1/dev/control/inspect-sync');

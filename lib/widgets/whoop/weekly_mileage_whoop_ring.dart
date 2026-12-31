@@ -49,7 +49,7 @@ class WeeklyMileageWhoopRing extends StatelessWidget {
           glowColor: AppTheme.trackOrange,
           label: label,
           statusDotColor: percent >= 100
-              ? SovereignColors.recoveryEmerald
+              ? AppTheme.recoveryEmerald
               : AppTheme.trackOrange,
           valueFormatter: (v) =>
               v >= 10 ? v.toStringAsFixed(0) : v.toStringAsFixed(1),

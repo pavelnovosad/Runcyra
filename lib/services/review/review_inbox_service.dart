@@ -185,20 +185,6 @@ class ReviewInboxService {
     }
   }
 
-  Future<void> createTemplate(ReviewQuestionnaireTemplate template) async {
-    final templates = await getTemplates();
-    templates.add(template);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _templatesKey,
-      jsonEncode(
-        templates.map((item) => item.toJson()).toList(growable: false),
-      ),
-    );
-    clearCache();
-    AwsBackupService.instance.scheduleSync();
-  }
-
   Future<void> submitTemplate(
     ReviewQuestionnaireTemplate template,
     List<ReviewQuestionAnswer> answers,

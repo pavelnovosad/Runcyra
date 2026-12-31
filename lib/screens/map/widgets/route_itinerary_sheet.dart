@@ -213,31 +213,12 @@ class RouteItinerarySheet extends StatelessWidget {
             child: ReorderableListView.builder(
               itemCount: stops.length,
               buildDefaultDragHandles: false,
+              // TODO(sdk-upgrade): switch to onReorderItem and drop the
+              // `if (oldIndex < newIndex) newIndex -= 1;` adjustment when CI
+              // upgrades past Flutter 3.41.6.
               onReorder: (oldIndex, newIndex) {
                 HapticService.selection();
-                if (oldIndex < newIndex) newIndex -= 1;
-                final list = List<PlannerStop>.from(stops);
-                final moved = list.removeAt(oldIndex);
-                list.insert(newIndex, moved);
-
-                // Reassign start/destination flags
-                final updated = <PlannerStop>[];
-                for (int i = 0; i < list.length; i++) {
-                  final isSt = i == 0;
-                  final isDest = i == list.length - 1;
-                  final title = isSt
-                      ? 'Start'
-                      : (isDest ? 'Cíl' : 'Bod ${i + 1}');
-                  updated.add(
-                    list[i].copyWith(
-                      title: title,
-                      isStart: isSt,
-                      isDestination: isDest,
-                      orderIndex: i,
-                    ),
-                  );
-                }
-                onStopsChanged(updated);
+                onStopsChanged(reorderPlannerStops(stops, oldIndex, newIndex));
               },
               itemBuilder: (context, index) {
                 final stop = stops[index];
@@ -1707,4 +1688,35 @@ class RouteItinerarySheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pure helper that moves a planner stop from [oldIndex] to [newIndex] using
+/// `ReorderableListView.onReorder` pre-removal index semantics and reassigns
+/// `Start` / `Bod N` / `Cíl` flags and `orderIndex`.
+List<PlannerStop> reorderPlannerStops(
+  List<PlannerStop> stops,
+  int oldIndex,
+  int newIndex,
+) {
+  var targetIndex = newIndex;
+  if (oldIndex < targetIndex) targetIndex -= 1;
+  final list = List<PlannerStop>.from(stops);
+  final moved = list.removeAt(oldIndex);
+  list.insert(targetIndex, moved);
+
+  final updated = <PlannerStop>[];
+  for (var i = 0; i < list.length; i++) {
+    final isStart = i == 0;
+    final isDestination = i == list.length - 1;
+    final title = isStart ? 'Start' : (isDestination ? 'Cíl' : 'Bod ${i + 1}');
+    updated.add(
+      list[i].copyWith(
+        title: title,
+        isStart: isStart,
+        isDestination: isDestination,
+        orderIndex: i,
+      ),
+    );
+  }
+  return updated;
 }

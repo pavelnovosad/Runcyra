@@ -272,7 +272,7 @@ class _ScenarioCommandCenterScreenState
               value: scenario.progress.clamp(0.0, 1.0),
               minHeight: 8,
               color: scenario.accent,
-              backgroundColor: SovereignColors.progressTrack,
+              backgroundColor: AppTheme.progressTrack,
               semanticsLabel: scenario.title,
             ),
           ),

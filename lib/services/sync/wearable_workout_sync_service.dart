@@ -515,9 +515,6 @@ class WearableStructuredWorkout {
       }).toList(),
     };
   }
-
-  /// Compatibility alias
-  Map<String, dynamic> toGarminFitPayload() => toGarminConnectPayload();
 }
 
 class WearableWorkoutSyncService {

@@ -180,6 +180,7 @@ jobs:
           python3 scripts/check_dart_reachability.py
           python3 scripts/check_error_handling_hygiene.py
           python3 scripts/check_localization_hygiene.py
+          python3 scripts/check_color_and_persistence_hygiene.py
           bash scripts/security_audit_dependencies.sh
           ruby -c -w fastlane/Fastfile fastlane/Appfile fastlane/version_args.rb fastlane/test_version_args.rb
           ruby fastlane/test_version_args.rb
@@ -875,6 +876,32 @@ jobs:
           path: build/unity-test-results/
           if-no-files-found: warn
           retention-days: 14
+
+  flutter-stable-canary:
+    name: Flutter Stable Analyzer Canary (Non-Blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    needs: [changes]
+    if: needs.changes.outputs.flutter == 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Latest Stable Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install Flutter Dependencies
+        run: flutter pub get
+
+      - name: Run Canary Static Analysis (Errors & Warnings Only)
+        run: flutter analyze --no-fatal-infos
 
   ci-gate:
     name: Required CI Status Gate

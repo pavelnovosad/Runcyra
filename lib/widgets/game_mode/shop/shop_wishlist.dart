@@ -140,7 +140,7 @@ class _WishlistRow extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 4,
-                            backgroundColor: SovereignColors.progressTrack,
+                            backgroundColor: AppTheme.progressTrack,
                             valueColor: AlwaysStoppedAnimation(
                               ready ? ShopTokens.good : rarity,
                             ),

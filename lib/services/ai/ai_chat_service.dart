@@ -486,15 +486,6 @@ class AiChatService {
     }
   }
 
-  /// Removes locally persisted message cache for [sessionId].
-  Future<void> deleteCachedMessages(String sessionId) async {
-    _cachedMessagesBySession.remove(sessionId);
-    _cachedMessagesRawBySession.remove(sessionId);
-    await SecureStorageService.instance.removeBoth(
-      '$_messagesCacheKeyPrefix$sessionId',
-    );
-  }
-
   Future<List<ChatMessage>> _getCachedMessages(String sessionId) async {
     try {
       final epoch = _cacheEpoch;

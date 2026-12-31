@@ -65,7 +65,6 @@ function createApp(dbPool) {
       services: {
         database: dbStatus,
         ai: 'operational',
-        gamification: 'operational',
         monetization: 'operational',
       },
     });
@@ -248,14 +247,11 @@ function createApp(dbPool) {
         stats: '/api/v1/stats/*',
         webhooks: '/api/v1/webhook/*',
         ai: '/api/v1/ai/*',
-        gamification: '/api/v1/gamification/*',
-        nutrition: '/api/v1/nutrition/*',
         social: '/api/v1/social/*',
         meets: '/api/v1/meets/*',
         privacy: '/api/v1/privacy/*',
         crashReports: '/api/v1/crash-reports/*',
         mapy: '/api/v1/mapy/*',
-        subscription: '/api/v1/gamification/subscription/*',
       },
     });
   });
@@ -266,8 +262,6 @@ function createApp(dbPool) {
   const statsRoutes = require('./routes/stats');
   const webhookRoutes = require('./routes/webhooks');
   const aiRoutes = require('./routes/ai');
-  const gamificationRoutes = require('./routes/gamification');
-  const nutritionRoutes = require('./routes/nutrition');
   const devRoutes = require('./routes/dev');
   const meetsRoutes = require('./routes/meets');
   const privacyRoutes = require('./routes/privacy');
@@ -282,8 +276,6 @@ function createApp(dbPool) {
   v1Router.use('/stats', statsRoutes);
   v1Router.use('/webhook', webhookRoutes);
   v1Router.use('/ai', aiRoutes);
-  v1Router.use('/gamification', gamificationRoutes);
-  v1Router.use('/nutrition', nutritionRoutes);
   v1Router.use('/meets', meetsRoutes);
   v1Router.use('/privacy', privacyRoutes);
   v1Router.use('/social', socialRoutes);

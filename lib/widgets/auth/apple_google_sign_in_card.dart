@@ -1243,18 +1243,15 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         onPressed: (_isGoogleLoading || _isAppleLoading)
             ? null
             : _handleGoogleSignIn,
-        style:
-            OutlinedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E293B).withValues(alpha: 0.75),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ).copyWith(
-              side: AppTheme.focusableBorderSide(SovereignColors.controlBorder),
-            ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: const Color(0xFF1E293B).withValues(alpha: 0.75),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ).copyWith(side: AppTheme.focusableBorderSide(AppTheme.controlBorder)),
         child: _isGoogleLoading
             ? SizedBox(
                 width: 20,

@@ -241,7 +241,7 @@ class _PlanAcknowledgmentCommandScreenState
                     value: card.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: card.accent,
-                    backgroundColor: SovereignColors.progressTrack,
+                    backgroundColor: AppTheme.progressTrack,
                     semanticsLabel: card.title,
                   ),
                 ),

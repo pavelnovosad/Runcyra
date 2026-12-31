@@ -3797,7 +3797,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           ),
                         ).copyWith(
                           side: AppTheme.focusableBorderSide(
-                            SovereignColors.controlBorder,
+                            AppTheme.controlBorder,
                           ),
                         ),
                     icon: const Icon(Icons.calendar_month_rounded, size: 18),

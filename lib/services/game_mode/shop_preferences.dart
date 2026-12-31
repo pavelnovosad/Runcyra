@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Herní stav (mince, vlastnictví) sem nepatří — ten drží Unity.
 class ShopPreferences {
+  static Future<SharedPreferences> _getPrefs() =>
+      SharedPreferences.getInstance();
   ShopPreferences._();
 
   static const _wishlistKey = 'shop_wishlist_ids';
@@ -40,7 +42,7 @@ class ShopPreferences {
 
   static Future<Set<String>> loadEquippedIds() async {
     final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final raw = prefs.getStringList(_equippedKey) ?? const <String>[];
     if (_cachedEquipped != null && listEquals(_cachedEquippedRaw, raw)) {
       return Set<String>.from(_cachedEquipped!);
@@ -55,7 +57,7 @@ class ShopPreferences {
 
   static Future<void> saveEquippedIds(Set<String> ids) async {
     final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final list = ids.toList();
     await prefs.setStringList(_equippedKey, list);
     if (epoch == _cacheEpoch) {
@@ -66,7 +68,7 @@ class ShopPreferences {
 
   static Future<Set<String>> loadWishlist() async {
     final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final raw = prefs.getStringList(_wishlistKey) ?? const <String>[];
     if (_cachedWishlist != null && listEquals(_cachedWishlistRaw, raw)) {
       return Set<String>.from(_cachedWishlist!);
@@ -81,7 +83,7 @@ class ShopPreferences {
 
   static Future<void> saveWishlist(Set<String> ids) async {
     final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final list = ids.toList();
     await prefs.setStringList(_wishlistKey, list);
     if (epoch == _cacheEpoch) {
@@ -91,32 +93,32 @@ class ShopPreferences {
   }
 
   static Future<int> loadSection() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     return prefs.getInt(_sectionKey) ?? 0;
   }
 
   static Future<void> saveSection(int index) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setInt(_sectionKey, index);
   }
 
   static Future<String?> loadSort() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     return prefs.getString(_sortKey);
   }
 
   static Future<void> saveSort(String sortName) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setString(_sortKey, sortName);
   }
 
   static Future<String?> loadFocus() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     return prefs.getString(_focusKey);
   }
 
   static Future<void> saveFocus(String focusName) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setString(_focusKey, focusName);
   }
 
@@ -124,7 +126,7 @@ class ShopPreferences {
   /// kvůli tomu, co si někdo přepsal v preferencích.
   static Future<List<LoadoutPreset>> loadPresets() async {
     final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final raw = prefs.getString(_presetsKey);
     if (raw == null || raw.isEmpty) {
       if (epoch == _cacheEpoch) {
@@ -161,7 +163,7 @@ class ShopPreferences {
 
   static Future<void> savePresets(List<LoadoutPreset> presets) async {
     final epoch = _cacheEpoch;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final bounded = presets.take(presetSlots).toList();
     final payload = bounded.map((p) => p.toJson()).toList();
     final encoded = jsonEncode(payload);

@@ -463,7 +463,7 @@ class _SetProgressBlock extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 4,
-                backgroundColor: SovereignColors.progressTrack,
+                backgroundColor: AppTheme.progressTrack,
                 valueColor: AlwaysStoppedAnimation(colour),
                 semanticsLabel: '${set.name}: $wouldWear/${set.requiredPieces}',
               ),

@@ -3792,7 +3792,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ).copyWith(
                           side: AppTheme.focusableBorderSide(
-                            SovereignColors.controlBorder,
+                            AppTheme.controlBorder,
                           ),
                         ),
                     child: Text(
@@ -4347,7 +4347,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                         padding: const EdgeInsets.symmetric(vertical: 16),
                       ).copyWith(
                         side: AppTheme.focusableBorderSide(
-                          SovereignColors.controlBorder,
+                          AppTheme.controlBorder,
                         ),
                       ),
                 ),

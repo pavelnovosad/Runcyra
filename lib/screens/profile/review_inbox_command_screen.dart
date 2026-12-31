@@ -470,7 +470,7 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
                                   labelText: 'Type answer...',
                                   hintText: 'Type answer...',
                                   hintStyle: TextStyle(
-                                    color: SovereignColors.textMuted,
+                                    color: AppTheme.textMuted,
                                   ),
                                   filled: true,
                                   fillColor: Colors.white.withValues(

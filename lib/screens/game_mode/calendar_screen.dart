@@ -179,7 +179,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             borderRadius: BorderRadius.circular(2),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: SovereignColors.progressTrack,
+              backgroundColor: AppTheme.progressTrack,
               valueColor: const AlwaysStoppedAnimation<Color>(_cyan),
               minHeight: 4,
               semanticsLabel: 'Season progress',

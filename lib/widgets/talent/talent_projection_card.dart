@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/talent_projection.dart';
 import 'talent_tree_theme.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Race-time projection for the current build, with a live preview of what the
 /// selected talent would change.
@@ -146,7 +146,7 @@ class _ProjectionTile extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: SovereignColors.textTertiary,
+              color: AppTheme.textTertiary,
               fontSize: 8,
               fontWeight: FontWeight.w900,
               letterSpacing: 1.1,

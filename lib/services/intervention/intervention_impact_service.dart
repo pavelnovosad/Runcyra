@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/habit_models.dart';
 import '../../models/intervention_impact_models.dart';
@@ -15,12 +12,12 @@ import '../habits/habit_service.dart';
 import '../nutrition/nutrition_command_service.dart';
 import '../performance/performance_center_service.dart';
 import '../protocol/protocol_command_service.dart';
-import '../aws/aws_backup_service.dart';
 import '../weekly/weekly_os_service.dart';
 import '../wellness/sleep_command_service.dart';
 
 import '../app_refresh_service.dart';
 import '../command_snapshot_cache.dart';
+import '../json_local_store.dart';
 
 class InterventionImpactService {
   InterventionImpactService({
@@ -38,6 +35,15 @@ class InterventionImpactService {
        _weeklyOsService = weeklyOsService ?? WeeklyOsService();
 
   static const String _stateKey = 'intervention_impact_state_v1';
+  static final JsonLocalStore<InterventionImpactState> _stateStore =
+      JsonLocalStore<InterventionImpactState>(
+        key: _stateKey,
+        fromJson: (raw) =>
+            InterventionImpactState.fromJson(raw! as Map<String, dynamic>),
+        toJson: (state) => state.toJson(),
+        empty: () =>
+            const InterventionImpactState(verdicts: <String, String>{}),
+      );
   static final CommandSnapshotCache<InterventionImpactSnapshot> _cache =
       CommandCacheRegistry.register(
         CommandSnapshotCache<InterventionImpactSnapshot>(
@@ -232,18 +238,6 @@ class InterventionImpactService {
     );
   }
 
-  Future<void> setVerdict({
-    required String interventionId,
-    required InterventionVerdict verdict,
-  }) async {
-    final state = await _loadState();
-    final next = Map<String, String>.from(state.verdicts);
-    next[interventionId] = verdict.name;
-    await _saveState(InterventionImpactState(verdicts: next));
-    clearCache();
-    AwsBackupService.instance.scheduleSync();
-  }
-
   List<InterventionImpactItem> _buildInterventions({
     required PerformanceCenterSnapshot performance,
     required NutritionCommandSnapshot nutrition,
@@ -377,23 +371,5 @@ class InterventionImpactService {
     );
   }
 
-  Future<InterventionImpactState> _loadState() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_stateKey);
-    if (raw == null || raw.isEmpty) {
-      return const InterventionImpactState(verdicts: <String, String>{});
-    }
-    try {
-      return InterventionImpactState.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      );
-    } catch (_) {
-      return const InterventionImpactState(verdicts: <String, String>{});
-    }
-  }
-
-  Future<void> _saveState(InterventionImpactState state) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_stateKey, jsonEncode(state.toJson()));
-  }
+  Future<InterventionImpactState> _loadState() => _stateStore.load();
 }

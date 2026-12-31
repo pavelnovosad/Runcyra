@@ -18,7 +18,7 @@ void main() {
                 value: 84.0,
                 maxValue: 100.0,
                 label: 'RECOVERY',
-                statusDotColor: SovereignColors.recoveryEmerald,
+                statusDotColor: AppTheme.recoveryEmerald,
               ),
             ),
           ),

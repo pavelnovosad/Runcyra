@@ -54,12 +54,10 @@ async function executeChaosTest() {
       'Activities list must return an empty fallback array'
     );
 
-    console.log('  3. Verifying graceful degradation of gamification profiles...');
+    console.log('  3. Verifying removed gamification profile endpoint returns 404...');
     const resProf = await client.get(`/api/v1/gamification/profile/${chaosUserId}`, chaosAuth);
 
-    assert.equal(resProf.status, 503);
-    assert.equal(resProf.data.degraded, true);
-    assert.ok(resProf.data.level, 'Should fall back to a default level snapshot');
+    assert.equal(resProf.status, 404);
 
     console.log('✓ Chaos check passed! System degraded fallback is fully operational.');
   } catch (error) {
