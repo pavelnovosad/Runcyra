@@ -165,7 +165,11 @@ class _FeedScreenState extends State<FeedScreen> {
                                 filters[i].label,
                                 style: TextStyle(
                                   color: isSelected
-                                      ? _feedAccent
+                                      ? AppTheme.resolveLightForeground(
+                                          _feedAccent,
+                                          AppTheme.shellBackground,
+                                          tintAlpha: 0.16,
+                                        )
                                       : AppTheme.shellText,
                                   fontSize: 12,
                                   fontWeight: isSelected
@@ -178,7 +182,11 @@ class _FeedScreenState extends State<FeedScreen> {
                                 '${filters[i].count}',
                                 style: TextStyle(
                                   color: isSelected
-                                      ? _feedAccent
+                                      ? AppTheme.resolveLightForeground(
+                                          _feedAccent,
+                                          AppTheme.shellBackground,
+                                          tintAlpha: 0.16,
+                                        )
                                       : AppTheme.shellMuted,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -230,10 +238,15 @@ class _FeedScreenState extends State<FeedScreen> {
                     color: _feedAccent.withValues(alpha: 0.35),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.people_outline_rounded,
                   size: 26,
-                  color: _feedAccent,
+                  color: AppTheme.resolveLightForeground(
+                    _feedAccent,
+                    AppTheme.shellSurface,
+                    tintAlpha: 0.14,
+                    minRatio: 3.0,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -625,9 +638,14 @@ class _ActivityCard extends StatelessWidget {
                             0xFFFF5E3A,
                           ).withValues(alpha: 0.14),
                           child: safeAvatarUrl == null
-                              ? const Icon(
+                              ? Icon(
                                   Icons.person,
-                                  color: AppTheme.trackOrange,
+                                  color: AppTheme.resolveLightForeground(
+                                    AppTheme.trackOrange,
+                                    AppTheme.shellSurface,
+                                    tintAlpha: 0.14,
+                                    minRatio: 3.0,
+                                  ),
                                   size: 18,
                                 )
                               : null,
@@ -682,7 +700,11 @@ class _ActivityCard extends StatelessWidget {
                               ? Icons.directions_bike_rounded
                               : Icons.directions_run_rounded,
                           size: 13,
-                          color: const Color(0xFFFF5E3A),
+                          color: AppTheme.resolveLightForeground(
+                            AppTheme.trackOrange,
+                            AppTheme.shellSurface,
+                            tintAlpha: 0.12,
+                          ),
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -690,8 +712,12 @@ class _ActivityCard extends StatelessWidget {
                                   ? 'Cycling'
                                   : 'Running')
                               .tr(),
-                          style: const TextStyle(
-                            color: Color(0xFFFF5E3A),
+                          style: TextStyle(
+                            color: AppTheme.resolveLightForeground(
+                              AppTheme.trackOrange,
+                              AppTheme.shellSurface,
+                              tintAlpha: 0.12,
+                            ),
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.3,
@@ -742,8 +768,12 @@ class _ActivityCard extends StatelessWidget {
                       ),
                       child: Text(
                         activity.highlightBadge!,
-                        style: const TextStyle(
-                          color: Color(0xFF248A3D),
+                        style: TextStyle(
+                          color: AppTheme.resolveLightForeground(
+                            const Color(0xFF248A3D),
+                            AppTheme.shellSurface,
+                            tintAlpha: 0.12,
+                          ),
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -863,7 +893,11 @@ class _ActivityCard extends StatelessWidget {
                                   : Icons.thumb_up_outlined,
                               size: 18,
                               color: isLiked
-                                  ? _feedAccent
+                                  ? AppTheme.resolveLightForeground(
+                                      _feedAccent,
+                                      AppTheme.shellSurface,
+                                      tintAlpha: 0.12,
+                                    )
                                   : AppTheme.shellMuted,
                             ),
                             const SizedBox(width: 6),
@@ -873,7 +907,11 @@ class _ActivityCard extends StatelessWidget {
                               ),
                               style: TextStyle(
                                 color: isLiked
-                                    ? _feedAccent
+                                    ? AppTheme.resolveLightForeground(
+                                        _feedAccent,
+                                        AppTheme.shellSurface,
+                                        tintAlpha: 0.12,
+                                      )
                                     : AppTheme.shellMuted,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
@@ -946,8 +984,11 @@ class _ActivityCard extends StatelessWidget {
                             children: [
                               TextSpan(
                                 text: '${'Friend'.tr()}  ',
-                                style: const TextStyle(
-                                  color: AppTheme.trackOrange,
+                                style: TextStyle(
+                                  color: AppTheme.resolveLightForeground(
+                                    AppTheme.trackOrange,
+                                    AppTheme.shellBackground,
+                                  ),
                                   fontWeight: FontWeight.w800,
                                   fontSize: 13,
                                 ),

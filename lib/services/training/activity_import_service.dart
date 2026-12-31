@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -23,18 +24,21 @@ class ActivityImportService {
   // small enough to prevent zip-bomb / DoS attacks.
   static const int _maxFileSizeBytes = 50 * 1024 * 1024;
   static const int _maxArchiveTotalBytes = 200 * 1024 * 1024;
+  static const int _maxArchiveEntries = 200;
   static const Set<String> _allowedExtensions = {'gpx', 'tcx', 'fit', 'zip'};
   static const Set<String> _supportedActivityExtensions = {'gpx', 'tcx', 'fit'};
   static int _importIdSequence = 0;
 
   /// Safely extracts supported `.gpx`, `.tcx`, and `.fit` (including `.gz`)
-  /// entries from a ZIP archive while rejecting path traversal and oversized
-  /// entries/archives.
+  /// entries from a ZIP archive while rejecting path traversal, excessive
+  /// entry counts, and oversized entries/archives (including spoofed headers
+  /// and nested gzip bombs) using bounded streaming decompression.
   static List<({String fileName, String extension, List<int> bytes})>
   extractSupportedArchiveEntries(
     List<int> zipBytes, {
     int maxEntryBytes = _maxFileSizeBytes,
     int maxTotalBytes = _maxArchiveTotalBytes,
+    int maxEntries = _maxArchiveEntries,
   }) {
     final archive = ZipDecoder().decodeBytes(zipBytes);
     final extracted =
@@ -62,20 +66,50 @@ class ActivityImportService {
       final ext = effectiveName.substring(dot + 1).toLowerCase();
       if (!_supportedActivityExtensions.contains(ext)) continue;
 
+      if (extracted.length >= maxEntries) {
+        throw FormatException(
+          'Archive exceeds max entry limit ($maxEntries entries).',
+        );
+      }
+
       if (file.size > maxEntryBytes) {
         throw FormatException(
           'Archive entry $effectiveName exceeds max size ($maxEntryBytes bytes).',
         );
       }
-      final rawContent = file.content as List<int>;
-      final content = isGzip
-          ? GZipDecoder().decodeBytes(rawContent)
-          : rawContent;
-      if (content.length > maxEntryBytes) {
-        throw FormatException(
-          'Uncompressed entry $effectiveName exceeds max size ($maxEntryBytes bytes).',
+
+      final remainingBudget = maxTotalBytes - totalBytes;
+      final rawLimit = isGzip
+          ? maxEntryBytes
+          : math.min(maxEntryBytes, remainingBudget);
+      final rawOut = _BoundedOutputStream(
+        maxBytes: rawLimit,
+        onOverflow: () => FormatException(
+          isGzip || rawLimit == maxEntryBytes
+              ? 'Uncompressed entry $effectiveName exceeds max size ($maxEntryBytes bytes).'
+              : 'Total extracted archive size exceeds limit ($maxTotalBytes bytes).',
+        ),
+      );
+      file.writeContent(rawOut, freeMemory: true);
+      final rawContent = rawOut.getBytes();
+
+      final List<int> content;
+      if (isGzip) {
+        final gzLimit = math.min(maxEntryBytes, remainingBudget);
+        final gzOut = _BoundedOutputStream(
+          maxBytes: gzLimit,
+          onOverflow: () => FormatException(
+            gzLimit == maxEntryBytes
+                ? 'Uncompressed entry $effectiveName exceeds max size ($maxEntryBytes bytes).'
+                : 'Total extracted archive size exceeds limit ($maxTotalBytes bytes).',
+          ),
         );
+        const GZipDecoder().decodeStream(InputMemoryStream(rawContent), gzOut);
+        content = gzOut.getBytes();
+      } else {
+        content = rawContent;
       }
+
       totalBytes += content.length;
       if (totalBytes > maxTotalBytes) {
         throw FormatException(
@@ -2010,6 +2044,72 @@ class ActivitySplit {
     this.avgPower,
     this.elevationGain,
   });
+}
+
+class _BoundedOutputStream extends OutputStream {
+  _BoundedOutputStream({required this.maxBytes, required this.onOverflow})
+    : super(byteOrder: ByteOrder.littleEndian);
+
+  final int maxBytes;
+  final FormatException Function() onOverflow;
+  final BytesBuilder _builder = BytesBuilder(copy: false);
+  int _length = 0;
+
+  @override
+  int get length => _length;
+
+  void _checkBudget(int incomingLength) {
+    if (incomingLength < 0 || _length + incomingLength > maxBytes) {
+      throw onOverflow();
+    }
+  }
+
+  @override
+  void clear() {
+    _builder.clear();
+    _length = 0;
+  }
+
+  @override
+  void flush() {}
+
+  @override
+  void writeByte(int value) {
+    _checkBudget(1);
+    _builder.addByte(value);
+    _length += 1;
+  }
+
+  @override
+  void writeBytes(List<int> bytes, {int? length}) {
+    final len = length ?? bytes.length;
+    if (len <= 0) return;
+    _checkBudget(len);
+    if (len == bytes.length) {
+      _builder.add(bytes);
+    } else {
+      _builder.add(bytes.sublist(0, len));
+    }
+    _length += len;
+  }
+
+  @override
+  void writeStream(InputStream stream) {
+    while (!stream.isEOS) {
+      final chunkLen = math.min(64 * 1024, stream.length);
+      if (chunkLen <= 0) break;
+      final chunk = stream.readBytes(chunkLen).toUint8List();
+      if (chunk.isEmpty) break;
+      writeBytes(chunk);
+    }
+  }
+
+  @override
+  Uint8List subset(int start, [int? end]) {
+    final bytes = _builder.toBytes();
+    final effectiveEnd = end ?? bytes.length;
+    return Uint8List.sublistView(bytes, start, effectiveEnd);
+  }
 }
 
 class _ImportTrackpoint {

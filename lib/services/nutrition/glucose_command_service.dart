@@ -86,11 +86,14 @@ class GlucoseCommandService {
         const {RefreshDomain.nutrition, RefreshDomain.wellness},
       );
   static List<GlucoseCheckpoint>? _cachedCheckpoints;
+  static int? _cachedCheckpointsStorageEpoch;
   static SharedPreferences? _cachedPrefs;
 
   static void clearCache() {
     _cache.clear();
     _cachedCheckpoints = null;
+    _cachedCheckpointsStorageEpoch = null;
+    _cachedPrefs = null;
   }
 
   final TrainingService _trainingService;
@@ -381,22 +384,37 @@ class GlucoseCommandService {
   }
 
   Future<List<GlucoseCheckpoint>> loadCheckpoints() async {
+    final secureStorage = SecureStorageService.instance;
+    final storageEpoch = secureStorage.clearEpoch;
     final cached = _cachedCheckpoints;
-    if (cached != null) {
+    if (cached != null && _cachedCheckpointsStorageEpoch == storageEpoch) {
       return List<GlucoseCheckpoint>.from(cached);
     }
+    if (cached != null) {
+      _cachedCheckpoints = null;
+      _cachedCheckpointsStorageEpoch = null;
+    }
     final epoch = _cache.epoch;
-    final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
+    if (secureStorage.clearEpoch != storageEpoch) {
+      return <GlucoseCheckpoint>[];
+    }
     await _migrateLegacyCheckpointsIfNeeded(secureStorage);
+    if (secureStorage.clearEpoch != storageEpoch) {
+      return <GlucoseCheckpoint>[];
+    }
     final stored = await secureStorage.domainGetAllStrings(
       SecureStorageDomain.glucoseHistory,
       prefix: _checkpointKeyPrefix,
     );
+    if (secureStorage.clearEpoch != storageEpoch) {
+      return <GlucoseCheckpoint>[];
+    }
     final raw = stored.values.toList(growable: false);
     if (raw.isEmpty) {
-      if (_cache.epoch == epoch) {
+      if (_cache.epoch == epoch && secureStorage.clearEpoch == storageEpoch) {
         _cachedCheckpoints = const <GlucoseCheckpoint>[];
+        _cachedCheckpointsStorageEpoch = storageEpoch;
       }
       return <GlucoseCheckpoint>[];
     }
@@ -416,8 +434,9 @@ class GlucoseCommandService {
       );
     }
     final items = decoded.items;
-    if (_cache.epoch == epoch) {
+    if (_cache.epoch == epoch && secureStorage.clearEpoch == storageEpoch) {
       _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(items);
+      _cachedCheckpointsStorageEpoch = storageEpoch;
     }
     return List<GlucoseCheckpoint>.from(items);
   }
@@ -427,17 +446,25 @@ class GlucoseCommandService {
     final storageEpoch = SecureStorageService.instance.clearEpoch;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
-    if (_cache.epoch != epoch) return false;
+    if (_cache.epoch != epoch || secureStorage.clearEpoch != storageEpoch) {
+      return false;
+    }
     await _migrateLegacyCheckpointsIfNeeded(secureStorage);
-    if (_cache.epoch != epoch) return false;
+    if (_cache.epoch != epoch || secureStorage.clearEpoch != storageEpoch) {
+      return false;
+    }
     await secureStorage.domainPut(
       SecureStorageDomain.glucoseHistory,
       _checkpointStorageKey(checkpoint.id),
       jsonEncode(checkpoint.toJson()),
       expectedEpoch: storageEpoch,
     );
-    if (_cache.epoch != epoch) return false;
-    final cached = _cachedCheckpoints;
+    if (_cache.epoch != epoch || secureStorage.clearEpoch != storageEpoch) {
+      return false;
+    }
+    final cached = _cachedCheckpointsStorageEpoch == storageEpoch
+        ? _cachedCheckpoints
+        : null;
     final next = cached == null
         ? null
         : (List<GlucoseCheckpoint>.from(cached)
@@ -445,8 +472,12 @@ class GlucoseCommandService {
             ..add(checkpoint)
             ..sort((a, b) => b.timestamp.compareTo(a.timestamp)));
     _cache.clear();
-    if (next != null) {
+    if (next != null && secureStorage.clearEpoch == storageEpoch) {
       _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(next);
+      _cachedCheckpointsStorageEpoch = storageEpoch;
+    } else {
+      _cachedCheckpoints = null;
+      _cachedCheckpointsStorageEpoch = null;
     }
     return true;
   }

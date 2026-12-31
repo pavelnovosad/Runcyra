@@ -1949,14 +1949,14 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(
                 'Stay'.tr(ctx),
-                style: const TextStyle(color: Color(0xFF007AFF)),
+                style: const TextStyle(color: AppTheme.accessibleBlue),
               ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(
                 'Leave screen'.tr(ctx),
-                style: const TextStyle(color: Color(0xFFD97706)),
+                style: const TextStyle(color: AppTheme.accessibleAmber),
               ),
             ),
           ],
@@ -2022,7 +2022,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     ListTile(
                       leading: const Icon(
                         Icons.water_drop_outlined,
-                        color: Color(0xFF007AFF),
+                        color: AppTheme.accessibleBlue,
                       ),
                       title: Text(
                         'Hydration & climate strategy'.tr(ctx),
@@ -2039,7 +2039,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     ListTile(
                       leading: const Icon(
                         Icons.flag_rounded,
-                        color: Color(0xFF248A3D),
+                        color: AppTheme.accessibleGreen,
                       ),
                       title: Text(
                         'Tactical race plan'.tr(ctx),
@@ -2061,9 +2061,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       },
                     ),
                     ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.auto_graph_rounded,
-                        color: Color(0xFFFF5E3A),
+                        color: AppTheme.resolveLightStatusTone(
+                          const Color(0xFFFF5E3A),
+                          surface: AppTheme.shellBackground,
+                          isNonText: true,
+                        ),
                       ),
                       title: Text(
                         'Race pace strategy'.tr(ctx),
@@ -2263,7 +2267,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 : Icons.bluetooth_searching_rounded,
                             color: hrState.isConnected
                                 ? const Color(0xFFFF453A)
-                                : const Color(0xFF8E8E93),
+                                : AppTheme.shellMuted,
                             size: 21,
                           ),
                           tooltip: hrState.isConnected
@@ -3098,13 +3102,17 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 ? const Icon(
                     Icons.add_circle_outline_rounded,
                     size: 16,
-                    color: Color(0xFF007AFF),
+                    color: AppTheme.accessibleBlue,
                   )
                 : IconlyIcon(
                     glyph: isCycling ? IconlyGlyph.route : IconlyGlyph.shoe,
                     style: IconlyStyle.bulk,
                     size: 16,
-                    color: accentColor,
+                    color: AppTheme.resolveLightStatusTone(
+                      accentColor,
+                      surface: AppTheme.shellSurface,
+                      isNonText: true,
+                    ),
                   ),
             const SizedBox(width: 8),
             Expanded(
@@ -3114,7 +3122,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: isEmpty
-                      ? const Color(0xFF007AFF)
+                      ? AppTheme.accessibleBlue
                       : const Color(0xFF1C1C1E),
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -3126,7 +3134,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               Text(
                 '${UnitPreferencesService.instance.distanceInPreferredUnit(gear.totalDistance).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(gear.effectiveMaxDistanceKm, decimals: 0)}',
                 style: TextStyle(
-                  color: accentColor,
+                  color: AppTheme.resolveLightStatusTone(
+                    accentColor,
+                    surface: AppTheme.shellSurface,
+                  ),
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -3222,7 +3233,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       trailing: selectedId == item.id
                           ? const Icon(
                               Icons.check_circle_rounded,
-                              color: Color(0xFF248A3D),
+                              color: AppTheme.accessibleGreen,
                             )
                           : null,
                       onTap: () {
@@ -3238,13 +3249,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(
                       Icons.add_circle_outline_rounded,
-                      color: Color(0xFF007AFF),
+                      color: AppTheme.accessibleBlue,
                       size: 20,
                     ),
                     title: Text(
                       (isCycling ? 'Add a new bike' : 'Add new shoes').tr(ctx),
                       style: const TextStyle(
-                        color: Color(0xFF007AFF),
+                        color: AppTheme.accessibleBlue,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -3606,11 +3617,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           width: double.infinity,
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF007AFF),
+                              foregroundColor: AppTheme.accessibleBlue,
                               backgroundColor: Colors.white,
                               side: BorderSide(
                                 color: AppTheme.accentBorderColor(
-                                  const Color(0xFF007AFF),
+                                  AppTheme.accessibleBlue,
                                   surface: Colors.white,
                                 ),
                               ),
@@ -3796,7 +3807,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                                             TextButton.styleFrom(
                                                               foregroundColor:
                                                                   const Color(
-                                                                    0xFFFF3B30,
+                                                                    0xFFC81E1E,
                                                                   ),
                                                             ),
                                                         child: Text(
@@ -3845,7 +3856,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                                 const Icon(
                                                   Icons.ios_share_rounded,
                                                   size: 18,
-                                                  color: Color(0xFF007AFF),
+                                                  color:
+                                                      AppTheme.accessibleBlue,
                                                 ),
                                                 const SizedBox(width: 10),
                                                 Text(
@@ -3864,13 +3876,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                                 const Icon(
                                                   Icons.delete_outline_rounded,
                                                   size: 18,
-                                                  color: Color(0xFFFF3B30),
+                                                  color: Color(0xFFC81E1E),
                                                 ),
                                                 const SizedBox(width: 10),
                                                 Text(
                                                   'Delete'.tr(menuCtx),
                                                   style: const TextStyle(
-                                                    color: Color(0xFFFF3B30),
+                                                    color: Color(0xFFC81E1E),
                                                   ),
                                                 ),
                                               ],
@@ -4070,7 +4082,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               Text(
                 activeSpm == null ? 'OFF'.tr(context) : '$activeSpm SPM',
                 style: TextStyle(
-                  color: activeSpm == null ? const Color(0xFF6C6C70) : purple,
+                  color: activeSpm == null
+                      ? const Color(0xFF6C6C70)
+                      : AppTheme.resolveLightForeground(
+                          purple,
+                          AppTheme.shellSurface,
+                        ),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -4129,7 +4146,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 label,
                                 style: TextStyle(
                                   color: isSelected
-                                      ? purple
+                                      ? AppTheme.resolveLightForeground(
+                                          purple,
+                                          AppTheme.shellSurface,
+                                          tintAlpha: 0.14,
+                                        )
                                       : const Color(0xFF6C6C70),
                                   fontSize: 12,
                                   fontWeight: isSelected
@@ -4208,7 +4229,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     _autoPauseEnabled ? 'Zap' : 'Vyp',
                     style: TextStyle(
                       color: _autoPauseEnabled
-                          ? const Color(0xFF248A3D)
+                          ? AppTheme.accessibleGreen
                           : const Color(0xFF6C6C70),
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -4307,7 +4328,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     child: Text(
                       '${_intervalController.phaseTitle} ${_intervalController.phaseCounterLabel}',
                       style: TextStyle(
-                        color: accent,
+                        color: AppTheme.resolveLightStatusTone(
+                          accent,
+                          surface: AppTheme.shellSurface,
+                          tintAlpha: 0.16,
+                        ),
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
@@ -4349,7 +4374,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       child: Text(
                         'Next'.tr(context),
                         style: const TextStyle(
-                          color: Color(0xFF007AFF),
+                          color: AppTheme.accessibleBlue,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -4475,7 +4500,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     trailing: selected == null
                         ? const Icon(
                             Icons.check_circle_rounded,
-                            color: Color(0xFF248A3D),
+                            color: AppTheme.accessibleGreen,
                           )
                         : null,
                     onTap: () {
@@ -4583,7 +4608,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         }, context)
                       : '${(progress.progressFraction * 100).round()} %',
                   style: TextStyle(
-                    color: accent,
+                    color: AppTheme.resolveLightStatusTone(
+                      accent,
+                      surface: AppTheme.shellSurface,
+                      tintAlpha: 0.14,
+                    ),
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -5079,7 +5108,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             : Icons.dark_mode_rounded,
                         size: 18,
                         color: _isDarkMap
-                            ? const Color(0xFFE86A42)
+                            ? const Color(0xFFC93B1A)
                             : const Color(0xFF1C1C1E),
                       ),
                     ),
@@ -5124,7 +5153,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         Icons.near_me_rounded,
                         size: 18,
                         color: _followUser
-                            ? const Color(0xFFFF5E3A)
+                            ? const Color(0xFFC93B1A)
                             : const Color(0xFF1C1C1E),
                       ),
                     ),
@@ -5206,9 +5235,19 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               shape: BoxShape.circle,
                               color: isRecording
                                   ? (isPaused
-                                        ? const Color(0xFFFF9F0A)
-                                        : const Color(0xFF30D158))
-                                  : const Color(0xFF8E8E93),
+                                        ? AppTheme.resolveLightForeground(
+                                            const Color(0xFFFF9F0A),
+                                            AppTheme.shellSurface,
+                                            tintAlpha: 0.16,
+                                            minRatio: 3.0,
+                                          )
+                                        : AppTheme.resolveLightForeground(
+                                            const Color(0xFF30D158),
+                                            AppTheme.shellSurface,
+                                            tintAlpha: 0.16,
+                                            minRatio: 3.0,
+                                          ))
+                                  : AppTheme.shellMuted,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -5399,14 +5438,14 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             : (_recordingService.currentGradePercent < -0.5
                                   ? Icons.trending_down_rounded
                                   : Icons.trending_flat_rounded),
-                        color: const Color(0xFF007AFF),
+                        color: AppTheme.accessibleBlue,
                         size: 14,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         'GAP ${UnitPreferencesService.instance.formatPaceSecondsPerKm(_recordingService.currentGapSecondsPerKm ?? 0)}',
                         style: const TextStyle(
-                          color: Color(0xFF007AFF),
+                          color: AppTheme.accessibleBlue,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -5526,7 +5565,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       child: Text(
         label,
         style: TextStyle(
-          color: isActive ? Colors.white : color,
+          color: isActive
+              ? AppTheme.onSurfaceForBackground(color)
+              : AppTheme.resolveLightForeground(
+                  color,
+                  AppTheme.shellSurface,
+                  tintAlpha: 0.15,
+                ),
           fontSize: 9.5,
           fontWeight: FontWeight.w800,
         ),
@@ -5681,7 +5726,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   child: Text(
                     (isAhead ? 'AHEAD' : 'BEHIND').tr(context),
                     style: TextStyle(
-                      color: deltaColor,
+                      color: AppTheme.resolveLightStatusTone(
+                        deltaColor,
+                        surface: AppTheme.shellSurface,
+                        tintAlpha: 0.15,
+                      ),
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -5763,12 +5812,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: isSelected
-                ? const Color(0xFFE86A42)
+                ? const Color(0xFFC93B1A)
                 : const Color(0xFFF2F2F7),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isSelected
-                  ? const Color(0xFFE86A42)
+                  ? const Color(0xFFC93B1A)
                   : Colors.black.withValues(alpha: 0.06),
               width: 0.8,
             ),
@@ -6255,7 +6304,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             children: [
                               const Icon(
                                 Icons.water_drop,
-                                color: Color(0xFF007AFF),
+                                color: AppTheme.accessibleBlue,
                                 size: 24,
                               ),
                               const SizedBox(width: 8),
@@ -6362,7 +6411,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           children: [
                             Icon(
                               Icons.thermostat_outlined,
-                              color: riskColor,
+                              color: AppTheme.resolveLightStatusTone(
+                                riskColor,
+                                surface: AppTheme.shellBackground,
+                                tintAlpha: 0.12,
+                                isNonText: true,
+                              ),
                               size: 20,
                             ),
                             const SizedBox(width: 10),
@@ -6373,7 +6427,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                   Text(
                                     'NOAA Heat Index: ${UnitPreferencesService.instance.formatTemperature(plan.effectiveTemperatureC, decimals: 1)} (${plan.heatRisk.label})',
                                     style: TextStyle(
-                                      color: riskColor,
+                                      color: AppTheme.resolveLightStatusTone(
+                                        riskColor,
+                                        surface: AppTheme.shellBackground,
+                                        tintAlpha: 0.12,
+                                      ),
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12,
                                     ),
@@ -6448,7 +6506,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               const Text(
                                 '• ',
                                 style: TextStyle(
-                                  color: Color(0xFF007AFF),
+                                  color: AppTheme.accessibleBlue,
                                   fontSize: 14,
                                 ),
                               ),
@@ -6519,7 +6577,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             children: [
                               const Icon(
                                 Icons.auto_graph,
-                                color: Color(0xFFFF5A36),
+                                color: Color(0xFFC93B1A),
                                 size: 24,
                               ),
                               const SizedBox(width: 8),
@@ -6686,7 +6744,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               child: Text(
                                 s.title,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppTheme.shellText,
                                   fontSize: 13,
                                 ),
                               ),
@@ -6701,7 +6759,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       Text(
                         strategy.description,
                         style: const TextStyle(
-                          color: Colors.white54,
+                          color: AppTheme.shellMuted,
                           fontSize: 11,
                           fontStyle: FontStyle.italic,
                         ),
@@ -6710,9 +6768,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.04),
+                          color: AppTheme.shellSurface,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white12),
+                          border: Border.all(color: AppTheme.shellBorder),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -6723,14 +6781,14 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 Text(
                                   'Avg Pace: ${plan.formattedAveragePace}',
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
                                   'Total: ${plan.formattedTargetTime}',
                                   style: const TextStyle(
-                                    color: Color(0xFF5AC8FA),
+                                    color: AppTheme.accessibleCyan,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -6740,7 +6798,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             Text(
                               '1st Half: ${plan.firstHalfTime.inMinutes}m ${plan.firstHalfTime.inSeconds % 60}s  •  2nd Half: ${plan.secondHalfTime.inMinutes}m ${plan.secondHalfTime.inSeconds % 60}s',
                               style: const TextStyle(
-                                color: Colors.white60,
+                                color: AppTheme.shellMuted,
                                 fontSize: 11,
                               ),
                             ),
@@ -6821,10 +6879,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             decoration: BoxDecoration(
               color: selected
                   ? const Color(0xFFFF5A36).withValues(alpha: 0.25)
-                  : Colors.white10,
+                  : AppTheme.shellSurface,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: selected ? const Color(0xFFFF5A36) : Colors.transparent,
+                color: selected
+                    ? const Color(0xFFC93B1A)
+                    : AppTheme.shellBorder,
                 width: 1.5,
               ),
             ),
@@ -6832,7 +6892,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             child: Text(
               label,
               style: TextStyle(
-                color: selected ? Colors.white : Colors.white70,
+                color: selected
+                    ? AppTheme.resolveLightForeground(
+                        const Color(0xFFFF5A36),
+                        AppTheme.shellBackground,
+                        tintAlpha: 0.25,
+                      )
+                    : AppTheme.shellText,
                 fontSize: 12,
                 fontWeight: selected ? FontWeight.bold : FontWeight.normal,
               ),
@@ -6875,7 +6941,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               ),
               child: const Icon(
                 Icons.headphones_rounded,
-                color: Color(0xFF007AFF),
+                color: AppTheme.accessibleBlue,
                 size: 16,
               ),
             ),
@@ -6888,7 +6954,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   Text(
                     'VOICE AI COACH'.tr(context),
                     style: const TextStyle(
-                      color: Color(0xFF007AFF),
+                      color: AppTheme.accessibleBlue,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
@@ -7269,7 +7335,7 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
                     widthFactor: progress,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFF3B30),
+                        color: const Color(0xFFC81E1E),
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
@@ -7774,7 +7840,7 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(
                 Icons.calendar_today_rounded,
-                color: Color(0xFF007AFF),
+                color: AppTheme.accessibleBlue,
                 size: 20,
               ),
               title: Text(

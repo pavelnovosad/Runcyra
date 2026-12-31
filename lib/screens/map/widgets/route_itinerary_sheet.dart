@@ -192,7 +192,7 @@ class RouteItinerarySheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade300, width: 1),
+        border: Border.all(color: AppTheme.inputBorderColor, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -474,7 +474,7 @@ class RouteItinerarySheet extends StatelessWidget {
                       children: [
                         const Icon(
                           Icons.add_rounded,
-                          color: Color(0xFF00A300),
+                          color: AppTheme.accessibleGreen,
                           size: 20,
                         ),
                         const SizedBox(width: 6),
@@ -483,7 +483,7 @@ class RouteItinerarySheet extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF00A300),
+                            color: AppTheme.accessibleGreen,
                           ),
                         ),
                       ],
@@ -608,7 +608,7 @@ class RouteItinerarySheet extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.grey.shade50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: AppTheme.inputBorderColor),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -715,7 +715,7 @@ class RouteItinerarySheet extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: AppTheme.inputBorderColor),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -756,7 +756,7 @@ class RouteItinerarySheet extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: AppTheme.inputBorderColor),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -834,7 +834,7 @@ class RouteItinerarySheet extends StatelessWidget {
                   leading: Icon(
                     subtype.icon,
                     color: isSelected
-                        ? const Color(0xFF00A300)
+                        ? AppTheme.accessibleGreen
                         : Colors.black87,
                   ),
                   title: Text(
@@ -844,14 +844,14 @@ class RouteItinerarySheet extends StatelessWidget {
                           ? FontWeight.w800
                           : FontWeight.w600,
                       color: isSelected
-                          ? const Color(0xFF00A300)
+                          ? AppTheme.accessibleGreen
                           : Colors.black87,
                     ),
                   ),
                   trailing: isSelected
                       ? const Icon(
                           Icons.check_rounded,
-                          color: Color(0xFF00A300),
+                          color: AppTheme.accessibleGreen,
                         )
                       : null,
                   onTap: () {
@@ -927,14 +927,14 @@ class RouteItinerarySheet extends StatelessWidget {
                           ? FontWeight.w800
                           : FontWeight.w600,
                       color: isSelected
-                          ? const Color(0xFF00A300)
+                          ? AppTheme.accessibleGreen
                           : Colors.black87,
                     ),
                   ),
                   trailing: isSelected
                       ? const Icon(
                           Icons.check_rounded,
-                          color: Color(0xFF00A300),
+                          color: AppTheme.accessibleGreen,
                         )
                       : null,
                   onTap: () {
@@ -1013,13 +1013,13 @@ class RouteItinerarySheet extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? const Color(0xFF0066FF)
+                    ? AppTheme.accessibleBlue
                     : const Color(0xFFF2F2F7),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isSelected
-                      ? const Color(0xFF0066FF)
-                      : Colors.grey.shade300,
+                      ? AppTheme.accessibleBlue
+                      : AppTheme.inputBorderColor,
                   width: isSelected ? 1.5 : 1,
                 ),
               ),
@@ -1046,7 +1046,7 @@ class RouteItinerarySheet extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: isSelected ? Colors.white70 : Colors.black54,
+                          color: isSelected ? Colors.white : Colors.black54,
                         ),
                       ),
                     ],
@@ -1058,8 +1058,8 @@ class RouteItinerarySheet extends StatelessWidget {
                       fontSize: 10.5,
                       fontWeight: FontWeight.w600,
                       color: isSelected
-                          ? Colors.white.withValues(alpha: 0.85)
-                          : Colors.grey.shade600,
+                          ? Colors.white.withValues(alpha: 0.92)
+                          : AppTheme.shellMuted,
                     ),
                   ),
                 ],
@@ -1173,7 +1173,7 @@ class RouteItinerarySheet extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFFF9FAFB),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.grey.shade200),
+            border: Border.all(color: AppTheme.inputBorderColor),
           ),
           child: Column(
             children: [
@@ -1210,13 +1210,16 @@ class RouteItinerarySheet extends StatelessWidget {
                         )
                       : 'Show temperature, precipitation, and headwind / tailwind'
                             .tr(context),
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppTheme.shellMuted,
+                  ),
                 ),
                 trailing: Semantics(
                   label: 'Weather on route'.tr(context),
                   child: Switch.adaptive(
                     value: isWeatherEnabled,
-                    activeTrackColor: const Color(0xFF00A300),
+                    activeTrackColor: AppTheme.accessibleGreen,
                     onChanged: (val) {
                       HapticService.selection();
                       onWeatherToggle(val);
@@ -1591,7 +1594,7 @@ class RouteItinerarySheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF9FAFB),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.inputBorderColor),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
@@ -1602,7 +1605,16 @@ class RouteItinerarySheet extends StatelessWidget {
             color: iconColor.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: iconColor, size: 20),
+          child: Icon(
+            icon,
+            color: AppTheme.resolveLightForeground(
+              iconColor,
+              const Color(0xFFF9FAFB),
+              tintAlpha: 0.12,
+              minRatio: 3.0,
+            ),
+            size: 20,
+          ),
         ),
         title: Text(
           title,
@@ -1614,7 +1626,7 @@ class RouteItinerarySheet extends StatelessWidget {
         ),
         subtitle: Text(
           subtitle,
-          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+          style: const TextStyle(fontSize: 11, color: AppTheme.shellMuted),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),

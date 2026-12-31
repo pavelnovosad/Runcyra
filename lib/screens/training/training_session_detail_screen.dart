@@ -1076,9 +1076,13 @@ class _TrainingSessionDetailScreenState
                         padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.photo_library_outlined,
-                              color: Color(0xFFFF5E3A),
+                              color: AppTheme.resolveLightForeground(
+                                AppTheme.trackOrange,
+                                AppTheme.shellBackground,
+                                minRatio: 3.0,
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -2875,7 +2879,7 @@ class _TrainingSessionDetailScreenState
               _openMapConquest();
             },
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF007AFF),
+              foregroundColor: AppTheme.accessibleBlue,
             ),
             icon: const Icon(Icons.map_rounded),
             label: Text(
@@ -3393,7 +3397,12 @@ class _TrainingSessionDetailScreenState
                 label: Text(_splitLabel(split)),
                 backgroundColor: Colors.white,
                 selectedColor: const Color(0xFFFF5E3A).withValues(alpha: 0.14),
-                checkmarkColor: const Color(0xFFFF5E3A),
+                checkmarkColor: AppTheme.resolveLightForeground(
+                  AppTheme.trackOrange,
+                  AppTheme.shellSurface,
+                  tintAlpha: 0.14,
+                  minRatio: 3.0,
+                ),
                 labelStyle: TextStyle(
                   color: selected
                       ? const Color(0xFF1C1C1E)
@@ -4544,11 +4553,11 @@ class _TrainingSessionDetailScreenState
                   color: selected ? Colors.white : const Color(0xFF1C1C1E),
                   fontWeight: FontWeight.w800,
                 ),
-                selectedColor: const Color(0xFF007AFF),
+                selectedColor: AppTheme.accessibleBlue,
                 backgroundColor: const Color(0xFFF2F2F7),
                 side: BorderSide(
                   color: selected
-                      ? const Color(0xFF007AFF)
+                      ? AppTheme.accessibleBlue
                       : Colors.black.withValues(alpha: 0.08),
                 ),
               );
@@ -6374,9 +6383,14 @@ class _TrainingSessionDetailScreenState
                 backgroundColor: const Color(
                   0xFFFF9500,
                 ).withValues(alpha: 0.14),
-                child: const Icon(
+                child: Icon(
                   Icons.warning_amber_rounded,
-                  color: Color(0xFFFF9500),
+                  color: AppTheme.resolveLightStatusTone(
+                    const Color(0xFFFF9500),
+                    surface: AppTheme.shellSurface,
+                    tintAlpha: 0.14,
+                    isNonText: true,
+                  ),
                 ),
               ),
               title: Text(
@@ -6806,7 +6820,7 @@ class _Vo2TrendPainter extends CustomPainter {
     final bottomSpan = TextSpan(
       text: minValue.toStringAsFixed(1),
       style: const TextStyle(
-        color: Color(0xFF8E8E93),
+        color: AppTheme.shellMuted,
         fontSize: 10,
         fontWeight: FontWeight.w700,
       ),

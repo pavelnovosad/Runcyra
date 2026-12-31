@@ -20,6 +20,7 @@ import '../services/challenges/challenge_hub_service.dart';
 import '../services/day_planner/day_planner_command_service.dart';
 import '../services/forecast/forecast_command_service.dart';
 import '../services/habits/habit_service.dart';
+import '../services/nutrition/glucose_command_service.dart';
 import '../services/nutrition/nutrition_command_service.dart';
 import '../services/nutrition/nutrition_service.dart';
 import '../services/performance/performance_center_service.dart';
@@ -88,12 +89,17 @@ class CommandDeckService {
     if (clearAll) {
       HabitService.clearCache();
       NutritionService.clearCache();
+      GlucoseCommandService.clearCache();
     } else {
       if (domains.contains(RefreshDomain.wellness)) {
         HabitService.clearCache();
       }
       if (domains.contains(RefreshDomain.nutrition)) {
         NutritionService.clearCache();
+      }
+      if (domains.contains(RefreshDomain.wellness) ||
+          domains.contains(RefreshDomain.nutrition)) {
+        GlucoseCommandService.clearCache();
       }
     }
     CommandCacheRegistry.clear(domains: domains);

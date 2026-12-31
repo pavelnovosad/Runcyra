@@ -50,42 +50,45 @@ class _PlanAcknowledgmentCommandScreenState
 
     return CyraRefreshScope(
       onRefresh: _load,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(color: Colors.black),
-          child: SafeArea(
-            child: _isLoading
-                ? Center(
-                    child: Semantics(
-                      liveRegion: true,
-                      child: CircularProgressIndicator(
-                        semanticsLabel: 'Loading'.tr(),
+      child: Theme(
+        data: AppTheme.darkCommandTheme(context),
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: DecoratedBox(
+            decoration: const BoxDecoration(color: Colors.black),
+            child: SafeArea(
+              child: _isLoading
+                  ? Center(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          semanticsLabel: 'Loading'.tr(),
+                        ),
                       ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      physics: const BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
-                      ),
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                      children: [
-                        _buildTopBar(),
-                        const SizedBox(height: 16),
-                        if (snapshot != null) ...[
-                          _buildHero(snapshot, accent),
-                          const SizedBox(height: 18),
-                          _buildMetrics(snapshot),
-                          const SizedBox(height: 18),
-                          _buildCommitmentCards(snapshot),
-                          const SizedBox(height: 18),
-                          _buildCheckpoints(snapshot),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                        children: [
+                          _buildTopBar(),
+                          const SizedBox(height: 16),
+                          if (snapshot != null) ...[
+                            _buildHero(snapshot, accent),
+                            const SizedBox(height: 18),
+                            _buildMetrics(snapshot),
+                            const SizedBox(height: 18),
+                            _buildCommitmentCards(snapshot),
+                            const SizedBox(height: 18),
+                            _buildCheckpoints(snapshot),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../../theme/app_theme.dart';
+
 /// Establishes a named, scoped dialog route boundary for modal sheets,
 /// dialogs, and context menus (WCAG 2.2 SC 4.1.2, 2.4.3, 1.3.1).
 class ModalSemanticsScope extends StatelessWidget {
@@ -53,6 +55,7 @@ Future<T?> showCyraModalBottomSheet<T>({
   Offset? anchorPoint,
   AnimationStyle? sheetAnimationStyle,
   bool? requestFocus,
+  bool? useDarkCommandTheme,
 }) {
   final trimmedLabel = semanticLabel.trim();
   assert(
@@ -65,6 +68,12 @@ Future<T?> showCyraModalBottomSheet<T>({
   final effectiveSemanticLabel = trimmedLabel.isNotEmpty
       ? trimmedLabel
       : localizations.dialogLabel;
+
+  final effectiveDarkCommandTheme =
+      useDarkCommandTheme ??
+      (backgroundColor != null &&
+          backgroundColor.a >= 0.5 &&
+          backgroundColor.computeLuminance() < 0.2);
 
   return showModalBottomSheet<T>(
     context: context,
@@ -87,10 +96,17 @@ Future<T?> showCyraModalBottomSheet<T>({
     anchorPoint: anchorPoint,
     sheetAnimationStyle: sheetAnimationStyle,
     requestFocus: requestFocus,
-    builder: (sheetContext) => ModalSemanticsScope(
-      label: effectiveSemanticLabel,
-      child: builder(sheetContext),
-    ),
+    builder: (sheetContext) {
+      return ModalSemanticsScope(
+        label: effectiveSemanticLabel,
+        child: effectiveDarkCommandTheme
+            ? Theme(
+                data: AppTheme.darkCommandTheme(sheetContext),
+                child: Builder(builder: builder),
+              )
+            : builder(sheetContext),
+      );
+    },
   );
 }
 

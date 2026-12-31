@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'command_metric.dart';
 
 class CoachSeatCard {
   const CoachSeatCard({
@@ -92,25 +93,7 @@ class RevenueLaneCard {
   }
 }
 
-class CoachOpsMetric {
-  const CoachOpsMetric({
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.status,
-    required this.summary,
-    required this.progress,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final String unit;
-  final String status;
-  final String summary;
-  final double progress;
-  final Color accent;
-}
+typedef CoachOpsMetric = CommandMetric;
 
 class CoachOpsSnapshot {
   const CoachOpsSnapshot({

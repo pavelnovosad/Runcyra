@@ -2499,5 +2499,105 @@ void main() {
         }
       },
     );
+
+    test(
+      'Batches 903-905 (4b267306, 59d94122, ab20117e): ActivityRecordingScreen, Route Planner, Session Detail, Feed, and Gym Strength contrast tokens',
+      () {
+        // Core replacement contrast guarantees (SC 1.4.3 >= 4.5, SC 1.4.11 >= 3.0)
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.accessibleBlue,
+            AppTheme.shellSurface,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.accessibleGreen,
+            AppTheme.shellSurface,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.accessibleAmber,
+            AppTheme.shellSurface,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.accessibleCyan,
+            AppTheme.shellBackground,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(const Color(0xFFC81E1E), Colors.white),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(const Color(0xFFC93B1A), Colors.white),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.inputBorderColor,
+            const Color(0xFFF2F2F7),
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+
+        // Source-level guards against reintroducing audited failing literals
+        final recording = File(
+          'lib/screens/training/activity_recording_screen.dart',
+        ).readAsStringSync();
+        expect(recording, isNot(contains('color: Color(0xFF007AFF)')));
+        expect(recording, isNot(contains('color: Color(0xFFD97706)')));
+        expect(recording, isNot(contains('color: Color(0xFF5AC8FA)')));
+        expect(recording, isNot(contains('color: Color(0xFF248A3D)')));
+        expect(recording, contains('AppTheme.accessibleBlue'));
+        expect(recording, contains('AppTheme.accessibleAmber'));
+        expect(recording, contains('AppTheme.accessibleCyan'));
+        expect(recording, contains('AppTheme.accessibleGreen'));
+
+        for (final entry in const {
+          'lib/screens/map/mapy_route_planner_screen.dart': 5,
+          'lib/screens/map/widgets/route_itinerary_sheet.dart': 6,
+          'lib/screens/map/widgets/route_elevation_profile_sheet.dart': 2,
+        }.entries) {
+          final src = File(entry.key).readAsStringSync();
+          expect(src, isNot(contains('Color(0xFF64D2FF)')), reason: entry.key);
+          expect(
+            src,
+            isNot(contains('border: Border.all(color: Colors.grey.shade300')),
+            reason: entry.key,
+          );
+          expect(
+            'AppTheme.inputBorderColor'.allMatches(src).length,
+            greaterThanOrEqualTo(entry.value),
+            reason: entry.key,
+          );
+        }
+
+        final detail = File(
+          'lib/screens/training/training_session_detail_screen.dart',
+        ).readAsStringSync();
+        expect(detail, contains('AppTheme.accessibleBlue'));
+        expect(detail, contains('AppTheme.shellMuted'));
+
+        final feed = File(
+          'lib/screens/social/feed_screen.dart',
+        ).readAsStringSync();
+        expect(feed, isNot(contains('color: Color(0xFFFF5E3A)')));
+        expect(feed, isNot(contains('color: Color(0xFF248A3D)')));
+
+        final gym = File(
+          'lib/screens/wellness/gym_anatomy/gym_strength_section_part.dart',
+        ).readAsStringSync();
+        expect(gym, isNot(contains('color: Color(0xFFFF5E3A)')));
+        expect(gym, contains('AppTheme.ensureContrastOnTint'));
+      },
+    );
   });
 }

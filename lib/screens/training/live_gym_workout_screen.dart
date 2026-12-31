@@ -1013,22 +1013,25 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                           ),
                         ],
                       ),
-                      Wrap(
-                        spacing: 4,
-                        children: [
-                          TextButton(
-                            onPressed: () => _adjustRestTimer(-15),
-                            child: const Text('-15s'),
-                          ),
-                          TextButton(
-                            onPressed: () => _adjustRestTimer(15),
-                            child: const Text('+15s'),
-                          ),
-                          TextButton(
-                            onPressed: () => _adjustRestTimer(-restSeconds),
-                            child: Text('Skip'.tr(context)),
-                          ),
-                        ],
+                      Theme(
+                        data: AppTheme.darkCommandTheme(context),
+                        child: Wrap(
+                          spacing: 4,
+                          children: [
+                            TextButton(
+                              onPressed: () => _adjustRestTimer(-15),
+                              child: const Text('-15s'),
+                            ),
+                            TextButton(
+                              onPressed: () => _adjustRestTimer(15),
+                              child: const Text('+15s'),
+                            ),
+                            TextButton(
+                              onPressed: () => _adjustRestTimer(-restSeconds),
+                              child: Text('Skip'.tr(context)),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

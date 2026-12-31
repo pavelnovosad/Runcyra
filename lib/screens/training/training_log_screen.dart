@@ -25,6 +25,7 @@ import '../../utils/numeric_form_validators.dart';
 import '../../widgets/map/mini_route_silhouette.dart';
 import '../../services/training/activity_import_service.dart';
 import '../../services/export/bulk_activity_export_service.dart';
+import '../../services/privacy/privacy_geofence_service.dart';
 import '../../services/strava/strava_auth_service.dart';
 import '../../services/strava/strava_service.dart';
 import '../../services/sync/activity_sync_service.dart';
@@ -518,6 +519,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         ? 'runcyra_activities_$ts.csv'
         : 'runcyra_activities_gpx_$ts.zip';
     final mimeType = format == 'csv' ? 'text/csv' : 'application/zip';
+    if (format != 'csv') {
+      await PrivacyGeofenceService.instance.init();
+    }
     final bytes = format == 'csv'
         ? utf8.encode(exporter.buildCsv(_sessions))
         : exporter.buildGpxZipBytes(_sessions);

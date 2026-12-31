@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'command_metric.dart';
 
 enum CgmProvider { dexcom, libre, stelo, lingo }
 
@@ -119,25 +120,7 @@ class CgmStreamCard {
   final Color accent;
 }
 
-class GlucoseCommandMetric {
-  const GlucoseCommandMetric({
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.status,
-    required this.summary,
-    required this.progress,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final String unit;
-  final String status;
-  final String summary;
-  final double progress;
-  final Color accent;
-}
+typedef GlucoseCommandMetric = CommandMetric;
 
 class MealImpactCard {
   const MealImpactCard({

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'command_metric.dart';
 
 enum SurfaceFamily {
   lockMini,
@@ -83,25 +84,7 @@ class WidgetSurfacePreset {
   }
 }
 
-class WidgetStudioMetric {
-  const WidgetStudioMetric({
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.status,
-    required this.summary,
-    required this.progress,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final String unit;
-  final String status;
-  final String summary;
-  final double progress;
-  final Color accent;
-}
+typedef WidgetStudioMetric = CommandMetric;
 
 enum CreatorCardTheme { classic, cyberpunk, darkNeon, minimalist }
 

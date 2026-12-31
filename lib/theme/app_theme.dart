@@ -361,6 +361,20 @@ class AppTheme {
   static ThemeData darkCommandTheme(BuildContext context) {
     final base = Theme.of(context);
     return base.copyWith(
+      textButtonTheme: TextButtonThemeData(
+        style:
+            TextButton.styleFrom(
+              foregroundColor: strainCyan,
+              iconColor: strainCyan,
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.focused)) {
+                  return const BorderSide(color: focusRingColor, width: 2.0);
+                }
+                return BorderSide.none;
+              }),
+            ),
+      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: outlinedButtonStyle(
           dark: true,

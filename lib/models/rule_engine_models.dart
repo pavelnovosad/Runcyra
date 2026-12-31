@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'command_metric.dart';
 
 enum PersonalRuleMode { protect, repeat, avoid, escalate }
 
@@ -17,25 +18,7 @@ extension PersonalRuleModeX on PersonalRuleMode {
   }
 }
 
-class RuleEngineMetric {
-  const RuleEngineMetric({
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.status,
-    required this.summary,
-    required this.progress,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final String unit;
-  final String status;
-  final String summary;
-  final double progress;
-  final Color accent;
-}
+typedef RuleEngineMetric = CommandMetric;
 
 class PersonalRuleCard {
   const PersonalRuleCard({

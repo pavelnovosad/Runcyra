@@ -962,7 +962,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.grey.shade300, width: 1),
+            border: Border.all(color: AppTheme.inputBorderColor, width: 1),
             boxShadow: const [
               BoxShadow(
                 color: Colors.black12,
@@ -1148,7 +1148,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.grey.shade300),
+              border: Border.all(color: AppTheme.inputBorderColor),
               boxShadow: const [
                 BoxShadow(
                   color: Colors.black12,
@@ -1182,7 +1182,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFF00A300),
+          color: AppTheme.accessibleGreen,
           borderRadius: BorderRadius.circular(16),
           boxShadow: const [
             BoxShadow(
@@ -1215,7 +1215,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 style: TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF00A300),
+                  color: AppTheme.accessibleGreen,
                 ),
               ),
             ),
@@ -1505,7 +1505,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               child: Center(
                 child: Icon(
                   Icons.my_location_rounded,
-                  color: _isLocating ? Colors.black38 : const Color(0xFF0066FF),
+                  color: _isLocating
+                      ? AppTheme.shellMuted
+                      : const Color(0xFF0066FF),
                   size: 22,
                 ),
               ),
@@ -1630,7 +1632,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     ListTile(
                       leading: const Icon(
                         Icons.ac_unit_rounded,
-                        color: Color(0xFF64D2FF),
+                        color: AppTheme.accessibleCyan,
                       ),
                       title: Text(
                         'Winter'.tr(context),
@@ -1756,7 +1758,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           vertical: 12,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00A300),
+                          color: AppTheme.accessibleGreen,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
@@ -1874,7 +1876,16 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           color: iconColor.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, color: iconColor, size: 20),
+        child: Icon(
+          icon,
+          color: AppTheme.resolveLightForeground(
+            iconColor,
+            Colors.white,
+            tintAlpha: 0.12,
+            minRatio: 3.0,
+          ),
+          size: 20,
+        ),
       ),
       title: Text(
         title,
@@ -2113,7 +2124,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: AppTheme.inputBorderColor),
               ),
               child: Column(
                 children: [
@@ -2127,7 +2138,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       children: [
                         const Icon(
                           Icons.drag_handle_rounded,
-                          color: Colors.black38,
+                          color: AppTheme.shellMuted,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -2221,7 +2232,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         children: [
                           const Icon(
                             Icons.drag_handle_rounded,
-                            color: Colors.black38,
+                            color: AppTheme.shellMuted,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
@@ -2229,7 +2240,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                             width: 24,
                             height: 24,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF00A300),
+                              color: AppTheme.accessibleGreen,
                               shape: BoxShape.circle,
                             ),
                             child: const Center(
@@ -2243,10 +2254,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           const SizedBox(width: 10),
                           Text(
                             'Enter destination'.tr(context),
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF00A300),
+                              color: AppTheme.accessibleGreen,
                             ),
                           ),
                         ],
@@ -2331,7 +2342,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade300),
+                        border: Border.all(color: AppTheme.inputBorderColor),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2373,7 +2384,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade300),
+                        border: Border.all(color: AppTheme.inputBorderColor),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2476,7 +2487,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         leading: Icon(
                           subtype.icon,
                           color: isSelected
-                              ? const Color(0xFF00A300)
+                              ? AppTheme.accessibleGreen
                               : Colors.black87,
                         ),
                         title: Text(
@@ -2486,14 +2497,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                 ? FontWeight.w800
                                 : FontWeight.w600,
                             color: isSelected
-                                ? const Color(0xFF00A300)
+                                ? AppTheme.accessibleGreen
                                 : Colors.black87,
                           ),
                         ),
                         trailing: isSelected
                             ? const Icon(
                                 Icons.check_rounded,
-                                color: Color(0xFF00A300),
+                                color: AppTheme.accessibleGreen,
                               )
                             : null,
                         onTap: () {
@@ -2580,14 +2591,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                 ? FontWeight.w800
                                 : FontWeight.w600,
                             color: isSelected
-                                ? const Color(0xFF00A300)
+                                ? AppTheme.accessibleGreen
                                 : Colors.black87,
                           ),
                         ),
                         trailing: isSelected
                             ? const Icon(
                                 Icons.check_rounded,
-                                color: Color(0xFF00A300),
+                                color: AppTheme.accessibleGreen,
                               )
                             : null,
                         onTap: () {
@@ -2943,7 +2954,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             decoration: BoxDecoration(
               color: Colors.grey.shade100,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade300),
+              border: Border.all(color: AppTheme.inputBorderColor),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -2984,7 +2995,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               decoration: BoxDecoration(
                 color: Colors.grey.shade100,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: AppTheme.inputBorderColor),
               ),
               child: const Center(
                 child: Icon(
@@ -3641,7 +3652,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                                 : Icons.place_rounded,
                                             color: isGps
                                                 ? const Color(0xFF0066FF)
-                                                : const Color(0xFF00A300),
+                                                : AppTheme.resolveLightForeground(
+                                                    AppTheme.accessibleGreen,
+                                                    Colors.white,
+                                                    tintAlpha: 0.12,
+                                                    minRatio: 3.0,
+                                                  ),
                                             size: 20,
                                           ),
                                         ),
@@ -3721,9 +3737,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                       ).withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.place_rounded,
-                                      color: Color(0xFF00A300),
+                                      color: AppTheme.resolveLightForeground(
+                                        AppTheme.accessibleGreen,
+                                        Colors.white,
+                                        tintAlpha: 0.12,
+                                        minRatio: 3.0,
+                                      ),
                                       size: 20,
                                     ),
                                   ),
@@ -4098,15 +4119,15 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(
-                              0xFF00A300,
-                            ).withValues(alpha: 0.12),
+                            color: AppTheme.accessibleGreen.withValues(
+                              alpha: 0.12,
+                            ),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             'Shoda ${shoe.matchScorePercent.round()}%',
                             style: const TextStyle(
-                              color: Color(0xFF00A300),
+                              color: AppTheme.accessibleGreen,
                               fontWeight: FontWeight.w900,
                               fontSize: 11,
                             ),

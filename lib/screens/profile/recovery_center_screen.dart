@@ -173,32 +173,42 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
   Widget _buildTopBar() {
     return Row(
       children: [
-        _TouchScale(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            Navigator.of(context).pop();
-          },
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.06),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
-                width: 0.8,
-              ),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.chevron_left_rounded,
-                color: Colors.white,
-                size: 22,
+        Semantics(
+          button: true,
+          label: 'Back'.tr(context),
+          child: _TouchScale(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context).pop();
+            },
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.06),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.chevron_left_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 8),
         Expanded(
           child: Column(
             children: [
@@ -228,25 +238,39 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 14),
-        _TouchScale(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            _load();
-          },
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.06),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
-                width: 0.8,
+        const SizedBox(width: 8),
+        Semantics(
+          button: true,
+          label: 'Refresh'.tr(context),
+          child: _TouchScale(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              _load();
+            },
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.06),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.refresh_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                  ),
+                ),
               ),
-            ),
-            child: const Center(
-              child: Icon(Icons.refresh_rounded, color: Colors.white, size: 19),
             ),
           ),
         ),

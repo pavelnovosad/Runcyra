@@ -1001,11 +1001,11 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: isSel ? AppTheme.blueAccent : Colors.white,
+                      color: isSel ? AppTheme.accessibleBlue : Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isSel
-                            ? AppTheme.blueAccent
+                            ? AppTheme.accessibleBlue
                             : Colors.black.withValues(alpha: 0.08),
                         width: 0.8,
                       ),
@@ -1072,7 +1072,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                         Icons.auto_awesome_rounded,
                         size: 13,
                         color: _sortExercisesByReadiness
-                            ? const Color(0xFF248A3D)
+                            ? AppTheme.ensureContrastOnTint(
+                                const Color(0xFF248A3D),
+                                const Color(0xFF34C759),
+                                AppTheme.shellBackground,
+                                alpha: 0.14,
+                              )
                             : AppTheme.shellMuted,
                       ),
                       const SizedBox(width: 4),
@@ -1080,7 +1085,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                         'Recommended today'.tr(context),
                         style: TextStyle(
                           color: _sortExercisesByReadiness
-                              ? const Color(0xFF248A3D)
+                              ? AppTheme.ensureContrastOnTint(
+                                  const Color(0xFF248A3D),
+                                  const Color(0xFF34C759),
+                                  AppTheme.shellBackground,
+                                  alpha: 0.14,
+                                )
                               : AppTheme.shellText,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1303,8 +1313,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                           ),
                           child: Text(
                             muscleName,
-                            style: const TextStyle(
-                              color: AppTheme.blueAccent,
+                            style: TextStyle(
+                              color: AppTheme.resolveLightForeground(
+                                AppTheme.blueAccent,
+                                AppTheme.shellSurface,
+                                tintAlpha: 0.10,
+                              ),
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1761,8 +1775,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                   ),
                                   child: Text(
                                     muscleName.toUpperCase(),
-                                    style: const TextStyle(
-                                      color: Color(0xFFFF5E3A),
+                                    style: TextStyle(
+                                      color: AppTheme.resolveLightForeground(
+                                        AppTheme.trackOrange,
+                                        AppTheme.shellBackground,
+                                        tintAlpha: 0.14,
+                                      ),
                                       fontSize: 9,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 0.8,
@@ -1932,9 +1950,14 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                             ).withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.calculate_rounded,
-                            color: Color(0xFFFF5E3A),
+                            color: AppTheme.resolveLightForeground(
+                              AppTheme.trackOrange,
+                              AppTheme.shellSurface,
+                              tintAlpha: 0.14,
+                              minRatio: 3.0,
+                            ),
                             size: 20,
                           ),
                         ),
@@ -1968,8 +1991,11 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                             'reps': '$reps',
                                             'unit': volumeUnitLabel,
                                           }, ctx),
-                                style: const TextStyle(
-                                  color: Color(0xFFFF5E3A),
+                                style: TextStyle(
+                                  color: AppTheme.resolveLightForeground(
+                                    AppTheme.trackOrange,
+                                    AppTheme.shellSurface,
+                                  ),
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.5,
@@ -2223,7 +2249,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                     Text(
                       'Tap to view on Atlas'.tr(context),
                       style: const TextStyle(
-                        color: AppTheme.blueAccent,
+                        color: AppTheme.accessibleBlue,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -2295,7 +2321,11 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                   minHeight: 4,
                                   backgroundColor: AppTheme.progressTrackColor,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    readinessColor,
+                                    AppTheme.resolveLightStatusTone(
+                                      readinessColor,
+                                      surface: AppTheme.shellSurface,
+                                      isNonText: true,
+                                    ),
                                   ),
                                   semanticsLabel: name,
                                 ),
@@ -2308,7 +2338,10 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                 '${readiness.toStringAsFixed(0)} %',
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
-                                  color: readinessColor,
+                                  color: AppTheme.resolveLightStatusTone(
+                                    readinessColor,
+                                    surface: AppTheme.shellSurface,
+                                  ),
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                   fontFeatures: const [
@@ -2439,7 +2472,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                     Text(
                       dayTitle.tr(context),
                       style: const TextStyle(
-                        color: AppTheme.blueAccent,
+                        color: AppTheme.accessibleBlue,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),

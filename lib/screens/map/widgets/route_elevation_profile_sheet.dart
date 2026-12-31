@@ -136,7 +136,7 @@ class _RouteElevationProfileSheetState
                         color: const Color(0xFFF2F2F7),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: Colors.grey.shade300,
+                          color: AppTheme.inputBorderColor,
                           width: 0.8,
                         ),
                       ),
@@ -356,7 +356,7 @@ class _RouteElevationProfileSheetState
             width: 32,
             height: 32,
             decoration: const BoxDecoration(
-              color: Color(0xFF00A300),
+              color: AppTheme.accessibleGreen,
               shape: BoxShape.circle,
             ),
             child: const Center(
@@ -438,7 +438,7 @@ class _RouteElevationProfileSheetState
               decoration: BoxDecoration(
                 color: const Color(0xFFFAFAFC),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: AppTheme.inputBorderColor),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
@@ -652,19 +652,19 @@ class _RouteElevationProfileSheetState
                   flex: 3,
                   child: Text(
                     'Climb'.tr(context),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.grey.shade600,
+                      color: AppTheme.shellMuted,
                     ),
                   ),
                 ),
                 Text(
                   'Descent'.tr(context),
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.grey.shade600,
+                    color: AppTheme.shellMuted,
                   ),
                 ),
               ],
@@ -736,9 +736,9 @@ class _RouteElevationProfileSheetState
                   ),
                   Text(
                     descentStr,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 12.5,
-                      color: Colors.grey.shade600,
+                      color: AppTheme.shellMuted,
                     ),
                   ),
                 ],
@@ -971,9 +971,9 @@ class _ElevationProfilePainter extends CustomPainter {
         isImperial
             ? '${(guideAlt * UnitPreferencesService.metersToFeet).round()} ft'
             : '${guideAlt.round()} m',
-        TextStyle(
+        const TextStyle(
           fontSize: 10,
-          color: Colors.grey.shade600,
+          color: AppTheme.shellMuted,
           fontWeight: FontWeight.w600,
         ),
       );
