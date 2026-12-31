@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import '../common/accessible_chart_scope.dart';
+import '../../localization/app_strings.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -156,9 +157,9 @@ class _InteractiveRouteScrubberCardState
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'PROFIL TRASY & OKAMŽITÁ TELEMETRIE',
-                    style: TextStyle(
+                  Text(
+                    'ROUTE PROFILE & LIVE TELEMETRY'.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFF8E8E93),
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -174,7 +175,9 @@ class _InteractiveRouteScrubberCardState
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  _isScrubbing ? 'AKTIVNÍ INSPEKCE' : 'POSUVNÍK AKTIVNÍ',
+                  _isScrubbing
+                      ? 'ACTIVE INSPECTION'.tr(context)
+                      : 'SCRUBBER ACTIVE'.tr(context),
                   style: TextStyle(
                     color: _isScrubbing
                         ? const Color(0xFF5AC8FA)
@@ -205,7 +208,7 @@ class _InteractiveRouteScrubberCardState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _buildMetricCol(
-                  label: 'VZDL.',
+                  label: 'DIST.'.tr(context),
                   value: UnitPreferencesService.instance.formatDistance(
                     telemetry.distanceKm,
                     decimals: 2,
@@ -213,7 +216,7 @@ class _InteractiveRouteScrubberCardState
                 ),
                 _buildDivider(),
                 _buildMetricCol(
-                  label: 'VÝŠKA',
+                  label: 'ELEV.'.tr(context),
                   value: '${telemetry.elevationM.toStringAsFixed(0)} m',
                   badge:
                       '${telemetry.gradePercent >= 0 ? '+' : ''}${telemetry.gradePercent.toStringAsFixed(1)}%',
@@ -224,7 +227,10 @@ class _InteractiveRouteScrubberCardState
                             : const Color(0xFF8E8E93)),
                 ),
                 _buildDivider(),
-                _buildMetricCol(label: 'TEMPO', value: telemetry.formattedPace),
+                _buildMetricCol(
+                  label: 'PACE'.tr(context),
+                  value: telemetry.formattedPace,
+                ),
                 _buildDivider(),
                 _buildMetricCol(
                   label: 'GAP',
@@ -234,7 +240,7 @@ class _InteractiveRouteScrubberCardState
                 if (telemetry.heartRateBpm != null) ...[
                   _buildDivider(),
                   _buildMetricCol(
-                    label: 'TEP',
+                    label: 'HR'.tr(context),
                     value: '${telemetry.heartRateBpm} bpm',
                     valueColor: const Color(0xFFFF375F),
                   ),
@@ -332,7 +338,7 @@ class _InteractiveRouteScrubberCardState
                 ),
               ),
               Text(
-                'Posunem prstu procházej trasu',
+                'Swipe to scrub the route'.tr(context),
                 style: TextStyle(
                   color: AppTheme.textMuted,
                   fontSize: 10,
@@ -340,7 +346,7 @@ class _InteractiveRouteScrubberCardState
                 ),
               ),
               Text(
-                '${UnitPreferencesService.instance.formatDistance(session.distance, decimals: 1)} (Cíl)',
+                '${UnitPreferencesService.instance.formatDistance(session.distance, decimals: 1)} (${'Finish'.tr(context)})',
                 style: const TextStyle(
                   color: Color(0xFF8E8E93),
                   fontSize: 10,

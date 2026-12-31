@@ -458,9 +458,9 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                           Semantics(
                             header: true,
                             headingLevel: 2,
-                            child: const Text(
-                              'SÁZKA NA DISCIPLÍNU',
-                              style: TextStyle(
+                            child: Text(
+                              'DISCIPLINE WAGER'.tr(context),
+                              style: const TextStyle(
                                 color: Color(0xFF8E8E93),
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
@@ -493,9 +493,10 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        hasActive
-                            ? 'Týdenní výzva v běhu'
-                            : 'Zdvojnásob své XP za stálost',
+                        (hasActive
+                                ? 'Weekly challenge in progress'
+                                : 'Double your XP for consistency')
+                            .tr(context),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 15.5,
@@ -544,9 +545,9 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
             children: [
               Row(
                 children: [
-                  const Text(
-                    '💰 V sázce: ',
-                    style: TextStyle(
+                  Text(
+                    '💰 At stake: '.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFF8E8E93),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -564,9 +565,9 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
               ),
               Row(
                 children: [
-                  const Text(
-                    '🎯 Výhra (2×): ',
-                    style: TextStyle(
+                  Text(
+                    '🎯 Payout (2×): '.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFF8E8E93),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -673,8 +674,12 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
             Expanded(
               child: Text(
                 isDone
-                    ? 'Gratulace! Cíl disciplíny splněn. +${wager.potentialReward} XP se připíše v neděli 23:59.'
-                    : 'Zbývá odběhnout ještě ${wager.remainingWorkouts} tréninky do neděle pro výhru.',
+                    ? 'Congrats! Discipline goal complete. +{xp} XP arrives Sunday at 23:59.'
+                          .tr(context)
+                          .replaceAll('{xp}', '${wager.potentialReward}')
+                    : '{count} workouts left before Sunday to win.'
+                          .tr(context)
+                          .replaceAll('{count}', '${wager.remainingWorkouts}'),
                 style: TextStyle(
                   color: isDone
                       ? const Color(0xFF30D158)
@@ -723,9 +728,10 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Vsaď své XP na to, že tento týden splníš plánované tréninky. Když udržíš disciplínu, v neděli získáš dvojnásobek zpět (Double or Nothing).',
-          style: TextStyle(
+        Text(
+          'Wager your XP that you will complete this week\'s planned workouts. Keep your streak and win double back on Sunday (Double or Nothing).'
+              .tr(context),
+          style: const TextStyle(
             color: Color(0xFF8E8E93),
             fontSize: 13,
             height: 1.35,
@@ -752,18 +758,18 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
               );
             }
           },
-          child: const Row(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
+              const Icon(
                 Icons.local_fire_department_rounded,
                 color: Colors.white,
                 size: 22,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                'Vsadit XP na týdenní disciplínu',
-                style: TextStyle(
+                'Wager XP on weekly discipline'.tr(context),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
@@ -826,9 +832,10 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: isTop
-                ? const Text(
-                    '👑 Jsi na 1. místě kohorty! Drž náskok a vyhraj divizní pohár.',
-                    style: TextStyle(
+                ? Text(
+                    '👑 You are #1 in your cohort! Hold your lead to win the division cup.'
+                        .tr(context),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -842,7 +849,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                         fontWeight: FontWeight.w500,
                       ),
                       children: [
-                        const TextSpan(text: 'Už jen '),
+                        TextSpan(text: 'Only '.tr(context)),
                         TextSpan(
                           text: UnitPreferencesService.instance.formatDistance(
                             kmToCatch,
@@ -854,8 +861,13 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                           ),
                         ),
                         TextSpan(
-                          text:
-                              ' na #${rank - 1} (${rivalAhead?.name ?? 'soupeř'})! Vyraz dnes na běh.',
+                          text: ' to #{rank} ({name})! Go for a run today.'
+                              .tr(context)
+                              .replaceAll('{rank}', '${rank - 1}')
+                              .replaceAll(
+                                '{name}',
+                                rivalAhead?.name ?? 'rival'.tr(context),
+                              ),
                         ),
                       ],
                     ),
@@ -890,9 +902,9 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'STUPNĚ VÍTĚZŮ',
-                style: TextStyle(
+              Text(
+                'PODIUM'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF8E8E93),
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -1185,13 +1197,13 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                   _buildRunnerRow(participant, tier),
                   if (isPromotionDivider)
                     _buildDuolingoZoneDivider(
-                      label: 'ZÓNA POSTUPU DO VYŠŠÍ LIGY (TOP 5) ⬆️',
+                      label: 'PROMOTION ZONE (TOP 5) ⬆️'.tr(context),
                       color: const Color(0xFF30D158),
                       icon: Icons.keyboard_double_arrow_up_rounded,
                     )
                   else if (isRelegationDivider)
                     _buildDuolingoZoneDivider(
-                      label: 'ZÓNA SESTUPU (SPODNÍCH 5) ⬇️',
+                      label: 'RELEGATION ZONE (BOTTOM 5) ⬇️'.tr(context),
                       color: const Color(0xFFFF453A),
                       icon: Icons.keyboard_double_arrow_down_rounded,
                     )
@@ -1383,9 +1395,9 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                         ),
                       ],
                     ),
-                    child: const Text(
-                      'TY',
-                      style: TextStyle(
+                    child: Text(
+                      'YOU'.tr(context),
+                      style: const TextStyle(
                         color: Colors.black,
                         fontSize: 9.5,
                         fontWeight: FontWeight.w900,
@@ -1467,9 +1479,11 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
         : (isRelegation ? const Color(0xFFFF4B4B) : const Color(0xFFFFC800));
     final darkerBorder =
         Color.lerp(statusColor, Colors.black, 0.45) ?? Colors.black;
-    final statusText = isTop5
-        ? 'Postupová zóna'
-        : (isRelegation ? 'Sestupová zóna' : 'Bezpečná zóna');
+    final statusText =
+        (isTop5
+                ? 'Promotion zone'
+                : (isRelegation ? 'Relegation zone' : 'Safe zone'))
+            .tr(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -1537,9 +1551,9 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
               children: [
                 Row(
                   children: [
-                    const Text(
-                      'TY',
-                      style: TextStyle(
+                    Text(
+                      'YOU'.tr(context),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14.5,
                         fontWeight: FontWeight.w900,
@@ -1570,11 +1584,12 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isTop5
-                      ? 'Drž tempo, postup do vyšší ligy je tvůj!'
-                      : (isRelegation
-                            ? 'Přidej kilometry a vyhni se sestupu!'
-                            : 'Bezpečné umístění, zkus zaútočit na TOP 5!'),
+                  (isTop5
+                          ? 'Keep the pace, promotion is yours!'
+                          : (isRelegation
+                                ? 'Add mileage to avoid relegation!'
+                                : 'Safe spot — push for the TOP 5!'))
+                      .tr(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

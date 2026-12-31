@@ -33,7 +33,7 @@ class BestEffortsMedalGrid extends StatefulWidget {
 }
 
 class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
-  int _selectedFilterIndex = 0; // 0 = Vše, 1 = Dráha & Sprinty, 2 = Vytrvalost
+  int _selectedFilterIndex = 0; // 0 = All, 1 = Track & Sprints, 2 = Endurance
 
   List<BestEstimatedEffort> get _filteredEfforts {
     if (_selectedFilterIndex == 1) {
@@ -66,11 +66,11 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
           explicitChildNodes: true,
           child: Row(
             children: [
-              _buildFilterChip('Všechny úseky', 0),
+              _buildFilterChip('All efforts'.tr(context), 0),
               const SizedBox(width: 8),
-              _buildFilterChip('Dráha & Sprinty', 1),
+              _buildFilterChip('Track & Sprints'.tr(context), 1),
               const SizedBox(width: 8),
-              _buildFilterChip('Vytrvalost', 2),
+              _buildFilterChip('Endurance'.tr(context), 2),
             ],
           ),
         ),
@@ -78,10 +78,10 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
           liveRegion: true,
           container: true,
           label: 'Filter {filter}: {count} shown'.trWith({
-            'filter': const [
-              'Všechny úseky',
-              'Dráha & Sprinty',
-              'Vytrvalost',
+            'filter': [
+              'All efforts'.tr(context),
+              'Track & Sprints'.tr(context),
+              'Endurance'.tr(context),
             ][_selectedFilterIndex],
             'count': '{n} effort|{n} efforts|{n} efforts'.trPlural(
               filtered.length,
@@ -101,7 +101,7 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
               liveRegion: true,
               container: true,
               child: Text(
-                'V této kategorii nebyly zaznamenány žádné úseky.',
+                'No efforts recorded in this category yet.'.tr(context),
                 style: TextStyle(
                   fontFamily: 'SF Pro Text',
                   fontSize: 13,
@@ -206,11 +206,11 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
     } else if (effort.prRank == 2) {
       accentColor = const Color(0xFFE2E8F0); // Silver 2nd
       badgeColor = Colors.white.withValues(alpha: 0.15);
-      medalBadge = '🥈 2. nejlepší';
+      medalBadge = '🥈 2nd best'.tr(context);
     } else if (effort.prRank == 3) {
       accentColor = const Color(0xFFCBD5E1); // Silver 3rd
       badgeColor = Colors.white.withValues(alpha: 0.12);
-      medalBadge = '🥈 3. nejlepší';
+      medalBadge = '🥉 3rd best'.tr(context);
     } else if (effort.isSeasonBest) {
       accentColor = const Color(0xFFFF9F0A); // Bronze Season Best
       badgeColor = const Color(0xFFFF9F0A).withValues(alpha: 0.20);

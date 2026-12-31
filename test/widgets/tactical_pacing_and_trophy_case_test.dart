@@ -298,11 +298,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         // Check for screen title and badge
-        expect(find.text('Síň Slávy & 3D Karta'), findsOneWidget);
+        expect(find.text('Hall of Fame & 3D Card'), findsOneWidget);
         expect(find.text('HALL OF FAME'), findsOneWidget);
 
         // Check for 3D Holographic Tilt Card layer elements
-        expect(find.text('3D HOLOGRAFICKÁ KARTA ATLETA'), findsOneWidget);
+        expect(find.text('3D HOLOGRAPHIC ATHLETE CARD'), findsOneWidget);
         expect(find.textContaining('PAVEL NOVOSAD'), findsOneWidget);
         expect(find.text('5K PB'), findsOneWidget);
         expect(find.text('10K PB'), findsOneWidget);
@@ -314,20 +314,17 @@ void main() {
         expect(find.textContaining('Pražský Půlmaraton'), findsWidgets);
 
         // Check for material selector chips
-        expect(find.text('24K Zlato'), findsOneWidget);
-        expect(find.text('Platina'), findsOneWidget);
-        expect(find.text('Bronz'), findsOneWidget);
-        expect(find.text('Obsidián'), findsOneWidget);
+        expect(find.text('24K Gold'), findsOneWidget);
+        expect(find.text('Platinum'), findsOneWidget);
+        expect(find.text('Bronze'), findsOneWidget);
+        expect(find.text('Obsidian'), findsOneWidget);
 
-        // Tap 'Platina' material chip
-        await tester.tap(find.text('Platina'));
+        // Tap 'Platinum' material chip
+        await tester.tap(find.text('Platinum'));
         await tester.pump(const Duration(milliseconds: 100));
 
         // Check trophy cabinet list
-        expect(
-          find.text('VITRÍNA MEDAILÍ & SEGMENTOVÝCH TROFEJÍ'),
-          findsOneWidget,
-        );
+        expect(find.text('MEDAL & SEGMENT TROPHY CASE'), findsOneWidget);
         expect(find.text('Letenský KOM Štít'), findsOneWidget);
 
         // Select another trophy (Letná KOM Shield)
@@ -335,7 +332,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         // Verify bottom share CTA button
-        expect(find.text('SDÍLET DO STORIES (9:16)'), findsOneWidget);
+        expect(find.text('SHARE TO STORIES (9:16)'), findsOneWidget);
       },
     );
   });

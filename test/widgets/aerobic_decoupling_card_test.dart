@@ -27,7 +27,7 @@ void main() {
       );
 
       expect(find.byType(AerobicDecouplingCard), findsOneWidget);
-      expect(find.text('AEROBNÍ STABILITA (PW:HR DECOUPLING)'), findsNothing);
+      expect(find.text('AEROBIC STABILITY (PW:HR DECOUPLING)'), findsNothing);
     });
 
     testWidgets('Renders decoupling from split laps data', (tester) async {
@@ -82,12 +82,12 @@ void main() {
         ),
       );
 
-      expect(find.text('AEROBNÍ STABILITA (PW:HR DECOUPLING)'), findsOneWidget);
-      expect(find.text('1. POLOVINA'), findsOneWidget);
-      expect(find.text('2. POLOVINA'), findsOneWidget);
+      expect(find.text('AEROBIC STABILITY (PW:HR DECOUPLING)'), findsOneWidget);
+      expect(find.text('1ST HALF'), findsOneWidget);
+      expect(find.text('2ND HALF'), findsOneWidget);
       expect(find.text('141 bpm'), findsOneWidget);
       expect(find.text('146 bpm'), findsOneWidget);
-      expect(find.text('Stabilní základna (< 3.5 %)'), findsOneWidget);
+      expect(find.text('Stable base (< 3.5%)'), findsOneWidget);
     });
 
     testWidgets('Tapping info icon opens explainer modal sheet', (
@@ -137,13 +137,13 @@ void main() {
       await tester.tap(find.byIcon(Icons.info_outline_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.text('Co znamená Aerobní Decoupling?'), findsOneWidget);
-      expect(find.text('Rozumím'), findsOneWidget);
+      expect(find.text('What is Aerobic Decoupling?'), findsOneWidget);
+      expect(find.text('Got it'), findsOneWidget);
 
-      await tester.tap(find.text('Rozumím'));
+      await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Co znamená Aerobní Decoupling?'), findsNothing);
+      expect(find.text('What is Aerobic Decoupling?'), findsNothing);
     });
   });
 }

@@ -89,9 +89,9 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
         } else {
           // Invalid or own QR code
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Neplatný nebo vlastní kód atleta.'),
-              duration: Duration(days: 1),
+            SnackBar(
+              content: Text('Invalid or own athlete code.'.tr(context)),
+              duration: const Duration(days: 1),
               showCloseIcon: true,
             ),
           );
@@ -180,7 +180,8 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Nyní můžete vzájemně sledovat své živé tréninky na stadionu i trati.',
+                  'You can now follow each other\'s live workouts on track and road.'
+                      .tr(context),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                 ),
@@ -308,7 +309,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                   header: true,
                   headingLevel: 1,
                   child: Text(
-                    'Skenovat kód atleta',
+                    'Scan athlete code'.tr(context),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -359,10 +360,12 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                       width: 1,
                     ),
                   ),
-                  child: const Text(
-                    'Namiřte kameru na QR kód v aplikaci Runcyra',
+                  child: Text(
+                    'Point the camera at a QR code in the Runcyra app'.tr(
+                      context,
+                    ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,

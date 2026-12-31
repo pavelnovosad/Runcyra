@@ -307,6 +307,13 @@ void main() {
 
         await tester.pumpWidget(
           const MaterialApp(
+            locale: Locale('cs'),
+            supportedLocales: AppLocaleController.supportedLocales,
+            localizationsDelegates: [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
             home: Scaffold(
               backgroundColor: Colors.black,
               body: SingleChildScrollView(

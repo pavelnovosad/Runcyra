@@ -95,7 +95,7 @@ class _WorkoutIngestionPickerSheetState
       setState(() {
         _isProcessing = true;
         _processingMessage =
-            'Načítám soubor & analyzuji rozpis (100% offline)...';
+            'Loading file & analyzing schedule (100% offline)...'.tr(context);
       });
 
       if (_mode == IngestionMode.gymWorkout) {
@@ -147,7 +147,9 @@ class _WorkoutIngestionPickerSheetState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Chyba při skenování / nahrávání: $e',
+            'Error scanning / uploading: {error}'
+                .tr(context)
+                .replaceAll('{error}', '$e'),
             style: TextStyle(
               color: AppTheme.onSurfaceForBackground(AppTheme.danger),
               fontWeight: FontWeight.w600,
@@ -179,9 +181,10 @@ class _WorkoutIngestionPickerSheetState
             header: true,
             headingLevel: 1,
             child: Text(
-              _mode == IngestionMode.gymWorkout
-                  ? 'Vložit rozpis cviků'
-                  : 'Vložit text plánu',
+              (_mode == IngestionMode.gymWorkout
+                      ? 'Paste exercise list'
+                      : 'Paste plan text')
+                  .tr(ctx),
               style: const TextStyle(
                 color: AppTheme.shellText,
                 fontSize: 18,
@@ -208,9 +211,11 @@ class _WorkoutIngestionPickerSheetState
                         ? 'Workout text'.tr(ctx)
                         : 'Plan text'.tr(ctx),
                     errorText: errorText,
-                    hintText: _mode == IngestionMode.gymWorkout
-                        ? 'Např.:\nBench 80kg 4x8\nDřep: 100 3x5\nTlaky JR 24kg 3x10\nShyby 4x10'
-                        : 'Např.:\nPo: 8 km volně\nÚt: Posilovna\nSt: Rozklus 2 km + 6x 1000m @ 3:55/km, meziklus 90s + výklus 2 km\nČt: Volno\nPá: 10 km tempo 4:15\nNe: Dlouhý běh 18 km',
+                    hintText:
+                        (_mode == IngestionMode.gymWorkout
+                                ? 'E.g.:\nBench 80kg 4x8\nSquat: 100 3x5\nDB Press 24kg 3x10\nPull-ups 4x10'
+                                : 'E.g.:\nMon: 8 km easy\nTue: Gym\nWed: 2 km warmup + 6x 1000m @ 3:55/km, 90s jog + 2 km cooldown\nThu: Rest\nFri: 10 km tempo 4:15\nSun: Long run 18 km')
+                            .tr(ctx),
                     hintStyle: const TextStyle(
                       color: AppTheme.shellMuted,
                       fontSize: 12,
@@ -247,9 +252,9 @@ class _WorkoutIngestionPickerSheetState
               onPressed: () {
                 Navigator.of(ctx).pop();
               },
-              child: const Text(
-                'Zrušit',
-                style: TextStyle(color: AppTheme.shellMuted),
+              child: Text(
+                'Cancel'.tr(ctx),
+                style: const TextStyle(color: AppTheme.shellMuted),
               ),
             ),
             ElevatedButton(
@@ -308,9 +313,9 @@ class _WorkoutIngestionPickerSheetState
                       });
                 }
               },
-              child: const Text(
-                'Zpracovat text',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              child: Text(
+                'Process text'.tr(ctx),
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -376,9 +381,9 @@ class _WorkoutIngestionPickerSheetState
                       Semantics(
                         header: true,
                         headingLevel: 2,
-                        child: const Text(
-                          'Nahrát rozpis (Foto / Soubor)',
-                          style: TextStyle(
+                        child: Text(
+                          'Upload schedule (Photo / File)'.tr(context),
+                          style: const TextStyle(
                             color: AppTheme.shellText,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -387,7 +392,7 @@ class _WorkoutIngestionPickerSheetState
                         ),
                       ),
                       Text(
-                        'Chytré 100% offline rozpoznávání na zařízení',
+                        'Smart 100% offline on-device recognition'.tr(context),
                         style: TextStyle(
                           color: AppTheme.shellMuted.withValues(alpha: 0.9),
                           fontSize: 12,
@@ -419,14 +424,14 @@ class _WorkoutIngestionPickerSheetState
                       child: _buildModeTab(
                         mode: IngestionMode.trainingPlan,
                         icon: Icons.calendar_month_rounded,
-                        label: 'Běžecký plán',
+                        label: 'Running plan'.tr(context),
                       ),
                     ),
                     Expanded(
                       child: _buildModeTab(
                         mode: IngestionMode.gymWorkout,
                         icon: Icons.fitness_center_rounded,
-                        label: 'Posilovna',
+                        label: 'Gym'.tr(context),
                       ),
                     ),
                   ],
@@ -437,9 +442,9 @@ class _WorkoutIngestionPickerSheetState
 
             // Specialization selector if Training Plan is selected
             if (_mode == IngestionMode.trainingPlan) ...[
-              const Text(
-                'ZVOLTE SPECIALIZACI / ZAMĚŘENÍ PLÁNU:',
-                style: TextStyle(
+              Text(
+                'CHOOSE PLAN SPECIALIZATION / FOCUS:'.tr(context),
+                style: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -542,10 +547,11 @@ class _WorkoutIngestionPickerSheetState
                       size: 18,
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Podporuje české i anglické dny (Po, Den 1), kilometry, metry, posilovnu, volno i strukturované úseky (např. 6x 1000m v tempu 3:55). Všechny dny lze po naskenování ručně upravit.',
-                        style: TextStyle(
+                        'Supports Czech and English days (Mon, Day 1), kilometers, meters, gym, rest, and structured intervals (e.g. 6x 1000m at 3:55 pace). Every day can be edited manually after scanning.'
+                            .tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 11.5,
                           height: 1.35,
@@ -600,8 +606,8 @@ class _WorkoutIngestionPickerSheetState
                   Expanded(
                     child: _buildActionTile(
                       icon: Icons.camera_alt_rounded,
-                      title: 'Fotoaparát',
-                      subtitle: 'Vyfotit papír / tabuli',
+                      title: 'Camera'.tr(context),
+                      subtitle: 'Take a photo of paper / board'.tr(context),
                       color: AppTheme.cyanAccent,
                       onTap: () =>
                           _handleSourceSelection(WorkoutIngestionSource.camera),
@@ -611,8 +617,8 @@ class _WorkoutIngestionPickerSheetState
                   Expanded(
                     child: _buildActionTile(
                       icon: Icons.photo_library_rounded,
-                      title: 'Galerie',
-                      subtitle: 'Vybrat fotku či screenshot',
+                      title: 'Gallery'.tr(context),
+                      subtitle: 'Pick a photo or screenshot'.tr(context),
                       color: AppTheme.blueAccent,
                       onTap: () => _handleSourceSelection(
                         WorkoutIngestionSource.gallery,
@@ -627,7 +633,7 @@ class _WorkoutIngestionPickerSheetState
                   Expanded(
                     child: _buildActionTile(
                       icon: Icons.picture_as_pdf_rounded,
-                      title: 'Nahrát soubor',
+                      title: 'Upload file'.tr(context),
                       subtitle: 'PDF, TXT, CSV, MD',
                       color: AppTheme.magentaAccent,
                       onTap: () =>
@@ -638,8 +644,8 @@ class _WorkoutIngestionPickerSheetState
                   Expanded(
                     child: _buildActionTile(
                       icon: Icons.edit_note_rounded,
-                      title: 'Zadat text',
-                      subtitle: 'Vložit ze schránky',
+                      title: 'Enter text'.tr(context),
+                      subtitle: 'Paste from clipboard'.tr(context),
                       color: AppTheme.greenAccent,
                       onTap: () => _handleSourceSelection(
                         WorkoutIngestionSource.manualText,

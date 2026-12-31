@@ -847,9 +847,11 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
           _showFallback = true;
         });
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Ověření 3D světa selhalo — přepnuto do bezpečného režimu.',
+              '3D world verification failed — switched to safe mode.'.tr(
+                context,
+              ),
             ),
             behavior: SnackBarBehavior.floating,
           ),

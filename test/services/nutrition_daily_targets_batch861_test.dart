@@ -111,8 +111,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('z 3100 kcal'), findsOneWidget);
-      expect(find.text('Zbývá 1100 kcal'), findsOneWidget);
+      expect(find.text('of 3100 kcal'), findsOneWidget);
+      expect(find.text('1100 kcal left'), findsOneWidget);
 
       await tester.pumpWidget(
         const MaterialApp(
@@ -135,8 +135,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('z 2500 kcal'), findsOneWidget);
-      expect(find.text('Zbývá 500 kcal'), findsOneWidget);
+      expect(find.text('of 2500 kcal'), findsOneWidget);
+      expect(find.text('500 kcal left'), findsOneWidget);
 
       await tester.pumpWidget(
         const MaterialApp(
@@ -160,8 +160,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('z 3000 kcal'), findsOneWidget);
-      expect(find.text('Zbývá 1000 kcal'), findsOneWidget);
+      expect(find.text('of 3000 kcal'), findsOneWidget);
+      expect(find.text('1000 kcal left'), findsOneWidget);
     },
   );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../cyra/modal_semantics_scope.dart';
 
@@ -83,9 +84,9 @@ class StadiumGuideDialog extends StatelessWidget {
                             Semantics(
                               header: true,
                               headingLevel: 2,
-                              child: const Text(
-                                'RUNCYRA STADION',
-                                style: TextStyle(
+                              child: Text(
+                                'RUNCYRA STADIUM'.tr(context),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
@@ -95,9 +96,9 @@ class StadiumGuideDialog extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Pravidla a ovládání 3D arény',
-                              style: TextStyle(
-                                color: const Color(0xFF94A3B8),
+                              '3D arena rules and controls'.tr(context),
+                              style: const TextStyle(
+                                color: Color(0xFF94A3B8),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -106,7 +107,7 @@ class StadiumGuideDialog extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Zavřít',
+                        tooltip: 'Close'.tr(context),
                         icon: const Icon(
                           Icons.close_rounded,
                           color: Colors.white60,
@@ -131,41 +132,56 @@ class StadiumGuideDialog extends StatelessWidget {
                         _buildSectionCard(
                           icon: Icons.directions_run_rounded,
                           accentColor: const Color(0xFF38BDF8),
-                          title: 'Sprinty a hladké běhy (60m – 400m)',
+                          title: 'Sprints & flat races (60m – 400m)'.tr(
+                            context,
+                          ),
                           bullets: [
-                            'Rytmické poklepávání (Dual-Tap): Střídejte pravý a levý prst pro udržení optimální frekvence a délky kroku.',
-                            'Pravidlo TR16 (Startovní bloky): Reakční čas pod 100 ms je automaticky vyhodnocen jako ulitý start.',
-                            'Aerodynamika dresu: Rychlost nad 10 m/s aktivuje CFD simulaci odporu vzduchu a větrných poryvů.',
+                            'Rhythmic Dual-Tap: Alternate left and right fingers to maintain optimal cadence and stride length.'
+                                .tr(context),
+                            'Rule TR16 (Starting blocks): Reaction times under 100 ms are automatically flagged as a false start.'
+                                .tr(context),
+                            'Kit aerodynamics: Speeds above 10 m/s trigger CFD air-drag and wind-gust simulation.'
+                                .tr(context),
                           ],
                         ),
                         const SizedBox(height: 10),
                         _buildSectionCard(
                           icon: Icons.arrow_upward_rounded,
                           accentColor: const Color(0xFFA855F7),
-                          title: 'Skokanské disciplíny (Dálka, Výška, Tyč)',
+                          title: 'Jumping events (Long, High, Pole Vault)'.tr(
+                            context,
+                          ),
                           bullets: [
-                            'Dálka a trojskok: Přesný náběh bez přešlapu plastelíny na odrazovém břevně a plynulý dopad do písku.',
-                            'Výška a tyč: Pravidlo 3 pokusů na každé výšce s reálnou fyzikou shození laťky při dotyku.',
+                            'Long & triple jump: Nail the approach without fouling the takeoff board and land smoothly in the sand.'
+                                .tr(context),
+                            'High jump & pole vault: 3-attempt rule at each height with realistic crossbar knock-off physics.'
+                                .tr(context),
                           ],
                         ),
                         const SizedBox(height: 10),
                         _buildSectionCard(
                           icon: Icons.sports_volleyball_rounded,
                           accentColor: const Color(0xFFFF9F0A),
-                          title: 'Vrhací disciplíny (Oštěp, Koule, Disk)',
+                          title: 'Throwing events (Javelin, Shot, Discus)'.tr(
+                            context,
+                          ),
                           bullets: [
-                            'Balistický odhod: Optimální úhel vypuštění (34°–36° pro oštěp, 38°–40° pro kouli).',
-                            'Ověření výseče: Dopad mimo certifikovanou bílou výseč nebo přešlap kruhu je okamžitý přešlap.',
+                            'Ballistic release: Optimal launch angle (34°–36° for javelin, 38°–40° for shot put).'
+                                .tr(context),
+                            'Sector validation: Landing outside the certified white sector or stepping over the ring is an immediate foul.'
+                                .tr(context),
                           ],
                         ),
                         const SizedBox(height: 10),
                         _buildSectionCard(
                           icon: Icons.offline_bolt_rounded,
                           accentColor: const Color(0xFF34C759),
-                          title: '100% Offline podpora',
+                          title: '100% Offline Support'.tr(context),
                           bullets: [
-                            'Všechny osobní rekordy (PB), body i tretry jsou uloženy lokálně ve vašem zařízení.',
-                            'Hra funguje spolehlivě bez nutnosti internetového připojení.',
+                            'All personal bests (PBs), points, and spikes are saved locally on your device.'
+                                .tr(context),
+                            'The game works reliably without an internet connection.'
+                                .tr(context),
                           ],
                         ),
                       ],
@@ -202,8 +218,8 @@ class StadiumGuideDialog extends StatelessWidget {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text(
-                        'ROZUMÍM, JÍT HRÁT',
+                      child: Text(
+                        'GOT IT, PLAY NOW'.tr(context),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,

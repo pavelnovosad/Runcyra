@@ -25,8 +25,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Sledování opotřebení obuvi'), findsOneWidget);
-      expect(find.text('Přidat'), findsOneWidget);
+      expect(find.text('Shoe wear tracking'), findsOneWidget);
+      expect(find.text('Add'), findsOneWidget);
     });
 
     testWidgets('Renders primary running shoe and wear indicators', (
@@ -58,11 +58,11 @@ void main() {
         ),
       );
 
-      expect(find.text('ROTACE OBUVI & TLUMENÍ'), findsOneWidget);
+      expect(find.text('SHOE ROTATION & CUSHIONING'), findsOneWidget);
       expect(find.text('Nike Pegasus 41'), findsOneWidget);
-      expect(find.text('Denní objemový trénink'), findsOneWidget);
+      expect(find.text('Daily trainer'), findsOneWidget);
       expect(find.text('320 / 700 km'), findsOneWidget);
-      expect(find.textContaining('Zbývá 380 km'), findsOneWidget);
+      expect(find.textContaining('380 km left'), findsOneWidget);
       expect(find.text('TLUMENÍ'), findsOneWidget);
     });
 
@@ -102,14 +102,14 @@ void main() {
         ),
       );
 
-      expect(find.text('2 v rotaci'), findsOneWidget);
+      expect(find.text('2 in rotation'), findsOneWidget);
 
       await tester.tap(find.byType(TodayShoeWearCard));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rotace běžecké obuvi'), findsOneWidget);
+      expect(find.text('Running shoe rotation'), findsOneWidget);
       expect(find.text('Nike Vaporfly 3'), findsOneWidget);
-      expect(find.text('VÝCHOZÍ'), findsOneWidget);
+      expect(find.text('DEFAULT'), findsOneWidget);
     });
   });
 }

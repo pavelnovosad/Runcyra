@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import '../cyra/cyra_focusable_tap.dart';
@@ -9,9 +10,9 @@ import '../../theme/app_theme.dart';
 
 /// Implement types for field event throwing aerodynamics.
 enum ThrowImplementType {
-  javelin('Oštěp (800g)', 0.800, 2.60, Color(0xFF00D1FA)),
-  discus('Disk (2.0kg)', 2.000, 0.22, Color(0xFFFFD700)),
-  shotPut('Vrh koulí (7.26kg)', 7.260, 0.125, Color(0xFFFF6B35));
+  javelin('Javelin (800g)', 0.800, 2.60, Color(0xFF00D1FA)),
+  discus('Discus (2.0kg)', 2.000, 0.22, Color(0xFFFFD700)),
+  shotPut('Shot put (7.26kg)', 7.260, 0.125, Color(0xFFFF6B35));
 
   const ThrowImplementType(
     this.label,
@@ -347,7 +348,7 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              _selectedType.label.toUpperCase(),
+                              _selectedType.label.tr(context).toUpperCase(),
                               style: TextStyle(
                                 color: _selectedType.accentColor,
                                 fontWeight: FontWeight.bold,
@@ -455,7 +456,7 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                     ),
                     const SizedBox(height: 4),
                     _buildTelemetryRow(
-                      'POMĚR L/D',
+                      'L/D RATIO'.tr(context),
                       _liftToDragRatio.toStringAsFixed(2),
                       const Color(0xFF00D1FA),
                     ),
@@ -513,7 +514,7 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                               ),
                             ),
                             child: Text(
-                              type.label.split(' ')[0],
+                              type.label.tr(context).split(' ')[0],
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -531,9 +532,9 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                     // Sliders Row: Angle of attack & Wind
                     Row(
                       children: [
-                        const Text(
-                          'ÚHEL NÁBĚHU (α):',
-                          style: TextStyle(
+                        Text(
+                          'ANGLE OF ATTACK (α):'.tr(context),
+                          style: const TextStyle(
                             color: Colors.white60,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
@@ -580,9 +581,9 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                     ),
                     Row(
                       children: [
-                        const Text(
-                          'VÍTR (HEAD/TAIL):',
-                          style: TextStyle(
+                        Text(
+                          'WIND (HEAD/TAIL):'.tr(context),
+                          style: const TextStyle(
                             color: Colors.white60,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,

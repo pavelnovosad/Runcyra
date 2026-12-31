@@ -508,7 +508,7 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'DOPORUČENÝ DENNÍ PŘÍJEM',
+                'RECOMMENDED DAILY INTAKE'.tr(context),
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -575,14 +575,19 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _resultItem('Bílkoviny', protein, 'g', const Color(0xFFFF6B6B)),
               _resultItem(
-                'Sacharidy'.tr(),
+                'Protein'.tr(context),
+                protein,
+                'g',
+                const Color(0xFFFF6B6B),
+              ),
+              _resultItem(
+                'Carbs'.tr(context),
                 carbs,
                 'g',
                 const Color(0xFF38BDF8),
               ),
-              _resultItem('Tuky'.tr(), fat, 'g', const Color(0xFFFBBF24)),
+              _resultItem('Fat'.tr(context), fat, 'g', const Color(0xFFFBBF24)),
               _resultItem('Voda'.tr(), water, 'ml', const Color(0xFF34D399)),
             ],
           ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/live/live_runner_state.dart';
 import '../../screens/training/live_spectator_screen.dart';
 import '../../services/haptic_service.dart';
@@ -107,7 +108,9 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
                   _buildPulsingRedDot(),
                   const SizedBox(width: 7),
                   Text(
-                    'Live Trénink ($count)',
+                    'Live Training ({count})'
+                        .tr(context)
+                        .replaceAll('{count}', '$count'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13.5,
@@ -181,7 +184,7 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'QR Kód',
+                            'QR Code'.tr(context),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.7),
                               fontSize: 11,
@@ -194,7 +197,7 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Přátelé na trati',
+                    'Friends on course'.tr(context),
                     style: TextStyle(
                       color: AppTheme.textMuted,
                       fontSize: 11.5,

@@ -58,15 +58,19 @@ class NutritionSummaryCard extends StatelessWidget {
 
     final String fuelingStatusText;
     if (consumedRatio >= 1.0) {
-      fuelingStatusText = 'Denní energetický rozpočet naplněn.';
+      fuelingStatusText = 'Daily energy budget met.'.tr(context);
     } else if (carbsRatio >= 0.8 && proteinRatio >= 0.8) {
-      fuelingStatusText = 'Glykogen i bílkoviny jsou na úrovni pro trénink.';
+      fuelingStatusText = 'Glycogen and protein are on track for training.'.tr(
+        context,
+      );
     } else if (carbsRatio < 0.5) {
       fuelingStatusText =
-          'Nízký příjem sacharidů. Doplň komplexní sacharidy pro svalový glykogen.';
+          'Low carb intake. Top up complex carbs for muscle glycogen.'.tr(
+            context,
+          );
     } else {
-      fuelingStatusText =
-          'Tréninkový den vyžaduje dostatek bílkovin a energie.';
+      fuelingStatusText = 'Training day requires adequate protein and energy.'
+          .tr(context);
     }
 
     return Container(
@@ -81,12 +85,12 @@ class NutritionSummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Denní příjem',
+                  'Daily intake'.tr(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Color(0xFF111111),
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -126,7 +130,12 @@ class NutritionSummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Zbývá ${remainingCalories.toStringAsFixed(0)} kcal',
+                      '{kcal} kcal left'
+                          .tr(context)
+                          .replaceAll(
+                            '{kcal}',
+                            remainingCalories.toStringAsFixed(0),
+                          ),
                       style: const TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 12,
@@ -136,7 +145,12 @@ class NutritionSummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'z ${effectiveTargetCalories.toStringAsFixed(0)} kcal',
+                      'of {kcal} kcal'
+                          .tr(context)
+                          .replaceAll(
+                            '{kcal}',
+                            effectiveTargetCalories.toStringAsFixed(0),
+                          ),
                       style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 11,
@@ -184,21 +198,21 @@ class NutritionSummaryCard extends StatelessWidget {
                 child: Column(
                   children: [
                     _buildMacroRow(
-                      label: 'Bílkoviny',
+                      label: 'Protein'.tr(context),
                       current: currentProtein,
                       target: targetProtein,
                       color: const Color(0xFF111111),
                     ),
                     const SizedBox(height: 14),
                     _buildMacroRow(
-                      label: 'Sacharidy',
+                      label: 'Carbs'.tr(context),
                       current: currentCarbs,
                       target: targetCarbs,
                       color: const Color(0xFFFF5E3A),
                     ),
                     const SizedBox(height: 14),
                     _buildMacroRow(
-                      label: 'Tuky',
+                      label: 'Fat'.tr(context),
                       current: currentFat,
                       target: targetFat,
                       color: const Color(0xFF8E8E93),

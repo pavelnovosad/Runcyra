@@ -934,15 +934,20 @@ class _RelayRaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Panel(
-      title: 'Štafetový Závod 4x100m',
+      title: '4x100m Relay Race'.tr(context),
       badge: enabled ? 'RELAY RACE' : 'iOS 3D',
       accent: _trackOrange,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Běhejte štafety se svými kolegy. Otestujte své reakce a přesnost při předávce kolíku v pravý okamžik a porážejte soupeře!',
-            style: TextStyle(color: _inkSecondary, fontSize: 13, height: 1.45),
+          Text(
+            'Run relays with your teammates. Test your reaction time and precision on the baton handoff to beat your rivals!'
+                .tr(context),
+            style: const TextStyle(
+              color: _inkSecondary,
+              fontSize: 13,
+              height: 1.45,
+            ),
           ),
           if (!enabled) ...[
             const SizedBox(height: 8),
@@ -959,7 +964,7 @@ class _RelayRaceCard extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: enabled ? onTap : null,
             icon: const Icon(Icons.groups_rounded),
-            label: const Text('SPUSTIT ŠTAFETU'),
+            label: Text('START RELAY'.tr(context)),
             style: ElevatedButton.styleFrom(
               backgroundColor: _trackOrange,
               foregroundColor: AppTheme.onSurfaceForBackground(_trackOrange),
@@ -985,15 +990,20 @@ class _CombinedEventsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Panel(
-      title: 'Víceboje (Desetiboj / Sedmiboj)',
+      title: 'Combined Events (Decathlon / Heptathlon)'.tr(context),
       badge: enabled ? 'COMBINED EVENTS' : 'iOS 3D',
       accent: _accentAmber,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Ukažte svou všestrannost v deseti nebo sedmi atletických disciplínách. Otestujte své reakce, rychlost a techniku a porážejte soupeře!',
-            style: TextStyle(color: _inkSecondary, fontSize: 13, height: 1.45),
+          Text(
+            'Show your versatility across ten or seven track and field events. Test your reactions, speed, and technique to beat your rivals!'
+                .tr(context),
+            style: const TextStyle(
+              color: _inkSecondary,
+              fontSize: 13,
+              height: 1.45,
+            ),
           ),
           if (!enabled) ...[
             const SizedBox(height: 8),
@@ -1010,7 +1020,7 @@ class _CombinedEventsCard extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: enabled ? onTap : null,
             icon: const Icon(Icons.emoji_events_rounded),
-            label: const Text('SPUSTIT VÍCEBOJ'),
+            label: Text('START COMBINED'.tr(context)),
             style: ElevatedButton.styleFrom(
               backgroundColor: _accentAmber,
               foregroundColor: AppTheme.onSurfaceForBackground(_accentAmber),

@@ -124,13 +124,13 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
     final String statusLabel;
     if (displayDistanceKm > thresholdKm || cushioningIntegrity < 0.40) {
       statusColor = _redCritical;
-      statusLabel = 'Doporučena výměna';
+      statusLabel = 'Replacement recommended'.tr(context);
     } else if (wearRatio >= 0.65 || cushioningIntegrity < 0.65) {
       statusColor = _amberFatigue;
-      statusLabel = 'Opotřebení pěny';
+      statusLabel = 'Foam wear'.tr(context);
     } else {
       statusColor = _greenFresh;
-      statusLabel = 'Vynikající stav';
+      statusLabel = 'Excellent condition'.tr(context);
     }
 
     return TopLitSurface(
@@ -149,8 +149,8 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
-                children: const [
-                  IconlySquircleBadge(
+                children: [
+                  const IconlySquircleBadge(
                     glyph: IconlyGlyph.shoe,
                     style: IconlyStyle.bulk,
                     color: Color(0xFFC2410C),
@@ -158,10 +158,10 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                     iconSize: 15,
                     radius: 9,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
-                    'ROTACE OBUVI & TLUMENÍ',
-                    style: TextStyle(
+                    'SHOE ROTATION & CUSHIONING'.tr(context),
+                    style: const TextStyle(
                       color: _textSecondary,
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -188,7 +188,9 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                         ),
                       ),
                       child: Text(
-                        '${runningShoes.length} v rotaci',
+                        '{count} in rotation'
+                            .tr(context)
+                            .replaceAll('{count}', '${runningShoes.length}'),
                         style: const TextStyle(
                           color: _textSecondary,
                           fontSize: 10.5,
@@ -230,7 +232,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      _formatShoeRole(primaryShoe),
+                      _formatShoeRole(context, primaryShoe),
                       style: const TextStyle(
                         color: _textSecondary,
                         fontSize: 12,
@@ -286,7 +288,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                         Flexible(
                           child: Text(
                             remainingKm > 0
-                                ? '$statusLabel · Zbývá ${UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0)}'
+                                ? '$statusLabel · ${'{dist} left'.tr(context).replaceAll('{dist}', UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0))}'
                                 : statusLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -338,23 +340,23 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
             radius: 10,
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Sledování opotřebení obuvi',
-                  style: TextStyle(
+                  'Shoe wear tracking'.tr(context),
+                  style: const TextStyle(
                     color: Color(0xFF1C1C1E),
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Přidej běžecké boty pro hlídání degradace pěny',
-                  style: TextStyle(color: _textSecondary, fontSize: 11.5),
+                  'Add running shoes to monitor foam degradation'.tr(context),
+                  style: const TextStyle(color: _textSecondary, fontSize: 11.5),
                 ),
               ],
             ),
@@ -372,31 +374,31 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             ),
-            child: const Text('Přidat'),
+            child: Text('Add'.tr(context)),
           ),
         ],
       ),
     );
   }
 
-  String _formatShoeRole(EquipmentItem shoe) {
+  String _formatShoeRole(BuildContext context, EquipmentItem shoe) {
     if (shoe.isCarbonPlated == true) {
-      return 'Závodní karbonová obuv';
+      return 'Carbon racing shoe'.tr(context);
     }
     switch (shoe.shoeRole) {
       case 'race':
-        return 'Závodní obuv';
+        return 'Racing shoe'.tr(context);
       case 'tempo':
-        return 'Tempový trénink';
+        return 'Tempo training'.tr(context);
       case 'recovery':
-        return 'Regenerační klus';
+        return 'Recovery jog'.tr(context);
       case 'trail':
-        return 'Trailová obuv';
+        return 'Trail shoe'.tr(context);
       case 'track':
-        return 'Tretry na dráhu';
+        return 'Track spikes'.tr(context);
       case 'daily':
       default:
-        return 'Denní objemový trénink';
+        return 'Daily trainer'.tr(context);
     }
   }
 
@@ -439,9 +441,9 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                       child: Semantics(
                         header: true,
                         headingLevel: 2,
-                        child: const Text(
-                          'Rotace běžecké obuvi',
-                          style: TextStyle(
+                        child: Text(
+                          'Running shoe rotation'.tr(ctx),
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -460,7 +462,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                         foregroundColor: const Color(0xFFFF5E3A),
                         padding: EdgeInsets.zero,
                       ),
-                      child: const Text('Spravovat'),
+                      child: Text('Manage'.tr(ctx)),
                     ),
                   ],
                 ),
@@ -547,9 +549,9 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                                               borderRadius:
                                                   BorderRadius.circular(6),
                                             ),
-                                            child: const Text(
-                                              'VÝCHOZÍ',
-                                              style: TextStyle(
+                                            child: Text(
+                                              'DEFAULT'.tr(context),
+                                              style: const TextStyle(
                                                 color: Color(0xFFFF5E3A),
                                                 fontSize: 9,
                                                 fontWeight: FontWeight.w800,
@@ -561,7 +563,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${UnitPreferencesService.instance.distanceInPreferredUnit(dist).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(maxDist, decimals: 0)} • ${_formatShoeRole(shoe)}',
+                                      '${UnitPreferencesService.instance.distanceInPreferredUnit(dist).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(maxDist, decimals: 0)} • ${_formatShoeRole(context, shoe)}',
                                       style: const TextStyle(
                                         color: Color(0xFF98989F),
                                         fontSize: 11.5,

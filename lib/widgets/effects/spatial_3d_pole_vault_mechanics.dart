@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import '../../localization/app_strings.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
@@ -35,7 +36,7 @@ class PoleVaultPreset {
       gripHeightMeters: 5.22,
       poleRatingLbs: 215,
       poleLengthMeters: 5.25,
-      notes: 'Rekordní přeměna kinetické energie s maximální flexí 215 lbs.',
+      notes: 'Record kinetic energy transfer with max 215 lbs pole flex.',
     ),
     PoleVaultPreset(
       athleteName: 'Sergey Bubka (6.14m)',
@@ -44,7 +45,7 @@ class PoleVaultPreset {
       gripHeightMeters: 5.15,
       poleRatingLbs: 210,
       poleLengthMeters: 5.20,
-      notes: 'Klasická dynamická technika Petrovova modelu.',
+      notes: 'Classic dynamic Petrov model technique.',
     ),
     PoleVaultPreset(
       athleteName: 'Sandi Morris (5.00m)',
@@ -53,26 +54,26 @@ class PoleVaultPreset {
       gripHeightMeters: 4.45,
       poleRatingLbs: 165,
       poleLengthMeters: 4.60,
-      notes: 'Perfektní vertikální obrat a čistá křivka přes laťku.',
+      notes: 'Clean vertical inversion and smooth curve over the bar.',
     ),
     PoleVaultPreset(
-      athleteName: 'Desetibojařský Standard (5.20m)',
+      athleteName: 'Decathlon Standard (5.20m)',
       barHeightMeters: 5.20,
       approachSpeedMs: 9.15,
       gripHeightMeters: 4.70,
       poleRatingLbs: 185,
       poleLengthMeters: 4.90,
-      notes: 'Vícebojařský etalon (Šebrle / Eaton 5.20m, 972 bodů).',
+      notes: 'Combined-events benchmark (Sebrle / Eaton 5.20m, 972 pts).',
     ),
   ];
 }
 
 /// Camera perspective preset for 3D pole vault viewing.
 enum PoleVaultCameraPreset {
-  stadiumIso('3D Stadion', 0.28, -0.42, 1.0),
-  sideBiomechanics('Boční Kinematika', 0.04, -math.pi / 2, 1.05),
-  plantBoxPOV('Pohled ze Šuplíku', 0.32, 0.15, 1.15),
-  topClearance('Půdorys Laťky', 0.85, 0.0, 0.95);
+  stadiumIso('3D Stadium', 0.28, -0.42, 1.0),
+  sideBiomechanics('Side Kinematics', 0.04, -math.pi / 2, 1.05),
+  plantBoxPOV('Plant Box View', 0.32, 0.15, 1.15),
+  topClearance('Bar Top-Down', 0.85, 0.0, 0.95);
 
   const PoleVaultCameraPreset(this.label, this.pitch, this.yaw, this.zoom);
   final String label;
@@ -313,9 +314,9 @@ class _Spatial3DPoleVaultMechanicsState
                                 color: primaryCyan.withValues(alpha: 0.4),
                               ),
                             ),
-                            child: const Text(
-                              '3D BIOMECHANIKA SKOKU O TYČI',
-                              style: TextStyle(
+                            child: Text(
+                              '3D POLE VAULT BIOMECHANICS'.tr(context),
+                              style: const TextStyle(
                                 color: primaryCyan,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -530,11 +531,11 @@ class _Spatial3DPoleVaultMechanicsState
   }
 
   String _getPhaseLabel(double p) {
-    if (p < 0.20) return '1. Náběh & Zápich';
-    if (p < 0.45) return '2. Maximální Průhyb (C-Pozice)';
-    if (p < 0.70) return '3. Obrat & Vertikální Katapult';
-    if (p < 0.88) return '4. Přechod Přes Laťku';
-    return '5. Dopad do Doskočiště';
+    if (p < 0.20) return '1. Approach & Plant'.tr(context);
+    if (p < 0.45) return '2. Max Pole Flex (C-Position)'.tr(context);
+    if (p < 0.70) return '3. Inversion & Vertical Catapult'.tr(context);
+    if (p < 0.88) return '4. Bar Clearance'.tr(context);
+    return '5. Landing in Pit'.tr(context);
   }
 }
 

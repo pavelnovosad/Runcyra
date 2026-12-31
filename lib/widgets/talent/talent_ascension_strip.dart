@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/talent_ascension.dart';
 import 'talent_tree_theme.dart';
 import '../../theme/app_theme.dart';
@@ -56,7 +57,7 @@ class TalentAscensionStrip extends StatelessWidget {
               const SizedBox(width: 7),
               Flexible(
                 child: Text(
-                  'KONVERGENCE VĚTVÍ',
+                  'BRANCH CONVERGENCE'.tr(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -105,10 +106,18 @@ class TalentAscensionStrip extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             next == null
-                ? 'Všechny tři konstelace jsou vyrovnané na maximum.'
-                : '${next.title} · nejslabší větev potřebuje '
-                      '${(next.minCompletionPerBranch * 100).round()} % '
-                      '(teď ${(weakestCompletion * 100).round()} %)',
+                ? 'All three constellations are maxed out.'.tr(context)
+                : '{title} · weakest branch needs {target}% (now {now}%)'
+                      .tr(context)
+                      .replaceAll('{title}', next.title)
+                      .replaceAll(
+                        '{target}',
+                        '${(next.minCompletionPerBranch * 100).round()}',
+                      )
+                      .replaceAll(
+                        '{now}',
+                        '${(weakestCompletion * 100).round()}',
+                      ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

@@ -253,14 +253,14 @@ void main() {
         ),
       );
       expect(liveRegions, isNotEmpty);
-      await tester.tap(find.text('Vytrvalost'));
+      await tester.tap(find.text('Endurance'));
       await tester.pump();
       final updated = tester.widgetList<Semantics>(
         find.byWidgetPredicate(
           (w) =>
               w is Semantics &&
               w.properties.liveRegion == true &&
-              (w.properties.label ?? '').contains('Vytrvalost') &&
+              (w.properties.label ?? '').contains('Endurance') &&
               (w.properties.label ?? '').contains('0'),
         ),
       );

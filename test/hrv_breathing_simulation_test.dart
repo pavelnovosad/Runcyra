@@ -11,13 +11,16 @@ void main() {
 
         // Verify page titles and captions
         expect(find.text('HRV Biofeedback Coach'), findsOneWidget);
-        expect(find.text('RESPIRATORNÍ HRV BIOFEEDBACK'), findsOneWidget);
+        expect(find.text('RESPIRATORY HRV BIOFEEDBACK'), findsOneWidget);
 
         // Verify sinus arrhythmia curve subtitle is shown
-        expect(find.text('LIVE RESPIRATORNÍ ARYTMIE (RSA)'), findsOneWidget);
+        expect(
+          find.text('LIVE RESPIRATORY SINUS ARRHYTHMIA (RSA)'),
+          findsOneWidget,
+        );
 
-        // Verify default state starts with NÁDECH
-        expect(find.text('NÁDECH'), findsOneWidget);
+        // Verify default state starts with INHALE
+        expect(find.text('INHALE'), findsOneWidget);
       },
     );
 
@@ -34,8 +37,8 @@ void main() {
         await tester.pump(const Duration(seconds: 6));
         await tester.pump(const Duration(milliseconds: 500));
 
-        // Verify phase transitioned to ZADRŽ DECH
-        expect(find.text('ZADRŽ DECH'), findsOneWidget);
+        // Verify phase transitioned to HOLD BREATH
+        expect(find.text('HOLD BREATH'), findsOneWidget);
       },
     );
   });

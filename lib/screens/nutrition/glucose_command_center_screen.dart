@@ -158,7 +158,7 @@ class _GlucoseCommandCenterScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Glykémie & stabilita',
+                  'Glucose & stability'.tr(context),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
@@ -181,12 +181,13 @@ class _GlucoseCommandCenterScreenState
                   children: [
                     _infoChip(
                       icon: Icons.monitor_heart_rounded,
-                      label: '${snapshot.checkpointsToday} ${'měření dnes'}',
+                      label:
+                          '${snapshot.checkpointsToday} ${'readings today'.tr(context)}',
                     ),
                     _infoChip(
                       icon: Icons.verified_rounded,
                       label:
-                          '${snapshot.signalTrustScore}/100 ${'spolehlivost'.tr()}',
+                          '${snapshot.signalTrustScore}/100 ${'trust'.tr(context)}',
                     ),
                     _infoChip(
                       icon: Icons.sensors_rounded,

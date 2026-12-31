@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/talent_node.dart';
 import '../../localization/czech_plurals.dart';
 import 'talent_glyph.dart';
@@ -100,31 +101,58 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
     final String stat = TalentStatPalette.label(node.statKey);
     final StringBuffer buffer = StringBuffer(node.title)
       ..write('. ')
-      ..write(node.isActiveSkill ? 'Ultimátní schopnost. ' : 'Pasivní modul. ');
+      ..write(
+        (node.isActiveSkill ? 'Ultimate skill. ' : 'Passive module. ').tr(
+          context,
+        ),
+      );
 
     if (node.isUnlocked) {
-      buffer.write('Hodnost ${node.rank} z ${node.maxRank}. ');
-      buffer.write('Aktuálně přidává ${node.investedBonus} k $stat. ');
+      buffer.write(
+        'Rank {rank} of {max}. '
+            .tr(context)
+            .replaceAll('{rank}', '${node.rank}')
+            .replaceAll('{max}', '${node.maxRank}'),
+      );
+      buffer.write(
+        'Currently adds {bonus} to {stat}. '
+            .tr(context)
+            .replaceAll('{bonus}', '${node.investedBonus}')
+            .replaceAll('{stat}', stat),
+      );
     } else {
-      buffer.write('Zamčeno. Dá ${node.statBonus} k $stat. ');
+      buffer.write(
+        'Locked. Grants {bonus} to {stat}. '
+            .tr(context)
+            .replaceAll('{bonus}', '${node.statBonus}')
+            .replaceAll('{stat}', stat),
+      );
     }
 
     final String price = pointsWord(node.nextRankCost);
     switch (widget.state) {
       case TalentNodeState.unlocked:
-        buffer.write('Plně vylepšeno.');
+        buffer.write('Fully upgraded.'.tr(context));
         break;
       case TalentNodeState.available:
-        buffer.write('Lze odemknout za $price.');
+        buffer.write(
+          'Unlock for {price}.'.tr(context).replaceAll('{price}', price),
+        );
         break;
       case TalentNodeState.upgradable:
-        buffer.write('Lze posílit za $price.');
+        buffer.write(
+          'Upgrade for {price}.'.tr(context).replaceAll('{price}', price),
+        );
         break;
       case TalentNodeState.tooExpensive:
-        buffer.write('Chybí body, potřebuje $price.');
+        buffer.write(
+          'Not enough points, needs {price}.'
+              .tr(context)
+              .replaceAll('{price}', price),
+        );
         break;
       case TalentNodeState.locked:
-        buffer.write('Vyžaduje předchozí talent.');
+        buffer.write('Requires previous talent.'.tr(context));
         break;
     }
     return buffer.toString();
@@ -265,7 +293,7 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
                           ? _Chip(
                               label: _node.maxRank > 1
                                   ? 'MAX ${_node.rank}/${_node.maxRank}'
-                                  : 'AKTIVNÍ',
+                                  : 'ACTIVE'.tr(context),
                               color: p.core,
                               icon: Icons.verified_rounded,
                               filled: true,
@@ -288,7 +316,7 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
                   )
                 else if (_node.isActiveSkill && !lit)
                   _Chip(
-                    label: 'ULTIMÁT',
+                    label: 'ULTIMATE'.tr(context),
                     color: const Color(0xFFFF6B6B),
                     icon: Icons.bolt_rounded,
                     filled: false,

@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../services/privacy/privacy_geofence_service.dart';
 import 'privacy_zone_settings_sheet.dart';
@@ -84,9 +85,9 @@ class PrivacyZoneConfigTile extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Text(
-                              'Bezpečnostní zóna 100 m',
-                              style: TextStyle(
+                            Text(
+                              '100 m privacy zone'.tr(context),
+                              style: const TextStyle(
                                 fontFamily: 'SF Pro Display',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
@@ -107,9 +108,9 @@ class PrivacyZoneConfigTile extends StatelessWidget {
                                   ).withValues(alpha: 0.18),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
-                                  'Aktivní',
-                                  style: TextStyle(
+                                child: Text(
+                                  'Active'.tr(context),
+                                  style: const TextStyle(
                                     fontFamily: 'SF Pro Text',
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
@@ -122,8 +123,19 @@ class PrivacyZoneConfigTile extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           isConfigured
-                              ? '$activeCount ${activeCount == 1 ? "zóna chráněna" : "zóny chráněny"} • Okruh 100 m'
-                              : 'Nastavit skrytí adresy domova & práce',
+                              ? '{count} {zones} • 100 m radius'
+                                    .tr(context)
+                                    .replaceAll('{count}', '$activeCount')
+                                    .replaceAll(
+                                      '{zones}',
+                                      (activeCount == 1
+                                              ? 'zone protected'
+                                              : 'zones protected')
+                                          .tr(context),
+                                    )
+                              : 'Set up home & work address masking'.tr(
+                                  context,
+                                ),
                           style: TextStyle(
                             fontFamily: 'SF Pro Text',
                             fontSize: 13,

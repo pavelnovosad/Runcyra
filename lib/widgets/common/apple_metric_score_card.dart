@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -20,28 +21,28 @@ class ScoreMotivationTier {
 
   factory ScoreMotivationTier.fromScore(int score, Color fallbackAccent) {
     if (score <= 25) {
-      return const ScoreMotivationTier(
-        stageBadge: 'ZÁKLAD',
-        motivationalCopy: 'Budování základu. Každý krok se počítá.',
-        stageColor: Color(0xFF60A5FA), // Apple soft blue
+      return ScoreMotivationTier(
+        stageBadge: 'BASE'.tr(),
+        motivationalCopy: 'Building the base. Every step counts.'.tr(),
+        stageColor: const Color(0xFF60A5FA), // Apple soft blue
       );
     } else if (score <= 50) {
-      return const ScoreMotivationTier(
-        stageBadge: 'ROZBĚH',
-        motivationalCopy: 'Stabilní rytmus. Adaptace probíhá správně.',
-        stageColor: Color(0xFF38BDF8), // Cyan blue
+      return ScoreMotivationTier(
+        stageBadge: 'RAMP'.tr(),
+        motivationalCopy: 'Steady rhythm. Adaptation is progressing well.'.tr(),
+        stageColor: const Color(0xFF38BDF8), // Cyan blue
       );
     } else if (score <= 75) {
-      return const ScoreMotivationTier(
-        stageBadge: 'PROGRES',
-        motivationalCopy: 'Vysoká efektivita. Skvělé tréninkové okno.',
-        stageColor: Color(0xFFA78BFA), // Violet
+      return ScoreMotivationTier(
+        stageBadge: 'PROGRESS'.tr(),
+        motivationalCopy: 'High efficiency. Great training window.'.tr(),
+        stageColor: const Color(0xFFA78BFA), // Violet
       );
     } else {
-      return const ScoreMotivationTier(
-        stageBadge: 'OPTIMUM',
-        motivationalCopy: 'Špičková připravenost pro maximální výkon.',
-        stageColor: Color(0xFF34D399), // Emerald
+      return ScoreMotivationTier(
+        stageBadge: 'OPTIMAL'.tr(),
+        motivationalCopy: 'Peak readiness for maximum performance.'.tr(),
+        stageColor: const Color(0xFF34D399), // Emerald
       );
     }
   }

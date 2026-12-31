@@ -21,7 +21,7 @@ void main() {
     final shop = File(
       'lib/widgets/game_mode/shop/shop_loadout_sheet.dart',
     ).readAsStringSync();
-    expect(shop, contains("'Výbava \${index + 1} — uložit současnou výbavu'"));
-    expect(shop, contains("'\${saved.name} — nasadit výbavu'"));
+    expect(shop, contains("'Loadout {n} — save current loadout'"));
+    expect(shop, contains("'{name} — equip loadout'"));
   });
 }

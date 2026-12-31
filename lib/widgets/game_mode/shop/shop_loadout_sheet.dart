@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../localization/app_strings.dart';
 import '../../../localization/czech_numbers.dart';
 import '../../../localization/czech_plurals.dart';
 import '../../../models/equipment_catalog.dart';
@@ -106,11 +107,11 @@ class LoadoutSheet extends StatelessWidget {
           if (autoEquipGain > 0)
             _AutoEquipBanner(gain: autoEquipGain, onTap: onAutoEquip),
           if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 22),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 22),
               child: Text(
-                'Zatím nemáš nic nasazeného.',
-                style: TextStyle(color: ShopTokens.sub, fontSize: 13),
+                'Nothing equipped yet.'.tr(context),
+                style: const TextStyle(color: ShopTokens.sub, fontSize: 13),
               ),
             )
           else
@@ -148,25 +149,25 @@ class _Summary extends StatelessWidget {
     final lines = <_SummaryLine>[
       if (totals.speedMult != 1)
         _SummaryLine(
-          'Rychlost',
+          'Speed'.tr(context),
           '+${decimalNumber((totals.speedMult - 1) * 100, 1)} %',
           const Color(0xFF00D1FA),
         ),
       if (totals.enduranceMult != 1)
         _SummaryLine(
-          'Vytrvalost',
+          'Endurance'.tr(context),
           '+${decimalNumber((totals.enduranceMult - 1) * 100, 1)} %',
           const Color(0xFF4FA8FF),
         ),
       if (totals.reactionBonus != 0)
         _SummaryLine(
-          'Reakce',
+          'Reaction'.tr(context),
           '${decimalNumber(totals.reactionBonus * 1000, 0)} ms',
           const Color(0xFFFFD122),
         ),
       if (totals.injuryProtect != 0)
         _SummaryLine(
-          'Odolnost',
+          'Protection'.tr(context),
           '+${decimalNumber(totals.injuryProtect * 100, 0)} %',
           ShopTokens.good,
         ),
@@ -178,9 +179,9 @@ class _Summary extends StatelessWidget {
         Semantics(
           header: true,
           headingLevel: 3,
-          child: const Text(
-            'NASAZENÁ VÝBAVA',
-            style: TextStyle(
+          child: Text(
+            'EQUIPPED LOADOUT'.tr(context),
+            style: const TextStyle(
               color: ShopTokens.text,
               fontSize: 13,
               fontWeight: FontWeight.w900,
@@ -206,7 +207,7 @@ class _Summary extends StatelessWidget {
             Flexible(
               child: Text(
                 // Skloňování podle počtu: 1 bod, 3 body, 9 bodů síly.
-                '${pointsWord(totals.powerRating).split(' ').last} síly',
+                '${pointsWord(totals.powerRating).split(' ').last} ${'power'.tr(context)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: ShopTokens.sub, fontSize: 11),
@@ -318,7 +319,9 @@ class _AutoEquipBanner extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Nasadit nejlepší vlastněné · +$gain síly',
+                  'Equip best owned · +{gain} power'
+                      .tr(context)
+                      .replaceAll('{gain}', '$gain'),
                   style: const TextStyle(
                     color: ShopTokens.good,
                     fontSize: 12.5,
@@ -465,8 +468,12 @@ class _PresetSlot extends StatelessWidget {
           Expanded(
             child: CyraFocusableTap(
               semanticLabel: saved == null
-                  ? 'Výbava ${index + 1} — uložit současnou výbavu'
-                  : '${saved.name} — nasadit výbavu',
+                  ? 'Loadout {n} — save current loadout'
+                        .tr(context)
+                        .replaceAll('{n}', '${index + 1}')
+                  : '{name} — equip loadout'
+                        .tr(context)
+                        .replaceAll('{name}', saved.name),
               excludeSemantics: true,
               borderRadius: BorderRadius.circular(10),
               onTap: saved == null ? onSave : onApply,
@@ -484,7 +491,10 @@ class _PresetSlot extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          saved?.name ?? 'Výbava ${index + 1}',
+                          saved?.name ??
+                              'Loadout {n}'
+                                  .tr(context)
+                                  .replaceAll('{n}', '${index + 1}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -497,7 +507,7 @@ class _PresetSlot extends StatelessWidget {
                         ),
                         Text(
                           saved == null
-                              ? 'uložit'
+                              ? 'save'.tr(context)
                               : piecesWord(saved.itemIds.length),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -515,7 +525,9 @@ class _PresetSlot extends StatelessWidget {
           ),
           if (saved != null)
             CyraFocusableTap(
-              semanticLabel: 'Přepsat výbavu ${saved.name} tou současnou',
+              semanticLabel: 'Overwrite loadout {name} with current'
+                  .tr(context)
+                  .replaceAll('{name}', saved.name),
               borderRadius: BorderRadius.circular(10),
               onTap: onSave,
               child: const SizedBox(
@@ -581,7 +593,11 @@ class _CollectionProgress extends StatelessWidget {
 
     return Semantics(
       excludeSemantics: true,
-      label: 'Sbírka: $ownedCount z ${piecesWord(total)}, $percent procent',
+      label: 'Collection: {owned} of {total}, {percent} percent'
+          .tr(context)
+          .replaceAll('{owned}', '$ownedCount')
+          .replaceAll('{total}', piecesWord(total))
+          .replaceAll('{percent}', '$percent'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -589,9 +605,9 @@ class _CollectionProgress extends StatelessWidget {
             children: [
               const Icon(Icons.grid_view, size: 12, color: ShopTokens.sub),
               const SizedBox(width: 5),
-              const Text(
-                'SBÍRKA',
-                style: TextStyle(
+              Text(
+                'COLLECTION'.tr(context),
+                style: const TextStyle(
                   color: ShopTokens.sub,
                   fontSize: 8.5,
                   letterSpacing: 1.2,

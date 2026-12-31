@@ -287,7 +287,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                       ),
                       const SizedBox(width: 7),
                       Text(
-                        'PŘIPRAVENOST NA ZÁTĚŽ',
+                        'LOAD READINESS'.tr(context),
                         style: const TextStyle(
                           color: _textSecondary,
                           fontSize: 10.5,

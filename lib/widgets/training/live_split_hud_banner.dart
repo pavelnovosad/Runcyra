@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide Split;
 
+import '../../localization/app_strings.dart';
 import '../../models/split_data.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
@@ -90,8 +91,8 @@ class LiveSplitHudBanner extends StatelessWidget {
           liveRegion: true,
           excludeSemantics: true,
           label:
-              '${isImperial ? 'Míle' : 'Kilometr'} ${data.kilometerNumber}, tempo ${data.splitPaceText}'
-              '${deltaLabel != null ? ', rozdíl $deltaLabel oproti průměru' : ''}'
+              '${(isImperial ? 'Mile' : 'Kilometer').tr(context)} ${data.kilometerNumber}, ${'pace'.tr(context)} ${data.splitPaceText}'
+              '${deltaLabel != null ? ', ${'delta {delta} vs average'.tr(context).replaceAll('{delta}', deltaLabel)}' : ''}'
               '${data.avgHeartRateBpm != null ? ', ${data.avgHeartRateBpm} bpm' : ''}',
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

@@ -386,7 +386,7 @@ void main() {
           const MaterialApp(home: Scaffold(body: PrivacyZoneConfigTile())),
         );
 
-        expect(find.text('Bezpečnostní zóna 100 m'), findsOneWidget);
+        expect(find.text('100 m privacy zone'), findsOneWidget);
         expect(find.byIcon(Icons.shield_rounded), findsOneWidget);
       },
     );

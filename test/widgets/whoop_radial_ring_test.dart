@@ -78,8 +78,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('82'), findsOneWidget);
-        expect(find.text('TLUMENÍ'), findsOneWidget);
-        expect(find.text('Vynikající stav'), findsOneWidget);
+        expect(find.text('CUSHIONING'), findsOneWidget);
+        expect(find.text('Excellent condition'), findsOneWidget);
       },
     );
 
@@ -104,7 +104,7 @@ void main() {
 
       expect(find.text('38'), findsOneWidget);
       expect(find.text('km'), findsOneWidget);
-      expect(find.text('TÝDEN'), findsOneWidget);
+      expect(find.text('WEEK'), findsOneWidget);
     });
   });
 }

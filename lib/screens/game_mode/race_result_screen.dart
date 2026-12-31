@@ -1065,7 +1065,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 icon: const Icon(Icons.fullscreen, color: _cyan, size: 20),
                 onPressed: () => _openPhotoFinishFullscreen(r),
-                tooltip: 'Celá obrazovka / Zvětšit',
+                tooltip: 'Fullscreen / Zoom'.tr(context),
               ),
               const SizedBox(width: 8),
               _Badge(label: 'SLIT-SCAN 1000 FPS'.tr(), colour: _cyan),
@@ -1318,7 +1318,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Zavřít',
+                        tooltip: 'Close'.tr(ctx),
                         icon: const Icon(
                           Icons.close,
                           color: Colors.white70,
@@ -1495,9 +1495,10 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                     ],
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Pravidlo World Athletics TR19: Měření probíhá v okamžiku, kdy jakákoli část trupu atleta protne vertikální cílovou rovinu.',
-                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                  Text(
+                    'World Athletics TR19: Timing is taken the instant any part of the torso crosses the vertical finish plane.'
+                        .tr(ctx),
+                    style: const TextStyle(color: Colors.white54, fontSize: 11),
                     textAlign: TextAlign.center,
                   ),
                 ],

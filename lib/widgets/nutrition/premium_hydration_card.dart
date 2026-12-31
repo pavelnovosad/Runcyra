@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
@@ -169,9 +170,9 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
-                        const Text(
-                          'CÍL',
-                          style: TextStyle(
+                        Text(
+                          'GOAL'.tr(context),
+                          style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.8,
@@ -190,8 +191,10 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
                   children: [
                     Text(
                       remaining <= 0
-                          ? 'Cíl pro dnešek splněn! 🎉'
-                          : '${remaining.toInt()} ml ${'zbývá do denního cíle'}',
+                          ? 'Goal reached for today! 🎉'.tr(context)
+                          : '{ml} ml left for daily goal'
+                                .tr(context)
+                                .replaceAll('{ml}', '${remaining.toInt()}'),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -213,9 +216,11 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Optimální hydratace podporuje svalový tonus a regeneraci.',
-                      style: TextStyle(
+                    Text(
+                      'Optimal hydration supports muscle tone and recovery.'.tr(
+                        context,
+                      ),
+                      style: const TextStyle(
                         fontSize: 11.5,
                         color: Color(0xFF6C6C70),
                         height: 1.3,

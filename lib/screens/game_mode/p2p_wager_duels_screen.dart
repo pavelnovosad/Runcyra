@@ -270,7 +270,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Žádné aktivní duely',
+                      'No active duels'.tr(context),
                       style: const TextStyle(
                         color: _textWhite,
                         fontSize: 15,
@@ -279,7 +279,8 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Vyzvěte jiného běžce nebo počkejte na příchozí výzvu.',
+                      'Challenge another runner or wait for an incoming challenge.'
+                          .tr(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: _textMuted, fontSize: 13),
                     ),

@@ -133,8 +133,12 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                         ),
                         cursorColor: _trackOrange,
                         decoration: InputDecoration(
-                          labelText: 'Hledat jméno, handle nebo klub...',
-                          hintText: 'Hledat jméno, handle nebo klub...',
+                          labelText: 'Search name, handle, or club...'.tr(
+                            context,
+                          ),
+                          hintText: 'Search name, handle, or club...'.tr(
+                            context,
+                          ),
                           hintStyle: const TextStyle(
                             color: _inkTertiary,
                             fontSize: 13.5,
@@ -148,9 +152,9 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                           ),
                           suffixIcon: _searchController.text.isNotEmpty
                               ? Tooltip(
-                                  message: 'Vymazat vyhledávání',
+                                  message: 'Clear search'.tr(context),
                                   child: CyraFocusableTap(
-                                    semanticLabel: 'Vymazat vyhledávání',
+                                    semanticLabel: 'Clear search'.tr(context),
                                     onTap: () {
                                       _searchController.clear();
                                       _onSearchChanged('');
@@ -228,9 +232,10 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                       header: true,
                       headingLevel: 2,
                       child: Text(
-                        _searchQuery.isEmpty
-                            ? 'Doporučení atleti'
-                            : 'Výsledky hledání',
+                        (_searchQuery.isEmpty
+                                ? 'Suggested athletes'
+                                : 'Search results')
+                            .tr(context),
                         style: const TextStyle(
                           color: _inkSecondary,
                           fontSize: 12,
@@ -295,18 +300,18 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
               color: _inkTertiary.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Žádný atlet nebyl nalezen',
-              style: TextStyle(
+            Text(
+              'No athlete found'.tr(context),
+              style: const TextStyle(
                 color: _inkPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Zkuste hledat podle názvu klubu (např. Dukla, Olymp)',
-              style: TextStyle(color: _inkSecondary, fontSize: 12.5),
+            Text(
+              'Try searching by club name (e.g. Dukla, Olymp)'.tr(context),
+              style: const TextStyle(color: _inkSecondary, fontSize: 12.5),
             ),
           ],
         ),
@@ -423,21 +428,23 @@ class _FollowButton extends StatelessWidget {
           final confirmed = await showDialog<bool>(
             context: context,
             builder: (dlgCtx) => AlertDialog(
-              title: const Text('Přestat sledovat?'),
+              title: Text('Unfollow?'.tr(dlgCtx)),
               content: Text(
-                'Opravdu chceš přestat sledovat uživatele ${athlete.name}?',
+                'Are you sure you want to unfollow {name}?'
+                    .tr(dlgCtx)
+                    .replaceAll('{name}', athlete.name),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dlgCtx, false),
-                  child: const Text('Zrušit'),
+                  child: Text('Cancel'.tr(dlgCtx)),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(dlgCtx, true),
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFFB91C1C),
                   ),
-                  child: const Text('Přestat sledovat'),
+                  child: Text('Unfollow'.tr(dlgCtx)),
                 ),
               ],
             ),
@@ -458,9 +465,9 @@ class _FollowButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: const Text(
-          'Sleduji ✓',
-          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+        child: Text(
+          'Following ✓'.tr(context),
+          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
         ),
       );
     } else if (isPending) {
@@ -480,8 +487,8 @@ class _FollowButton extends StatelessWidget {
                 AppTheme.outlinedButtonBorderColor,
               ),
             ),
-        child: const Text(
-          'Čeká na schválení',
+        child: Text(
+          'Pending approval'.tr(context),
           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
         ),
       );

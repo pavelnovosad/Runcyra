@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/segment_models.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
@@ -28,7 +29,7 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
     final isFaster = diffSec < 0;
 
     return ModalSemanticsScope(
-      label: isNewPr ? 'NOVÝ OSOBNÍ REKORD!' : 'SEGMENT DOKONČEN!',
+      label: (isNewPr ? 'NEW PERSONAL BEST!' : 'SEGMENT COMPLETE!').tr(context),
       child: Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 20),
@@ -82,7 +83,8 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
                   header: true,
                   headingLevel: 2,
                   child: Text(
-                    isNewPr ? 'NOVÝ OSOBNÍ REKORD! 🏆' : 'SEGMENT DOKONČEN! 🏁',
+                    (isNewPr ? 'NEW PERSONAL BEST! 🏆' : 'SEGMENT COMPLETE! 🏁')
+                        .tr(context),
                     style: TextStyle(
                       color: isNewPr ? _neonGold : Colors.white,
                       fontSize: 18,
@@ -121,7 +123,7 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
                       Column(
                         children: [
                           Text(
-                            'DOSAŽENÝ ČAS',
+                            'FINISH TIME'.tr(context),
                             style: const TextStyle(
                               color: _neonCyan,
                               fontSize: 10,
@@ -147,7 +149,7 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
                       Column(
                         children: [
                           Text(
-                            'PŮVODNÍ PR',
+                            'PREVIOUS PR'.tr(context),
                             style: const TextStyle(
                               color: Colors.white54,
                               fontSize: 10,
@@ -186,8 +188,12 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
                   ),
                   child: Text(
                     isFaster
-                        ? 'Zlepšení o ${diffSec.abs()} sekund oproti PR!'
-                        : '${diffSec.abs()} sekund za osobním rekordem.',
+                        ? '{sec} seconds faster than your PR!'
+                              .tr(context)
+                              .replaceAll('{sec}', '${diffSec.abs()}')
+                        : '{sec} seconds behind your personal best.'
+                              .tr(context)
+                              .replaceAll('{sec}', '${diffSec.abs()}'),
                     style: TextStyle(
                       color: isFaster
                           ? const Color(0xFF10B981)
@@ -262,7 +268,7 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
                       onClose?.call();
                     },
                     child: Text(
-                      'POKRAČOVAT V BĚHU',
+                      'CONTINUE RUN'.tr(context),
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w900,

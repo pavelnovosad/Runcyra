@@ -67,7 +67,7 @@ class TalentLoadoutBar extends StatelessWidget {
               const SizedBox(width: 7),
               Flexible(
                 child: Text(
-                  'ZÁVODNÍ SLOTY',
+                  'RACE SLOTS'.tr(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

@@ -389,7 +389,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.byType(TalentDetailPanel), findsOneWidget);
-      expect(find.textContaining('PODRŽ PRO AKTIVACI'), findsOneWidget);
+      expect(find.textContaining('HOLD TO ACTIVATE'), findsOneWidget);
       // The rank ladder spells out every step of a passive talent up front.
       expect(find.text('R1'), findsOneWidget);
       expect(find.text('R3'), findsOneWidget);
@@ -411,7 +411,7 @@ void main() {
         final int rankCost = before.node.nextRankCost;
         expect(before.node.rank, 0);
 
-        final Finder action = find.textContaining('PODRŽ PRO AKTIVACI');
+        final Finder action = find.textContaining('HOLD TO ACTIVATE');
         final TestGesture gesture = await tester.startGesture(
           tester.getCenter(action),
         );
@@ -430,8 +430,8 @@ void main() {
         expect(after.availablePoints, pointsBefore - rankCost);
 
         // A passive keeps two reinforcement ranks, so the button switches verb.
-        expect(find.textContaining('PODRŽ PRO POSÍLENÍ'), findsOneWidget);
-        expect(find.textContaining('PODRŽ PRO AKTIVACI'), findsNothing);
+        expect(find.textContaining('HOLD TO UPGRADE'), findsOneWidget);
+        expect(find.textContaining('HOLD TO ACTIVATE'), findsNothing);
 
         // Let the celebration finish so no timers are left pending.
         await tester.pump(TalentTreeMetrics.unlockBurst);

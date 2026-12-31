@@ -32,10 +32,10 @@ class AthleteIdentityHub extends StatelessWidget {
               : const Color(0xFFFF453A)); // Apple Red
 
     final String statusLabel = score >= 80
-        ? 'Optimální adaptace • Připraven na plnou zátěž'
+        ? 'Optimal adaptation • Ready for full load'.tr(context)
         : (score >= 60
-              ? 'Stabilní kondice • Udržuj standardní tempo'
-              : 'Aktivní regenerace • Doporučen odpočinek');
+              ? 'Steady fitness • Keep a standard pace'.tr(context)
+              : 'Active recovery • Rest recommended'.tr(context));
 
     return Container(
       decoration: BoxDecoration(
@@ -69,9 +69,9 @@ class AthleteIdentityHub extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'TELEMETRIE PŘIPRAVENOSTI',
-                    style: TextStyle(
+                  Text(
+                    'READINESS TELEMETRY'.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFF6E6E73),
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -104,7 +104,7 @@ class AthleteIdentityHub extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Senzory aktivní',
+                      'Sensors active'.tr(context),
                       style: TextStyle(
                         color: AppTheme.resolveLightStatusTone(
                           const Color(0xFF30D158),
@@ -183,9 +183,9 @@ class AthleteIdentityHub extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Text(
-                            'Index připravenosti',
-                            style: TextStyle(
+                          Text(
+                            'Readiness index'.tr(context),
+                            style: const TextStyle(
                               color: Color(0xFF1C1C1E),
                               fontSize: 15.5,
                               fontWeight: FontWeight.w700,
@@ -376,16 +376,14 @@ class _MinimalMetricTileState extends State<_MinimalMetricTile> {
     final IconData icon;
     final Color barColor;
 
-    if (lowerLabel.contains('recovery') || lowerLabel.contains('regenerace')) {
+    if (lowerLabel.contains('recovery')) {
       icon = Icons.battery_charging_full_rounded;
       barColor = numericValue >= 75
           ? const Color(0xFF30D158)
           : (numericValue >= 45
                 ? const Color(0xFFFF9F0A)
                 : const Color(0xFFFF453A));
-    } else if (lowerLabel.contains('fuel') ||
-        lowerLabel.contains('palivo') ||
-        lowerLabel.contains('glykogen')) {
+    } else if (lowerLabel.contains('fuel') || lowerLabel.contains('glyco')) {
       icon = Icons.bolt_rounded;
       barColor = const Color(0xFFFF9F0A);
     } else if (lowerLabel.contains('cns') || lowerLabel.contains('nerv')) {

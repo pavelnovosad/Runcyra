@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/live/live_runner_state.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
@@ -232,7 +233,9 @@ class LiveTelemetryHud extends StatelessWidget {
             // 1. Current Pace
             Expanded(
               child: _MetricColumn(
-                label: state.isFastInterval ? 'TEMPO • ÚSEK' : 'TEMPO',
+                label: state.isFastInterval
+                    ? 'PACE • SPLIT'.tr(context)
+                    : 'PACE'.tr(context),
                 value: paceText,
                 unit: isImperial ? '/mi' : '/km',
                 icon: state.isFastInterval
@@ -254,7 +257,7 @@ class LiveTelemetryHud extends StatelessWidget {
             // 2. Heart Rate
             Expanded(
               child: _MetricColumn(
-                label: 'TEP',
+                label: 'HR'.tr(context),
                 value: state.heartRate != null ? '${state.heartRate}' : '--',
                 unit: 'bpm',
                 subValue: _getHeartRateZoneLabel(state.heartRate),
@@ -273,7 +276,7 @@ class LiveTelemetryHud extends StatelessWidget {
             // 3. Distance / Time
             Expanded(
               child: _MetricColumn(
-                label: 'VZDÁLENOST',
+                label: 'DISTANCE'.tr(context),
                 value: distanceText,
                 unit: units.distanceUnit,
                 subValue: state.formattedElapsed,
@@ -370,7 +373,7 @@ class LiveTelemetryHud extends StatelessWidget {
   String? _getHeartRateZoneLabel(int? hr) {
     if (hr == null) return null;
     if (hr >= 170) return 'Z5 MAX';
-    if (hr >= 155) return 'Z4 PRÁH';
+    if (hr >= 155) return 'Z4 THRESHOLD'.tr();
     if (hr >= 140) return 'Z3 AERO';
     return 'Z1–Z2';
   }

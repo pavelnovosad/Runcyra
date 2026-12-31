@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import '../../localization/app_strings.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
@@ -35,8 +36,7 @@ class DiscusPreset {
       releaseAngleDeg: 36.2,
       spinRpm: 460,
       hipShoulderSepDeg: 68.0,
-      notes:
-          'Historický světový rekord (Ramona 2024), ideální aerodynamický vztlak.',
+      notes: 'Historic world record (Ramona 2024), ideal aerodynamic lift.',
     ),
     DiscusPreset(
       athleteName: 'Jürgen Schult (74.08m)',
@@ -45,7 +45,7 @@ class DiscusPreset {
       releaseAngleDeg: 35.8,
       spinRpm: 440,
       hipShoulderSepDeg: 65.0,
-      notes: 'Legendární rekord platný téměř 38 let (1986).',
+      notes: 'Legendary record that stood for nearly 38 years (1986).',
     ),
     DiscusPreset(
       athleteName: 'Sandra Elkasević (71.41m)',
@@ -54,26 +54,26 @@ class DiscusPreset {
       releaseAngleDeg: 37.0,
       spinRpm: 430,
       hipShoulderSepDeg: 66.5,
-      notes: 'Extrémní rychlost v odhodovém kruhu a stabilní gyroskopický let.',
+      notes: 'Extreme speed in the ring and stable gyroscopic flight.',
     ),
     DiscusPreset(
-      athleteName: 'Desetibojařský Standard (48.50m)',
+      athleteName: 'Decathlon Standard (48.50m)',
       distanceMeters: 48.50,
       releaseSpeedMs: 21.2,
       releaseAngleDeg: 34.5,
       spinRpm: 380,
       hipShoulderSepDeg: 54.0,
-      notes: 'Klíčová technická disciplína druhého dne víceboje (840 bodů).',
+      notes: 'Key technical event of decathlon day two (840 points).',
     ),
   ];
 }
 
 /// Camera perspective preset for 3D discus & rotational throws.
 enum DiscusCameraPreset {
-  cageIso('3D Klec & Výseč', 0.32, -0.45, 1.0),
-  circlePOV('Detail Kruhu', 0.12, -0.15, 1.35),
-  sectorFlight('Boční Let', 0.08, -math.pi / 2, 1.05),
-  topDownSector('Půdorys Sektoru', 0.88, 0.0, 0.92);
+  cageIso('3D Cage & Sector', 0.32, -0.45, 1.0),
+  circlePOV('Circle Detail', 0.12, -0.15, 1.35),
+  sectorFlight('Side Flight', 0.08, -math.pi / 2, 1.05),
+  topDownSector('Top-Down Sector', 0.88, 0.0, 0.92);
 
   const DiscusCameraPreset(this.label, this.pitch, this.yaw, this.zoom);
   final String label;
@@ -304,9 +304,9 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
                                 color: accentOrange.withValues(alpha: 0.4),
                               ),
                             ),
-                            child: const Text(
-                              '3D KINEMATIKA HODU DISKEM & VÍR',
-                              style: TextStyle(
+                            child: Text(
+                              '3D DISCUS KINEMATICS & VORTEX'.tr(context),
+                              style: const TextStyle(
                                 color: accentOrange,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -520,11 +520,11 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
   }
 
   String _getPhaseLabel(double p) {
-    if (p < 0.25) return '1. Nápřah & Široký Vstup';
-    if (p < 0.50) return '2. Letová Fáze & Středový Pivot';
-    if (p < 0.75) return '3. Odhodové Postavení (Torze)';
-    if (p < 0.88) return '4. Explozivní Odhod & Švih';
-    return '5. Aerodynamický Vír & Dopad';
+    if (p < 0.25) return '1. Windup & Wide Entry'.tr(context);
+    if (p < 0.50) return '2. Flight Phase & Center Pivot'.tr(context);
+    if (p < 0.75) return '3. Power Position (Torque)'.tr(context);
+    if (p < 0.88) return '4. Explosive Release & Snap'.tr(context);
+    return '5. Aerodynamic Vortex & Landing'.tr(context);
   }
 }
 
@@ -940,9 +940,9 @@ class _DiscusVortex3DPainter extends CustomPainter {
     canvas.drawCircle(pImpact, 6.0, markPaint);
 
     final telemetryText =
-        'VÝKON: ${distanceMeters.toStringAsFixed(2)} m\n'
-        'v₀ = ${releaseSpeed.toStringAsFixed(1)} m/s | Úhel: ${releaseAngle.toStringAsFixed(1)}°\n'
-        'Torze: ${hipShoulderSep.toInt()}° | Rotace: ${spinRpm.toInt()} RPM';
+        '${'MARK'.tr()}: ${distanceMeters.toStringAsFixed(2)} m\n'
+        'v₀ = ${releaseSpeed.toStringAsFixed(1)} m/s | ${'Angle'.tr()}: ${releaseAngle.toStringAsFixed(1)}°\n'
+        '${'Torque'.tr()}: ${hipShoulderSep.toInt()}° | ${'Spin'.tr()}: ${spinRpm.toInt()} RPM';
     final textPainter = _telemetryCache.getOrCreate(
       key: telemetryText,
       text: telemetryText,

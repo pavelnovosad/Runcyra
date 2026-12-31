@@ -395,12 +395,17 @@ class _ShopItemCardState extends State<ShopItemCard> {
   String _semanticsLabel() {
     final item = widget.item;
     final stav = switch (widget.state) {
-      ItemState.locked => 'zamčeno do prestiže ${item.unlockPrestige}',
-      ItemState.equipped => 'nasazeno',
-      ItemState.owned => 'vlastněno',
-      ItemState.buyable => 'cena ${coinsWord(widget.finalCost)}',
-      ItemState.unaffordable =>
-        'nedostatek mincí, cena ${coinsWord(widget.finalCost)}',
+      ItemState.locked => 'locked until prestige {prestige}'.trWith({
+        'prestige': item.unlockPrestige,
+      }),
+      ItemState.equipped => 'equipped'.tr(),
+      ItemState.owned => 'owned'.tr(),
+      ItemState.buyable => 'price {coins}'.trWith({
+        'coins': coinsWord(widget.finalCost),
+      }),
+      ItemState.unaffordable => 'not enough coins, price {coins}'.trWith({
+        'coins': coinsWord(widget.finalCost),
+      }),
     };
     final rarity = (kRarityLabel[item.rarity] ?? item.rarity).toLowerCase();
     return '${item.name}, ${categoryLabel(item.category)}, $rarity, $stav';

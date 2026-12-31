@@ -125,7 +125,7 @@ class _Hero extends StatelessWidget {
             runSpacing: 10,
             children: [
               CyraButton(
-                label: '3D Karta & Síň Slávy',
+                label: '3D Card & Hall of Fame'.tr(context),
                 icon: Icons.workspace_premium_rounded,
                 variant: CyraButtonVariant.primary,
                 accent: const Color(0xFFFFD700),
@@ -341,7 +341,7 @@ class _ShareableCardTileState extends State<_ShareableCardTile> {
             children: [
               Expanded(
                 child: CyraButton(
-                  label: 'Transparentní samolepka',
+                  label: 'Transparent sticker'.tr(context),
                   icon: Icons.layers_outlined,
                   variant: CyraButtonVariant.primary,
                   accent: card.accent,
@@ -470,13 +470,13 @@ class _TransparentStickerExportModalState
           _stickerKey.currentContext?.findRenderObject()
               as RenderRepaintBoundary?;
       if (boundary == null) {
-        throw Exception('Samolepka není připravena k exportu.');
+        throw Exception('Sticker is not ready to export.'.tr());
       }
 
       final image = await boundary.toImage(pixelRatio: 3.0);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) {
-        throw Exception('Nepodařilo se vyrenderovat PNG.');
+        throw Exception('Failed to render PNG.'.tr());
       }
       final bytes = byteData.buffer.asUint8List();
 
@@ -508,7 +508,11 @@ class _TransparentStickerExportModalState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Export transparentní samolepky selhal: $e'),
+          content: Text(
+            'Transparent sticker export failed: {error}'
+                .tr(context)
+                .replaceAll('{error}', '$e'),
+          ),
           backgroundColor: const Color(0xFF1E1E22),
         ),
       );
@@ -543,9 +547,9 @@ class _TransparentStickerExportModalState
             Semantics(
               header: true,
               headingLevel: 2,
-              child: const Text(
-                'TRANSPARENTNÍ SAMOLEPKA (IG / TIKTOK)',
-                style: TextStyle(
+              child: Text(
+                'TRANSPARENT STICKER (IG / TIKTOK)'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF38BDF8),
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -554,9 +558,10 @@ class _TransparentStickerExportModalState
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Průhledné PNG bez pozadí připravené přímo na fotku nebo video ze závodu.',
-              style: TextStyle(color: Color(0xFF8E8E93), fontSize: 12.5),
+            Text(
+              'Clear PNG without background, ready for a race photo or video.'
+                  .tr(context),
+              style: const TextStyle(color: Color(0xFF8E8E93), fontSize: 12.5),
             ),
             const SizedBox(height: 16),
             Container(
@@ -629,7 +634,7 @@ class _TransparentStickerExportModalState
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'HLAVNÍ METRIKA',
+                                    'PRIMARY METRIC'.tr(context),
                                     style: TextStyle(
                                       color: card.accent,
                                       fontSize: 9.5,
@@ -658,7 +663,7 @@ class _TransparentStickerExportModalState
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'KONTEXT',
+                                    'CONTEXT'.tr(context),
                                     style: TextStyle(
                                       color: Colors.white.withValues(
                                         alpha: 0.6,
@@ -693,9 +698,11 @@ class _TransparentStickerExportModalState
             ),
             const SizedBox(height: 18),
             CyraButton(
-              label: _isExporting
-                  ? 'Exportuji PNG...'
-                  : 'Sdílet transparentní PNG samolepku',
+              label:
+                  (_isExporting
+                          ? 'Exporting PNG...'
+                          : 'Share transparent PNG sticker')
+                      .tr(context),
               icon: Icons.ios_share_rounded,
               variant: CyraButtonVariant.primary,
               accent: card.accent,

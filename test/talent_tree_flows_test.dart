@@ -99,7 +99,7 @@ void main() {
       expect(panel.isUltimate, isTrue);
       expect(panel.isEquipped, isFalse);
 
-      await tester.tap(find.text('VLOŽIT DO ZÁVODNÍHO SLOTU'));
+      await tester.tap(find.text('EQUIP TO RACE SLOT'));
       await tester.pump(const Duration(milliseconds: 300));
 
       final TalentDetailPanel equipped = tester.widget(
@@ -107,7 +107,7 @@ void main() {
       );
       expect(equipped.isEquipped, isTrue);
 
-      await tester.tap(find.text('VE SLOTU · KLEPNUTÍM SUNDÁŠ'));
+      await tester.tap(find.text('EQUIPPED · TAP TO UNEQUIP'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(
         (tester.widget(find.byType(TalentDetailPanel)) as TalentDetailPanel)
@@ -160,7 +160,7 @@ void main() {
       final int pointsBefore = before.availablePoints;
       final int refunded = before.refund.refundedPoints;
 
-      await tester.tap(find.textContaining('Vrátit hodnost'));
+      await tester.tap(find.textContaining('Refund rank'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -183,7 +183,7 @@ void main() {
         2,
       );
 
-      await tester.tap(find.textContaining('Vrátit hodnost'));
+      await tester.tap(find.textContaining('Refund rank'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(

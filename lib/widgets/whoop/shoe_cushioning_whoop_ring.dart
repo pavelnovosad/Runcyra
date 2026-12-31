@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
 import 'whoop_radial_ring.dart';
 
@@ -44,13 +45,13 @@ class ShoeCushioningWhoopRing extends StatelessWidget {
 
     if (effectiveDistanceKm > 750 || clamped < 0.40) {
       statusColor = AppTheme.alertCoral;
-      statusLabel = 'Nutná výměna';
+      statusLabel = 'Replacement needed'.tr(context);
     } else if (effectiveDistanceKm >= 450 || clamped < 0.65) {
       statusColor = AppTheme.warningAmber;
-      statusLabel = 'Opotřebení pěny';
+      statusLabel = 'Foam wear'.tr(context);
     } else {
       statusColor = AppTheme.recoveryEmerald;
-      statusLabel = 'Vynikající stav';
+      statusLabel = 'Excellent condition'.tr(context);
     }
 
     final gradient = [
@@ -69,7 +70,7 @@ class ShoeCushioningWhoopRing extends StatelessWidget {
           trackStrokeWidth: size >= 100 ? 6.4 : 5.0,
           gradientColors: gradient,
           glowColor: statusColor,
-          label: 'TLUMENÍ',
+          label: 'CUSHIONING'.tr(context),
           statusDotColor: statusColor,
           valueFormatter: (v) => '${v.round()}',
           unitText: '%',

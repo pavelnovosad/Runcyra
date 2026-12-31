@@ -54,6 +54,6 @@ void main() {
     ).readAsStringSync();
     expect(shoe, contains('0xFF76767A'));
     expect(shoe, contains('0xFF98989F'));
-    expect(shoe, contains(r"'$statusLabel · Zbývá"));
+    expect(shoe, contains(r"'{dist} left'"));
   });
 }

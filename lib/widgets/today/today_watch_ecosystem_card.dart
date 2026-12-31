@@ -347,7 +347,7 @@ class _TodayWatchEcosystemCardState extends State<TodayWatchEcosystemCard> {
           StructuredWorkoutStep(
             id: 'warmup',
             stepType: WorkoutStepType.warmup,
-            name: 'Rozklusání',
+            name: 'Warm-up'.tr(),
             distanceMeters: 1000.0,
             targetType: TargetType.open,
           ),
@@ -369,7 +369,7 @@ class _TodayWatchEcosystemCardState extends State<TodayWatchEcosystemCard> {
           StructuredWorkoutStep(
             id: 'cooldown',
             stepType: WorkoutStepType.cooldown,
-            name: 'Výklus & zklidnění',
+            name: 'Cool-down'.tr(),
             distanceMeters: 1000.0,
             targetType: TargetType.open,
           ),
@@ -379,16 +379,15 @@ class _TodayWatchEcosystemCardState extends State<TodayWatchEcosystemCard> {
 
     return WearableStructuredWorkout(
       id: 'open_run_${DateTime.now().millisecondsSinceEpoch}',
-      title: 'Denní vytrvalostní běh Z2',
-      description:
-          'Základní aerobní rozvoj podle ranní variability srdeční frekvence.',
+      title: 'Daily Z2 endurance run'.tr(),
+      description: 'Base aerobic development driven by morning HRV.'.tr(),
       sportType: TrainingType.easyRun,
       scheduledDate: DateTime.now(),
       steps: [
         StructuredWorkoutStep(
           id: 'step_open',
           stepType: WorkoutStepType.interval,
-          name: 'Běh v zóně 2 (Aerobní báze)',
+          name: 'Zone 2 run (Aerobic base)'.tr(),
           distanceMeters: 8000.0,
           targetType: TargetType.heartRateZone,
           targetLow: 130.0,

@@ -78,7 +78,7 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
         elevation: 0,
         centerTitle: false,
         leading: IconButton(
-          tooltip: 'Zpět',
+          tooltip: 'Back'.tr(context),
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () {
             HapticFeedback.lightImpact();
@@ -862,22 +862,22 @@ class _DetailReadinessPalette {
 
 _DetailReadinessPalette _readinessPalette(int score) {
   if (score >= 75) {
-    return const _DetailReadinessPalette(
-      label: 'Připraven',
-      accent: Color(0xFF248A3D), // Apple Light Accessible Green
-      soft: Color(0x1F34C759),
+    return _DetailReadinessPalette(
+      label: 'Ready'.tr(),
+      accent: const Color(0xFF248A3D), // Apple Light Accessible Green
+      soft: const Color(0x1F34C759),
     );
   }
   if (score >= 55) {
-    return const _DetailReadinessPalette(
-      label: 'Pozor',
-      accent: Color(0xFFD97706), // Apple Light Amber
-      soft: Color(0x1FFF9500),
+    return _DetailReadinessPalette(
+      label: 'Caution'.tr(),
+      accent: const Color(0xFFD97706), // Apple Light Amber
+      soft: const Color(0x1FFF9500),
     );
   }
-  return const _DetailReadinessPalette(
-    label: 'Nízká',
-    accent: Color(0xFFD70015), // Apple Light Red
-    soft: Color(0x1FFF3B30),
+  return _DetailReadinessPalette(
+    label: 'Low'.tr(),
+    accent: const Color(0xFFD70015), // Apple Light Red
+    soft: const Color(0x1FFF3B30),
   );
 }

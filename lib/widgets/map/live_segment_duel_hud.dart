@@ -224,7 +224,9 @@ class LiveSegmentDuelHud extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    isAhead ? 'VEDEŠ ZÁVOD' : 'ZRYCHLI PRO PR',
+                    isAhead
+                        ? 'LEADING THE RACE'.tr(context)
+                        : 'PUSH FOR PR'.tr(context),
                     style: TextStyle(
                       color: deltaColor,
                       fontSize: 9.5,
@@ -313,7 +315,12 @@ class LiveSegmentDuelHud extends StatelessWidget {
                     const Icon(Icons.flag_outlined, color: _neonCyan, size: 14),
                     const SizedBox(width: 4),
                     Text(
-                      '${duelState.remainingDistanceM.round()} m do cíle',
+                      '{dist} m to finish'
+                          .tr(context)
+                          .replaceAll(
+                            '{dist}',
+                            '${duelState.remainingDistanceM.round()}',
+                          ),
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 11,

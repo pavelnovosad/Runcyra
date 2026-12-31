@@ -88,7 +88,7 @@ class _AthleteHolographicTrophyScreenState
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Zpět',
+          tooltip: 'Back'.tr(context),
           icon: const Icon(
             Icons.arrow_back_ios_new,
             color: AppTheme.shellText,
@@ -130,9 +130,9 @@ class _AthleteHolographicTrophyScreenState
               child: Semantics(
                 header: true,
                 headingLevel: 1,
-                child: const Text(
-                  'Síň Slávy & 3D Karta',
-                  style: TextStyle(
+                child: Text(
+                  'Hall of Fame & 3D Card'.tr(context),
+                  style: const TextStyle(
                     color: AppTheme.shellText,
                     fontWeight: FontWeight.w900,
                     fontSize: 16,
@@ -145,7 +145,7 @@ class _AthleteHolographicTrophyScreenState
         ),
         actions: [
           IconButton(
-            tooltip: 'Sdílet do Stories',
+            tooltip: 'Share to Stories'.tr(context),
             icon: const Icon(Icons.share_rounded, color: _neonCyan),
             onPressed: () => _openStoryStudio(identity),
           ),
@@ -200,9 +200,9 @@ class _AthleteHolographicTrophyScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              '3D HOLOGRAFICKÁ KARTA ATLETA',
-              style: TextStyle(
+            Text(
+              '3D HOLOGRAPHIC ATHLETE CARD'.tr(context),
+              style: const TextStyle(
                 color: AppTheme.shellMuted,
                 fontSize: 10,
                 fontWeight: FontWeight.w900,
@@ -210,7 +210,7 @@ class _AthleteHolographicTrophyScreenState
               ),
             ),
             Text(
-              'Dotykem naklánějte kartu',
+              'Touch to tilt the card'.tr(context),
               style: TextStyle(
                 color: _neonCyan.withValues(alpha: 0.7),
                 fontSize: 10,
@@ -535,25 +535,25 @@ class _AthleteHolographicTrophyScreenState
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _buildMaterialButton(
-                  '24K Zlato',
+                  '24K Gold'.tr(context),
                   TrophyMaterial.gold24K,
                   _neonGold,
                 ),
                 const SizedBox(width: 8),
                 _buildMaterialButton(
-                  'Platina',
+                  'Platinum'.tr(context),
                   TrophyMaterial.cyberPlatinum,
                   const Color(0xFFE2E8F0),
                 ),
                 const SizedBox(width: 8),
                 _buildMaterialButton(
-                  'Bronz',
+                  'Bronze'.tr(context),
                   TrophyMaterial.olympicBronze,
                   const Color(0xFFCD7F32),
                 ),
                 const SizedBox(width: 8),
                 _buildMaterialButton(
-                  'Obsidián',
+                  'Obsidian'.tr(context),
                   TrophyMaterial.obsidianHolo,
                   const Color(0xFFBD00FF),
                 ),
@@ -616,11 +616,11 @@ class _AthleteHolographicTrophyScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SemanticHeading(
+        SemanticHeading(
           level: 2,
           child: Text(
-            'VITRÍNA MEDAILÍ & SEGMENTOVÝCH TROFEJÍ',
-            style: TextStyle(
+            'MEDAL & SEGMENT TROPHY CASE'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 10,
               fontWeight: FontWeight.w900,
@@ -747,9 +747,9 @@ class _AthleteHolographicTrophyScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'HISTORICKÉ OSOBNÍ REKORDY (PR)',
-                style: TextStyle(
+              Text(
+                'ALL-TIME PERSONAL RECORDS (PR)'.tr(context),
+                style: const TextStyle(
                   color: AppTheme.shellText,
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
@@ -757,7 +757,15 @@ class _AthleteHolographicTrophyScreenState
                 ),
               ),
               Text(
-                'Celkem: ${UnitPreferencesService.instance.formatDistance(records.totalKilometersAllTime, decimals: 0)}',
+                'Total: {dist}'
+                    .tr(context)
+                    .replaceAll(
+                      '{dist}',
+                      UnitPreferencesService.instance.formatDistance(
+                        records.totalKilometersAllTime,
+                        decimals: 0,
+                      ),
+                    ),
                 style: TextStyle(
                   color: _neonCyan.withValues(alpha: 0.8),
                   fontSize: 11,
@@ -821,7 +829,7 @@ class _AthleteHolographicTrophyScreenState
       child: ElevatedButton.icon(
         onPressed: () => _openStoryStudio(identity),
         icon: const Icon(Icons.movie_creation_outlined, size: 20),
-        label: const Text('SDÍLET DO STORIES (9:16)'),
+        label: Text('SHARE TO STORIES (9:16)'.tr(context)),
         style: ElevatedButton.styleFrom(
           backgroundColor: _neonCyan,
           foregroundColor: AppTheme.onSurfaceForBackground(_neonCyan),

@@ -72,7 +72,7 @@ class TalentPresetsSheet extends StatelessWidget {
                   header: true,
                   headingLevel: 3,
                   child: Text(
-                    'ULOŽENÉ BUILDY',
+                    'SAVED BUILDS'.tr(context),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.88),
                       fontSize: 11,
@@ -86,7 +86,7 @@ class TalentPresetsSheet extends StatelessWidget {
                 onPressed: onSaveCurrent,
                 icon: Icon(Icons.add_rounded, size: 16, color: palette.core),
                 label: Text(
-                  'ULOŽIT AKTUÁLNÍ',
+                  'SAVE CURRENT'.tr(context),
                   style: TextStyle(
                     color: palette.core,
                     fontSize: 10,
@@ -102,9 +102,10 @@ class TalentPresetsSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 22),
               child: Text(
-                currentRankTotal == 0
-                    ? 'Zatím nemáš co uložit — utrať pár bodů a build si ulož.'
-                    : 'Ulož si aktuální build a můžeš se k němu kdykoliv vrátit.',
+                (currentRankTotal == 0
+                        ? 'Nothing to save yet — spend a few points to save a build.'
+                        : 'Save your current build so you can return to it anytime.')
+                    .tr(context),
                 style: TextStyle(
                   color: AppTheme.textSecondary,
                   fontSize: 12,
@@ -154,15 +155,23 @@ class _PresetTile extends StatelessWidget {
   final VoidCallback onDelete;
 
   String get _costLine {
-    if (plan.isNoOp) return 'Tenhle build právě máš.';
+    if (plan.isNoOp) return 'This is your current build.'.tr();
     final List<String> parts = <String>[];
     if (plan.ranksAdded > 0) {
       parts.add(
-        '+${ranksWord(plan.ranksAdded)} za ${pointsWord(plan.pointsSpent)}',
+        '+{ranks} for {pts}'
+            .tr()
+            .replaceAll('{ranks}', ranksWord(plan.ranksAdded))
+            .replaceAll('{pts}', pointsWord(plan.pointsSpent)),
       );
     }
     if (plan.ranksRemoved > 0) {
-      parts.add('−${plan.ranksRemoved} za ${coinsWord(plan.coinCost)}');
+      parts.add(
+        '−{n} for {coins}'
+            .tr()
+            .replaceAll('{n}', '${plan.ranksRemoved}')
+            .replaceAll('{coins}', coinsWord(plan.coinCost)),
+      );
     }
     return parts.join(' · ');
   }
@@ -172,7 +181,7 @@ class _PresetTile extends StatelessWidget {
     final List<String> missing = <String>[];
     if (!plan.hasEnoughPoints) missing.add(pointsWord(plan.missingPoints));
     if (!plan.hasEnoughCoins) missing.add(coinsWord(plan.missingCoins));
-    return 'Chybí ${missing.join(' a ')}';
+    return 'Missing {items}'.tr().replaceAll('{items}', missing.join(' + '));
   }
 
   @override
@@ -209,7 +218,7 @@ class _PresetTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '{ranks} · {slots} ve slotech'.trWith({
+                  '{ranks} · {slots} equipped'.trWith({
                     'ranks': ranksWord(preset.totalRanks),
                     'slots': preset.equipped.length,
                   }),
@@ -238,7 +247,7 @@ class _PresetTile extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           IconButton(
-            tooltip: 'Smazat build',
+            tooltip: 'Delete build'.tr(context),
             visualDensity: VisualDensity.compact,
             onPressed: onDelete,
             icon: Icon(
@@ -259,7 +268,7 @@ class _PresetTile extends StatelessWidget {
               ),
             ),
             child: Text(
-              plan.isNoOp ? 'AKTIVNÍ' : 'NAČÍST',
+              (plan.isNoOp ? 'ACTIVE' : 'LOAD').tr(context),
               style: TextStyle(
                 color: canApply
                     ? AppTheme.onSurfaceForBackground(palette.core)

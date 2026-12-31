@@ -166,8 +166,8 @@ class ItemDetailPanel extends StatelessWidget {
                               minHeight: 40,
                             ),
                             tooltip: wishlisted
-                                ? 'Přestat sledovat'
-                                : 'Sledovat kus',
+                                ? 'Unfollow'.tr(context)
+                                : 'Follow item'.tr(context),
                             onPressed: onWishlistToggle,
                             icon: Icon(
                               wishlisted
@@ -212,7 +212,7 @@ class ItemDetailPanel extends StatelessWidget {
                     focus: focus,
                   ),
                   if (lines.isNotEmpty) ...[
-                    const _SectionLabel('BONUSY'),
+                    _SectionLabel('BONUSES'.tr(context)),
                     ...lines.map((l) => StatBar(line: l)),
                   ],
                   if (equippedRival != null && equippedRival!.id != item.id)
@@ -271,9 +271,9 @@ class _DealPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(5),
       border: Border.all(color: ShopTokens.deal),
     ),
-    child: const Text(
-      'NABÍDKA DNE',
-      style: TextStyle(
+    child: Text(
+      'DAILY DEAL'.tr(context),
+      style: const TextStyle(
         color: ShopTokens.deal,
         fontSize: 8.5,
         fontWeight: FontWeight.w900,
@@ -337,19 +337,19 @@ class _ComparisonBlock extends StatelessWidget {
       );
     }
 
-    compare('Rychlost', item.speedMult, rival.speedMult);
-    compare('Vytrvalost', item.enduranceMult, rival.enduranceMult);
-    compare('Síla', item.strengthMult, rival.strengthMult);
+    compare('Speed'.tr(context), item.speedMult, rival.speedMult);
+    compare('Endurance'.tr(context), item.enduranceMult, rival.enduranceMult);
+    compare('Strength'.tr(context), item.strengthMult, rival.strengthMult);
     compare(
-      'Reakce',
+      'Reaction'.tr(context),
       item.reactionBonus,
       rival.reactionBonus,
       lowerIsBetter: true,
       percent: false,
     );
-    compare('Odolnost', item.injuryProtect, rival.injuryProtect);
-    compare('Psychika', item.mentalBonus, rival.mentalBonus);
-    compare('XP', item.xpMult, rival.xpMult);
+    compare('Protection'.tr(context), item.injuryProtect, rival.injuryProtect);
+    compare('Mental'.tr(context), item.mentalBonus, rival.mentalBonus);
+    compare('XP'.tr(context), item.xpMult, rival.xpMult);
 
     if (rows.isEmpty) return const SizedBox.shrink();
 
@@ -365,7 +365,11 @@ class _ComparisonBlock extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SectionLabel('ROZDÍL PROTI: ${rival.name.toUpperCase()}'),
+            _SectionLabel(
+              'DIFFERENCE VS: {name}'
+                  .tr(context)
+                  .replaceAll('{name}', rival.name.toUpperCase()),
+            ),
             ...rows,
           ],
         ),
@@ -471,11 +475,16 @@ class _SetProgressBlock extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               alreadyComplete
-                  ? 'Kolekce je kompletní, bonus už běží.'
+                  ? 'Collection complete — bonus is active.'.tr(context)
                   : complete
-                  ? 'S tímto kusem je kolekce kompletní — bonus se aktivuje.'
-                  : 'Chybí ${piecesWord(set.requiredPieces - wouldWear)}'
-                        ' do bonusu kolekce.',
+                  ? 'With this item the collection is complete — bonus activates.'
+                        .tr(context)
+                  : 'Missing {count} for collection bonus.'
+                        .tr(context)
+                        .replaceAll(
+                          '{count}',
+                          piecesWord(set.requiredPieces - wouldWear),
+                        ),
               style: const TextStyle(
                 color: ShopTokens.sub,
                 fontSize: 11,
@@ -548,32 +557,43 @@ class _Actions extends StatelessWidget {
       ),
       child: switch (state) {
         ItemState.locked => _ShopButton(
-          label: 'ODEMKNE SE V PRESTIŽI ${item.unlockPrestige}',
+          label: 'UNLOCKS AT PRESTIGE {prestige}'
+              .tr(context)
+              .replaceAll('{prestige}', '${item.unlockPrestige}'),
           icon: Icons.lock,
           colour: ShopTokens.grey,
           onTap: null,
         ),
         ItemState.equipped => _ShopButton(
-          label: 'SUNDAT',
+          label: 'UNEQUIP'.tr(context),
           icon: Icons.remove_circle_outline,
           colour: ShopTokens.grey,
           onTap: onUnequip,
         ),
         ItemState.owned => _ShopButton(
-          label: item.isSponsored ? 'NASADIT (SPONZOR)' : 'NASADIT',
+          label: item.isSponsored
+              ? 'EQUIP (SPONSOR)'.tr(context)
+              : 'EQUIP'.tr(context),
           icon: Icons.check_circle_outline,
           colour: rarity,
           onTap: onEquip,
         ),
         ItemState.buyable => _ShopButton(
-          label: 'KOUPIT A NASADIT · ${groupedNumber(finalCost)}',
+          label: 'BUY & EQUIP · {cost}'
+              .tr(context)
+              .replaceAll('{cost}', groupedNumber(finalCost)),
           icon: Icons.shopping_bag_outlined,
           colour: ShopTokens.cyan,
           filled: true,
           onTap: onBuy,
         ),
         ItemState.unaffordable => _ShopButton(
-          label: 'CHYBÍ ${coinsWord(finalCost - coins).toUpperCase()}',
+          label: 'NEED {coins}'
+              .tr(context)
+              .replaceAll(
+                '{coins}',
+                coinsWord(finalCost - coins).toUpperCase(),
+              ),
           icon: Icons.savings_outlined,
           colour: ShopTokens.grey,
           onTap: null,
@@ -698,14 +718,14 @@ class _TryOn extends StatelessWidget {
                   ),
                 ),
         ),
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           top: 6,
           child: Text(
-            'ZKOUŠKA',
+            'TRY ON'.tr(context),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               color: ShopTokens.sub,
               fontSize: 8.5,
               letterSpacing: 1.4,
@@ -750,7 +770,9 @@ class _RaceImpactBlock extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'ODHADOVANÝ DOPAD · ${focus.label.toUpperCase()}',
+                    'ESTIMATED IMPACT · {focus}'
+                        .tr(context)
+                        .replaceAll('{focus}', focus.label.toUpperCase()),
                     style: const TextStyle(
                       color: ShopTokens.sub,
                       fontSize: 8.5,

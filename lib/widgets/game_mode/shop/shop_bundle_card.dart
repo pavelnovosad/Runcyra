@@ -41,9 +41,13 @@ class BundleCard extends StatelessWidget {
 
     return CyraFocusableTap(
       semanticLabel:
-          'Komplet ${bundle.set.name}, chybí '
-          '${piecesWord(bundle.missing.length)}, cena '
-          '${bundle.bundlePrice} mincí místo ${bundle.fullPrice}',
+          'Bundle {name}, missing {count}, price {price} coins instead of {fullPrice}'
+              .trWith({
+                'name': bundle.set.name,
+                'count': piecesWord(bundle.missing.length),
+                'price': bundle.bundlePrice,
+                'fullPrice': bundle.fullPrice,
+              }),
       excludeSemantics: true,
       onTap: onTap,
       child: Container(

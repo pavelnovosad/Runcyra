@@ -577,12 +577,12 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  _buildKeyHint('↑↓', 'Navigace'),
+                                  _buildKeyHint('↑↓', 'Navigate'.tr(context)),
                                   const SizedBox(width: 14),
-                                  _buildKeyHint('↵', 'Otevřít'),
+                                  _buildKeyHint('↵', 'Open'.tr(context)),
                                 ],
                               ),
-                              _buildKeyHint('Esc', 'Zavřít'),
+                              _buildKeyHint('Esc', 'Close'.tr(context)),
                             ],
                           ),
                         ),

@@ -158,7 +158,7 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Interaktivní duel s duchem na trase',
+                      'Interactive ghost duel on route'.tr(context),
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
                         fontSize: 12,
@@ -459,8 +459,18 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
                                   ),
                                   child: Text(
                                     isLeading
-                                        ? '${cp.formattedDelta} (Náskok)'
-                                        : '${cp.formattedDelta} (Ztráta)',
+                                        ? '{delta} (Ahead)'
+                                              .tr(context)
+                                              .replaceAll(
+                                                '{delta}',
+                                                cp.formattedDelta,
+                                              )
+                                        : '{delta} (Behind)'
+                                              .tr(context)
+                                              .replaceAll(
+                                                '{delta}',
+                                                cp.formattedDelta,
+                                              ),
                                     style: TextStyle(
                                       fontFamily: 'SF Pro Text',
                                       fontSize: 11,
@@ -520,7 +530,7 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
                         ),
                       ),
                       Text(
-                        'Posuňte pro simulaci běhu',
+                        'Slide to simulate run'.tr(context),
                         style: TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 11,

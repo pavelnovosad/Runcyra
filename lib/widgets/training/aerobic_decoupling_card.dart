@@ -57,24 +57,29 @@ class AerobicDecouplingCard extends StatelessWidget {
 
     if (decouplingPct < 0.0) {
       statusColor = _cyanNegative;
-      statusLabel = 'Negativní drift';
+      statusLabel = 'Negative drift'.tr(context);
       coachTakeaway =
-          'Vynikající ekonomika běhu. V druhé polovině pracovalo srdce ještě efektivněji než na začátku.';
+          'Excellent running economy. Your heart worked even more efficiently in the second half.'
+              .tr(context);
     } else if (decouplingPct <= 3.5) {
       statusColor = _greenCoupled;
-      statusLabel = 'Stabilní základna (< 3.5 %)';
+      statusLabel = 'Stable base (< 3.5%)'.tr(context);
       coachTakeaway =
-          'Vynikající kardiovaskulární stabilita. Srdce udrželo stálý rázový objem bez známek dehydratace či únavy.';
+          'Excellent cardiovascular stability. Stroke volume stayed steady with no signs of dehydration or fatigue.'
+              .tr(context);
     } else if (decouplingPct <= 5.0) {
       statusColor = _yellowMild;
-      statusLabel = 'Mírný drift (3.5–5.0 %)';
+      statusLabel = 'Mild drift (3.5–5.0%)'.tr(context);
       coachTakeaway =
-          'Běžný lehký drift. Tep v druhé polovině mírně vystoupal, což odpovídá přirozené kumulaci únavy.';
+          'Normal mild drift. Heart rate crept up slightly in the second half, consistent with expected fatigue.'
+              .tr(context);
     } else {
       statusColor = _redDrift;
-      statusLabel = 'Srdeční drift (> 5.0 %)';
+      statusLabel = 'Cardiac drift (> 5.0%)'.tr(context);
       coachTakeaway =
-          'Významný drift srdeční frekvence (+${driftBpm.round()} bpm při stejném tempu). Typický projev dehydratace, horka či vyčerpání glykogenu.';
+          'Significant heart-rate drift (+{bpm} bpm at the same pace). Typical sign of dehydration, heat, or glycogen depletion.'
+              .tr(context)
+              .replaceAll('{bpm}', '${driftBpm.round()}');
     }
 
     final sign = decouplingPct > 0 ? '+' : '';
@@ -119,9 +124,9 @@ class AerobicDecouplingCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'AEROBNÍ STABILITA (PW:HR DECOUPLING)',
-                    style: TextStyle(
+                  Text(
+                    'AEROBIC STABILITY (PW:HR DECOUPLING)'.tr(context),
+                    style: const TextStyle(
                       color: _textSecondary,
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -215,9 +220,9 @@ class AerobicDecouplingCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        '1. POLOVINA',
-                        style: TextStyle(
+                      Text(
+                        '1ST HALF'.tr(context),
+                        style: const TextStyle(
                           color: _textSecondary,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
@@ -266,9 +271,9 @@ class AerobicDecouplingCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        '2. POLOVINA',
-                        style: TextStyle(
+                      Text(
+                        '2ND HALF'.tr(context),
+                        style: const TextStyle(
                           color: _textSecondary,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
@@ -468,9 +473,9 @@ class AerobicDecouplingCard extends StatelessWidget {
                 Semantics(
                   header: true,
                   headingLevel: 2,
-                  child: const Text(
-                    'Co znamená Aerobní Decoupling?',
-                    style: TextStyle(
+                  child: Text(
+                    'What is Aerobic Decoupling?'.tr(ctx),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -479,12 +484,10 @@ class AerobicDecouplingCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Aerobní decoupling (rozpojení) porovnává poměr mezi tvou rychlostí a srdeční frekvencí v první vs. druhé polovině tréninku (metodika Joe Friela / TrainingPeaks).\n\n'
-                  '• < 3.5 % (Zelená): Vynikající vytrvalostní základna. Tvůj srdeční výdej byl dokonale stabilní.\n'
-                  '• 3.5–5.0 % (Žlutá): Běžný lehký drift odpovídající normální únavě.\n'
-                  '• > 5.0 % (Červená): Významný kardiovaskulární drift. Srdce muselo bít rychleji, aby udrželo stejnou rychlost – typický znak dehydratace, přehřátí organismu nebo vyčerpání svalového glykogenu.',
-                  style: TextStyle(
+                Text(
+                  'Aerobic decoupling compares the ratio between your speed and heart rate in the first vs. second half of a workout (Joe Friel / TrainingPeaks methodology).\n\n• < 3.5% (Green): Excellent endurance base. Your cardiac output stayed rock steady.\n• 3.5–5.0% (Yellow): Normal mild drift reflecting expected fatigue.\n• > 5.0% (Red): Significant cardiovascular drift. Your heart had to beat faster to maintain the same speed — a classic sign of dehydration, overheating, or muscle glycogen depletion.'
+                      .tr(ctx),
+                  style: const TextStyle(
                     color: Color(0xFFB0B0B5),
                     fontSize: 13,
                     height: 1.45,
@@ -506,7 +509,7 @@ class AerobicDecouplingCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    child: const Text('Rozumím'),
+                    child: Text('Got it'.tr(ctx)),
                   ),
                 ),
               ],

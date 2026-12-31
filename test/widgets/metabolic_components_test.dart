@@ -44,11 +44,11 @@ void main() {
         );
 
         // Verify VT1 & VT2 labels
-        expect(find.text('METABOLICKÝ CERTIFIKÁT'), findsOneWidget);
-        expect(find.text('AEROBNÍ STROP'), findsOneWidget);
-        expect(find.text('ANAEROBNÍ PRÁH'), findsOneWidget);
-        expect(find.text('Konec Zóny 2'), findsOneWidget);
-        expect(find.text('Laktátový zlom'), findsOneWidget);
+        expect(find.text('METABOLIC CERTIFICATE'), findsOneWidget);
+        expect(find.text('AEROBIC CEILING'), findsOneWidget);
+        expect(find.text('ANAEROBIC THRESHOLD'), findsOneWidget);
+        expect(find.text('End of Zone 2'), findsOneWidget);
+        expect(find.text('Lactate break'), findsOneWidget);
         expect(find.textContaining('FATMAX'), findsOneWidget);
 
         // Verify recommendation text is shown
@@ -79,7 +79,7 @@ void main() {
         expect(find.text('32 g/h'), findsOneWidget);
         expect(find.text('39 g/h'), findsOneWidget);
         expect(
-          find.text('AEROBNÍ BÁZE (OPTIMÁLNÍ LIPIDOVÉ KRYTÍ)'),
+          find.text('AEROBIC BASE (OPTIMAL FAT OXIDATION)'),
           findsOneWidget,
         );
       },
@@ -103,7 +103,7 @@ void main() {
         ),
       );
 
-      expect(find.text('ANAEROBNÍ ACIDÓZA (ČISTÝ GLYKOGEN)'), findsOneWidget);
+      expect(find.text('ANAEROBIC ACIDOSIS (PURE GLYCOGEN)'), findsOneWidget);
       expect(find.text('Sacharidy 95%'), findsOneWidget);
     });
   });

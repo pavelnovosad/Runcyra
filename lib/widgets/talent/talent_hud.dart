@@ -96,7 +96,7 @@ class TalentHud extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'TALENTOVÝ NEXUS',
+                        'TALENT NEXUS'.tr(context),
                         style: TextStyle(
                           color: palette.spark,
                           fontSize: 9,
@@ -355,7 +355,7 @@ class _PointsCapsule extends StatelessWidget {
           _RollingNumber(value: points, color: Colors.white),
           const SizedBox(width: 5),
           Text(
-            'BODŮ',
+            'PTS'.tr(context),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
               fontSize: 9,
@@ -546,7 +546,7 @@ class _SaveButton extends StatelessWidget {
                 ),
                 const SizedBox(width: 7),
                 Text(
-                  dirty ? 'ULOŽIT' : 'ULOŽENO',
+                  dirty ? 'SAVE'.tr(context) : 'SAVED'.tr(context),
                   style: TextStyle(
                     color: dirty
                         ? Colors.white

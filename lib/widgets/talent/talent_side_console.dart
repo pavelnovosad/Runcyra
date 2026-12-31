@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 import '../../models/talent_projection.dart';
@@ -78,7 +79,7 @@ class TalentSideConsole extends StatelessWidget {
                 header: true,
                 headingLevel: 3,
                 child: Text(
-                  'BIOMETRICKÝ RADAR',
+                  'BIOMETRIC RADAR'.tr(context),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.85),
                     fontSize: 10.5,
@@ -136,9 +137,10 @@ class TalentSideConsole extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            availablePoints > 0
-                ? 'Volné body můžeš rozdělit přímo do atributů, nebo je uložit do talentů ve stromu.'
-                : 'Body získáš závoděním, tréninkem a postupem akademie.',
+            (availablePoints > 0
+                    ? 'You can assign free points directly to attributes or invest them in the talent tree.'
+                    : 'Earn points by racing, training, and advancing in the academy.')
+                .tr(context),
             style: TextStyle(
               color: AppTheme.textMuted,
               fontSize: 10,
@@ -182,7 +184,7 @@ class TalentCameraControls extends StatelessWidget {
       children: <Widget>[
         TalentCameraButton(
           icon: Icons.my_location_rounded,
-          tooltip: 'Skoč na další doporučený talent',
+          tooltip: 'Jump to next suggested talent'.tr(context),
           palette: palette,
           highlight: hasSuggestion,
           onTap: onJumpToSuggestion,
@@ -190,7 +192,7 @@ class TalentCameraControls extends StatelessWidget {
         const SizedBox(height: 8),
         TalentCameraButton(
           icon: overview ? Icons.zoom_in_map_rounded : Icons.fit_screen_rounded,
-          tooltip: overview ? 'Zpět k detailu' : 'Zobrazit celý strom',
+          tooltip: (overview ? 'Back to detail' : 'Show full tree').tr(context),
           palette: palette,
           toggled: overview,
           onTap: onToggleOverview,
@@ -198,21 +200,21 @@ class TalentCameraControls extends StatelessWidget {
         const SizedBox(height: 8),
         TalentCameraButton(
           icon: Icons.add_rounded,
-          tooltip: 'Přiblížit',
+          tooltip: 'Zoom in'.tr(context),
           palette: palette,
           onTap: onZoomIn,
         ),
         const SizedBox(height: 8),
         TalentCameraButton(
           icon: Icons.remove_rounded,
-          tooltip: 'Oddálit',
+          tooltip: 'Zoom out'.tr(context),
           palette: palette,
           onTap: onZoomOut,
         ),
         const SizedBox(height: 8),
         TalentCameraButton(
           icon: Icons.format_list_bulleted_rounded,
-          tooltip: 'Zobrazit jako seznam',
+          tooltip: 'Show as list'.tr(context),
           palette: palette,
           onTap: onToggleListMode,
         ),

@@ -165,9 +165,9 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Osobní rekordy z běhu',
-                      style: TextStyle(
+                    Text(
+                      'Best efforts from this run'.tr(context),
+                      style: const TextStyle(
                         fontFamily: 'SF Pro Display',
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -176,7 +176,9 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                       ),
                     ),
                     Text(
-                      'Plovoucí okno • Anti-Downhill Guard (-1.5%)',
+                      'Sliding window • Anti-Downhill Guard (-1.5%)'.tr(
+                        context,
+                      ),
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
                         fontSize: 12,
@@ -383,8 +385,27 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                         ),
                         child: Text(
                           _selectedEffort != null
-                              ? 'Úsek ${_selectedEffort!.distanceCategory.label}: ${_selectedEffort!.formattedTime} (${_selectedEffort!.formattedPace}) ${_selectedEffort!.formattedGrade}'
-                              : 'Vyberte úsek pro zvýraznění na mapě',
+                              ? 'Segment {label}: {time} ({pace}) {grade}'
+                                    .tr(context)
+                                    .replaceAll(
+                                      '{label}',
+                                      _selectedEffort!.distanceCategory.label,
+                                    )
+                                    .replaceAll(
+                                      '{time}',
+                                      _selectedEffort!.formattedTime,
+                                    )
+                                    .replaceAll(
+                                      '{pace}',
+                                      _selectedEffort!.formattedPace,
+                                    )
+                                    .replaceAll(
+                                      '{grade}',
+                                      _selectedEffort!.formattedGrade,
+                                    )
+                              : 'Select a segment to highlight on the map'.tr(
+                                  context,
+                                ),
                           style: const TextStyle(
                             fontFamily: 'SF Pro Text',
                             fontSize: 11.5,

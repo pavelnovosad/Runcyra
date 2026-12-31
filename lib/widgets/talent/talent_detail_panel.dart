@@ -236,8 +236,11 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
 
   Widget _header(TalentPalette p, TalentNode node) {
     final String tier = node.isActiveSkill
-        ? 'ULTIMÁTNÍ SCHOPNOST'
-        : 'PASIVNÍ MODUL · HODNOST ${node.rank}/${node.maxRank}';
+        ? 'ULTIMATE SKILL'.tr(context)
+        : 'PASSIVE MODULE · RANK {rank}/{max}'
+              .tr(context)
+              .replaceAll('{rank}', '${node.rank}')
+              .replaceAll('{max}', '${node.maxRank}');
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -277,7 +280,7 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
             color: Colors.white.withValues(alpha: 0.45),
             size: 18,
           ),
-          tooltip: 'Zaostřit na uzel',
+          tooltip: 'Focus on node'.tr(context),
           onPressed: widget.onFocus,
         ),
         IconButton(
@@ -472,7 +475,9 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Nejdřív odemkni: ${prereq.title}',
+              'Unlock first: {title}'
+                  .tr(context)
+                  .replaceAll('{title}', prereq.title),
               style: const TextStyle(
                 color: Color(0xFFFCA5A5),
                 fontSize: 10,
@@ -523,10 +528,12 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
             Expanded(
               child: Text(
                 widget.isEquipped
-                    ? 'VE SLOTU · KLEPNUTÍM SUNDÁŠ'
+                    ? 'EQUIPPED · TAP TO UNEQUIP'.tr(context)
                     : blocked
-                    ? 'SLOTY JSOU PLNÉ ($kMaxEquippedSkills/$kMaxEquippedSkills)'
-                    : 'VLOŽIT DO ZÁVODNÍHO SLOTU',
+                    ? 'SLOTS FULL ({n}/{n})'
+                          .tr(context)
+                          .replaceAll('{n}', '$kMaxEquippedSkills')
+                    : 'EQUIP TO RACE SLOT'.tr(context),
                 style: TextStyle(
                   color: widget.isEquipped
                       ? const Color(0xFFFF6B6B)
@@ -576,9 +583,10 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
             Expanded(
               child: Text(
                 allowed
-                    ? 'Vrátit hodnost · ${coinsWord(widget.refund.coinCost)}, '
+                    ? '${'Refund rank'.tr(context)} · ${coinsWord(widget.refund.coinCost)}, '
                           '+${pointsWord(widget.refund.refundedPoints)}'
-                    : widget.refund.blockedBy ?? 'Vrácení není možné',
+                    : widget.refund.blockedBy ??
+                          'Refund unavailable'.tr(context),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -637,8 +645,10 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
                 children: <Widget>[
                   Text(
                     affordable
-                        ? 'ODEMKNOUT CELOU CESTU'
-                        : 'CELÁ CESTA · CHYBÍ $missing',
+                        ? 'UNLOCK FULL PATH'.tr(context)
+                        : 'FULL PATH · NEED {missing}'
+                              .tr(context)
+                              .replaceAll('{missing}', '$missing'),
                     style: TextStyle(
                       color: affordable
                           ? Colors.white
@@ -685,8 +695,11 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
             const SizedBox(width: 8),
             Text(
               node.maxRank > 1
-                  ? 'PLNÁ HODNOST ${node.rank}/${node.maxRank}'
-                  : 'MODUL AKTIVOVÁN',
+                  ? 'MAX RANK {rank}/{max}'
+                        .tr(context)
+                        .replaceAll('{rank}', '${node.rank}')
+                        .replaceAll('{max}', '${node.maxRank}')
+                  : 'MODULE ACTIVATED'.tr(context),
               style: TextStyle(
                 color: p.core,
                 fontSize: 11,
@@ -701,13 +714,14 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
 
     final int nextCost = node.nextRankCost;
     final int missing = nextCost - widget.availablePoints;
-    final String verb = node.isUnlocked
-        ? 'PODRŽ PRO POSÍLENÍ'
-        : 'PODRŽ PRO AKTIVACI';
+    final String verb =
+        (node.isUnlocked ? 'HOLD TO UPGRADE' : 'HOLD TO ACTIVATE').tr(context);
     final String label = !_prereqMet
-        ? 'ZAMČENO PŘEDCHOZÍM UZLEM'
+        ? 'LOCKED BY PREVIOUS NODE'.tr(context)
         : missing > 0
-        ? 'CHYBÍ ${pointsWord(missing).toUpperCase()}'
+        ? 'NEED {pts}'
+              .tr(context)
+              .replaceAll('{pts}', pointsWord(missing).toUpperCase())
         : '$verb · $nextCost Pt';
 
     // A raw [Listener] rather than a GestureDetector: the charge has to start

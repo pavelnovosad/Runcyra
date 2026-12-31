@@ -6215,7 +6215,7 @@ extension _RaceStateMonetization on _RaceSimulatorScreenState {
               ),
               const SizedBox(width: 6),
               Text(
-                'Denní limit startů dosažen!',
+                'Daily start limit reached!'.tr(context),
                 style: const TextStyle(
                   color: Colors.redAccent,
                   fontWeight: FontWeight.w700,
@@ -6261,7 +6261,7 @@ extension _RaceStateMonetization on _RaceSimulatorScreenState {
               onPressed: _showProPaywall,
               icon: const Icon(Icons.star, color: Color(0xFF07182F)),
               label: Text(
-                'Aktivovat Runcyra PRO (Bez limitů)',
+                'Activate Runcyra PRO (Unlimited)'.tr(context),
                 style: const TextStyle(
                   color: Color(0xFF07182F),
                   fontWeight: FontWeight.w900,

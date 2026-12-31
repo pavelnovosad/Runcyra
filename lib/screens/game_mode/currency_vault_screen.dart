@@ -157,9 +157,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        title: const Text('Směnit diamanty?'),
+        title: Text('Exchange gems?'.tr(dlgCtx)),
         content: Text(
-          'Opravdu chceš směnit $gemsRequired 💎 za 15 000 EC? Tato transakce je nevratná.',
+          'Are you sure you want to exchange {gems} 💎 for 15,000 EC? This transaction is irreversible.'
+              .tr(dlgCtx)
+              .replaceAll('{gems}', '$gemsRequired'),
         ),
         actions: [
           TextButton(
@@ -168,7 +170,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dlgCtx, true),
-            child: const Text('Směnit'),
+            child: Text('Exchange'.tr(dlgCtx)),
           ),
         ],
       ),
@@ -249,9 +251,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        title: const Text('Koupit Streak Shield?'),
+        title: Text('Buy Streak Shield?'.tr(dlgCtx)),
         content: Text(
-          'Opravdu chceš utratit $cost 💎 za Streak Shield? Tato transakce je nevratná.',
+          'Are you sure you want to spend {cost} 💎 on a Streak Shield? This transaction is irreversible.'
+              .tr(dlgCtx)
+              .replaceAll('{cost}', '$cost'),
         ),
         actions: [
           TextButton(
@@ -260,7 +264,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dlgCtx, true),
-            child: const Text('Koupit'),
+            child: Text('Buy'.tr(dlgCtx)),
           ),
         ],
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
 
 /// Minimalist horizontal dual-color Live HUD widget visualizing real-time substrate combustion
@@ -83,15 +84,15 @@ class LiveFuelingWidget extends StatelessWidget {
     IconData zoneIcon;
 
     if (isAboveVt2) {
-      zoneName = 'ANAEROBNÍ ACIDÓZA (ČISTÝ GLYKOGEN)';
+      zoneName = 'ANAEROBIC ACIDOSIS (PURE GLYCOGEN)'.tr();
       zoneColor = _choCoral;
       zoneIcon = Icons.warning_amber_rounded;
     } else if (isAboveVt1) {
-      zoneName = 'PŘECHODOVÁ ZÓNA (PUFROVÁNÍ LAKTÁTU)';
+      zoneName = 'TRANSITION ZONE (LACTATE BUFFERING)'.tr();
       zoneColor = const Color(0xFFFF9500);
       zoneIcon = Icons.speed_rounded;
     } else {
-      zoneName = 'AEROBNÍ BÁZE (OPTIMÁLNÍ LIPIDOVÉ KRYTÍ)';
+      zoneName = 'AEROBIC BASE (OPTIMAL FAT OXIDATION)'.tr();
       zoneColor = const Color(0xFF00D2FF);
       zoneIcon = Icons.eco_rounded;
     }

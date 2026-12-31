@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/talent_resonance.dart';
 import 'talent_tree_theme.dart';
 import '../../theme/app_theme.dart';
@@ -64,7 +65,7 @@ class TalentResonanceBar extends StatelessWidget {
               Icon(Icons.hub_rounded, size: 13, color: palette.spark),
               const SizedBox(width: 7),
               Text(
-                'REZONANCE VĚTVE',
+                'BRANCH RESONANCE'.tr(context),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.8),
                   fontSize: 9,
@@ -107,8 +108,16 @@ class TalentResonanceBar extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             next == null
-                ? 'Větev plně rezonuje — všechny synergie jsou aktivní.'
-                : '${next.title} · ${((next.threshold - completion) * 100).ceil()} % větve do odemčení',
+                ? 'Branch fully resonates — all synergies are active.'.tr(
+                    context,
+                  )
+                : '{title} · {pct}% of branch to unlock'
+                      .tr(context)
+                      .replaceAll('{title}', next.title)
+                      .replaceAll(
+                        '{pct}',
+                        '${((next.threshold - completion) * 100).ceil()}',
+                      ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -291,7 +300,9 @@ class TalentResonanceBanner extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          'REZONANCE T${resonance.tier} AKTIVOVÁNA',
+                          'RESONANCE T{tier} ACTIVATED'
+                              .tr(context)
+                              .replaceAll('{tier}', '${resonance.tier}'),
                           style: TextStyle(
                             color: palette.spark,
                             fontSize: 8.5,

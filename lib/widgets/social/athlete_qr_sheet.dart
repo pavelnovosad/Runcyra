@@ -169,7 +169,7 @@ class AthleteQrSheet extends StatelessWidget {
 
             // Subtitle guide
             Text(
-              'Ukaž kamarádovi na stadionu pro okamžité propojení',
+              'Show a friend at the track to connect instantly'.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.55),
@@ -201,7 +201,7 @@ class AthleteQrSheet extends StatelessWidget {
                       );
                     },
                     icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                    label: const Text('Skenovat'),
+                    label: Text('Scan'.tr(context)),
                     style:
                         OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
@@ -228,13 +228,19 @@ class AthleteQrSheet extends StatelessWidget {
                       SharePlus.instance.share(
                         ShareParams(
                           text:
-                              'Přidej si mě v Runcyra: $name\nID: $userId\nOdkaz v aplikaci: $payload',
-                          subject: 'Profil běžce $name v Runcyra',
+                              'Add me on Runcyra: {name}\nID: {id}\nApp link: {link}'
+                                  .tr(context)
+                                  .replaceAll('{name}', name)
+                                  .replaceAll('{id}', userId)
+                                  .replaceAll('{link}', payload),
+                          subject: '{name} runner profile on Runcyra'
+                              .tr(context)
+                              .replaceAll('{name}', name),
                         ),
                       );
                     },
                     icon: const Icon(Icons.share_rounded, size: 18),
-                    label: const Text('Sdílet odkaz na profil'),
+                    label: Text('Share profile link'.tr(context)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFF5A36),
                       foregroundColor: AppTheme.onSurfaceForBackground(

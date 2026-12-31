@@ -124,16 +124,16 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
-            children: const [
-              Icon(
+            children: [
+              const Icon(
                 Icons.check_circle_rounded,
                 color: Color(0xFF248A3D),
                 size: 18,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                'Ranní návyky uloženy do biometrického deníku',
-                style: TextStyle(
+                'Morning habits saved to biometric journal'.tr(),
+                style: const TextStyle(
                   fontFamily: 'SF Pro Text',
                   color: Color(0xFF1C1C1E),
                   fontWeight: FontWeight.w600,
@@ -243,8 +243,10 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildSwitchTile(
                           icon: Icons.coffee_rounded,
                           iconColor: AppTheme.warningAmber,
-                          title: 'Kofein po 14:00',
-                          subtitle: 'Káva, energy drink, černý čaj odpoledne',
+                          title: 'Caffeine after 2 PM'.tr(context),
+                          subtitle:
+                              'Coffee, energy drink, or black tea in the afternoon'
+                                  .tr(context),
                           value: _todayEntry?.caffeineAfter14 ?? false,
                           onChanged: (v) => _toggleHabit('caffeine', v),
                         ),
@@ -252,8 +254,10 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildSwitchTile(
                           icon: Icons.local_bar_rounded,
                           iconColor: AppTheme.alertCoral,
-                          title: 'Alkohol večer',
-                          subtitle: 'Pivo, víno nebo koktejl před spaním',
+                          title: 'Evening alcohol'.tr(context),
+                          subtitle: 'Beer, wine, or cocktail before bed'.tr(
+                            context,
+                          ),
                           value: _todayEntry?.alcoholEvening ?? false,
                           onChanged: (v) => _toggleHabit('alcohol', v),
                         ),
@@ -261,8 +265,9 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildSwitchTile(
                           icon: Icons.medication_liquid_rounded,
                           iconColor: AppTheme.recoveryEmerald,
-                          title: 'Hořčík / Melatonin',
-                          subtitle: 'Bisglycinát, zinek, elektrolyty na noc',
+                          title: 'Magnesium / Melatonin'.tr(context),
+                          subtitle: 'Bisglycinate, zinc, electrolytes at night'
+                              .tr(context),
                           value: _todayEntry?.magnesiumSupplements ?? false,
                           onChanged: (v) => _toggleHabit('magnesium', v),
                         ),
@@ -270,9 +275,10 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildSwitchTile(
                           icon: Icons.ac_unit_rounded,
                           iconColor: AppTheme.strainCyan,
-                          title: 'Studená sprcha / Otužování',
+                          title: 'Cold shower / Plunge'.tr(context),
                           subtitle:
-                              'Ranní nebo večerní chladový stimul na vagus',
+                              'Morning or evening cold stimulus for the vagus nerve'
+                                  .tr(context),
                           value: _todayEntry?.coldShower ?? false,
                           onChanged: (v) => _toggleHabit('cold_shower', v),
                         ),
@@ -280,9 +286,11 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildSwitchTile(
                           icon: Icons.smartphone_rounded,
                           iconColor: AppTheme.cardioPink,
-                          title: 'Modré světlo / Mobil v posteli',
+                          title: 'Blue light / Phone in bed'.tr(context),
                           subtitle:
-                              'Displej telefonu či notebooku < 30 min před spaním',
+                              'Phone or laptop screen < 30 min before sleep'.tr(
+                                context,
+                              ),
                           value: _todayEntry?.lateScreens ?? false,
                           onChanged: (v) => _toggleHabit('screens', v),
                         ),
@@ -340,16 +348,16 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                                 )
                               : Row(
                                   mainAxisSize: MainAxisSize.min,
-                                  children: const [
-                                    Icon(
+                                  children: [
+                                    const Icon(
                                       Icons.check_circle_rounded,
                                       color: Colors.black,
                                       size: 19,
                                     ),
-                                    SizedBox(width: 8),
+                                    const SizedBox(width: 8),
                                     Text(
-                                      'Uložit ranní návyky',
-                                      style: TextStyle(
+                                      'Save morning habits'.tr(context),
+                                      style: const TextStyle(
                                         fontFamily: 'SF Pro Display',
                                         color: Colors.black,
                                         fontSize: 15,
@@ -380,9 +388,9 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Text(
-                            'KORELAČNÍ ANALÝZA VLIVU NÁVYKŮ',
-                            style: TextStyle(
+                          Text(
+                            'HABIT IMPACT CORRELATION ANALYSIS'.tr(context),
+                            style: const TextStyle(
                               fontFamily: 'SF Pro Text',
                               color: Color(0xFF6C6C70),
                               fontSize: 11,
@@ -409,7 +417,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                '30denní graf →',
+                                '30-day chart →'.tr(context),
                                 style: TextStyle(
                                   fontFamily: 'SF Pro Text',
                                   color: AppTheme.resolveLightForeground(
@@ -454,9 +462,9 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                               ).withValues(alpha: 0.6),
                             ),
                             const SizedBox(height: 10),
-                            const Text(
-                              'Nedostatek dat pro korelaci',
-                              style: TextStyle(
+                            Text(
+                              'Not enough data for correlation'.tr(context),
+                              style: const TextStyle(
                                 fontFamily: 'SF Pro Text',
                                 color: Color(0xFF1C1C1E),
                                 fontSize: 14,
@@ -464,10 +472,11 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'Zaznamenejte alespoň několik dní návyků pro zobrazení reálného vlivu na vaši regeneraci a HRV.',
+                            Text(
+                              'Log at least a few days of habits to see their real impact on your recovery and HRV.'
+                                  .tr(context),
                               textAlign: TextAlign.center,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontFamily: 'SF Pro Text',
                                 color: Color(0xFF6C6C70),
                                 fontSize: 12,
@@ -525,7 +534,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'CYRA PULSE • DENÍK NÁVYKŮ',
+                      'CYRA PULSE • HABIT JOURNAL'.tr(context),
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
                         color: AppTheme.resolveLightForeground(
@@ -546,9 +555,9 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
               Semantics(
                 header: true,
                 headingLevel: 2,
-                child: const Text(
-                  'Ranní Check-in návyků',
-                  style: TextStyle(
+                child: Text(
+                  'Morning Habit Check-in'.tr(context),
+                  style: const TextStyle(
                     fontFamily: 'SF Pro Display',
                     color: Color(0xFF1C1C1E),
                     fontSize: 23,
@@ -560,9 +569,11 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
               const SizedBox(height: 3),
               Row(
                 children: [
-                  const Text(
-                    '5sekundový záznam pro korelaci s regenerací a HRV',
-                    style: TextStyle(
+                  Text(
+                    '5-second log to correlate with recovery and HRV'.tr(
+                      context,
+                    ),
+                    style: const TextStyle(
                       fontFamily: 'SF Pro Text',
                       color: Color(0xFF6C6C70),
                       fontSize: 12.5,

@@ -187,7 +187,7 @@ void main() {
         );
 
         expect(find.text(segment.name), findsOneWidget);
-        expect(find.text('VEDEŠ ZÁVOD'), findsOneWidget);
+        expect(find.text('LEADING THE RACE'), findsOneWidget);
         expect(find.byIcon(Icons.star_rounded), findsOneWidget);
 
         // Tap ghost switcher
@@ -238,11 +238,11 @@ void main() {
         ),
       );
 
-      expect(find.textContaining('NOVÝ OSOBNÍ REKORD!'), findsOneWidget);
+      expect(find.textContaining('NEW PERSONAL BEST!'), findsOneWidget);
       expect(find.textContaining('+150'), findsOneWidget);
-      expect(find.text('POKRAČOVAT V BĚHU'), findsOneWidget);
+      expect(find.text('CONTINUE RUN'), findsOneWidget);
 
-      await tester.tap(find.text('POKRAČOVAT V BĚHU'));
+      await tester.tap(find.text('CONTINUE RUN'));
       await tester.pump();
       expect(closed, isTrue);
     });

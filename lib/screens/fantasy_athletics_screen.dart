@@ -76,7 +76,8 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Sestava je plná. Před přidáním dalšího atleta odeberte jednoho z tiketů.',
+                'Lineup is full. Remove one ticket before adding another athlete.'
+                    .tr(context),
               ),
             ),
           );
@@ -95,7 +96,11 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(wasPicked ? 'Odebráno ze sestavy' : 'Přidáno do sestavy'),
+        content: Text(
+          wasPicked
+              ? 'Removed from lineup'.tr(context)
+              : 'Added to lineup'.tr(context),
+        ),
       ),
     );
   }
@@ -298,7 +303,7 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           CyraBadge(
-            label: 'DOPORUČENÝ TIKET',
+            label: 'FEATURED TICKET'.tr(context),
             accent: AppTheme.goldAccent,
             variant: CyraBadgeVariant.glow,
           ),
@@ -415,7 +420,7 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
             if (ticket.isWatchlistCarry) ...<Widget>[
               const SizedBox(height: 10),
               CyraBadge(
-                label: 'SLEDOVANÝ ATLET',
+                label: 'FOLLOWED ATHLETE'.tr(context),
                 accent: AppTheme.orangeAccent,
                 variant: CyraBadgeVariant.subtle,
               ),

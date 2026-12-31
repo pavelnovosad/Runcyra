@@ -6,6 +6,8 @@ import '../../localization/app_strings.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
+enum _BreathPhase { inhale, holdIn, exhale, holdOut }
+
 class HrvBreathingScreen extends StatefulWidget {
   const HrvBreathingScreen({super.key, this.onSessionCompleted});
 
@@ -20,8 +22,17 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
     with TickerProviderStateMixin {
   Timer? _timer;
 
-  // Box breathing states: 'Welcome' | 'NÁDECH' | 'ZADRŽ DECH' | 'VÝDECH' | 'ZADRŽ DECH (PO VÝDECHU)'
-  String _breathPhase = 'NÁDECH';
+  // Box breathing phases: 5s inhale, 5s hold, 5s exhale, 5s hold
+  _BreathPhase _breathPhase = _BreathPhase.inhale;
+
+  String _phaseLabel(BuildContext context, _BreathPhase phase) {
+    return switch (phase) {
+      _BreathPhase.inhale => 'INHALE'.tr(context),
+      _BreathPhase.holdIn || _BreathPhase.holdOut => 'HOLD BREATH'.tr(context),
+      _BreathPhase.exhale => 'EXHALE'.tr(context),
+    };
+  }
+
   int _secondsInPhase = 0;
   static const int _phaseDuration = 5; // 5s inhale, 5s hold, etc.
 
@@ -119,12 +130,12 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
       }
 
       // Simulating Respiratory Sinus Arrhythmia (HRV breathing response)
-      if (_breathPhase == 'NÁDECH') {
+      if (_breathPhase == _BreathPhase.inhale) {
         // Heart rate rises during inhalation
         _currentHeartRate = math.min(84, _currentHeartRate + 2);
         _accumulatedStressReduction += 0.4;
         _hrvIndex += 0.2;
-      } else if (_breathPhase == 'VÝDECH') {
+      } else if (_breathPhase == _BreathPhase.exhale) {
         // Heart rate drops during exhalation (vagus nerve stimulation)
         _currentHeartRate = math.max(60, _currentHeartRate - 3);
         _accumulatedStressReduction += 0.8;
@@ -141,24 +152,30 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
   }
 
   void _transitionToNextPhase() {
-    if (_breathPhase == 'NÁDECH') {
-      _breathPhase = 'ZADRŽ DECH';
-      // Hold high: keep scale at max (1.0)
-      _bubbleController.value = 1.0;
-    } else if (_breathPhase == 'ZADRŽ DECH' && _bubbleScale.value > 0.9) {
-      _breathPhase = 'VÝDECH';
-      _bubbleController.reverse(); // contract bubble
-    } else if (_breathPhase == 'VÝDECH') {
-      _breathPhase = 'ZADRŽ DECH '; // hold after exhale
-      _bubbleController.value = 0.4; // keep scale at min (0.4)
-    } else {
-      _breathPhase = 'NÁDECH';
-      _bubbleController.forward(); // expand bubble
+    switch (_breathPhase) {
+      case _BreathPhase.inhale:
+        _breathPhase = _BreathPhase.holdIn;
+        // Hold high: keep scale at max (1.0)
+        _bubbleController.value = 1.0;
+      case _BreathPhase.holdIn:
+        _breathPhase = _BreathPhase.exhale;
+        _bubbleController.reverse(); // contract bubble
+      case _BreathPhase.exhale:
+        _breathPhase = _BreathPhase.holdOut; // hold after exhale
+        _bubbleController.value = 0.4; // keep scale at min (0.4)
+      case _BreathPhase.holdOut:
+        _breathPhase = _BreathPhase.inhale;
+        _bubbleController.forward(); // expand bubble
     }
     if (mounted &&
         ModalRoute.of(context)?.isCurrent != false &&
         !AppMotion.pauseLiveUpdates.value) {
-      unawaited(AccessibilityAnnouncer.announce(context, _breathPhase.trim()));
+      unawaited(
+        AccessibilityAnnouncer.announce(
+          context,
+          _phaseLabel(context, _breathPhase),
+        ),
+      );
     }
   }
 
@@ -188,9 +205,9 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
               Semantics(
                 header: true,
                 headingLevel: 2,
-                child: const Text(
-                  'RESPIRATORNÍ HRV BIOFEEDBACK',
-                  style: TextStyle(
+                child: Text(
+                  'RESPIRATORY HRV BIOFEEDBACK'.tr(context),
+                  style: const TextStyle(
                     color: _neonCyan,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -199,9 +216,14 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Synchronizované dýchání 5s-5s stimuluje vagový nerv, okamžitě zvyšuje HRV index a optimalizuje regeneraci.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.4),
+              Text(
+                'Synchronized 5s-5s breathing stimulates the vagus nerve, boosts your HRV index, and optimizes recovery.'
+                    .tr(context),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 32),
 
@@ -267,7 +289,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
-                                      _breathPhase,
+                                      _phaseLabel(context, _breathPhase),
                                       style: TextStyle(
                                         color: _textWhite,
                                         fontSize: scale < 0.65 ? 12 : 16,
@@ -302,10 +324,12 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
+                        children: [
                           Text(
-                            'LIVE RESPIRATORNÍ ARYTMIE (RSA)',
-                            style: TextStyle(
+                            'LIVE RESPIRATORY SINUS ARRHYTHMIA (RSA)'.tr(
+                              context,
+                            ),
+                            style: const TextStyle(
                               color: _textWhite,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
@@ -313,8 +337,8 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                             ),
                           ),
                           Text(
-                            'AKTIVNÍ VAGOVÁ STIMULACE',
-                            style: TextStyle(
+                            'ACTIVE VAGAL STIMULATION'.tr(context),
+                            style: const TextStyle(
                               color: _neonCyan,
                               fontSize: 8,
                               fontWeight: FontWeight.w900,
@@ -362,7 +386,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         _buildFeedbackStat(
-                          'Srdeční tep',
+                          'Heart Rate'.tr(context),
                           '$_currentHeartRate bpm',
                           Icons.favorite_border,
                         ),
@@ -372,7 +396,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                           Icons.query_stats,
                         ),
                         _buildFeedbackStat(
-                          'Snížení stresu',
+                          'Stress reduction'.tr(context),
                           '${_accumulatedStressReduction.toStringAsFixed(0)}%',
                           Icons.spa_outlined,
                         ),
@@ -405,7 +429,9 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                     SnackBar(
                       backgroundColor: _neonCyan,
                       content: Text(
-                        '🧘 Dechová terapie uložena. HRV stabilizováno na ${_hrvIndex.toStringAsFixed(1)} ms.',
+                        '🧘 Breathing session saved. HRV stabilized at {hrv} ms.'
+                            .tr(context)
+                            .replaceAll('{hrv}', _hrvIndex.toStringAsFixed(1)),
                         style: const TextStyle(
                           color: Color(0xFF04070C),
                           fontWeight: FontWeight.bold,
@@ -415,8 +441,8 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                   );
                   Navigator.of(context).pop();
                 },
-                child: const Text(
-                  'DOKONČIT RELAXACI',
+                child: Text(
+                  'FINISH RELAXATION'.tr(context),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,

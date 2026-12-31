@@ -65,7 +65,7 @@ class CommandDeckSnapshot {
           'Všechny diagnostické podsystémy jsou aktivní a synchronizované.',
       metrics: [
         CommandDeckMetric(
-          label: 'Regenerace',
+          label: 'Recovery',
           value: '84',
           unit: '%',
           status: 'Optimální',
@@ -73,7 +73,7 @@ class CommandDeckSnapshot {
           accent: Color(0xFF30D158),
         ),
         CommandDeckMetric(
-          label: 'Zásoba glykogenu',
+          label: 'Glycogen reserve',
           value: '78',
           unit: '%',
           status: 'Připraveno',
@@ -81,7 +81,7 @@ class CommandDeckSnapshot {
           accent: Color(0xFFFF9F0A),
         ),
         CommandDeckMetric(
-          label: 'Nervový systém (CNS)',
+          label: 'Nervous system (CNS)',
           value: '91',
           unit: '%',
           status: 'Stabilní',
@@ -89,7 +89,7 @@ class CommandDeckSnapshot {
           accent: Color(0xFF0A84FF),
         ),
         CommandDeckMetric(
-          label: 'Kardiovaskulární stav',
+          label: 'Cardiovascular status',
           value: '88',
           unit: '%',
           status: 'Vrcholová forma',

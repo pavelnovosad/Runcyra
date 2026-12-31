@@ -152,11 +152,11 @@ void main() {
 
       expect(find.text('Requires 3D Arena (iOS)'), findsAtLeastNWidgets(2));
       final relayBtn = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'SPUSTIT ŠTAFETU'),
+        find.widgetWithText(ElevatedButton, 'START RELAY'),
       );
       expect(relayBtn.onPressed, isNull);
       final combinedBtn = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'SPUSTIT VÍCEBOJ'),
+        find.widgetWithText(ElevatedButton, 'START COMBINED'),
       );
       expect(combinedBtn.onPressed, isNull);
     },

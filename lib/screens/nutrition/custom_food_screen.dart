@@ -247,7 +247,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                     const SizedBox(height: 24),
 
                     Text(
-                      'Základní informace',
+                      'Basic Information'.tr(context),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
@@ -497,7 +497,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'ŽIVÝ NÁHLED MAKROŽIVIN',
+                'LIVE MACRO PREVIEW'.tr(context),
                 style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
@@ -550,17 +550,17 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildMacroStat(
-                'Bílkoviny',
+                'Protein'.tr(context),
                 '${protein.toStringAsFixed(1)}g',
                 const Color(0xFFFF6B6B),
               ),
               _buildMacroStat(
-                'Sacharidy'.tr(),
+                'Carbs'.tr(context),
                 '${carbs.toStringAsFixed(1)}g',
                 const Color(0xFF38BDF8),
               ),
               _buildMacroStat(
-                'Tuky'.tr(),
+                'Fat'.tr(context),
                 '${fat.toStringAsFixed(1)}g',
                 const Color(0xFFFBBF24),
               ),
@@ -703,7 +703,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
               ),
               const SizedBox(width: 10),
               Text(
-                'Automatický přepočet na 100g / 1 dávku',
+                'Auto conversion per 100g / 1 serving'.tr(context),
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14.5,

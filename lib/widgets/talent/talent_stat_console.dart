@@ -138,12 +138,12 @@ class _RadarPainter extends CustomPainter {
   final double sweep;
 
   static const List<String> _labels = <String>[
-    'RYCHLOST',
-    'SÍLA',
-    'TECHNIKA',
-    'VYTRVALOST',
-    'REAKCE',
-    'PSYCHIKA',
+    'SPEED',
+    'POWER',
+    'TECHNIQUE',
+    'ENDURANCE',
+    'REACTION',
+    'MENTAL',
   ];
 
   Offset _vertex(Offset c, double radius, int i, double normalized) {
@@ -334,7 +334,7 @@ class _RadarPainter extends CustomPainter {
         c.dy + (maxR + 22) * math.sin(angle),
       );
       final Color color = TalentStatPalette.color(TalentStats.keys[i]);
-      final String label = _labels[i];
+      final String label = _labels[i].tr();
       final String valueText = values[i].round().toString();
       final String key = '$label#$valueText#${color.toARGB32()}';
       final TextPainter tp = _labelCache.putIfAbsent(

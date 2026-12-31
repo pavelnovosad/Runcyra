@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import 'whoop_radial_ring.dart';
@@ -13,7 +14,7 @@ class WeeklyMileageWhoopRing extends StatelessWidget {
     required this.currentKm,
     required this.targetKm,
     this.size = 100.0,
-    this.label = 'TÝDEN',
+    this.label = 'WEEK',
   });
 
   /// Logged kilometers this week (e.g. 38.0).
@@ -47,7 +48,7 @@ class WeeklyMileageWhoopRing extends StatelessWidget {
           trackStrokeWidth: size >= 100 ? 6.4 : 5.0,
           gradientColors: const [AppTheme.trackOrange, AppTheme.orangeAccent],
           glowColor: AppTheme.trackOrange,
-          label: label,
+          label: label.tr(context),
           statusDotColor: percent >= 100
               ? AppTheme.recoveryEmerald
               : AppTheme.trackOrange,

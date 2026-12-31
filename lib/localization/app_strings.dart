@@ -2587,8 +2587,6 @@ class AppStrings {
       'Use this as a runway, not a second brain. The goal is to reduce friction before the race, not create more browsing.':
           'Ber to jako rozjezdovou dráhu, ne jako druhý mozek. Cílem je snížit tření před závodem, ne přidat další proklikávání.',
       'VE SLOTU': 'VE SLOTU',
-      'SPUSTIT ŠTAFETU': 'SPUSTIT ŠTAFETU',
-      'SPUSTIT VÍCEBOJ': 'SPUSTIT VÍCEBOJ',
       'Aktivní': 'Aktivní',
       'Neaktivní': 'Neaktivní',
       'Kapitán': 'Kapitán',
@@ -2789,7 +2787,6 @@ class AppStrings {
       '{n} recent session is currently feeding this academy state.|{n} recent sessions are currently feeding this academy state.|{n} recent sessions are currently feeding this academy state.':
           '{n} nedávný trénink právě utváří stav akademie.|{n} nedávné tréninky právě utvářejí stav akademie.|{n} nedávných tréninků právě utváří stav akademie.',
       '{percent}% to goal': '{percent}% k cíli',
-      '{ranks} · {slots} ve slotech': '{ranks} · {slots} ve slotech',
       '{state} recovery state': 'Stav regenerace: {state}',
       '{tier} tier · Based on your best personal record ({distance}m in {time})':
           'Úroveň {tier} · podle tvého nejlepšího osobního rekordu ({distance} m za {time})',
@@ -2910,10 +2907,6 @@ class AppStrings {
       '{exported}/{total} surfaces': '{exported}/{total} ploch',
       'Last sync': 'Poslední synchronizace',
       'Not exported yet': 'Zatím neexportováno',
-      'Native Live Activity on Lockscreen (iOS Lockscreen)':
-          'Nativní Live Activity na uzamčené obrazovce (iOS Lockscreen)',
-      'Lockscreen Live Activity simulator. Choose a template, configure parameters, and sync it with your system via the export payload bridge.':
-          'Simulátor živých aktivit pro uzamčenou obrazovku. Vyberte šablonu, nastavte parametry a synchronizujte ji s vaším systémem přes exportní payload bridge.',
       'Jet Lag window': 'Jet Lag okno',
       'Surface presets': 'Předvolby ploch',
       'Each preset is a previewable surface logic, not just a style tile. The value is in what signal gets promoted onto limited space.':
@@ -6186,6 +6179,707 @@ class AppStrings {
           'Tip: po kliknutí na Sdílet můžeš v telefonu vybrat Instagram a použít to jako Story obrázek.',
       'Story save was cancelled.': 'Uložení story bylo zrušeno.',
       'Story image saved to {path}': 'Story obrázek uložen do {path}',
+      'HOLD BREATH': 'ZADRŽ DECH',
+      'RESPIRATORY HRV BIOFEEDBACK': 'RESPIRATORNÍ HRV BIOFEEDBACK',
+      'Synchronized 5s-5s breathing stimulates the vagus nerve, boosts your HRV index, and optimizes recovery.':
+          'Synchronizované dýchání 5s-5s stimuluje vagový nerv, okamžitě zvyšuje HRV index a optimalizuje regeneraci.',
+      'LIVE RESPIRATORY SINUS ARRHYTHMIA (RSA)':
+          'LIVE RESPIRATORNÍ ARYTMIE (RSA)',
+      'ACTIVE VAGAL STIMULATION': 'AKTIVNÍ VAGOVÁ STIMULACE',
+      'Stress reduction': 'Snížení stresu',
+      '🧘 Breathing session saved. HRV stabilized at {hrv} ms.':
+          '🧘 Dechová terapie uložena. HRV stabilizováno na {hrv} ms.',
+      'FINISH RELAXATION': 'DOKONČIT RELAXACI',
+      'Morning habits saved to biometric journal':
+          'Ranní návyky uloženy do biometrického deníku',
+      'Caffeine after 2 PM': 'Kofein po 14:00',
+      'Coffee, energy drink, or black tea in the afternoon':
+          'Káva, energy drink, černý čaj odpoledne',
+      'Evening alcohol': 'Alkohol večer',
+      'Beer, wine, or cocktail before bed':
+          'Pivo, víno nebo koktejl před spaním',
+      'Magnesium / Melatonin': 'Hořčík / Melatonin',
+      'Bisglycinate, zinc, electrolytes at night':
+          'Bisglycinát, zinek, elektrolyty na noc',
+      'Cold shower / Plunge': 'Studená sprcha / Otužování',
+      'Morning or evening cold stimulus for the vagus nerve':
+          'Ranní nebo večerní chladový stimul na vagus',
+      'Blue light / Phone in bed': 'Modré světlo / Mobil v posteli',
+      'Phone or laptop screen < 30 min before sleep':
+          'Displej telefonu či notebooku < 30 min před spaním',
+      'Save morning habits': 'Uložit ranní návyky',
+      'HABIT IMPACT CORRELATION ANALYSIS': 'KORELAČNÍ ANALÝZA VLIVU NÁVYKŮ',
+      '30-day chart →': '30denní graf →',
+      'Not enough data for correlation': 'Nedostatek dat pro korelaci',
+      'Log at least a few days of habits to see their real impact on your recovery and HRV.':
+          'Zaznamenejte alespoň několik dní návyků pro zobrazení reálného vlivu na vaši regeneraci a HRV.',
+      'CYRA PULSE • HABIT JOURNAL': 'CYRA PULSE • DENÍK NÁVYKŮ',
+      'Morning Habit Check-in': 'Ranní Check-in návyků',
+      '5-second log to correlate with recovery and HRV':
+          '5sekundový záznam pro korelaci s regenerací a HRV',
+      'DISCIPLINE WAGER': 'SÁZKA NA DISCIPLÍNU',
+      'Weekly challenge in progress': 'Týdenní výzva v běhu',
+      'Double your XP for consistency': 'Zdvojnásob své XP za stálost',
+      '💰 At stake: ': '💰 V sázce: ',
+      '🎯 Payout (2×): ': '🎯 Výhra (2×): ',
+      'Congrats! Discipline goal complete. +{xp} XP arrives Sunday at 23:59.':
+          'Gratulace! Cíl disciplíny splněn. +{xp} XP se připíše v neděli 23:59.',
+      '{count} workouts left before Sunday to win.':
+          'Zbývá odběhnout ještě {count} tréninky do neděle pro výhru.',
+      'Wager your XP that you will complete this week\'s planned workouts. Keep your streak and win double back on Sunday (Double or Nothing).':
+          'Vsaď své XP na to, že tento týden splníš plánované tréninky. Když udržíš disciplínu, v neděli získáš dvojnásobek zpět (Double or Nothing).',
+      'Wager XP on weekly discipline': 'Vsadit XP na týdenní disciplínu',
+      '👑 You are #1 in your cohort! Hold your lead to win the division cup.':
+          '👑 Jsi na 1. místě kohorty! Drž náskok a vyhraj divizní pohár.',
+      'Only ': 'Už jen ',
+      ' to #{rank} ({name})! Go for a run today.':
+          ' na #{rank} ({name})! Vyraz dnes na běh.',
+      'rival': 'soupeř',
+      'PODIUM': 'STUPNĚ VÍTĚZŮ',
+      'PROMOTION ZONE (TOP 5) ⬆️': 'ZÓNA POSTUPU DO VYŠŠÍ LIGY (TOP 5) ⬆️',
+      'RELEGATION ZONE (BOTTOM 5) ⬇️': 'ZÓNA SESTUPU (SPODNÍCH 5) ⬇️',
+      'Promotion zone': 'Postupová zóna',
+      'Relegation zone': 'Sestupová zóna',
+      'Safe zone': 'Bezpečná zóna',
+      'Keep the pace, promotion is yours!':
+          'Drž tempo, postup do vyšší ligy je tvůj!',
+      'Add mileage to avoid relegation!':
+          'Přidej kilometry a vyhni se sestupu!',
+      'Safe spot — push for the TOP 5!':
+          'Bezpečné umístění, zkus zaútočit na TOP 5!',
+      'Story 9:16 (IG / TikTok)': 'Příběh 9:16 (IG / TikTok)',
+      'Square 1:1 (Feed)': 'Čtverec 1:1 (Feed)',
+      'Card canvas is not ready yet': 'Plátno karty ještě není připravené',
+      'Failed to encode PNG': 'Nepodařilo se zakódovat PNG',
+      'Failed to load photo: {error}': 'Fotku se nepodařilo načíst: {error}',
+      'Card saved to Photos.': 'Karta byla uložena do Fotek.',
+      'Saving to Photos requires an iOS/Android device — use Share.':
+          'Uložení do Fotek vyžaduje iOS/Android zařízení — použij Sdílet.',
+      'Error saving to Photos: {error}': 'Chyba při ukládání do Fotek: {error}',
+      'Today\'s activity on RunCyra: {dist} in {duration} (pace {pace})':
+          'Dnešní aktivita v RunCyra: {dist} za {duration} (tempo {pace})',
+      'Share error: {error}': 'Chyba při sdílení: {error}',
+      'SHARE RUN STORY': 'SDÍLET PŘÍBĚH BĚHU',
+      '1:1 Square': '1:1 Čtverec',
+      'No photo': 'Bez fotky',
+      'Photo': 'Fotka',
+      'Preparing PNG...': 'Připravuji PNG...',
+      'Share sticker': 'Sdílet sticker',
+      'Share run story': 'Sdílet příběh běhu',
+      'HR': 'TEP',
+      'Loading file & analyzing schedule (100% offline)...':
+          'Načítám soubor & analyzuji rozpis (100% offline)...',
+      'Error scanning / uploading: {error}':
+          'Chyba při skenování / nahrávání: {error}',
+      'Paste exercise list': 'Vložit rozpis cviků',
+      'Paste plan text': 'Vložit text plánu',
+      'E.g.:\nBench 80kg 4x8\nSquat: 100 3x5\nDB Press 24kg 3x10\nPull-ups 4x10':
+          'Např.:\nBench 80kg 4x8\nDřep: 100 3x5\nTlaky JR 24kg 3x10\nShyby 4x10',
+      'E.g.:\nMon: 8 km easy\nTue: Gym\nWed: 2 km warmup + 6x 1000m @ 3:55/km, 90s jog + 2 km cooldown\nThu: Rest\nFri: 10 km tempo 4:15\nSun: Long run 18 km':
+          'Např.:\nPo: 8 km volně\nÚt: Posilovna\nSt: Rozklus 2 km + 6x 1000m @ 3:55/km, meziklus 90s + výklus 2 km\nČt: Volno\nPá: 10 km tempo 4:15\nNe: Dlouhý běh 18 km',
+      'Process text': 'Zpracovat text',
+      'Upload schedule (Photo / File)': 'Nahrát rozpis (Foto / Soubor)',
+      'Smart 100% offline on-device recognition':
+          'Chytré 100% offline rozpoznávání na zařízení',
+      'CHOOSE PLAN SPECIALIZATION / FOCUS:':
+          'ZVOLTE SPECIALIZACI / ZAMĚŘENÍ PLÁNU:',
+      'Supports Czech and English days (Mon, Day 1), kilometers, meters, gym, rest, and structured intervals (e.g. 6x 1000m at 3:55 pace). Every day can be edited manually after scanning.':
+          'Podporuje české i anglické dny (Po, Den 1), kilometry, metry, posilovnu, volno i strukturované úseky (např. 6x 1000m v tempu 3:55). Všechny dny lze po naskenování ručně upravit.',
+      'Take a photo of paper / board': 'Vyfotit papír / tabuli',
+      'Pick a photo or screenshot': 'Vybrat fotku či screenshot',
+      'Upload file': 'Nahrát soubor',
+      'Enter text': 'Zadat text',
+      'Paste from clipboard': 'Vložit ze schránky',
+      'Replacement recommended': 'Doporučena výměna',
+      'Foam wear': 'Opotřebení pěny',
+      'Excellent condition': 'Vynikající stav',
+      'SHOE ROTATION & CUSHIONING': 'ROTACE OBUVI & TLUMENÍ',
+      '{count} in rotation': '{count} v rotaci',
+      '{dist} left': 'Zbývá {dist}',
+      'Shoe wear tracking': 'Sledování opotřebení obuvi',
+      'Add running shoes to monitor foam degradation':
+          'Přidej běžecké boty pro hlídání degradace pěny',
+      'Carbon racing shoe': 'Závodní karbonová obuv',
+      'Racing shoe': 'Závodní obuv',
+      'Tempo training': 'Tempový trénink',
+      'Recovery jog': 'Regenerační klus',
+      'Trail shoe': 'Trailová obuv',
+      'Track spikes': 'Tretry na dráhu',
+      'Running shoe rotation': 'Rotace běžecké obuvi',
+      'ULTIMATE SKILL': 'ULTIMÁTNÍ SCHOPNOST',
+      'PASSIVE MODULE · RANK {rank}/{max}':
+          'PASIVNÍ MODUL · HODNOST {rank}/{max}',
+      'Focus on node': 'Zaostřit na uzel',
+      'Unlock first: {title}': 'Nejdřív odemkni: {title}',
+      'EQUIPPED · TAP TO UNEQUIP': 'VE SLOTU · KLEPNUTÍM SUNDÁŠ',
+      'SLOTS FULL ({n}/{n})': 'SLOTY JSOU PLNÉ ({n}/{n})',
+      'EQUIP TO RACE SLOT': 'VLOŽIT DO ZÁVODNÍHO SLOTU',
+      'Refund rank': 'Vrátit hodnost',
+      'Refund unavailable': 'Vrácení není možné',
+      'UNLOCK FULL PATH': 'ODEMKNOUT CELOU CESTU',
+      'FULL PATH · NEED {missing}': 'CELÁ CESTA · CHYBÍ {missing}',
+      'MAX RANK {rank}/{max}': 'PLNÁ HODNOST {rank}/{max}',
+      'MODULE ACTIVATED': 'MODUL AKTIVOVÁN',
+      'HOLD TO UPGRADE': 'PODRŽ PRO POSÍLENÍ',
+      'HOLD TO ACTIVATE': 'PODRŽ PRO AKTIVACI',
+      'LOCKED BY PREVIOUS NODE': 'ZAMČENO PŘEDCHOZÍM UZLEM',
+      'NEED {pts}': 'CHYBÍ {pts}',
+      '3D DISCUS KINEMATICS & VORTEX': '3D KINEMATIKA HODU DISKEM & VÍR',
+      '1. Windup & Wide Entry': '1. Nápřah & Široký Vstup',
+      '2. Flight Phase & Center Pivot': '2. Letová Fáze & Středový Pivot',
+      '3. Power Position (Torque)': '3. Odhodové Postavení (Torze)',
+      '4. Explosive Release & Snap': '4. Explozivní Odhod & Švih',
+      '5. Aerodynamic Vortex & Landing': '5. Aerodynamický Vír & Dopad',
+      'MARK': 'VÝKON',
+      'Angle': 'Úhel',
+      'Torque': 'Torze',
+      'Spin': 'Rotace',
+      'Negative drift': 'Negativní drift',
+      'Excellent running economy. Your heart worked even more efficiently in the second half.':
+          'Vynikající ekonomika běhu. V druhé polovině pracovalo srdce ještě efektivněji než na začátku.',
+      'Stable base (< 3.5%)': 'Stabilní základna (< 3.5 %)',
+      'Excellent cardiovascular stability. Stroke volume stayed steady with no signs of dehydration or fatigue.':
+          'Vynikající kardiovaskulární stabilita. Srdce udrželo stálý rázový objem bez známek dehydratace či únavy.',
+      'Mild drift (3.5–5.0%)': 'Mírný drift (3.5–5.0 %)',
+      'Normal mild drift. Heart rate crept up slightly in the second half, consistent with expected fatigue.':
+          'Běžný lehký drift. Tep v druhé polovině mírně vystoupal, což odpovídá přirozené kumulaci únavy.',
+      'Cardiac drift (> 5.0%)': 'Srdeční drift (> 5.0 %)',
+      'Significant heart-rate drift (+{bpm} bpm at the same pace). Typical sign of dehydration, heat, or glycogen depletion.':
+          'Významný drift srdeční frekvence (+{bpm} bpm při stejném tempu). Typický projev dehydratace, horka či vyčerpání glykogenu.',
+      'AEROBIC STABILITY (PW:HR DECOUPLING)':
+          'AEROBNÍ STABILITA (PW:HR DECOUPLING)',
+      '1ST HALF': '1. POLOVINA',
+      '2ND HALF': '2. POLOVINA',
+      'What is Aerobic Decoupling?': 'Co znamená Aerobní Decoupling?',
+      'Aerobic decoupling compares the ratio between your speed and heart rate in the first vs. second half of a workout (Joe Friel / TrainingPeaks methodology).\n\n• < 3.5% (Green): Excellent endurance base. Your cardiac output stayed rock steady.\n• 3.5–5.0% (Yellow): Normal mild drift reflecting expected fatigue.\n• > 5.0% (Red): Significant cardiovascular drift. Your heart had to beat faster to maintain the same speed — a classic sign of dehydration, overheating, or muscle glycogen depletion.':
+          'Aerobní decoupling (rozpojení) porovnává poměr mezi tvou rychlostí a srdeční frekvencí v první vs. druhé polovině tréninku (metodika Joe Friela / TrainingPeaks).\n\n• < 3.5 % (Zelená): Vynikající vytrvalostní základna. Tvůj srdeční výdej byl dokonale stabilní.\n• 3.5–5.0 % (Žlutá): Běžný lehký drift odpovídající normální únavě.\n• > 5.0 % (Červená): Významný kardiovaskulární drift. Srdce muselo bít rychleji, aby udrželo stejnou rychlost – typický znak dehydratace, přehřátí organismu nebo vyčerpání svalového glykogenu.',
+      'Location services are disabled.': 'Lokalizační služby jsou vypnuté.',
+      'Location permission was denied.': 'Oprávnění k poloze bylo zamítnuto.',
+      'You can have at most 3 privacy zones.':
+          'Můžete mít maximálně 3 bezpečné zóny.',
+      'Work': 'Práce',
+      '100m Privacy Zone': 'Bezpečnostní zóna 100 m',
+      '{count}/{max} active zones (Home, Work, School)':
+          '{count}/{max} aktivních zón (Domov, Práce, Škola)',
+      'While inside the zone, live tracking hides GPS and the first and last 100 m of saved routes are trimmed.':
+          'Dokud jste uvnitř zóny, živý stream nepřenáší GPS a při uložení se prvních i posledních 100 m trasy odmaže.',
+      'Acquiring satellites...': 'Zaměřuji satelity...',
+      '📍 I am home here (Use current location)':
+          '📍 Zde jsem doma (Nastavit z aktuální polohy)',
+      'Privacy zone radius': 'Velikost bezpečnostního okruhu',
+      '{m} meters': '{m} metrů',
+      'Save zone ({name})': 'Uložit zónu ({name})',
+      'Saved privacy zones': 'Uložené bezpečné zóny',
+      'No privacy zones set yet.\nTap "I am home here" above.':
+          'Zatím nemáte nastavenou žádnou bezpečnou zónu.\nKlikněte na „Zde jsem doma“ výše.',
+      'Radius {m} m • {status}': 'Okruh {m} m • {status}',
+      'Active protection': 'Aktivní ochrana',
+      'Paused': 'Pozastaveno',
+      'RUNCYRA STADIUM': 'RUNCYRA STADION',
+      '3D arena rules and controls': 'Pravidla a ovládání 3D arény',
+      'Sprints & flat races (60m – 400m)': 'Sprinty a hladké běhy (60m – 400m)',
+      'Rhythmic Dual-Tap: Alternate left and right fingers to maintain optimal cadence and stride length.':
+          'Rytmické poklepávání (Dual-Tap): Střídejte pravý a levý prst pro udržení optimální frekvence a délky kroku.',
+      'Rule TR16 (Starting blocks): Reaction times under 100 ms are automatically flagged as a false start.':
+          'Pravidlo TR16 (Startovní bloky): Reakční čas pod 100 ms je automaticky vyhodnocen jako ulitý start.',
+      'Kit aerodynamics: Speeds above 10 m/s trigger CFD air-drag and wind-gust simulation.':
+          'Aerodynamika dresu: Rychlost nad 10 m/s aktivuje CFD simulaci odporu vzduchu a větrných poryvů.',
+      'Jumping events (Long, High, Pole Vault)':
+          'Skokanské disciplíny (Dálka, Výška, Tyč)',
+      'Long & triple jump: Nail the approach without fouling the takeoff board and land smoothly in the sand.':
+          'Dálka a trojskok: Přesný náběh bez přešlapu plastelíny na odrazovém břevně a plynulý dopad do písku.',
+      'High jump & pole vault: 3-attempt rule at each height with realistic crossbar knock-off physics.':
+          'Výška a tyč: Pravidlo 3 pokusů na každé výšce s reálnou fyzikou shození laťky při dotyku.',
+      'Throwing events (Javelin, Shot, Discus)':
+          'Vrhací disciplíny (Oštěp, Koule, Disk)',
+      'Ballistic release: Optimal launch angle (34°–36° for javelin, 38°–40° for shot put).':
+          'Balistický odhod: Optimální úhel vypuštění (34°–36° pro oštěp, 38°–40° pro kouli).',
+      'Sector validation: Landing outside the certified white sector or stepping over the ring is an immediate foul.':
+          'Ověření výseče: Dopad mimo certifikovanou bílou výseč nebo přešlap kruhu je okamžitý přešlap.',
+      '100% Offline Support': '100% Offline podpora',
+      'All personal bests (PBs), points, and spikes are saved locally on your device.':
+          'Všechny osobní rekordy (PB), body i tretry jsou uloženy lokálně ve vašem zařízení.',
+      'The game works reliably without an internet connection.':
+          'Hra funguje spolehlivě bez nutnosti internetového připojení.',
+      'GOT IT, PLAY NOW': 'ROZUMÍM, JÍT HRÁT',
+      'Fueling plan & hydration itinerary':
+          'Palivový plán & hydratační itinerář',
+      'RACE AID STATION ITINERARY': 'ZÁVODNÍ ITINERÁŘ OBČERSTVENÍ',
+      '{count} stops': '{count} zastávek',
+      'METABOLIC FUEL LOAD': 'METABOLICKÁ PALIVOVÁ NÁLOŽ',
+      'Total gels': 'Gely celkem',
+      'Intake/hr': 'Příjem/hod',
+      'Hydration/hr': 'Hydratace/hod',
+      'Total {l} L': 'Celkem {l} L',
+      'Sodium/hr': 'Sodík/hod',
+      'Cramp prevention': 'Prevence křečí',
+      'COURSE PHYSIOLOGY CALIBRATION': 'FYZIOLOGICKÁ KALIBRACE TRATI',
+      'Salty sweater': 'Vyšší pocení solí',
+      'Sensitive stomach': 'Citlivý žaludek',
+      'PRE-RACE CARB LOADING': 'PŘEDZÁVODNÍ NAKARBOVÁNÍ',
+      'Goal / day': 'Cíl / den',
+      '{g}g per kg': '{g}g na kg',
+      'Breakfast (3h pre)': 'Snídaně (3h před)',
+      'simple carbs': 'lehké sacharidy',
+      'RACE DAY GOLDEN RULES': 'ZLATÁ PRAVIDLA ZÁVODNÍHO DNE',
+      '3D POLE VAULT BIOMECHANICS': '3D BIOMECHANIKA SKOKU O TYČI',
+      '1. Approach & Plant': '1. Náběh & Zápich',
+      '2. Max Pole Flex (C-Position)': '2. Maximální Průhyb (C-Pozice)',
+      '3. Inversion & Vertical Catapult': '3. Obrat & Vertikální Katapult',
+      '4. Bar Clearance': '4. Přechod Přes Laťku',
+      '5. Landing in Pit': '5. Dopad do Doskočiště',
+      'CIRCADIAN WINDOW (LIGHT WINDOW)': 'CIRKADIÁNNÍ OKNO (LIGHT OKNO)',
+      'Light window in 42 min': 'Světelné okno za 42 min',
+      'Jet lag optimization • Bright light exposure recommended':
+          'Optimalizace Jet Lag • Doporučeno vystavení jasnému světlu',
+      '{lead} ahead of rival': '{lead} před rivalem',
+      'Pace: {paceA} vs {paceB} • Route target: {target}':
+          'Tempo: {paceA} vs {paceB} • Cíl trasy: {target}',
+      'Stromovka: Guild holds 74%': 'Stromovka: Cech drží 74%',
+      'Zone 3 • Active runners: 12 live • Dividends +2450':
+          'Zóna 3 • Aktivní runners: 12 live • Dividendy +2450',
+      'Glucose stability: 98% • Biochemical Fusion active':
+          'Glukózová stabilita: 98% • Biochemická Fúze aktivní',
+      'Native Live Activity on Lock Screen (iOS Lockscreen)':
+          'Nativní Live Activity na uzamčené obrazovce (iOS Lockscreen)',
+      'Live Activity simulator for the Lock Screen. Pick a template, adjust parameters, and sync it with your system via the export payload bridge.':
+          'Simulátor živých aktivit pro uzamčenou obrazovku. Vyberte šablonu, nastavte parametry a synchronizujte ji s vaším systémem přes exportní payload bridge.',
+      'MONDAY, JUNE 1': 'PONDĚLÍ 1. ČERVNA',
+      '⚡ Sync complete! Template {template} exported to native Live Activities.':
+          '⚡ Synchronizace dokončena! Šablona {template} úspěšně exportována do nativních Live Activities.',
+      'Low fatigue • Optimal sleep': 'Únava nízká • Spánek optimální',
+      'Search name, handle, or club...': 'Hledat jméno, handle nebo klub...',
+      'Suggested athletes': 'Doporučení atleti',
+      'No athlete found': 'Žádný atlet nebyl nalezen',
+      'Try searching by club name (e.g. Dukla, Olymp)':
+          'Zkuste hledat podle názvu klubu (např. Dukla, Olymp)',
+      'Unfollow?': 'Přestat sledovat?',
+      'Are you sure you want to unfollow {name}?':
+          'Opravdu chceš přestat sledovat uživatele {name}?',
+      'Following ✓': 'Sleduji ✓',
+      'Pending approval': 'Čeká na schválení',
+      'Pace & Split Calculator': 'Kalkulačka tempa & mezičasů',
+      'Pick a goal to instantly get required pace and split times':
+          'Zvol cíl a okamžitě získej potřebné tempo a rozpis kilometrů',
+      'HRS': 'HOD',
+      'REQUIRED AVERAGE PACE': 'POŽADOVANÉ PRŮMĚRNÉ TEMPO',
+      'Even splits': 'Rovnoměrné',
+      'Negative (-1.5%)': 'Negativní (-1.5%)',
+      'Goal': 'Cíl',
+      'Required pace': 'Požadované tempo',
+      'Pace splits copied to clipboard': 'Rozpis tempa zkopírován do schránky',
+      'Run at this pace': 'Běžet s tímto tempem',
+      'Following': 'Sleduji',
+      'Filter friends': 'Filtrovat kamarády',
+      'Filter friends...': 'Filtrovat kamarády...',
+      'You are not following anyone yet.': 'Zatím nikoho nesledujete.',
+      'You have no followers yet.': 'Zatím nemáte žádné sledující.',
+      'Live tracking': 'Živé sledování',
+      'Live tracking: {name}': 'Živé sledování: {name}',
+      'Remove follower': 'Odebrat sledujícího',
+      'TEST COMPLETE • CERTIFICATE': 'TEST DOKONČEN • CERTIFIKÁT',
+      'GUIDED 15-MIN RAMP TEST': 'ŘÍZENÝ 15MIN RAMP TEST',
+      'Warmup (Jog)': 'Zahřátí (Rozklus)',
+      'Keep a relaxed rhythm and breathe deeply.':
+          'Drž uvolněný rytmus a dýchej zhluboka.',
+      'Test time: {time} / 15:00': 'Čas testu: {time} / 15:00',
+      'REMAINING IN STAGE': 'ZBÝVÁ V TOMTO STUPNI',
+      'VENTILATION (EDR)': 'VENTILACE (EDR)',
+      'BREATH (Vt / BR)': 'DECH (Vt / BR)',
+      'HR SIMULATION:': 'SIMULACE TEPU:',
+      'Finish / Max': 'Ukončit / Maximum',
+      'TEST COMPLETED SUCCESSFULLY': 'TEST ÚSPĚŠNĚ DOKONČEN',
+      'We generated your laboratory ventilatory threshold certificate.':
+          'Vygenerovali jsme tvůj laboratorní certifikát ventilačních prahů.',
+      'Save & apply thresholds to training':
+          'Uložit a aplikovat prahy do tréninku',
+      'Back to itinerary': 'Zpět na itinerář',
+      'Working with the chart': 'Práce s grafem',
+      'Hide tip': 'Skrýt nápovědu',
+      'Press and hold on the elevation chart to inspect any point. Pinch to zoom in and out.':
+          'Přidržením prstu na grafu výškového profilu zjistíte informace pro daný bod. Graf lze také přibližovat a oddalovat gestem.',
+      'Runcyra Pro Unlocked': 'Runcyra Pro Odemčeno',
+      'Color elevation, slopes, and surfaces permanently unlocked':
+          'Barevné převýšení, sklony a povrchy trvale odemčeny',
+      'Road surface': 'Povrch komunikací',
+      'Road type': 'Druh komunikací',
+      'Climb': 'Stoupání',
+      'Descent': 'Klesání',
+      'Discipline wager': 'Sázka na disciplínu',
+      'Commit to your workouts and double your XP':
+          'Zavaž se k tréninkům a zdvojnásob své XP',
+      'How many workouts will you finish this week?':
+          'Kolik tréninků tento týden dokončíš?',
+      '{count} runs': '{count} běhy',
+      'XP wager amount': 'Výše sázky v XP',
+      'You have {xp} XP': 'Máš {xp} XP',
+      'If you finish {count} workouts:': 'Při splnění {count} tréninků:',
+      'If you miss the goal:': 'Při nesplnění cíle:',
+      'Loss aversion boosts habit consistency by over 35%.':
+          'Ztrátová averze zvyšuje úspěšnost udržení disciplíny o více než 35 %.',
+      'Wager {xp} XP on {count} workouts': 'Vsadit {xp} XP na {count} tréninků',
+      'Could not place wager. Check your XP balance.':
+          'Nelze uzavřít sázku. Zkontroluj svůj stav XP.',
+      'METABOLIC CERTIFICATE': 'METABOLICKÝ CERTIFIKÁT',
+      'AEROBIC CEILING': 'AEROBNÍ STROP',
+      'First threshold (VT1)': 'První práh (VT1)',
+      'End of Zone 2': 'Konec Zóny 2',
+      'End of pure fat burning': 'Konec čistého spalování tuků',
+      'ANAEROBIC THRESHOLD': 'ANAEROBNÍ PRÁH',
+      'Second threshold (VT2 / RCP)': 'Druhý práh (VT2 / RCP)',
+      'Lactate break': 'Laktátový zlom',
+      'Metabolic acidosis (40-60 min)': 'Metabolická acidóza (40-60 min)',
+      'FATMAX (PEAK FAT OXIDATION)': 'FATMAX (MAXIMÁLNÍ SPALOVÁNÍ TUKŮ)',
+      '{g} g fat/h': '{g} g tuku/h',
+      'Optimal endurance base pace: {pace} ({hr} bpm).':
+          'Optimální tempo pro objemové vytrvalostní běhy: {pace} ({hr} bpm).',
+      'Nothing in this filter yet': 'V tomto filtru zatím nic není',
+      'Try switching the filter or showing all activities.':
+          'Zkus přepnout filtr nebo zobrazit všechny aktivity.',
+      'Once you finish a workout or connect friends, activities will appear here.':
+          'Jakmile dokončíš trénink nebo propojíš přátele, aktivity se objeví zde.',
+      'Refresh feed': 'Obnovit feed',
+      'Type': 'Typ',
+      'Ultimate skill. ': 'Ultimátní schopnost. ',
+      'Passive module. ': 'Pasivní modul. ',
+      'Rank {rank} of {max}. ': 'Hodnost {rank} z {max}. ',
+      'Currently adds {bonus} to {stat}. ':
+          'Aktuálně přidává {bonus} k {stat}. ',
+      'Locked. Grants {bonus} to {stat}. ': 'Zamčeno. Dá {bonus} k {stat}. ',
+      'Fully upgraded.': 'Plně vylepšeno.',
+      'Unlock for {price}.': 'Lze odemknout za {price}.',
+      'Upgrade for {price}.': 'Lze posílit za {price}.',
+      'Not enough points, needs {price}.': 'Chybí body, potřebuje {price}.',
+      'Requires previous talent.': 'Vyžaduje předchozí talent.',
+      'ULTIMATE': 'ULTIMÁT',
+      '3D Card & Hall of Fame': '3D Karta & Síň Slávy',
+      'Transparent sticker': 'Transparentní samolepka',
+      'Sticker is not ready to export.': 'Samolepka není připravena k exportu.',
+      'Transparent sticker export failed: {error}':
+          'Export transparentní samolepky selhal: {error}',
+      'TRANSPARENT STICKER (IG / TIKTOK)':
+          'TRANSPARENTNÍ SAMOLEPKA (IG / TIKTOK)',
+      'Clear PNG without background, ready for a race photo or video.':
+          'Průhledné PNG bez pozadí připravené přímo na fotku nebo video ze závodu.',
+      'PRIMARY METRIC': 'HLAVNÍ METRIKA',
+      'CONTEXT': 'KONTEXT',
+      'Exporting PNG...': 'Exportuji PNG...',
+      'Share transparent PNG sticker': 'Sdílet transparentní PNG samolepku',
+      'Hall of Fame & 3D Card': 'Síň Slávy & 3D Karta',
+      'Share to Stories': 'Sdílet do Stories',
+      '3D HOLOGRAPHIC ATHLETE CARD': '3D HOLOGRAFICKÁ KARTA ATLETA',
+      'Touch to tilt the card': 'Dotykem naklánějte kartu',
+      '24K Gold': '24K Zlato',
+      'Platinum': 'Platina',
+      'Bronze': 'Bronz',
+      'Obsidian': 'Obsidián',
+      'MEDAL & SEGMENT TROPHY CASE': 'VITRÍNA MEDAILÍ & SEGMENTOVÝCH TROFEJÍ',
+      'ALL-TIME PERSONAL RECORDS (PR)': 'HISTORICKÉ OSOBNÍ REKORDY (PR)',
+      'Total: {dist}': 'Celkem: {dist}',
+      'SHARE TO STORIES (9:16)': 'SDÍLET DO STORIES (9:16)',
+      'RACE TIME PREDICTIONS': 'PŘEDPOVĚĎ ZÁVODNÍCH ČASŮ',
+      'Volume: {dist} / week': 'Objem: {dist} / týden',
+      'Calculation details': 'Detaily výpočtu',
+      'Race predictions combine Jack Daniels\' VDOT equation and Pete Riegel\'s fatigue power law, calibrated to your real 4-week running volume ({dist}/week).':
+          'Predikce časů je počítána kombinací fyziologické rovnice Jacka Danielse (VDOT) a výkonového zákona únavy Peta Riegela, kalibrovaného na váš reálný 4týdenní běžecký objem ({dist}/týden).',
+      'Estimated VO2max': 'Odhadované VO2max',
+      '4-week average': '4týdenní průměr',
+      '{dist} / week': '{dist} / týden',
+      'Model confidence': 'Spolehlivost modelu',
+      'All efforts': 'Všechny úseky',
+      'Track & Sprints': 'Dráha & Sprinty',
+      'No efforts recorded in this category yet.':
+          'V této kategorii nebyly zaznamenány žádné úseky.',
+      '🥈 2nd best': '🥈 2. nejlepší',
+      '🥉 3rd best': '🥉 3. nejlepší',
+      'Muscle fatigue (Run + Gym)': 'Svalová únava (Běh + Posilovna)',
+      'Unified 72h lower-body load atlas':
+          'Jednotný 72h atlas zatížení dolních končetin',
+      'No accumulated fatigue over the last 72 h — legs are ready to go. Tap to open the 3D muscle atlas.':
+          'Žádná akumulovaná únava za posledních 72 h — nohy jsou plně připravené. Klepnutím otevřeš 3D svalový atlas.',
+      '+{carbs} g carbs • +{fluid} ml fluids for today\'s recovery':
+          '+{carbs} g sacharidů • +{fluid} ml tekutin pro dnešní regeneraci',
+      'BIOMETRIC RADAR': 'BIOMETRICKÝ RADAR',
+      'You can assign free points directly to attributes or invest them in the talent tree.':
+          'Volné body můžeš rozdělit přímo do atributů, nebo je uložit do talentů ve stromu.',
+      'Earn points by racing, training, and advancing in the academy.':
+          'Body získáš závoděním, tréninkem a postupem akademie.',
+      'Jump to next suggested talent': 'Skoč na další doporučený talent',
+      'Back to detail': 'Zpět k detailu',
+      'Show full tree': 'Zobrazit celý strom',
+      'Show as list': 'Zobrazit jako seznam',
+      'SAVED BUILDS': 'ULOŽENÉ BUILDY',
+      'SAVE CURRENT': 'ULOŽIT AKTUÁLNÍ',
+      'Nothing to save yet — spend a few points to save a build.':
+          'Zatím nemáš co uložit — utrať pár bodů a build si ulož.',
+      'Save your current build so you can return to it anytime.':
+          'Ulož si aktuální build a můžeš se k němu kdykoliv vrátit.',
+      'This is your current build.': 'Tenhle build právě máš.',
+      '+{ranks} for {pts}': '+{ranks} za {pts}',
+      '−{n} for {coins}': '−{n} za {coins}',
+      'Missing {items}': 'Chybí {items}',
+      '{ranks} · {slots} equipped': '{ranks} · {slots} ve slotech',
+      'Delete build': 'Smazat build',
+      'LOAD': 'NAČÍST',
+      'Daily energy budget met.': 'Denní energetický rozpočet naplněn.',
+      'Glycogen and protein are on track for training.':
+          'Glykogen i bílkoviny jsou na úrovni pro trénink.',
+      'Low carb intake. Top up complex carbs for muscle glycogen.':
+          'Nízký příjem sacharidů. Doplň komplexní sacharidy pro svalový glykogen.',
+      'Training day requires adequate protein and energy.':
+          'Tréninkový den vyžaduje dostatek bílkovin a energie.',
+      'Daily intake': 'Denní příjem',
+      '{kcal} kcal left': 'Zbývá {kcal} kcal',
+      'of {kcal} kcal': 'z {kcal} kcal',
+      'NEW PERSONAL BEST!': 'NOVÝ OSOBNÍ REKORD!',
+      'SEGMENT COMPLETE!': 'SEGMENT DOKONČEN!',
+      'NEW PERSONAL BEST! 🏆': 'NOVÝ OSOBNÍ REKORD! 🏆',
+      'SEGMENT COMPLETE! 🏁': 'SEGMENT DOKONČEN! 🏁',
+      'FINISH TIME': 'DOSAŽENÝ ČAS',
+      'PREVIOUS PR': 'PŮVODNÍ PR',
+      '{sec} seconds faster than your PR!':
+          'Zlepšení o {sec} sekund oproti PR!',
+      '{sec} seconds behind your personal best.':
+          '{sec} sekund za osobním rekordem.',
+      'CONTINUE RUN': 'POKRAČOVAT V BĚHU',
+      'Claimed {name} ({area}) and stole {stolen} on Runcyra!':
+          'Obsazeno {name} ({area}) a ukradeno {stolen} v Runcyra!',
+      'My territory {name} ({area}) on Runcyra!':
+          'Moje území {name} ({area}) v Runcyra!',
+      'Could not prepare share card.': 'Sdílení karty se nepodařilo připravit.',
+      'RUNCYRA • TERRITORY': 'RUNCYRA • ÚZEMÍ',
+      'Empire {count}× (+{pct}% bonus)': 'Impérium {count}× (+{pct} % bonus)',
+      'Share card': 'Sdílet kartu',
+      'Run relays with your teammates. Test your reaction time and precision on the baton handoff to beat your rivals!':
+          'Běhejte štafety se svými kolegy. Otestujte své reakce a přesnost při předávce kolíku v pravý okamžik a porážejte soupeře!',
+      'START RELAY': 'SPUSTIT ŠTAFETU',
+      'Combined Events (Decathlon / Heptathlon)':
+          'Víceboje (Desetiboj / Sedmiboj)',
+      'Show your versatility across ten or seven track and field events. Test your reactions, speed, and technique to beat your rivals!':
+          'Ukažte svou všestrannost v deseti nebo sedmi atletických disciplínách. Otestujte své reakce, rychlost a techniku a porážejte soupeře!',
+      'START COMBINED': 'SPUSTIT VÍCEBOJ',
+      'Follow item': 'Sledovat kus',
+      'BONUSES': 'BONUSY',
+      'Reaction': 'Reakce',
+      'Protection': 'Odolnost',
+      'XP': 'XP',
+      'DIFFERENCE VS: {name}': 'ROZDÍL PROTI: {name}',
+      'Collection complete — bonus is active.':
+          'Kolekce je kompletní, bonus už běží.',
+      'With this item the collection is complete — bonus activates.':
+          'S tímto kusem je kolekce kompletní — bonus se aktivuje.',
+      'Missing {count} for collection bonus.':
+          'Chybí {count} do bonusu kolekce.',
+      'UNLOCKS AT PRESTIGE {prestige}': 'ODEMKNE SE V PRESTIŽI {prestige}',
+      'UNEQUIP': 'SUNDAT',
+      'EQUIP (SPONSOR)': 'NASADIT (SPONZOR)',
+      'BUY & EQUIP · {cost}': 'KOUPIT A NASADIT · {cost}',
+      'NEED {coins}': 'CHYBÍ {coins}',
+      'TRY ON': 'ZKOUŠKA',
+      'ESTIMATED IMPACT · {focus}': 'ODHADOVANÝ DOPAD · {focus}',
+      'Nothing equipped yet.': 'Zatím nemáš nic nasazeného.',
+      'EQUIPPED LOADOUT': 'NASAZENÁ VÝBAVA',
+      'power': 'síly',
+      'Equip best owned · +{gain} power':
+          'Nasadit nejlepší vlastněné · +{gain} síly',
+      'Loadout {n} — save current loadout':
+          'Výbava {n} — uložit současnou výbavu',
+      '{name} — equip loadout': '{name} — nasadit výbavu',
+      'Loadout {n}': 'Výbava {n}',
+      'save': 'uložit',
+      'Overwrite loadout {name} with current':
+          'Přepsat výbavu {name} tou současnou',
+      'Collection: {owned} of {total}, {percent} percent':
+          'Sbírka: {owned} z {total}, {percent} procent',
+      'COLLECTION': 'SBÍRKA',
+      'Search in {count}': 'Hledat v {count}',
+      'Search in {count}…': 'Hledat v {count}…',
+      'Affordable': 'Na co mám',
+      'Owned': 'Vlastněné',
+      'Watching': 'Sleduji',
+      'Sort': 'Řazení',
+      'Nothing matches this filter': 'Tomuhle filtru nic neodpovídá',
+      'Try another section, clear filters, or search differently.':
+          'Zkus jiný pult, zrušit filtry nebo hledat jinak.',
+      'locked until prestige {prestige}': 'zamčeno do prestiže {prestige}',
+      'equipped': 'nasazeno',
+      'owned': 'vlastněno',
+      'price {coins}': 'cena {coins}',
+      'not enough coins, price {coins}': 'nedostatek mincí, cena {coins}',
+      'Bundle {name}, missing {count}, price {price} coins instead of {fullPrice}':
+          'Komplet {name}, chybí {count}, cena {price} mincí místo {fullPrice}',
+      '{name}, enough coins to buy': '{name}, na nákup máš dost mincí',
+      '{name}, need {missing} of {price}': '{name}, chybí {missing} z {price}',
+      'BASE': 'ZÁKLAD',
+      'Building the base. Every step counts.':
+          'Budování základu. Každý krok se počítá.',
+      'RAMP': 'ROZBĚH',
+      'Steady rhythm. Adaptation is progressing well.':
+          'Stabilní rytmus. Adaptace probíhá správně.',
+      'High efficiency. Great training window.':
+          'Vysoká efektivita. Skvělé tréninkové okno.',
+      'OPTIMAL': 'OPTIMUM',
+      'Peak readiness for maximum performance.':
+          'Špičková připravenost pro maximální výkon.',
+      'Optimal adaptation • Ready for full load':
+          'Optimální adaptace • Připraven na plnou zátěž',
+      'Steady fitness • Keep a standard pace':
+          'Stabilní kondice • Udržuj standardní tempo',
+      'Active recovery • Rest recommended':
+          'Aktivní regenerace • Doporučen odpočinek',
+      'READINESS TELEMETRY': 'TELEMETRIE PŘIPRAVENOSTI',
+      'Sensors active': 'Senzory aktivní',
+      'Readiness index': 'Index připravenosti',
+      'Stadium track run history': 'Historie běhů na stadionu',
+      'History of this route ({count}×)': 'Historie této trasy ({count}×)',
+      'Hide duel': 'Skrýt duel',
+      'Show duel': 'Zobrazit duel',
+      'Today\'s run': 'Dnešní běh',
+      'Best time': 'Nejlepší čas',
+      'ROUTE PROFILE & LIVE TELEMETRY': 'PROFIL TRASY & OKAMŽITÁ TELEMETRIE',
+      'ACTIVE INSPECTION': 'AKTIVNÍ INSPEKCE',
+      'SCRUBBER ACTIVE': 'POSUVNÍK AKTIVNÍ',
+      'DIST.': 'VZDL.',
+      'ELEV.': 'VÝŠKA',
+      'Swipe to scrub the route': 'Posunem prstu procházej trasu',
+      'Cool-down': 'Výklus & zklidnění',
+      'Daily Z2 endurance run': 'Denní vytrvalostní běh Z2',
+      'Base aerobic development driven by morning HRV.':
+          'Základní aerobní rozvoj podle ranní variability srdeční frekvence.',
+      'Zone 2 run (Aerobic base)': 'Běh v zóně 2 (Aerobní báze)',
+      'Added to followed athletes': 'Přidáno do sledovaných atletů',
+      'Removed from followed athletes': 'Odebráno ze sledovaných atletů',
+      'Interactive ghost duel on route': 'Interaktivní duel s duchem na trase',
+      '{delta} (Ahead)': '{delta} (Náskok)',
+      '{delta} (Behind)': '{delta} (Ztráta)',
+      'Slide to simulate run': 'Posuňte pro simulaci běhu',
+      'Javelin (800g)': 'Oštěp (800g)',
+      'Discus (2.0kg)': 'Disk (2.0kg)',
+      'Shot put (7.26kg)': 'Vrh koulí (7.26kg)',
+      'L/D RATIO': 'POMĚR L/D',
+      'ANGLE OF ATTACK (α):': 'ÚHEL NÁBĚHU (α):',
+      'WIND (HEAD/TAIL):': 'VÍTR (HEAD/TAIL):',
+      'Replacement needed': 'Nutná výměna',
+      'CUSHIONING': 'TLUMENÍ',
+      'Best efforts from this run': 'Osobní rekordy z běhu',
+      'Sliding window • Anti-Downhill Guard (-1.5%)':
+          'Plovoucí okno • Anti-Downhill Guard (-1.5%)',
+      'Segment {label}: {time} ({pace}) {grade}':
+          'Úsek {label}: {time} ({pace}) {grade}',
+      'Select a segment to highlight on the map':
+          'Vyberte úsek pro zvýraznění na mapě',
+      'BRANCH RESONANCE': 'REZONANCE VĚTVE',
+      'Branch fully resonates — all synergies are active.':
+          'Větev plně rezonuje — všechny synergie jsou aktivní.',
+      '{title} · {pct}% of branch to unlock':
+          '{title} · {pct} % větve do odemčení',
+      'RESONANCE T{tier} ACTIVATED': 'REZONANCE T{tier} AKTIVOVÁNA',
+      '{pts} Pt · unlock': '{pts} Pt · odemknout',
+      '{pts} Pt · upgrade to {rank}': '{pts} Pt · posílit na {rank}',
+      'Need points ({pts} Pt)': 'Chybí body ({pts} Pt)',
+      'Locked by previous node': 'Zamčeno předchozím uzlem',
+      'BRANCH CONVERGENCE': 'KONVERGENCE VĚTVÍ',
+      'All three constellations are maxed out.':
+          'Všechny tři konstelace jsou vyrovnané na maximum.',
+      '{title} · weakest branch needs {target}% (now {now}%)':
+          '{title} · nejslabší větev potřebuje {target} % (teď {now} %)',
+      'Show a friend at the track to connect instantly':
+          'Ukaž kamarádovi na stadionu pro okamžité propojení',
+      'Add me on Runcyra: {name}\nID: {id}\nApp link: {link}':
+          'Přidej si mě v Runcyra: {name}\nID: {id}\nOdkaz v aplikaci: {link}',
+      '{name} runner profile on Runcyra': 'Profil běžce {name} v Runcyra',
+      'Share profile link': 'Sdílet odkaz na profil',
+      '100 m privacy zone': 'Bezpečnostní zóna 100 m',
+      '{count} {zones} • 100 m radius': '{count} {zones} • Okruh 100 m',
+      'zone protected': 'zóna chráněna',
+      'zones protected': 'zóny chráněny',
+      'Set up home & work address masking':
+          'Nastavit skrytí adresy domova & práce',
+      'GOAL': 'CÍL',
+      'Goal reached for today! 🎉': 'Cíl pro dnešek splněn! 🎉',
+      '{ml} ml left for daily goal': '{ml} ml zbývá do denního cíle',
+      'Optimal hydration supports muscle tone and recovery.':
+          'Optimální hydratace podporuje svalový tonus a regeneraci.',
+      'LIVE MACRO PREVIEW': 'ŽIVÝ NÁHLED MAKROŽIVIN',
+      'Auto conversion per 100g / 1 serving':
+          'Automatický přepočet na 100g / 1 dávku',
+      'Exchange gems?': 'Směnit diamanty?',
+      'Are you sure you want to exchange {gems} 💎 for 15,000 EC? This transaction is irreversible.':
+          'Opravdu chceš směnit {gems} 💎 za 15 000 EC? Tato transakce je nevratná.',
+      'Exchange': 'Směnit',
+      'Buy Streak Shield?': 'Koupit Streak Shield?',
+      'Are you sure you want to spend {cost} 💎 on a Streak Shield? This transaction is irreversible.':
+          'Opravdu chceš utratit {cost} 💎 za Streak Shield? Tato transakce je nevratná.',
+      'Buy': 'Koupit',
+      'Lineup is full. Remove one ticket before adding another athlete.':
+          'Sestava je plná. Před přidáním dalšího atleta odeberte jednoho z tiketů.',
+      'Removed from lineup': 'Odebráno ze sestavy',
+      'Added to lineup': 'Přidáno do sestavy',
+      'FEATURED TICKET': 'DOPORUČENÝ TIKET',
+      'FOLLOWED ATHLETE': 'SLEDOVANÝ ATLET',
+      'TALENT NEXUS': 'TALENTOVÝ NEXUS',
+      'PTS': 'BODŮ',
+      'SAVED': 'ULOŽENO',
+      'PACE • SPLIT': 'TEMPO • ÚSEK',
+      'Z4 THRESHOLD': 'Z4 PRÁH',
+      'ANAEROBIC ACIDOSIS (PURE GLYCOGEN)':
+          'ANAEROBNÍ ACIDÓZA (ČISTÝ GLYKOGEN)',
+      'TRANSITION ZONE (LACTATE BUFFERING)':
+          'PŘECHODOVÁ ZÓNA (PUFROVÁNÍ LAKTÁTU)',
+      'AEROBIC BASE (OPTIMAL FAT OXIDATION)':
+          'AEROBNÍ BÁZE (OPTIMÁLNÍ LIPIDOVÉ KRYTÍ)',
+      'Invalid or own athlete code.': 'Neplatný nebo vlastní kód atleta.',
+      'You can now follow each other\'s live workouts on track and road.':
+          'Nyní můžete vzájemně sledovat své živé tréninky na stadionu i trati.',
+      'Point the camera at a QR code in the Runcyra app':
+          'Namiřte kameru na QR kód v aplikaci Runcyra',
+      'Caution': 'Pozor',
+      'Muscle Atlas & Strength': 'Svalový atlas & Posilování',
+      'Anatomical muscle models, recovery, and strength prep for runners':
+          'Anatomické modely svalů, regenerace a silová příprava pro běžce',
+      'Fullscreen / Zoom': 'Celá obrazovka / Zvětšit',
+      'World Athletics TR19: Timing is taken the instant any part of the torso crosses the vertical finish plane.':
+          'Pravidlo World Athletics TR19: Měření probíhá v okamžiku, kdy jakákoli část trupu atleta protne vertikální cílovou rovinu.',
+      'Mile': 'Míle',
+      'Kilometer': 'Kilometr',
+      'pace': 'tempo',
+      'delta {delta} vs average': 'rozdíl {delta} oproti průměru',
+      'PERFORMANCE PROJECTION': 'VÝKONNOSTNÍ PROJEKCE',
+      'EXPLOSIVENESS': 'VÝBUŠNOST',
+      'LEADING THE RACE': 'VEDEŠ ZÁVOD',
+      'PUSH FOR PR': 'ZRYCHLI PRO PR',
+      '{dist} m to finish': '{dist} m do cíle',
+      'Live Training ({count})': 'Live Trénink ({count})',
+      'Friends on course': 'Přátelé na trati',
+      'Scan athlete code': 'Skenovat kód atleta',
+      'QR Code': 'QR Kód',
+      'Daily start limit reached!': 'Denní limit startů dosažen!',
+      'Activate Runcyra PRO (Unlimited)': 'Aktivovat Runcyra PRO (Bez limitů)',
+      'RECOMMENDED DAILY INTAKE': 'DOPORUČENÝ DENNÍ PŘÍJEM',
+      'Glucose & stability': 'Glykémie & stabilita',
+      'readings today': 'měření dnes',
+      'trust': 'spolehlivost',
+      'No active duels': 'Žádné aktivní duely',
+      'Challenge another runner or wait for an incoming challenge.':
+          'Vyzvěte jiného běžce nebo počkejte na příchozí výzvu.',
+      'Recommended modules': 'Doporučené moduly',
+      'Launch modules directly for the current phase of your day':
+          'Přímé spuštění modulů pro aktuální fázi dne',
+      'Biometric telemetry & signals': 'Biometrická telemetrie & Signály',
+      'Sensor data, heart rate variability, and metabolic balance':
+          'Senzorická data, variabilita srdečního tepu a metabolická rovnováha',
+      'LOAD READINESS': 'PŘIPRAVENOST NA ZÁTĚŽ',
+      'TECHNIQUE': 'TECHNIKA',
+      'ENDURANCE': 'VYTRVALOST',
+      'REACTION': 'REAKCE',
+      'MENTAL': 'PSYCHIKA',
+      'RACE SLOTS': 'ZÁVODNÍ SLOTY',
+      'Sprint!': 'Finišuj!',
+      '3D world verification failed — switched to safe mode.':
+          'Ověření 3D světa selhalo — přepnuto do bezpečného režimu.',
+      'Clear MetricKit outbox?': 'Vymazat MetricKit outbox?',
+      'This action permanently deletes the local queue of telemetry records.':
+          'Tato akce nevratně odstraní lokální frontu telemetrických záznamů.',
     },
     'de': <String, String>{
       'Using cached diagnostic data (offline mode).':
@@ -8411,8 +9105,6 @@ class AppStrings {
       'Use this as a runway, not a second brain. The goal is to reduce friction before the race, not create more browsing.':
           'Nutze das als Startbahn, nicht als zweites Gehirn. Ziel ist weniger Reibung vor dem Wettkampf, nicht mehr Herumklicken.',
       'VE SLOTU': 'IM SLOT',
-      'SPUSTIT ŠTAFETU': 'STAFFEL STARTEN',
-      'SPUSTIT VÍCEBOJ': 'MEHRKAMPF STARTEN',
       'Aktivní': 'Aktiv',
       'Neaktivní': 'Inaktiv',
       'Kapitán': 'Kapitän',
@@ -8616,7 +9308,6 @@ class AppStrings {
       '{n} recent session is currently feeding this academy state.|{n} recent sessions are currently feeding this academy state.|{n} recent sessions are currently feeding this academy state.':
           '{n} aktuelle Einheit fließt derzeit in diesen Akademie-Status ein.|{n} aktuelle Einheiten fließen derzeit in diesen Akademie-Status ein.|{n} aktuelle Einheiten fließen derzeit in diesen Akademie-Status ein.',
       '{percent}% to goal': '{percent}% zum Ziel',
-      '{ranks} · {slots} ve slotech': '{ranks} · {slots} in Slots',
       '{state} recovery state': 'Regenerationsstatus: {state}',
       '{tier} tier · Based on your best personal record ({distance}m in {time})':
           'Stufe {tier} · basiert auf deinem besten persönlichen Rekord ({distance} m in {time})',
@@ -8740,10 +9431,6 @@ class AppStrings {
       '{exported}/{total} surfaces': '{exported}/{total} Oberflächen',
       'Last sync': 'Letzte Synchronisation',
       'Not exported yet': 'Noch nicht exportiert',
-      'Native Live Activity on Lockscreen (iOS Lockscreen)':
-          'Native Live-Aktivität auf dem Sperrbildschirm (iOS Lockscreen)',
-      'Lockscreen Live Activity simulator. Choose a template, configure parameters, and sync it with your system via the export payload bridge.':
-          'Sperrbildschirm-Simulator für Live-Aktivitäten. Wählen Sie eine Vorlage, passen Sie Parameter an und synchronisieren Sie über die Bridge.',
       'Jet Lag window': 'Jet-Lag-Fenster',
       'Surface presets': 'Oberflächen-Vorlagen',
       'Each preset is a previewable surface logic, not just a style tile. The value is in what signal gets promoted onto limited space.':
@@ -12352,6 +13039,717 @@ class AppStrings {
           'Tipp: Nach dem Tippen auf Teilen kannst du auf deinem Handy Instagram als Story-Bild wählen.',
       'Story save was cancelled.': 'Story-Speichern abgebrochen.',
       'Story image saved to {path}': 'Story-Bild gespeichert unter {path}',
+      'HOLD BREATH': 'ATEM ANHALTEN',
+      'RESPIRATORY HRV BIOFEEDBACK': 'ATEM-HRV-BIOFEEDBACK',
+      'Synchronized 5s-5s breathing stimulates the vagus nerve, boosts your HRV index, and optimizes recovery.':
+          'Synchronisierte 5s-5s-Atmung stimuliert den Vagusnerv, steigert den HRV-Index und optimiert die Erholung.',
+      'LIVE RESPIRATORY SINUS ARRHYTHMIA (RSA)':
+          'LIVE ATEM-SINUSARRHYTHMIE (RSA)',
+      'ACTIVE VAGAL STIMULATION': 'AKTIVE VAGUSSTIMULATION',
+      'Stress reduction': 'Stressabbau',
+      '🧘 Breathing session saved. HRV stabilized at {hrv} ms.':
+          '🧘 Atemsitzung gespeichert. HRV bei {hrv} ms stabilisiert.',
+      'FINISH RELAXATION': 'ENTSPANNUNG BEENDEN',
+      'Morning habits saved to biometric journal':
+          'Morgengewohnheiten im biometrischen Tagebuch gespeichert',
+      'Caffeine after 2 PM': 'Koffein nach 14:00 Uhr',
+      'Coffee, energy drink, or black tea in the afternoon':
+          'Kaffee, Energy-Drink oder schwarzer Tee am Nachmittag',
+      'Evening alcohol': 'Alkohol am Abend',
+      'Beer, wine, or cocktail before bed':
+          'Bier, Wein oder Cocktail vor dem Schlafen',
+      'Magnesium / Melatonin': 'Magnesium / Melatonin',
+      'Bisglycinate, zinc, electrolytes at night':
+          'Bisglycinat, Zink, Elektrolyte zur Nacht',
+      'Cold shower / Plunge': 'Kalte Dusche / Eisbad',
+      'Morning or evening cold stimulus for the vagus nerve':
+          'Morgendlicher oder abendlicher Kältereiz für den Vagusnerv',
+      'Blue light / Phone in bed': 'Blaulicht / Handy im Bett',
+      'Phone or laptop screen < 30 min before sleep':
+          'Handy- oder Laptop-Bildschirm < 30 Min. vor dem Schlafen',
+      'Save morning habits': 'Morgengewohnheiten speichern',
+      'HABIT IMPACT CORRELATION ANALYSIS':
+          'KORRELATIONSANALYSE DER GEWOHNHEITEN',
+      '30-day chart →': '30-Tage-Diagramm →',
+      'Not enough data for correlation': 'Zu wenig Daten für Korrelation',
+      'Log at least a few days of habits to see their real impact on your recovery and HRV.':
+          'Erfasse mindestens ein paar Tage Gewohnheiten, um den realen Einfluss auf Erholung und HRV zu sehen.',
+      'CYRA PULSE • HABIT JOURNAL': 'CYRA PULSE • GEWOHNHEITSTAGEBUCH',
+      'Morning Habit Check-in': 'Morgen-Check-in der Gewohnheiten',
+      '5-second log to correlate with recovery and HRV':
+          '5-Sekunden-Eintrag für Erholungs- und HRV-Korrelation',
+      'DISCIPLINE WAGER': 'DISZIPLIN-WETTE',
+      'Weekly challenge in progress': 'Wochen-Challenge läuft',
+      'Double your XP for consistency': 'Verdopple deine XP für Beständigkeit',
+      '💰 At stake: ': '💰 Einsatz: ',
+      '🎯 Payout (2×): ': '🎯 Gewinn (2×): ',
+      'Congrats! Discipline goal complete. +{xp} XP arrives Sunday at 23:59.':
+          'Glückwunsch! Disziplinziel erreicht. +{xp} XP kommen am Sonntag um 23:59.',
+      '{count} workouts left before Sunday to win.':
+          'Noch {count} Trainings bis Sonntag für den Gewinn.',
+      'Wager your XP that you will complete this week\'s planned workouts. Keep your streak and win double back on Sunday (Double or Nothing).':
+          'Setze deine XP darauf, dass du diese Woche deine geplanten Trainings schaffst. Halte deine Serie und gewinne am Sonntag das Doppelte zurück.',
+      'Wager XP on weekly discipline': 'XP auf wöchentliche Disziplin setzen',
+      '👑 You are #1 in your cohort! Hold your lead to win the division cup.':
+          '👑 Du bist Nr. 1 deiner Kohorte! Halte die Führung und gewinne den Divisionspokal.',
+      'Only ': 'Nur noch ',
+      ' to #{rank} ({name})! Go for a run today.':
+          ' bis #{rank} ({name})! Geh heute laufen.',
+      'rival': 'Rivale',
+      'PODIUM': 'PODIUM',
+      'PROMOTION ZONE (TOP 5) ⬆️': 'AUFSTIEGSZONE (TOP 5) ⬆️',
+      'RELEGATION ZONE (BOTTOM 5) ⬇️': 'ABSTIEGSZONE (LETZTE 5) ⬇️',
+      'Promotion zone': 'Aufstiegszone',
+      'Relegation zone': 'Abstiegszone',
+      'Safe zone': 'Sichere Zone',
+      'Keep the pace, promotion is yours!':
+          'Halte das Tempo, der Aufstieg gehört dir!',
+      'Add mileage to avoid relegation!':
+          'Laufe mehr Kilometer, um den Abstieg zu vermeiden!',
+      'Safe spot — push for the TOP 5!':
+          'Sicherer Platz — greife die TOP 5 an!',
+      'Story 9:16 (IG / TikTok)': 'Story 9:16 (IG / TikTok)',
+      'Square 1:1 (Feed)': 'Quadrat 1:1 (Feed)',
+      'Card canvas is not ready yet': 'Kartenfläche ist noch nicht bereit',
+      'Failed to encode PNG': 'PNG-Kodierung fehlgeschlagen',
+      'Failed to load photo: {error}':
+          'Foto konnte nicht geladen werden: {error}',
+      'Card saved to Photos.': 'Karte in Fotos gespeichert.',
+      'Saving to Photos requires an iOS/Android device — use Share.':
+          'Speichern in Fotos erfordert iOS/Android — nutze Teilen.',
+      'Error saving to Photos: {error}':
+          'Fehler beim Speichern in Fotos: {error}',
+      'Today\'s activity on RunCyra: {dist} in {duration} (pace {pace})':
+          'Heutige Aktivität in RunCyra: {dist} in {duration} (Tempo {pace})',
+      'Share error: {error}': 'Teilen-Fehler: {error}',
+      'SHARE RUN STORY': 'LAUF-STORY TEILEN',
+      '1:1 Square': '1:1 Quadrat',
+      'No photo': 'Ohne Foto',
+      'Photo': 'Foto',
+      'Preparing PNG...': 'PNG wird vorbereitet...',
+      'Share sticker': 'Sticker teilen',
+      'Share run story': 'Lauf-Story teilen',
+      'HR': 'HF',
+      'Loading file & analyzing schedule (100% offline)...':
+          'Datei wird geladen & Plan analysiert (100 % offline)...',
+      'Error scanning / uploading: {error}':
+          'Fehler beim Scannen / Hochladen: {error}',
+      'Paste exercise list': 'Übungsliste einfügen',
+      'Paste plan text': 'Plantext einfügen',
+      'E.g.:\nBench 80kg 4x8\nSquat: 100 3x5\nDB Press 24kg 3x10\nPull-ups 4x10':
+          'Z. B.:\nBankdrücken 80kg 4x8\nKniebeuge: 100 3x5\nKH-Drücken 24kg 3x10\nKlimmzüge 4x10',
+      'E.g.:\nMon: 8 km easy\nTue: Gym\nWed: 2 km warmup + 6x 1000m @ 3:55/km, 90s jog + 2 km cooldown\nThu: Rest\nFri: 10 km tempo 4:15\nSun: Long run 18 km':
+          'Z. B.:\nMo: 8 km locker\nDi: Kraft\nMi: 2 km Einlaufen + 6x 1000m @ 3:55/km, 90s Trabpause + 2 km Auslaufen\nDo: Ruhetag\nFr: 10 km Tempo 4:15\nSo: Langer Lauf 18 km',
+      'Process text': 'Text verarbeiten',
+      'Upload schedule (Photo / File)': 'Plan hochladen (Foto / Datei)',
+      'Smart 100% offline on-device recognition':
+          'Smarte 100 % Offline-Erkennung auf dem Gerät',
+      'CHOOSE PLAN SPECIALIZATION / FOCUS:':
+          'PLAN-SPEZIALISIERUNG / FOKUS WÄHLEN:',
+      'Supports Czech and English days (Mon, Day 1), kilometers, meters, gym, rest, and structured intervals (e.g. 6x 1000m at 3:55 pace). Every day can be edited manually after scanning.':
+          'Unterstützt tschechische und englische Tage (Mo, Tag 1), km, m, Kraft, Ruhe und Intervalle (z. B. 6x 1000m in 3:55). Jeder Tag lässt sich danach manuell bearbeiten.',
+      'Take a photo of paper / board': 'Papier / Tafel abfotografieren',
+      'Pick a photo or screenshot': 'Foto oder Screenshot wählen',
+      'Upload file': 'Datei hochladen',
+      'Enter text': 'Text eingeben',
+      'Paste from clipboard': 'Aus Zwischenablage einfügen',
+      'Replacement recommended': 'Austausch empfohlen',
+      'Foam wear': 'Schaumabnutzung',
+      'Excellent condition': 'Hervorragender Zustand',
+      'SHOE ROTATION & CUSHIONING': 'SCHUHROTATION & DÄMPFUNG',
+      '{count} in rotation': '{count} in Rotation',
+      '{dist} left': 'Noch {dist}',
+      'Shoe wear tracking': 'Schuhverschleiß-Tracking',
+      'Add running shoes to monitor foam degradation':
+          'Laufschuhe hinzufügen, um die Dämpfung zu überwachen',
+      'Carbon racing shoe': 'Carbon-Wettkampfschuh',
+      'Racing shoe': 'Wettkampfschuh',
+      'Tempo training': 'Tempotraining',
+      'Recovery jog': 'Erholungslauf',
+      'Trail shoe': 'Trailschuh',
+      'Track spikes': 'Bahn-Spikes',
+      'Running shoe rotation': 'Laufschuh-Rotation',
+      'ULTIMATE SKILL': 'ULTIMATIVE FÄHIGKEIT',
+      'PASSIVE MODULE · RANK {rank}/{max}':
+          'PASSIVES MODUL · RANG {rank}/{max}',
+      'Focus on node': 'Auf Knoten fokussieren',
+      'Unlock first: {title}': 'Zuerst freischalten: {title}',
+      'EQUIPPED · TAP TO UNEQUIP': 'AUSGERÜSTET · TIPPEN ZUM ABLEGEN',
+      'SLOTS FULL ({n}/{n})': 'SLOTS VOLL ({n}/{n})',
+      'EQUIP TO RACE SLOT': 'IN RENN-SLOT EINSETZEN',
+      'Refund rank': 'Rang erstatten',
+      'Refund unavailable': 'Erstattung nicht verfügbar',
+      'UNLOCK FULL PATH': 'GANZEN PFAD FREISCHALTEN',
+      'FULL PATH · NEED {missing}': 'GANZER PFAD · ES FEHLEN {missing}',
+      'MAX RANK {rank}/{max}': 'MAX. RANG {rank}/{max}',
+      'MODULE ACTIVATED': 'MODUL AKTIVIERT',
+      'HOLD TO UPGRADE': 'HALTEN ZUM VERSTÄRKEN',
+      'HOLD TO ACTIVATE': 'HALTEN ZUM AKTIVIEREN',
+      'LOCKED BY PREVIOUS NODE': 'DURCH VORHERIGEN KNOTEN GESPERRT',
+      'NEED {pts}': 'ES FEHLEN {pts}',
+      '3D DISCUS KINEMATICS & VORTEX': '3D-DISKUS-KINEMATIK & WIRBEL',
+      '1. Windup & Wide Entry': '1. Ausholen & weiter Einstieg',
+      '2. Flight Phase & Center Pivot': '2. Flugphase & Mittelpivot',
+      '3. Power Position (Torque)': '3. Abwurfposition (Drehmoment)',
+      '4. Explosive Release & Snap': '4. Explosiver Abwurf & Peitsche',
+      '5. Aerodynamic Vortex & Landing': '5. Aerodynamischer Wirbel & Landung',
+      'MARK': 'WEITE',
+      'Angle': 'Winkel',
+      'Torque': 'Drehmoment',
+      'Spin': 'Rotation',
+      'Negative drift': 'Negativer Drift',
+      'Excellent running economy. Your heart worked even more efficiently in the second half.':
+          'Hervorragende Laufökonomie. Dein Herz arbeitete in der zweiten Hälfte sogar noch effizienter.',
+      'Stable base (< 3.5%)': 'Stabile Basis (< 3,5 %)',
+      'Excellent cardiovascular stability. Stroke volume stayed steady with no signs of dehydration or fatigue.':
+          'Ausgezeichnete Herz-Kreislauf-Stabilität. Schlagvolumen blieb konstant ohne Anzeichen von Dehydration.',
+      'Mild drift (3.5–5.0%)': 'Leichter Drift (3,5–5,0 %)',
+      'Normal mild drift. Heart rate crept up slightly in the second half, consistent with expected fatigue.':
+          'Normaler leichter Drift. Die Herzfrequenz stieg in der zweiten Hälfte leicht an.',
+      'Cardiac drift (> 5.0%)': 'Herzfrequenz-Drift (> 5,0 %)',
+      'Significant heart-rate drift (+{bpm} bpm at the same pace). Typical sign of dehydration, heat, or glycogen depletion.':
+          'Deutlicher HF-Drift (+{bpm} bpm bei gleichem Tempo). Typisch für Dehydration, Hitze oder Glykogenmangel.',
+      'AEROBIC STABILITY (PW:HR DECOUPLING)':
+          'AEROBE STABILITÄT (PW:HR-DECOUPLING)',
+      '1ST HALF': '1. HÄLFTE',
+      '2ND HALF': '2. HÄLFTE',
+      'What is Aerobic Decoupling?': 'Was ist aerobes Decoupling?',
+      'Aerobic decoupling compares the ratio between your speed and heart rate in the first vs. second half of a workout (Joe Friel / TrainingPeaks methodology).\n\n• < 3.5% (Green): Excellent endurance base. Your cardiac output stayed rock steady.\n• 3.5–5.0% (Yellow): Normal mild drift reflecting expected fatigue.\n• > 5.0% (Red): Significant cardiovascular drift. Your heart had to beat faster to maintain the same speed — a classic sign of dehydration, overheating, or muscle glycogen depletion.':
+          'Aerobes Decoupling vergleicht das Verhältnis von Tempo und Herzfrequenz in der ersten vs. zweiten Trainingshälfte (Joe Friel / TrainingPeaks).\n\n• < 3,5 % (Grün): Hervorragende Grundlagenausdauer.\n• 3,5–5,0 % (Gelb): Normaler leichter Drift bei Ermüdung.\n• > 5,0 % (Rot): Deutlicher kardiovaskulärer Drift – oft Dehydration, Hitze oder Glykogenmangel.',
+      'Location services are disabled.': 'Standortdienste sind deaktiviert.',
+      'Location permission was denied.':
+          'Standortberechtigung wurde verweigert.',
+      'You can have at most 3 privacy zones.':
+          'Du kannst maximal 3 Privatzonen haben.',
+      'Work': 'Arbeit',
+      '100m Privacy Zone': '100-m-Privatzone',
+      '{count}/{max} active zones (Home, Work, School)':
+          '{count}/{max} aktive Zonen (Zuhause, Arbeit, Schule)',
+      'While inside the zone, live tracking hides GPS and the first and last 100 m of saved routes are trimmed.':
+          'Innerhalb der Zone blendet Live-Tracking GPS aus und die ersten und letzten 100 m gespeicherter Strecken werden gekürzt.',
+      'Acquiring satellites...': 'Satelliten werden gesucht...',
+      '📍 I am home here (Use current location)':
+          '📍 Ich bin hier zuhause (Aktuellen Standort nutzen)',
+      'Privacy zone radius': 'Radius der Privatzone',
+      '{m} meters': '{m} Meter',
+      'Save zone ({name})': 'Zone speichern ({name})',
+      'Saved privacy zones': 'Gespeicherte Privatzonen',
+      'No privacy zones set yet.\nTap "I am home here" above.':
+          'Noch keine Privatzonen festgelegt.\nTippe oben auf „Ich bin hier zuhause“.',
+      'Radius {m} m • {status}': 'Radius {m} m • {status}',
+      'Active protection': 'Aktiver Schutz',
+      'Paused': 'Pausiert',
+      'RUNCYRA STADIUM': 'RUNCYRA-STADION',
+      '3D arena rules and controls': 'Regeln & Steuerung der 3D-Arena',
+      'Sprints & flat races (60m – 400m)': 'Sprints & Flachläufe (60m – 400m)',
+      'Rhythmic Dual-Tap: Alternate left and right fingers to maintain optimal cadence and stride length.':
+          'Rhythmisches Dual-Tap: Wechsle linken und rechten Finger ab für optimale Frequenz und Schrittlänge.',
+      'Rule TR16 (Starting blocks): Reaction times under 100 ms are automatically flagged as a false start.':
+          'Regel TR16 (Startblöcke): Reaktionszeiten unter 100 ms werden automatisch als Fehlstart gewertet.',
+      'Kit aerodynamics: Speeds above 10 m/s trigger CFD air-drag and wind-gust simulation.':
+          'Trikot-Aerodynamik: Über 10 m/s wird die CFD-Luftwiderstands- und Windböensimulation aktiviert.',
+      'Jumping events (Long, High, Pole Vault)':
+          'Sprungdisziplinen (Weit, Hoch, Stab)',
+      'Long & triple jump: Nail the approach without fouling the takeoff board and land smoothly in the sand.':
+          'Weit- & Dreisprung: Sauberer Anlauf ohne Übertreten des Absprungbalkens und weiche Landung im Sand.',
+      'High jump & pole vault: 3-attempt rule at each height with realistic crossbar knock-off physics.':
+          'Hoch- & Stabhochsprung: 3-Versuche-Regel auf jeder Höhe mit realistischer Lattenphysik.',
+      'Throwing events (Javelin, Shot, Discus)':
+          'Wurfdisziplinen (Speer, Kugel, Diskus)',
+      'Ballistic release: Optimal launch angle (34°–36° for javelin, 38°–40° for shot put).':
+          'Ballistischer Abwurf: Optimaler Abwurfwinkel (34°–36° Speer, 38°–40° Kugel).',
+      'Sector validation: Landing outside the certified white sector or stepping over the ring is an immediate foul.':
+          'Sektorprüfung: Landung außerhalb des weißen Sektors oder Übertreten ist sofort ein Fehlversuch.',
+      '100% Offline Support': '100 % Offline-Unterstützung',
+      'All personal bests (PBs), points, and spikes are saved locally on your device.':
+          'Alle Bestleistungen (PBs), Punkte und Spikes werden lokal auf deinem Gerät gespeichert.',
+      'The game works reliably without an internet connection.':
+          'Das Spiel funktioniert zuverlässig ohne Internetverbindung.',
+      'GOT IT, PLAY NOW': 'VERSTANDEN, JETZT SPIELEN',
+      'Fueling plan & hydration itinerary':
+          'Verpflegungsplan & Hydrationsroute',
+      'RACE AID STATION ITINERARY': 'VERPFLEGUNGSSTATIONEN-ROUTE',
+      '{count} stops': '{count} Stopps',
+      'METABOLIC FUEL LOAD': 'STOFFWECHSEL-ENERGIELADUNG',
+      'Total gels': 'Gels gesamt',
+      'Intake/hr': 'Aufnahme/Std.',
+      'Hydration/hr': 'Hydration/Std.',
+      'Total {l} L': 'Gesamt {l} L',
+      'Sodium/hr': 'Natrium/Std.',
+      'Cramp prevention': 'Krampfvorbeugung',
+      'COURSE PHYSIOLOGY CALIBRATION': 'STRECKEN-PHYSIOLOGIE-KALIBRIERUNG',
+      'Salty sweater': 'Starker Salzschweißer',
+      'Sensitive stomach': 'Empfindlicher Magen',
+      'PRE-RACE CARB LOADING': 'CARB-LOADING VOR DEM RENNEN',
+      'Goal / day': 'Ziel / Tag',
+      '{g}g per kg': '{g}g pro kg',
+      'Breakfast (3h pre)': 'Frühstück (3 Std. vorher)',
+      'simple carbs': 'leichte Kohlenhydrate',
+      'RACE DAY GOLDEN RULES': 'GOLDENE REGELN FÜR DEN RENNTAG',
+      '3D POLE VAULT BIOMECHANICS': '3D-STABHOCHSPRUNG-BIOMECHANIK',
+      '1. Approach & Plant': '1. Anlauf & Einstich',
+      '2. Max Pole Flex (C-Position)': '2. Max. Stabbiegung (C-Position)',
+      '3. Inversion & Vertical Catapult': '3. Umkehr & vertikaler Katapult',
+      '4. Bar Clearance': '4. Lattenüberquerung',
+      '5. Landing in Pit': '5. Landung in der Matte',
+      'CIRCADIAN WINDOW (LIGHT WINDOW)': 'ZIRKADIANES FENSTER (LICHTFENSTER)',
+      'Light window in 42 min': 'Lichtfenster in 42 Min.',
+      'Jet lag optimization • Bright light exposure recommended':
+          'Jetlag-Optimierung • Helles Licht empfohlen',
+      '{lead} ahead of rival': '{lead} vor Rivale',
+      'Pace: {paceA} vs {paceB} • Route target: {target}':
+          'Tempo: {paceA} vs {paceB} • Streckenziel: {target}',
+      'Stromovka: Guild holds 74%': 'Stromovka: Gilde hält 74 %',
+      'Zone 3 • Active runners: 12 live • Dividends +2450':
+          'Zone 3 • Aktive Läufer: 12 live • Dividenden +2450',
+      'Glucose stability: 98% • Biochemical Fusion active':
+          'Glukose-Stabilität: 98 % • Biochemische Fusion aktiv',
+      'Native Live Activity on Lock Screen (iOS Lockscreen)':
+          'Native Live Activity auf dem Sperrbildschirm (iOS)',
+      'Live Activity simulator for the Lock Screen. Pick a template, adjust parameters, and sync it with your system via the export payload bridge.':
+          'Live-Activity-Simulator für den Sperrbildschirm. Wähle eine Vorlage, passe Parameter an und synchronisiere sie über die Export-Bridge.',
+      'MONDAY, JUNE 1': 'MONTAG, 1. JUNI',
+      '⚡ Sync complete! Template {template} exported to native Live Activities.':
+          '⚡ Synchronisierung fertig! Vorlage {template} an native Live Activities exportiert.',
+      'Low fatigue • Optimal sleep': 'Geringe Ermüdung • Optimaler Schlaf',
+      'Search name, handle, or club...': 'Name, Handle oder Verein suchen...',
+      'Suggested athletes': 'Vorgeschlagene Athleten',
+      'No athlete found': 'Kein Athlet gefunden',
+      'Try searching by club name (e.g. Dukla, Olymp)':
+          'Versuche es nach Vereinsname (z. B. Dukla, Olymp)',
+      'Unfollow?': 'Entfolgen?',
+      'Are you sure you want to unfollow {name}?':
+          'Möchtest du {name} wirklich entfolgen?',
+      'Following ✓': 'Folge ich ✓',
+      'Pending approval': 'Wartet auf Freigabe',
+      'Pace & Split Calculator': 'Pace- & Split-Rechner',
+      'Pick a goal to instantly get required pace and split times':
+          'Wähle ein Ziel für sofortige Pace- und Split-Zeiten',
+      'HRS': 'STD',
+      'REQUIRED AVERAGE PACE': 'ERFORDERLICHES DURCHSCHNITTSTEMPO',
+      'Even splits': 'Gleichmäßig',
+      'Negative (-1.5%)': 'Negativ (-1,5 %)',
+      'Goal': 'Ziel',
+      'Required pace': 'Erforderliche Pace',
+      'Pace splits copied to clipboard':
+          'Pace-Splits in Zwischenablage kopiert',
+      'Run at this pace': 'In dieser Pace laufen',
+      'Following': 'Folge ich',
+      'Filter friends': 'Freunde filtern',
+      'Filter friends...': 'Freunde filtern...',
+      'You are not following anyone yet.': 'Du folgst noch niemandem.',
+      'You have no followers yet.': 'Du hast noch keine Follower.',
+      'Live tracking': 'Live-Tracking',
+      'Live tracking: {name}': 'Live-Tracking: {name}',
+      'Remove follower': 'Follower entfernen',
+      'TEST COMPLETE • CERTIFICATE': 'TEST ABGESCHLOSSEN • ZERTIFIKAT',
+      'GUIDED 15-MIN RAMP TEST': 'GEFÜHRTER 15-MIN-RAMP-TEST',
+      'Warmup (Jog)': 'Aufwärmen (Locker)',
+      'Keep a relaxed rhythm and breathe deeply.':
+          'Halte einen lockeren Rhythmus und atme tief.',
+      'Test time: {time} / 15:00': 'Testzeit: {time} / 15:00',
+      'REMAINING IN STAGE': 'VERBLEIBEND IN STUFE',
+      'VENTILATION (EDR)': 'VENTILATION (EDR)',
+      'BREATH (Vt / BR)': 'ATMUNG (Vt / BR)',
+      'HR SIMULATION:': 'HF-SIMULATION:',
+      'Finish / Max': 'Beenden / Maximum',
+      'TEST COMPLETED SUCCESSFULLY': 'TEST ERFOLGREICH ABGESCHLOSSEN',
+      'We generated your laboratory ventilatory threshold certificate.':
+          'Wir haben dein Laborzertifikat für die ventilatorischen Schwellen erstellt.',
+      'Save & apply thresholds to training':
+          'Speichern & Schwellen im Training anwenden',
+      'Back to itinerary': 'Zurück zur Route',
+      'Working with the chart': 'Arbeiten mit dem Diagramm',
+      'Hide tip': 'Tipp ausblenden',
+      'Press and hold on the elevation chart to inspect any point. Pinch to zoom in and out.':
+          'Halte im Höhenprofil gedrückt, um einen Punkt zu prüfen. Mit zwei Fingern zoomen.',
+      'Runcyra Pro Unlocked': 'Runcyra Pro freigeschaltet',
+      'Color elevation, slopes, and surfaces permanently unlocked':
+          'Farbige Höhen, Steigungen und Beläge dauerhaft freigeschaltet',
+      'Road surface': 'Straßenbelag',
+      'Road type': 'Straßentyp',
+      'Climb': 'Anstieg',
+      'Descent': 'Abstieg',
+      'Discipline wager': 'Disziplin-Wette',
+      'Commit to your workouts and double your XP':
+          'Verpflichte dich zu deinen Trainings und verdopple deine XP',
+      'How many workouts will you finish this week?':
+          'Wie viele Trainings schaffst du diese Woche?',
+      '{count} runs': '{count} Läufe',
+      'XP wager amount': 'Wetteinsatz in XP',
+      'You have {xp} XP': 'Du hast {xp} XP',
+      'If you finish {count} workouts:':
+          'Bei {count} abgeschlossenen Trainings:',
+      'If you miss the goal:': 'Bei verfehltem Ziel:',
+      'Loss aversion boosts habit consistency by over 35%.':
+          'Verlustaversion steigert die Beständigkeit um über 35 %.',
+      'Wager {xp} XP on {count} workouts':
+          '{xp} XP auf {count} Trainings setzen',
+      'Could not place wager. Check your XP balance.':
+          'Wette konnte nicht platziert werden. Prüfe dein XP-Guthaben.',
+      'METABOLIC CERTIFICATE': 'STOFFWECHSEL-ZERTIFIKAT',
+      'AEROBIC CEILING': 'AEROBE OBERGRENZE',
+      'First threshold (VT1)': 'Erste Schwelle (VT1)',
+      'End of Zone 2': 'Ende Zone 2',
+      'End of pure fat burning': 'Ende der reinen Fettverbrennung',
+      'ANAEROBIC THRESHOLD': 'ANAEROBE SCHWELLE',
+      'Second threshold (VT2 / RCP)': 'Zweite Schwelle (VT2 / RCP)',
+      'Lactate break': 'Laktatknick',
+      'Metabolic acidosis (40-60 min)': 'Metabolische Azidose (40–60 Min.)',
+      'FATMAX (PEAK FAT OXIDATION)': 'FATMAX (MAX. FETTVERBRENNUNG)',
+      '{g} g fat/h': '{g} g Fett/Std.',
+      'Optimal endurance base pace: {pace} ({hr} bpm).':
+          'Optimales Grundlagentempo: {pace} ({hr} bpm).',
+      'Nothing in this filter yet': 'In diesem Filter gibt es noch nichts',
+      'Try switching the filter or showing all activities.':
+          'Versuche den Filter zu wechseln oder alle Aktivitäten anzuzeigen.',
+      'Once you finish a workout or connect friends, activities will appear here.':
+          'Sobald du ein Training beendest oder Freunde verbindest, erscheinen Aktivitäten hier.',
+      'Refresh feed': 'Feed aktualisieren',
+      'Type': 'Typ',
+      'Ultimate skill. ': 'Ultimative Fähigkeit. ',
+      'Passive module. ': 'Passives Modul. ',
+      'Rank {rank} of {max}. ': 'Rang {rank} von {max}. ',
+      'Currently adds {bonus} to {stat}. ':
+          'Fügt aktuell {bonus} zu {stat} hinzu. ',
+      'Locked. Grants {bonus} to {stat}. ':
+          'Gesperrt. Gibt {bonus} zu {stat}. ',
+      'Fully upgraded.': 'Voll ausgebaut.',
+      'Unlock for {price}.': 'Freischalten für {price}.',
+      'Upgrade for {price}.': 'Verstärken für {price}.',
+      'Not enough points, needs {price}.': 'Zu wenig Punkte, braucht {price}.',
+      'Requires previous talent.': 'Erfordert vorheriges Talent.',
+      'ULTIMATE': 'ULTIMATIV',
+      '3D Card & Hall of Fame': '3D-Karte & Ruhmeshalle',
+      'Transparent sticker': 'Transparenter Sticker',
+      'Sticker is not ready to export.': 'Sticker ist noch nicht bereit.',
+      'Transparent sticker export failed: {error}':
+          'Export des Stickers fehlgeschlagen: {error}',
+      'TRANSPARENT STICKER (IG / TIKTOK)':
+          'TRANSPARENTER STICKER (IG / TIKTOK)',
+      'Clear PNG without background, ready for a race photo or video.':
+          'Transparentes PNG ohne Hintergrund für Rennfotos oder Videos.',
+      'PRIMARY METRIC': 'HAUPTMETRIK',
+      'CONTEXT': 'KONTEXT',
+      'Exporting PNG...': 'PNG wird exportiert...',
+      'Share transparent PNG sticker': 'Transparenten PNG-Sticker teilen',
+      'Hall of Fame & 3D Card': 'Ruhmeshalle & 3D-Karte',
+      'Share to Stories': 'In Stories teilen',
+      '3D HOLOGRAPHIC ATHLETE CARD': '3D-HOLOGRAMM-ATHLETENKARTE',
+      'Touch to tilt the card': 'Berühren zum Kippen',
+      '24K Gold': '24K Gold',
+      'Platinum': 'Platin',
+      'Bronze': 'Bronze',
+      'Obsidian': 'Obsidian',
+      'MEDAL & SEGMENT TROPHY CASE': 'MEDAILLEN- & SEGMENT-VITRINE',
+      'ALL-TIME PERSONAL RECORDS (PR)': 'PERSÖNLICHE BESTZEITEN (PR)',
+      'Total: {dist}': 'Gesamt: {dist}',
+      'SHARE TO STORIES (9:16)': 'IN STORIES TEILEN (9:16)',
+      'RACE TIME PREDICTIONS': 'RENNZEITPROGNOSEN',
+      'Volume: {dist} / week': 'Umfang: {dist} / Woche',
+      'Calculation details': 'Berechnungsdetails',
+      'Race predictions combine Jack Daniels\' VDOT equation and Pete Riegel\'s fatigue power law, calibrated to your real 4-week running volume ({dist}/week).':
+          'Die Prognosen kombinieren Jack Daniels\' VDOT-Formel mit Pete Riegels Ermüdungsgesetz, kalibriert auf deinen 4-Wochen-Umfang ({dist}/Woche).',
+      'Estimated VO2max': 'Geschätztes VO2max',
+      '4-week average': '4-Wochen-Schnitt',
+      '{dist} / week': '{dist} / Woche',
+      'Model confidence': 'Modellzuverlässigkeit',
+      'All efforts': 'Alle Abschnitte',
+      'Track & Sprints': 'Bahn & Sprints',
+      'No efforts recorded in this category yet.':
+          'In dieser Kategorie wurden noch keine Abschnitte erfasst.',
+      '🥈 2nd best': '🥈 2. beste',
+      '🥉 3rd best': '🥉 3. beste',
+      'Muscle fatigue (Run + Gym)': 'Muskelermüdung (Lauf + Kraft)',
+      'Unified 72h lower-body load atlas':
+          'Einheitlicher 72h-Belastungsatlas der Beine',
+      'No accumulated fatigue over the last 72 h — legs are ready to go. Tap to open the 3D muscle atlas.':
+          'Keine angesammelte Ermüdung in den letzten 72 h — Beine sind bereit. Tippe für den 3D-Muskelatlas.',
+      '+{carbs} g carbs • +{fluid} ml fluids for today\'s recovery':
+          '+{carbs} g KH • +{fluid} ml Flüssigkeit für heutige Erholung',
+      'BIOMETRIC RADAR': 'BIOMETRISCHES RADAR',
+      'You can assign free points directly to attributes or invest them in the talent tree.':
+          'Du kannst freie Punkte direkt auf Attribute verteilen oder im Talentbaum einsetzen.',
+      'Earn points by racing, training, and advancing in the academy.':
+          'Punkte gibt es durch Rennen, Training und Akademie-Fortschritt.',
+      'Jump to next suggested talent':
+          'Zum nächsten empfohlenen Talent springen',
+      'Back to detail': 'Zurück zum Detail',
+      'Show full tree': 'Ganzen Baum anzeigen',
+      'Show as list': 'Als Liste anzeigen',
+      'SAVED BUILDS': 'GESPEICHERTE BUILDS',
+      'SAVE CURRENT': 'AKTUELLES SPEICHERN',
+      'Nothing to save yet — spend a few points to save a build.':
+          'Noch nichts zu speichern — gib erst ein paar Punkte aus.',
+      'Save your current build so you can return to it anytime.':
+          'Speichere dein aktuelles Build, um jederzeit zurückzukehren.',
+      'This is your current build.': 'Dies ist dein aktuelles Build.',
+      '+{ranks} for {pts}': '+{ranks} für {pts}',
+      '−{n} for {coins}': '−{n} für {coins}',
+      'Missing {items}': 'Es fehlen {items}',
+      '{ranks} · {slots} equipped': '{ranks} · {slots} ausgerüstet',
+      'Delete build': 'Build löschen',
+      'LOAD': 'LADEN',
+      'Daily energy budget met.': 'Tägliches Energiebudget erreicht.',
+      'Glycogen and protein are on track for training.':
+          'Glykogen und Protein sind bereit fürs Training.',
+      'Low carb intake. Top up complex carbs for muscle glycogen.':
+          'Wenig Kohlenhydrate. Fülle komplexe KH für Muskelglykogen auf.',
+      'Training day requires adequate protein and energy.':
+          'Trainingstag erfordert ausreichend Protein und Energie.',
+      'Daily intake': 'Tagesaufnahme',
+      '{kcal} kcal left': 'Noch {kcal} kcal',
+      'of {kcal} kcal': 'von {kcal} kcal',
+      'NEW PERSONAL BEST!': 'NEUE BESTLEISTUNG!',
+      'SEGMENT COMPLETE!': 'SEGMENT ABGESCHLOSSEN!',
+      'NEW PERSONAL BEST! 🏆': 'NEUE BESTLEISTUNG! 🏆',
+      'SEGMENT COMPLETE! 🏁': 'SEGMENT ABGESCHLOSSEN! 🏁',
+      'FINISH TIME': 'ZIELZEIT',
+      'PREVIOUS PR': 'BISHERIGES PR',
+      '{sec} seconds faster than your PR!':
+          '{sec} Sekunden schneller als dein PR!',
+      '{sec} seconds behind your personal best.':
+          '{sec} Sekunden hinter deiner Bestzeit.',
+      'CONTINUE RUN': 'LAUF FORTSETZEN',
+      'Claimed {name} ({area}) and stole {stolen} on Runcyra!':
+          '{name} ({area}) erobert und {stolen} in Runcyra gestohlen!',
+      'My territory {name} ({area}) on Runcyra!':
+          'Mein Gebiet {name} ({area}) in Runcyra!',
+      'Could not prepare share card.':
+          'Teilen-Karte konnte nicht erstellt werden.',
+      'RUNCYRA • TERRITORY': 'RUNCYRA • GEBIET',
+      'Empire {count}× (+{pct}% bonus)': 'Imperium {count}× (+{pct} % Bonus)',
+      'Share card': 'Karte teilen',
+      'Run relays with your teammates. Test your reaction time and precision on the baton handoff to beat your rivals!':
+          'Laufe Staffeln mit deinem Team. Teste Reaktion und Präzision bei der Stabübergabe!',
+      'START RELAY': 'STAFFEL STARTEN',
+      'Combined Events (Decathlon / Heptathlon)':
+          'Mehrkampf (Zehnkampf / Siebenkampf)',
+      'Show your versatility across ten or seven track and field events. Test your reactions, speed, and technique to beat your rivals!':
+          'Zeige deine Vielseitigkeit in zehn oder sieben Disziplinen. Teste Reaktion, Tempo und Technik!',
+      'START COMBINED': 'MEHRKAMPF STARTEN',
+      'Follow item': 'Artikel beobachten',
+      'BONUSES': 'BONI',
+      'Reaction': 'Reaktion',
+      'Protection': 'Schutz',
+      'XP': 'XP',
+      'DIFFERENCE VS: {name}': 'UNTERSCHIED ZU: {name}',
+      'Collection complete — bonus is active.':
+          'Kollektion vollständig — Bonus ist aktiv.',
+      'With this item the collection is complete — bonus activates.':
+          'Mit diesem Teil ist die Kollektion vollständig — Bonus wird aktiviert.',
+      'Missing {count} for collection bonus.':
+          'Noch {count} bis zum Kollektionsbonus.',
+      'UNLOCKS AT PRESTIGE {prestige}': 'FREISCHALTUNG AB PRESTIGE {prestige}',
+      'UNEQUIP': 'ABLEGEN',
+      'EQUIP (SPONSOR)': 'ANLEGEN (SPONSOR)',
+      'BUY & EQUIP · {cost}': 'KAUFEN & ANLEGEN · {cost}',
+      'NEED {coins}': 'FEHLEN {coins}',
+      'TRY ON': 'ANPROBIEREN',
+      'ESTIMATED IMPACT · {focus}': 'GESCHÄTZTE WIRKUNG · {focus}',
+      'Nothing equipped yet.': 'Noch nichts angelegt.',
+      'EQUIPPED LOADOUT': 'ANGELEGTE AUSRÜSTUNG',
+      'power': 'Stärke',
+      'Equip best owned · +{gain} power':
+          'Beste vorhandene anlegen · +{gain} Stärke',
+      'Loadout {n} — save current loadout':
+          'Ausrüstung {n} — aktuelle speichern',
+      '{name} — equip loadout': '{name} — Ausrüstung anlegen',
+      'Loadout {n}': 'Ausrüstung {n}',
+      'save': 'speichern',
+      'Overwrite loadout {name} with current':
+          'Ausrüstung {name} mit aktueller überschreiben',
+      'Collection: {owned} of {total}, {percent} percent':
+          'Sammlung: {owned} von {total}, {percent} Prozent',
+      'COLLECTION': 'SAMMLUNG',
+      'Search in {count}': 'In {count} suchen',
+      'Search in {count}…': 'In {count} suchen…',
+      'Affordable': 'Erschwinglich',
+      'Owned': 'Im Besitz',
+      'Watching': 'Beobachtet',
+      'Sort': 'Sortieren',
+      'Nothing matches this filter': 'Diesem Filter entspricht nichts',
+      'Try another section, clear filters, or search differently.':
+          'Versuche einen anderen Bereich, lösche die Filter oder suche anders.',
+      'locked until prestige {prestige}': 'gesperrt bis Prestige {prestige}',
+      'equipped': 'angelegt',
+      'owned': 'im Besitz',
+      'price {coins}': 'Preis {coins}',
+      'not enough coins, price {coins}': 'nicht genug Münzen, Preis {coins}',
+      'Bundle {name}, missing {count}, price {price} coins instead of {fullPrice}':
+          'Set {name}, es fehlen {count}, Preis {price} Münzen statt {fullPrice}',
+      '{name}, enough coins to buy': '{name}, genug Münzen zum Kaufen',
+      '{name}, need {missing} of {price}':
+          '{name}, es fehlen {missing} von {price}',
+      'BASE': 'BASIS',
+      'Building the base. Every step counts.':
+          'Grundlagenaufbau. Jeder Schritt zählt.',
+      'RAMP': 'AUFBAU',
+      'Steady rhythm. Adaptation is progressing well.':
+          'Stabiler Rhythmus. Die Anpassung verläuft gut.',
+      'High efficiency. Great training window.':
+          'Hohe Effizienz. Starkes Trainingsfenster.',
+      'OPTIMAL': 'OPTIMAL',
+      'Peak readiness for maximum performance.':
+          'Höchste Bereitschaft für maximale Leistung.',
+      'Optimal adaptation • Ready for full load':
+          'Optimale Anpassung • Bereit für volle Belastung',
+      'Steady fitness • Keep a standard pace':
+          'Stabile Form • Standardtempo halten',
+      'Active recovery • Rest recommended': 'Aktive Erholung • Ruhe empfohlen',
+      'READINESS TELEMETRY': 'BEREITSCHAFTSTELEMETRIE',
+      'Sensors active': 'Sensoren aktiv',
+      'Readiness index': 'Bereitschaftsindex',
+      'Stadium track run history': 'Stadionbahn-Laufverlauf',
+      'History of this route ({count}×)': 'Verlauf dieser Strecke ({count}×)',
+      'Hide duel': 'Duell ausblenden',
+      'Show duel': 'Duell anzeigen',
+      'Today\'s run': 'Heutiger Lauf',
+      'Best time': 'Bestzeit',
+      'ROUTE PROFILE & LIVE TELEMETRY': 'STRECKENPROFIL & LIVE-TELEMETRIE',
+      'ACTIVE INSPECTION': 'AKTIVE INSPEKTION',
+      'SCRUBBER ACTIVE': 'REGLER AKTIV',
+      'DIST.': 'DIST.',
+      'ELEV.': 'HÖHE',
+      'Swipe to scrub the route': 'Wischen, um die Strecke zu prüfen',
+      'Cool-down': 'Auslaufen & Abkühlen',
+      'Daily Z2 endurance run': 'Täglicher Z2-Ausdauerlauf',
+      'Base aerobic development driven by morning HRV.':
+          'Aerobe Grundlagenentwicklung anhand der Morgen-HRV.',
+      'Zone 2 run (Aerobic base)': 'Zone-2-Lauf (Aerobe Basis)',
+      'Added to followed athletes': 'Zu verfolgten Athleten hinzugefügt',
+      'Removed from followed athletes': 'Aus verfolgten Athleten entfernt',
+      'Interactive ghost duel on route':
+          'Interaktives Geist-Duell auf der Strecke',
+      '{delta} (Ahead)': '{delta} (Vorsprung)',
+      '{delta} (Behind)': '{delta} (Rückstand)',
+      'Slide to simulate run': 'Schieben, um den Lauf zu simulieren',
+      'Javelin (800g)': 'Speer (800g)',
+      'Discus (2.0kg)': 'Diskus (2.0kg)',
+      'Shot put (7.26kg)': 'Kugelstoßen (7.26kg)',
+      'L/D RATIO': 'GLEITZAHL (L/D)',
+      'ANGLE OF ATTACK (α):': 'ANSTELLWINKEL (α):',
+      'WIND (HEAD/TAIL):': 'WIND (GEGEN/RÜCKEN):',
+      'Replacement needed': 'Austausch erforderlich',
+      'CUSHIONING': 'DÄMPFUNG',
+      'Best efforts from this run': 'Bestleistungen dieses Laufs',
+      'Sliding window • Anti-Downhill Guard (-1.5%)':
+          'Gleitendes Fenster • Anti-Gefälle-Schutz (-1,5 %)',
+      'Segment {label}: {time} ({pace}) {grade}':
+          'Abschnitt {label}: {time} ({pace}) {grade}',
+      'Select a segment to highlight on the map':
+          'Abschnitt zum Hervorheben auf der Karte wählen',
+      'BRANCH RESONANCE': 'ZWEIGRESONANZ',
+      'Branch fully resonates — all synergies are active.':
+          'Zweig resoniert vollständig — alle Synergien sind aktiv.',
+      '{title} · {pct}% of branch to unlock':
+          '{title} · {pct} % des Zweigs bis zur Freischaltung',
+      'RESONANCE T{tier} ACTIVATED': 'RESONANZ T{tier} AKTIVIERT',
+      '{pts} Pt · unlock': '{pts} Pkt · freischalten',
+      '{pts} Pt · upgrade to {rank}': '{pts} Pkt · auf {rank} verbessern',
+      'Need points ({pts} Pt)': 'Punkte fehlen ({pts} Pkt)',
+      'Locked by previous node': 'Durch vorherigen Knoten gesperrt',
+      'BRANCH CONVERGENCE': 'ZWEIGKONVERGENZ',
+      'All three constellations are maxed out.':
+          'Alle drei Konstellationen sind maximiert.',
+      '{title} · weakest branch needs {target}% (now {now}%)':
+          '{title} · schwächster Zweig benötigt {target} % (jetzt {now} %)',
+      'Show a friend at the track to connect instantly':
+          'Zeig es einem Freund auf der Bahn für sofortige Verbindung',
+      'Add me on Runcyra: {name}\nID: {id}\nApp link: {link}':
+          'Füge mich auf Runcyra hinzu: {name}\nID: {id}\nApp-Link: {link}',
+      '{name} runner profile on Runcyra': 'Läuferprofil von {name} auf Runcyra',
+      'Share profile link': 'Profillink teilen',
+      '100 m privacy zone': '100-m-Datenschutzzone',
+      '{count} {zones} • 100 m radius': '{count} {zones} • 100 m Radius',
+      'zone protected': 'Zone geschützt',
+      'zones protected': 'Zonen geschützt',
+      'Set up home & work address masking':
+          'Verbergen von Wohn- & Arbeitsadresse einrichten',
+      'GOAL': 'ZIEL',
+      'Goal reached for today! 🎉': 'Heutiges Ziel erreicht! 🎉',
+      '{ml} ml left for daily goal': 'Noch {ml} ml bis zum Tagesziel',
+      'Optimal hydration supports muscle tone and recovery.':
+          'Optimale Flüssigkeitszufuhr unterstützt Muskeltonus und Erholung.',
+      'LIVE MACRO PREVIEW': 'LIVE-MAKROVORSCHAU',
+      'Auto conversion per 100g / 1 serving':
+          'Automatische Umrechnung je 100 g / 1 Portion',
+      'Exchange gems?': 'Edelsteine tauschen?',
+      'Are you sure you want to exchange {gems} 💎 for 15,000 EC? This transaction is irreversible.':
+          'Möchtest du wirklich {gems} 💎 gegen 15.000 EC tauschen? Diese Transaktion ist endgültig.',
+      'Exchange': 'Tauschen',
+      'Buy Streak Shield?': 'Streak Shield kaufen?',
+      'Are you sure you want to spend {cost} 💎 on a Streak Shield? This transaction is irreversible.':
+          'Möchtest du wirklich {cost} 💎 für einen Streak Shield ausgeben? Diese Transaktion ist endgültig.',
+      'Buy': 'Kaufen',
+      'Lineup is full. Remove one ticket before adding another athlete.':
+          'Aufstellung ist voll. Entferne erst ein Ticket, bevor du einen weiteren Athleten hinzufügst.',
+      'Removed from lineup': 'Aus der Aufstellung entfernt',
+      'Added to lineup': 'Zur Aufstellung hinzugefügt',
+      'FEATURED TICKET': 'EMPFOHLENES TICKET',
+      'FOLLOWED ATHLETE': 'VERFOLGTER ATHLET',
+      'TALENT NEXUS': 'TALENT-NEXUS',
+      'PTS': 'PKT',
+      'SAVED': 'GESPEICHERT',
+      'PACE • SPLIT': 'TEMPO • ABSCHNITT',
+      'Z4 THRESHOLD': 'Z4 SCHWELLE',
+      'ANAEROBIC ACIDOSIS (PURE GLYCOGEN)':
+          'ANAEROBE AZIDOSE (REINES GLYKOGEN)',
+      'TRANSITION ZONE (LACTATE BUFFERING)': 'ÜBERGANGSZONE (LAKTATPUFFERUNG)',
+      'AEROBIC BASE (OPTIMAL FAT OXIDATION)':
+          'AEROBE BASIS (OPTIMALE FETTVERBRENNUNG)',
+      'Invalid or own athlete code.': 'Ungültiger oder eigener Athletencode.',
+      'You can now follow each other\'s live workouts on track and road.':
+          'Ihr könnt jetzt gegenseitig eure Live-Trainings auf Bahn und Strecke verfolgen.',
+      'Point the camera at a QR code in the Runcyra app':
+          'Richte die Kamera auf einen QR-Code in der Runcyra-App',
+      'Caution': 'Achtung',
+      'Muscle Atlas & Strength': 'Muskelatlas & Kraft',
+      'Anatomical muscle models, recovery, and strength prep for runners':
+          'Anatomische Muskelmodelle, Erholung und Kraftvorbereitung für Läufer',
+      'Fullscreen / Zoom': 'Vollbild / Zoom',
+      'World Athletics TR19: Timing is taken the instant any part of the torso crosses the vertical finish plane.':
+          'World Athletics TR19: Die Zeit wird genommen, sobald ein Teil des Rumpfes die vertikale Ziellinie überschreitet.',
+      'Mile': 'Meile',
+      'Kilometer': 'Kilometer',
+      'pace': 'Tempo',
+      'delta {delta} vs average': 'Abweichung {delta} zum Schnitt',
+      'PERFORMANCE PROJECTION': 'LEISTUNGSPROJEKTION',
+      'EXPLOSIVENESS': 'EXPLOSIVITÄT',
+      'LEADING THE RACE': 'DU FÜHRST DAS RENNEN',
+      'PUSH FOR PR': 'SCHNELLER FÜR PB',
+      '{dist} m to finish': '{dist} m bis zum Ziel',
+      'Live Training ({count})': 'Live-Training ({count})',
+      'Friends on course': 'Freunde auf der Strecke',
+      'Scan athlete code': 'Athletencode scannen',
+      'QR Code': 'QR-Code',
+      'Daily start limit reached!': 'Tägliches Startlimit erreicht!',
+      'Activate Runcyra PRO (Unlimited)': 'Runcyra PRO aktivieren (Unbegrenzt)',
+      'RECOMMENDED DAILY INTAKE': 'EMPFOHLENE TAGESZUFUHR',
+      'Glucose & stability': 'Glukose & Stabilität',
+      'readings today': 'Messungen heute',
+      'trust': 'Vertrauen',
+      'No active duels': 'Keine aktiven Duelle',
+      'Challenge another runner or wait for an incoming challenge.':
+          'Fordere einen anderen Läufer heraus oder warte auf eine Herausforderung.',
+      'Recommended modules': 'Empfohlene Module',
+      'Launch modules directly for the current phase of your day':
+          'Module direkt für die aktuelle Tagesphase starten',
+      'Biometric telemetry & signals': 'Biometrische Telemetrie & Signale',
+      'Sensor data, heart rate variability, and metabolic balance':
+          'Sensordaten, Herzfrequenzvariabilität und Stoffwechselbalance',
+      'LOAD READINESS': 'BELASTUNGSBEREITSCHAFT',
+      'TECHNIQUE': 'TECHNIK',
+      'ENDURANCE': 'AUSDAUER',
+      'REACTION': 'REAKTION',
+      'MENTAL': 'MENTAL',
+      'RACE SLOTS': 'RENNPLÄTZE',
+      'Sprint!': 'Spurt!',
+      '3D world verification failed — switched to safe mode.':
+          'Überprüfung der 3D-Welt fehlgeschlagen — in den abgesicherten Modus gewechselt.',
+      'Clear MetricKit outbox?': 'MetricKit-Outbox leeren?',
+      'This action permanently deletes the local queue of telemetry records.':
+          'Diese Aktion löscht die lokale Warteschlange der Telemetriedaten endgültig.',
     },
     'es': <String, String>{
       'Using cached diagnostic data (offline mode).':
@@ -14483,8 +15881,6 @@ class AppStrings {
       'Use this as a runway, not a second brain. The goal is to reduce friction before the race, not create more browsing.':
           'Úsalo como pista de despegue, no como segundo cerebro. El objetivo es reducir la fricción antes de la carrera, no generar más navegación.',
       'VE SLOTU': 'EN LA RANURA',
-      'SPUSTIT ŠTAFETU': 'INICIAR RELEVOS',
-      'SPUSTIT VÍCEBOJ': 'INICIAR PRUEBAS COMBINADAS',
       'Aktivní': 'Activo',
       'Neaktivní': 'Inactivo',
       'Kapitán': 'Capitán',
@@ -14689,7 +16085,6 @@ class AppStrings {
       '{n} recent session is currently feeding this academy state.|{n} recent sessions are currently feeding this academy state.|{n} recent sessions are currently feeding this academy state.':
           '{n} sesión reciente alimenta actualmente este estado de la academia.|{n} sesiones recientes alimentan actualmente este estado de la academia.|{n} sesiones recientes alimentan actualmente este estado de la academia.',
       '{percent}% to goal': '{percent}% hacia el objetivo',
-      '{ranks} · {slots} ve slotech': '{ranks} · {slots} en ranuras',
       '{state} recovery state': 'Estado de recuperación: {state}',
       '{tier} tier · Based on your best personal record ({distance}m in {time})':
           'Nivel {tier} · según tu mejor récord personal ({distance} m en {time})',
@@ -14816,10 +16211,6 @@ class AppStrings {
       '{exported}/{total} surfaces': '{exported}/{total} superficies',
       'Last sync': 'Última sincronización',
       'Not exported yet': 'Aún no exportado',
-      'Native Live Activity on Lockscreen (iOS Lockscreen)':
-          'Live Activity nativa en pantalla de bloqueo (iOS Lockscreen)',
-      'Lockscreen Live Activity simulator. Choose a template, configure parameters, and sync it with your system via the export payload bridge.':
-          'Simulador de actividades en vivo en pantalla de bloqueo. Elige una plantilla, ajusta parámetros y sincronízala con el sistema.',
       'Jet Lag window': 'Ventana de Jet Lag',
       'Surface presets': 'Plantillas de superficies',
       'Creator mode exports': 'Exportaciones de modo creador',
@@ -18542,6 +19933,712 @@ class AppStrings {
           'Consejo: al pulsar Compartir puedes elegir Instagram en tu teléfono para publicarla como Story.',
       'Story save was cancelled.': 'Se canceló el guardado de la story.',
       'Story image saved to {path}': 'Imagen de story guardada en {path}',
+      'HOLD BREATH': 'AGUANTAR RESPIRACIÓN',
+      'RESPIRATORY HRV BIOFEEDBACK': 'BIOFEEDBACK RESPIRATORIO VFC',
+      'Synchronized 5s-5s breathing stimulates the vagus nerve, boosts your HRV index, and optimizes recovery.':
+          'La respiración sincronizada 5s-5s estimula el nervio vago, mejora tu índice VFC y optimiza la recuperación.',
+      'LIVE RESPIRATORY SINUS ARRHYTHMIA (RSA)':
+          'ARRITMIA SINUSAL RESPIRATORIA EN VIVO (RSA)',
+      'ACTIVE VAGAL STIMULATION': 'ESTIMULACIÓN VAGAL ACTIVA',
+      'Stress reduction': 'Reducción de estrés',
+      '🧘 Breathing session saved. HRV stabilized at {hrv} ms.':
+          '🧘 Sesión de respiración guardada. VFC estabilizada en {hrv} ms.',
+      'FINISH RELAXATION': 'FINALIZAR RELAJACIÓN',
+      'Morning habits saved to biometric journal':
+          'Hábitos matutinos guardados en el diario biométrico',
+      'Caffeine after 2 PM': 'Cafeína después de las 14:00',
+      'Coffee, energy drink, or black tea in the afternoon':
+          'Café, bebida energética o té negro por la tarde',
+      'Evening alcohol': 'Alcohol por la noche',
+      'Beer, wine, or cocktail before bed':
+          'Cerveza, vino o cóctel antes de dormir',
+      'Magnesium / Melatonin': 'Magnesio / Melatonina',
+      'Bisglycinate, zinc, electrolytes at night':
+          'Bisglicinato, zinc y electrolitos por la noche',
+      'Cold shower / Plunge': 'Ducha fría / Inmersión',
+      'Morning or evening cold stimulus for the vagus nerve':
+          'Estímulo frío matutino o nocturno para el nervio vago',
+      'Blue light / Phone in bed': 'Luz azul / Móvil en la cama',
+      'Phone or laptop screen < 30 min before sleep':
+          'Pantalla de móvil o portátil < 30 min antes de dormir',
+      'Save morning habits': 'Guardar hábitos matutinos',
+      'HABIT IMPACT CORRELATION ANALYSIS': 'ANÁLISIS DE CORRELACIÓN DE HÁBITOS',
+      '30-day chart →': 'Gráfico de 30 días →',
+      'Not enough data for correlation':
+          'No hay suficientes datos para correlacionar',
+      'Log at least a few days of habits to see their real impact on your recovery and HRV.':
+          'Registra al menos unos días de hábitos para ver su impacto real en tu recuperación y VFC.',
+      'CYRA PULSE • HABIT JOURNAL': 'CYRA PULSE • DIARIO DE HÁBITOS',
+      'Morning Habit Check-in': 'Check-in matutino de hábitos',
+      '5-second log to correlate with recovery and HRV':
+          'Registro de 5 segundos para correlacionar con recuperación y VFC',
+      'DISCIPLINE WAGER': 'APUESTA DE DISCIPLINA',
+      'Weekly challenge in progress': 'Reto semanal en curso',
+      'Double your XP for consistency': 'Duplica tus XP por constancia',
+      '💰 At stake: ': '💰 En juego: ',
+      '🎯 Payout (2×): ': '🎯 Premio (2×): ',
+      'Congrats! Discipline goal complete. +{xp} XP arrives Sunday at 23:59.':
+          '¡Felicidades! Objetivo cumplido. +{xp} XP llegarán el domingo a las 23:59.',
+      '{count} workouts left before Sunday to win.':
+          'Quedan {count} entrenos antes del domingo para ganar.',
+      'Wager your XP that you will complete this week\'s planned workouts. Keep your streak and win double back on Sunday (Double or Nothing).':
+          'Apuesta tus XP a que completarás los entrenos de esta semana. Mantén tu racha y gana el doble el domingo.',
+      'Wager XP on weekly discipline': 'Apostar XP a la disciplina semanal',
+      '👑 You are #1 in your cohort! Hold your lead to win the division cup.':
+          '👑 ¡Eres #1 de tu grupo! Mantén la ventaja para ganar la copa.',
+      'Only ': 'Solo ',
+      ' to #{rank} ({name})! Go for a run today.':
+          ' para #{rank} ({name}). ¡Sal a correr hoy!',
+      'rival': 'rival',
+      'PODIUM': 'PODIO',
+      'PROMOTION ZONE (TOP 5) ⬆️': 'ZONA DE ASCENSO (TOP 5) ⬆️',
+      'RELEGATION ZONE (BOTTOM 5) ⬇️': 'ZONA DE DESCENSO (ÚLTIMOS 5) ⬇️',
+      'Promotion zone': 'Zona de ascenso',
+      'Relegation zone': 'Zona de descenso',
+      'Safe zone': 'Zona segura',
+      'Keep the pace, promotion is yours!':
+          '¡Mantén el ritmo, el ascenso es tuyo!',
+      'Add mileage to avoid relegation!':
+          '¡Suma kilómetros para evitar el descenso!',
+      'Safe spot — push for the TOP 5!': 'Puesto seguro: ¡ve a por el TOP 5!',
+      'Story 9:16 (IG / TikTok)': 'Story 9:16 (IG / TikTok)',
+      'Square 1:1 (Feed)': 'Cuadrado 1:1 (Feed)',
+      'Card canvas is not ready yet':
+          'El lienzo de la tarjeta aún no está listo',
+      'Failed to encode PNG': 'Error al codificar el PNG',
+      'Failed to load photo: {error}': 'Error al cargar la foto: {error}',
+      'Card saved to Photos.': 'Tarjeta guardada en Fotos.',
+      'Saving to Photos requires an iOS/Android device — use Share.':
+          'Guardar en Fotos requiere iOS/Android — usa Compartir.',
+      'Error saving to Photos: {error}': 'Error al guardar en Fotos: {error}',
+      'Today\'s activity on RunCyra: {dist} in {duration} (pace {pace})':
+          'Actividad de hoy en RunCyra: {dist} en {duration} (ritmo {pace})',
+      'Share error: {error}': 'Error al compartir: {error}',
+      'SHARE RUN STORY': 'COMPARTIR STORY DE CARRERA',
+      '1:1 Square': '1:1 Cuadrado',
+      'No photo': 'Sin foto',
+      'Photo': 'Foto',
+      'Preparing PNG...': 'Preparando PNG...',
+      'Share sticker': 'Compartir sticker',
+      'Share run story': 'Compartir story de carrera',
+      'HR': 'FC',
+      'Loading file & analyzing schedule (100% offline)...':
+          'Cargando archivo y analizando plan (100 % sin conexión)...',
+      'Error scanning / uploading: {error}':
+          'Error al escanear / subir: {error}',
+      'Paste exercise list': 'Pegar lista de ejercicios',
+      'Paste plan text': 'Pegar texto del plan',
+      'E.g.:\nBench 80kg 4x8\nSquat: 100 3x5\nDB Press 24kg 3x10\nPull-ups 4x10':
+          'Ej.:\nPress banca 80kg 4x8\nSentadilla: 100 3x5\nPress mancuernas 24kg 3x10\nDominadas 4x10',
+      'E.g.:\nMon: 8 km easy\nTue: Gym\nWed: 2 km warmup + 6x 1000m @ 3:55/km, 90s jog + 2 km cooldown\nThu: Rest\nFri: 10 km tempo 4:15\nSun: Long run 18 km':
+          'Ej.:\nLun: 8 km suave\nMar: Gimnasio\nMié: 2 km calentamiento + 6x 1000m @ 3:55/km, 90s trote + 2 km enfriamiento\nJue: Descanso\nVie: 10 km ritmo 4:15\nDom: Tirada larga 18 km',
+      'Process text': 'Procesar texto',
+      'Upload schedule (Photo / File)': 'Subir plan (Foto / Archivo)',
+      'Smart 100% offline on-device recognition':
+          'Reconocimiento inteligente 100 % offline en el dispositivo',
+      'CHOOSE PLAN SPECIALIZATION / FOCUS:':
+          'ELIGE ESPECIALIZACIÓN / ENFOQUE DEL PLAN:',
+      'Supports Czech and English days (Mon, Day 1), kilometers, meters, gym, rest, and structured intervals (e.g. 6x 1000m at 3:55 pace). Every day can be edited manually after scanning.':
+          'Admite días en checo e inglés (Lun, Día 1), km, m, gimnasio, descanso e intervalos (ej. 6x 1000m a 3:55). Cada día se puede editar manualmente.',
+      'Take a photo of paper / board': 'Fotografiar papel / pizarra',
+      'Pick a photo or screenshot': 'Elegir foto o captura',
+      'Upload file': 'Subir archivo',
+      'Enter text': 'Introducir texto',
+      'Paste from clipboard': 'Pegar desde el portapapeles',
+      'Replacement recommended': 'Cambio recomendado',
+      'Foam wear': 'Desgaste de espuma',
+      'Excellent condition': 'Estado excelente',
+      'SHOE ROTATION & CUSHIONING': 'ROTACIÓN Y AMORTIGUACIÓN',
+      '{count} in rotation': '{count} en rotación',
+      '{dist} left': 'Quedan {dist}',
+      'Shoe wear tracking': 'Seguimiento de desgaste',
+      'Add running shoes to monitor foam degradation':
+          'Añade zapatillas para vigilar la espuma',
+      'Carbon racing shoe': 'Zapatilla de carbono',
+      'Racing shoe': 'Zapatilla de competición',
+      'Tempo training': 'Entreno de ritmo',
+      'Recovery jog': 'Trote de recuperación',
+      'Trail shoe': 'Zapatilla de trail',
+      'Track spikes': 'Clavos de pista',
+      'Running shoe rotation': 'Rotación de zapatillas',
+      'ULTIMATE SKILL': 'HABILIDAD DEFINITIVA',
+      'PASSIVE MODULE · RANK {rank}/{max}':
+          'MÓDULO PASIVO · RANGO {rank}/{max}',
+      'Focus on node': 'Enfocar nodo',
+      'Unlock first: {title}': 'Desbloquea primero: {title}',
+      'EQUIPPED · TAP TO UNEQUIP': 'EQUIPADO · TOCA PARA QUITAR',
+      'SLOTS FULL ({n}/{n})': 'RANURAS LLENAS ({n}/{n})',
+      'EQUIP TO RACE SLOT': 'EQUIPAR EN RANURA',
+      'Refund rank': 'Reembolsar rango',
+      'Refund unavailable': 'Reembolso no disponible',
+      'UNLOCK FULL PATH': 'DESBLOQUEAR RUTA COMPLETA',
+      'FULL PATH · NEED {missing}': 'RUTA COMPLETA · FALTAN {missing}',
+      'MAX RANK {rank}/{max}': 'RANGO MÁX. {rank}/{max}',
+      'MODULE ACTIVATED': 'MÓDULO ACTIVADO',
+      'HOLD TO UPGRADE': 'MANTÉN PARA MEJORAR',
+      'HOLD TO ACTIVATE': 'MANTÉN PARA ACTIVAR',
+      'LOCKED BY PREVIOUS NODE': 'BLOQUEADO POR NODO ANTERIOR',
+      'NEED {pts}': 'FALTAN {pts}',
+      '3D DISCUS KINEMATICS & VORTEX': 'CINEMÁTICA 3D DE DISCO Y VÓRTICE',
+      '1. Windup & Wide Entry': '1. Preparación y entrada amplia',
+      '2. Flight Phase & Center Pivot': '2. Fase de vuelo y pivote central',
+      '3. Power Position (Torque)': '3. Posición de potencia (torsión)',
+      '4. Explosive Release & Snap': '4. Lanzamiento explosivo y latigazo',
+      '5. Aerodynamic Vortex & Landing': '5. Vórtice aerodinámico y aterrizaje',
+      'MARK': 'MARCA',
+      'Angle': 'Ángulo',
+      'Torque': 'Torsión',
+      'Spin': 'Giro',
+      'Negative drift': 'Deriva negativa',
+      'Excellent running economy. Your heart worked even more efficiently in the second half.':
+          'Excelente economía de carrera. Tu corazón trabajó aún más eficientemente en la segunda mitad.',
+      'Stable base (< 3.5%)': 'Base estable (< 3,5 %)',
+      'Excellent cardiovascular stability. Stroke volume stayed steady with no signs of dehydration or fatigue.':
+          'Excelente estabilidad cardiovascular. Sin signos de deshidratación ni fatiga.',
+      'Mild drift (3.5–5.0%)': 'Deriva leve (3,5–5,0 %)',
+      'Normal mild drift. Heart rate crept up slightly in the second half, consistent with expected fatigue.':
+          'Deriva leve normal. La frecuencia cardíaca subió ligeramente en la segunda mitad.',
+      'Cardiac drift (> 5.0%)': 'Deriva cardíaca (> 5,0 %)',
+      'Significant heart-rate drift (+{bpm} bpm at the same pace). Typical sign of dehydration, heat, or glycogen depletion.':
+          'Deriva significativa (+{bpm} lpm al mismo ritmo). Típico de deshidratación, calor o falta de glucógeno.',
+      'AEROBIC STABILITY (PW:HR DECOUPLING)':
+          'ESTABILIDAD AERÓBICA (DESACOPLE PW:FC)',
+      '1ST HALF': '1.ª MITAD',
+      '2ND HALF': '2.ª MITAD',
+      'What is Aerobic Decoupling?': '¿Qué es el desacople aeróbico?',
+      'Aerobic decoupling compares the ratio between your speed and heart rate in the first vs. second half of a workout (Joe Friel / TrainingPeaks methodology).\n\n• < 3.5% (Green): Excellent endurance base. Your cardiac output stayed rock steady.\n• 3.5–5.0% (Yellow): Normal mild drift reflecting expected fatigue.\n• > 5.0% (Red): Significant cardiovascular drift. Your heart had to beat faster to maintain the same speed — a classic sign of dehydration, overheating, or muscle glycogen depletion.':
+          'El desacople aeróbico compara la relación entre velocidad y frecuencia cardíaca en la primera y segunda mitad del entreno (Joe Friel / TrainingPeaks).\n\n• < 3,5 % (Verde): Excelente base aeróbica.\n• 3,5–5,0 % (Amarillo): Deriva leve normal.\n• > 5,0 % (Rojo): Deriva cardiovascular significativa por deshidratación, calor o falta de glucógeno.',
+      'Location services are disabled.':
+          'Los servicios de ubicación están desactivados.',
+      'Location permission was denied.': 'Se denegó el permiso de ubicación.',
+      'You can have at most 3 privacy zones.':
+          'Puedes tener como máximo 3 zonas privadas.',
+      'Work': 'Trabajo',
+      '100m Privacy Zone': 'Zona privada de 100 m',
+      '{count}/{max} active zones (Home, Work, School)':
+          '{count}/{max} zonas activas (Casa, Trabajo, Escuela)',
+      'While inside the zone, live tracking hides GPS and the first and last 100 m of saved routes are trimmed.':
+          'Dentro de la zona, el seguimiento en vivo oculta el GPS y se recortan los primeros y últimos 100 m de la ruta.',
+      'Acquiring satellites...': 'Buscando satélites...',
+      '📍 I am home here (Use current location)':
+          '📍 Estoy en casa aquí (Usar ubicación actual)',
+      'Privacy zone radius': 'Radio de zona privada',
+      '{m} meters': '{m} metros',
+      'Save zone ({name})': 'Guardar zona ({name})',
+      'Saved privacy zones': 'Zonas privadas guardadas',
+      'No privacy zones set yet.\nTap "I am home here" above.':
+          'Aún no hay zonas privadas.\nPulsa "Estoy en casa aquí" arriba.',
+      'Radius {m} m • {status}': 'Radio {m} m • {status}',
+      'Active protection': 'Protección activa',
+      'Paused': 'En pausa',
+      'RUNCYRA STADIUM': 'ESTADIO RUNCYRA',
+      '3D arena rules and controls': 'Reglas y controles de la arena 3D',
+      'Sprints & flat races (60m – 400m)': 'Velocidad y lisos (60m – 400m)',
+      'Rhythmic Dual-Tap: Alternate left and right fingers to maintain optimal cadence and stride length.':
+          'Doble toque rítmico: alterna los dedos izquierdo y derecho para mantener cadencia y zancada óptimas.',
+      'Rule TR16 (Starting blocks): Reaction times under 100 ms are automatically flagged as a false start.':
+          'Regla TR16 (tacos de salida): una reacción menor a 100 ms se marca como salida nula.',
+      'Kit aerodynamics: Speeds above 10 m/s trigger CFD air-drag and wind-gust simulation.':
+          'Aerodinámica: más de 10 m/s activa la simulación CFD de resistencia del aire y ráfagas.',
+      'Jumping events (Long, High, Pole Vault)':
+          'Saltos (longitud, altura, pértiga)',
+      'Long & triple jump: Nail the approach without fouling the takeoff board and land smoothly in the sand.':
+          'Longitud y triple: clava la carrera sin pisar la plastilina y aterriza suavemente en la arena.',
+      'High jump & pole vault: 3-attempt rule at each height with realistic crossbar knock-off physics.':
+          'Altura y pértiga: regla de 3 intentos por altura con física realista del listón.',
+      'Throwing events (Javelin, Shot, Discus)':
+          'Lanzamientos (jabalina, peso, disco)',
+      'Ballistic release: Optimal launch angle (34°–36° for javelin, 38°–40° for shot put).':
+          'Lanzamiento balístico: ángulo óptimo (34°–36° jabalina, 38°–40° peso).',
+      'Sector validation: Landing outside the certified white sector or stepping over the ring is an immediate foul.':
+          'Validación de sector: caer fuera del sector blanco o pisar el borde es nulo inmediato.',
+      '100% Offline Support': 'Soporte 100 % sin conexión',
+      'All personal bests (PBs), points, and spikes are saved locally on your device.':
+          'Todas tus marcas personales, puntos y clavos se guardan localmente en tu dispositivo.',
+      'The game works reliably without an internet connection.':
+          'El juego funciona de forma fiable sin conexión a internet.',
+      'GOT IT, PLAY NOW': 'ENTENDIDO, JUGAR AHORA',
+      'Fueling plan & hydration itinerary': 'Plan de energía e hidratación',
+      'RACE AID STATION ITINERARY': 'ITINERARIO DE AVITUALLAMIENTO',
+      '{count} stops': '{count} paradas',
+      'METABOLIC FUEL LOAD': 'CARGA METABÓLICA DE ENERGÍA',
+      'Total gels': 'Geles totales',
+      'Intake/hr': 'Ingesta/h',
+      'Hydration/hr': 'Hidratación/h',
+      'Total {l} L': 'Total {l} L',
+      'Sodium/hr': 'Sodio/h',
+      'Cramp prevention': 'Prevención de calambres',
+      'COURSE PHYSIOLOGY CALIBRATION': 'CALIBRACIÓN FISIOLÓGICA',
+      'Salty sweater': 'Sudor salado',
+      'Sensitive stomach': 'Estómago sensible',
+      'PRE-RACE CARB LOADING': 'CARGA DE CARBOS PRECARRERA',
+      'Goal / day': 'Objetivo / día',
+      '{g}g per kg': '{g}g por kg',
+      'Breakfast (3h pre)': 'Desayuno (3h antes)',
+      'simple carbs': 'carbos simples',
+      'RACE DAY GOLDEN RULES': 'REGLAS DE ORO DEL DÍA DE CARRERA',
+      '3D POLE VAULT BIOMECHANICS': 'BIOMECÁNICA 3D DE PÉRTIGA',
+      '1. Approach & Plant': '1. Carrera y clavado',
+      '2. Max Pole Flex (C-Position)': '2. Flexión máxima (posición C)',
+      '3. Inversion & Vertical Catapult': '3. Inversión y catapulta vertical',
+      '4. Bar Clearance': '4. Paso del listón',
+      '5. Landing in Pit': '5. Aterrizaje en colchoneta',
+      'CIRCADIAN WINDOW (LIGHT WINDOW)': 'VENTANA CIRCADIANA (VENTANA DE LUZ)',
+      'Light window in 42 min': 'Ventana de luz en 42 min',
+      'Jet lag optimization • Bright light exposure recommended':
+          'Optimización de jet lag • Se recomienda luz brillante',
+      '{lead} ahead of rival': '{lead} por delante del rival',
+      'Pace: {paceA} vs {paceB} • Route target: {target}':
+          'Ritmo: {paceA} vs {paceB} • Objetivo: {target}',
+      'Stromovka: Guild holds 74%': 'Stromovka: el gremio mantiene 74%',
+      'Zone 3 • Active runners: 12 live • Dividends +2450':
+          'Zona 3 • Corredores activos: 12 en vivo • Dividendos +2450',
+      'Glucose stability: 98% • Biochemical Fusion active':
+          'Estabilidad de glucosa: 98% • Fusión bioquímica activa',
+      'Native Live Activity on Lock Screen (iOS Lockscreen)':
+          'Live Activity nativa en pantalla de bloqueo (iOS)',
+      'Live Activity simulator for the Lock Screen. Pick a template, adjust parameters, and sync it with your system via the export payload bridge.':
+          'Simulador de Live Activities para la pantalla de bloqueo. Elige plantilla, ajusta parámetros y sincroniza mediante el puente de exportación.',
+      'MONDAY, JUNE 1': 'LUNES, 1 DE JUNIO',
+      '⚡ Sync complete! Template {template} exported to native Live Activities.':
+          '⚡ ¡Sincronización completada! Plantilla {template} exportada a Live Activities.',
+      'Low fatigue • Optimal sleep': 'Fatiga baja • Sueño óptimo',
+      'Search name, handle, or club...': 'Buscar nombre, usuario o club...',
+      'Suggested athletes': 'Atletas sugeridos',
+      'No athlete found': 'No se encontró ningún atleta',
+      'Try searching by club name (e.g. Dukla, Olymp)':
+          'Prueba a buscar por club (ej. Dukla, Olymp)',
+      'Unfollow?': '¿Dejar de seguir?',
+      'Are you sure you want to unfollow {name}?':
+          '¿Seguro que quieres dejar de seguir a {name}?',
+      'Following ✓': 'Siguiendo ✓',
+      'Pending approval': 'Pendiente de aprobación',
+      'Pace & Split Calculator': 'Calculadora de ritmo y parciales',
+      'Pick a goal to instantly get required pace and split times':
+          'Elige un objetivo para obtener ritmo y parciales al instante',
+      'HRS': 'HRS',
+      'REQUIRED AVERAGE PACE': 'RITMO MEDIO REQUERIDO',
+      'Even splits': 'Uniformes',
+      'Negative (-1.5%)': 'Negativo (-1,5%)',
+      'Goal': 'Objetivo',
+      'Required pace': 'Ritmo requerido',
+      'Pace splits copied to clipboard': 'Parciales copiados al portapapeles',
+      'Run at this pace': 'Correr a este ritmo',
+      'Following': 'Siguiendo',
+      'Filter friends': 'Filtrar amigos',
+      'Filter friends...': 'Filtrar amigos...',
+      'You are not following anyone yet.': 'Aún no sigues a nadie.',
+      'You have no followers yet.': 'Aún no tienes seguidores.',
+      'Live tracking': 'Seguimiento en vivo',
+      'Live tracking: {name}': 'Seguimiento en vivo: {name}',
+      'Remove follower': 'Eliminar seguidor',
+      'TEST COMPLETE • CERTIFICATE': 'TEST COMPLETADO • CERTIFICADO',
+      'GUIDED 15-MIN RAMP TEST': 'TEST DE RAMPA GUIADO DE 15 MIN',
+      'Warmup (Jog)': 'Calentamiento (Trote)',
+      'Keep a relaxed rhythm and breathe deeply.':
+          'Mantén un ritmo relajado y respira profundo.',
+      'Test time: {time} / 15:00': 'Tiempo del test: {time} / 15:00',
+      'REMAINING IN STAGE': 'RESTANTE EN ESTA ETAPA',
+      'VENTILATION (EDR)': 'VENTILACIÓN (EDR)',
+      'BREATH (Vt / BR)': 'RESPIRACIÓN (Vt / BR)',
+      'HR SIMULATION:': 'SIMULACIÓN DE FC:',
+      'Finish / Max': 'Finalizar / Máximo',
+      'TEST COMPLETED SUCCESSFULLY': 'TEST COMPLETADO CON ÉXITO',
+      'We generated your laboratory ventilatory threshold certificate.':
+          'Hemos generado tu certificado de umbrales ventilatorios.',
+      'Save & apply thresholds to training':
+          'Guardar y aplicar umbrales al entreno',
+      'Back to itinerary': 'Volver al itinerario',
+      'Working with the chart': 'Cómo usar el gráfico',
+      'Hide tip': 'Ocultar consejo',
+      'Press and hold on the elevation chart to inspect any point. Pinch to zoom in and out.':
+          'Mantén pulsado el perfil de altitud para inspeccionar un punto. Pellizca para hacer zoom.',
+      'Runcyra Pro Unlocked': 'Runcyra Pro desbloqueado',
+      'Color elevation, slopes, and surfaces permanently unlocked':
+          'Altitud en color, pendientes y superficies desbloqueadas',
+      'Road surface': 'Superficie',
+      'Road type': 'Tipo de vía',
+      'Climb': 'Subida',
+      'Descent': 'Bajada',
+      'Discipline wager': 'Apuesta de disciplina',
+      'Commit to your workouts and double your XP':
+          'Comprométete con tus entrenos y duplica tus XP',
+      'How many workouts will you finish this week?':
+          '¿Cuántos entrenos terminarás esta semana?',
+      '{count} runs': '{count} carreras',
+      'XP wager amount': 'Apuesta en XP',
+      'You have {xp} XP': 'Tienes {xp} XP',
+      'If you finish {count} workouts:': 'Si completas {count} entrenos:',
+      'If you miss the goal:': 'Si no alcanzas el objetivo:',
+      'Loss aversion boosts habit consistency by over 35%.':
+          'La aversión a la pérdida aumenta la constancia más de un 35 %.',
+      'Wager {xp} XP on {count} workouts': 'Apostar {xp} XP a {count} entrenos',
+      'Could not place wager. Check your XP balance.':
+          'No se pudo hacer la apuesta. Revisa tu saldo de XP.',
+      'METABOLIC CERTIFICATE': 'CERTIFICADO METABÓLICO',
+      'AEROBIC CEILING': 'TECHO AERÓBICO',
+      'First threshold (VT1)': 'Primer umbral (VT1)',
+      'End of Zone 2': 'Fin de Zona 2',
+      'End of pure fat burning': 'Fin de quema pura de grasa',
+      'ANAEROBIC THRESHOLD': 'UMBRAL ANAERÓBICO',
+      'Second threshold (VT2 / RCP)': 'Segundo umbral (VT2 / RCP)',
+      'Lactate break': 'Quiebre de lactato',
+      'Metabolic acidosis (40-60 min)': 'Acidosis metabólica (40-60 min)',
+      'FATMAX (PEAK FAT OXIDATION)': 'FATMAX (OXIDACIÓN MÁX. DE GRASA)',
+      '{g} g fat/h': '{g} g grasa/h',
+      'Optimal endurance base pace: {pace} ({hr} bpm).':
+          'Ritmo óptimo de base aeróbica: {pace} ({hr} lpm).',
+      'Nothing in this filter yet': 'Aún no hay nada en este filtro',
+      'Try switching the filter or showing all activities.':
+          'Prueba a cambiar el filtro o mostrar todas las actividades.',
+      'Once you finish a workout or connect friends, activities will appear here.':
+          'Cuando termines un entreno o conectes amigos, aparecerán aquí.',
+      'Refresh feed': 'Actualizar feed',
+      'Type': 'Tipo',
+      'Ultimate skill. ': 'Habilidad definitiva. ',
+      'Passive module. ': 'Módulo pasivo. ',
+      'Rank {rank} of {max}. ': 'Rango {rank} de {max}. ',
+      'Currently adds {bonus} to {stat}. ':
+          'Actualmente añade {bonus} a {stat}. ',
+      'Locked. Grants {bonus} to {stat}. ': 'Bloqueado. Da {bonus} a {stat}. ',
+      'Fully upgraded.': 'Mejorado al máximo.',
+      'Unlock for {price}.': 'Desbloquear por {price}.',
+      'Upgrade for {price}.': 'Mejorar por {price}.',
+      'Not enough points, needs {price}.': 'Faltan puntos, necesita {price}.',
+      'Requires previous talent.': 'Requiere el talento anterior.',
+      'ULTIMATE': 'DEFINITIVO',
+      '3D Card & Hall of Fame': 'Tarjeta 3D y Salón de la Fama',
+      'Transparent sticker': 'Sticker transparente',
+      'Sticker is not ready to export.': 'El sticker aún no está listo.',
+      'Transparent sticker export failed: {error}':
+          'Error al exportar sticker: {error}',
+      'TRANSPARENT STICKER (IG / TIKTOK)': 'STICKER TRANSPARENTE (IG / TIKTOK)',
+      'Clear PNG without background, ready for a race photo or video.':
+          'PNG transparente sin fondo, listo para foto o vídeo.',
+      'PRIMARY METRIC': 'MÉTRICA PRINCIPAL',
+      'CONTEXT': 'CONTEXTO',
+      'Exporting PNG...': 'Exportando PNG...',
+      'Share transparent PNG sticker': 'Compartir sticker PNG transparente',
+      'Hall of Fame & 3D Card': 'Salón de la Fama y Tarjeta 3D',
+      'Share to Stories': 'Compartir en Stories',
+      '3D HOLOGRAPHIC ATHLETE CARD': 'TARJETA HOLOGRÁFICA 3D',
+      'Touch to tilt the card': 'Toca para inclinar la tarjeta',
+      '24K Gold': 'Oro 24K',
+      'Platinum': 'Platino',
+      'Bronze': 'Bronce',
+      'Obsidian': 'Obsidiana',
+      'MEDAL & SEGMENT TROPHY CASE': 'VITRINA DE MEDALLAS Y TROFEOS',
+      'ALL-TIME PERSONAL RECORDS (PR)': 'RÉCORDS PERSONALES (PR)',
+      'Total: {dist}': 'Total: {dist}',
+      'SHARE TO STORIES (9:16)': 'COMPARTIR EN STORIES (9:16)',
+      'RACE TIME PREDICTIONS': 'PREDICCIÓN DE TIEMPOS',
+      'Volume: {dist} / week': 'Volumen: {dist} / semana',
+      'Calculation details': 'Detalles del cálculo',
+      'Race predictions combine Jack Daniels\' VDOT equation and Pete Riegel\'s fatigue power law, calibrated to your real 4-week running volume ({dist}/week).':
+          'Las predicciones combinan la ecuación VDOT de Jack Daniels y la ley de Pete Riegel, calibradas con tu volumen de 4 semanas ({dist}/semana).',
+      'Estimated VO2max': 'VO2máx estimado',
+      '4-week average': 'Promedio 4 semanas',
+      '{dist} / week': '{dist} / semana',
+      'Model confidence': 'Confianza del modelo',
+      'All efforts': 'Todos los esfuerzos',
+      'Track & Sprints': 'Pista y velocidad',
+      'No efforts recorded in this category yet.':
+          'Aún no hay esfuerzos en esta categoría.',
+      '🥈 2nd best': '🥈 2.º mejor',
+      '🥉 3rd best': '🥉 3.º mejor',
+      'Muscle fatigue (Run + Gym)': 'Fatiga muscular (Carrera + Gimnasio)',
+      'Unified 72h lower-body load atlas':
+          'Atlas unificado 72h del tren inferior',
+      'No accumulated fatigue over the last 72 h — legs are ready to go. Tap to open the 3D muscle atlas.':
+          'Sin fatiga acumulada en las últimas 72 h: piernas listas. Toca para abrir el atlas 3D.',
+      '+{carbs} g carbs • +{fluid} ml fluids for today\'s recovery':
+          '+{carbs} g carbos • +{fluid} ml líquidos para recuperar hoy',
+      'BIOMETRIC RADAR': 'RADAR BIOMÉTRICO',
+      'You can assign free points directly to attributes or invest them in the talent tree.':
+          'Puedes asignar puntos libres directamente a atributos o en el árbol de talentos.',
+      'Earn points by racing, training, and advancing in the academy.':
+          'Gana puntos compitiendo, entrenando y avanzando en la academia.',
+      'Jump to next suggested talent': 'Ir al siguiente talento sugerido',
+      'Back to detail': 'Volver al detalle',
+      'Show full tree': 'Mostrar árbol completo',
+      'Show as list': 'Mostrar como lista',
+      'SAVED BUILDS': 'BUILDS GUARDADOS',
+      'SAVE CURRENT': 'GUARDAR ACTUAL',
+      'Nothing to save yet — spend a few points to save a build.':
+          'Aún no hay nada que guardar: gasta algunos puntos primero.',
+      'Save your current build so you can return to it anytime.':
+          'Guarda tu build actual para volver a él cuando quieras.',
+      'This is your current build.': 'Este es tu build actual.',
+      '+{ranks} for {pts}': '+{ranks} por {pts}',
+      '−{n} for {coins}': '−{n} por {coins}',
+      'Missing {items}': 'Faltan {items}',
+      '{ranks} · {slots} equipped': '{ranks} · {slots} equipados',
+      'Delete build': 'Eliminar build',
+      'LOAD': 'CARGAR',
+      'Daily energy budget met.': 'Presupuesto energético diario cumplido.',
+      'Glycogen and protein are on track for training.':
+          'Glucógeno y proteína listos para entrenar.',
+      'Low carb intake. Top up complex carbs for muscle glycogen.':
+          'Pocos carbohidratos. Añade complejos para el glucógeno.',
+      'Training day requires adequate protein and energy.':
+          'Un día de entreno requiere proteína y energía suficientes.',
+      'Daily intake': 'Ingesta diaria',
+      '{kcal} kcal left': 'Quedan {kcal} kcal',
+      'of {kcal} kcal': 'de {kcal} kcal',
+      'NEW PERSONAL BEST!': '¡NUEVA MARCA PERSONAL!',
+      'SEGMENT COMPLETE!': '¡SEGMENTO COMPLETADO!',
+      'NEW PERSONAL BEST! 🏆': '¡NUEVA MARCA PERSONAL! 🏆',
+      'SEGMENT COMPLETE! 🏁': '¡SEGMENTO COMPLETADO! 🏁',
+      'FINISH TIME': 'TIEMPO FINAL',
+      'PREVIOUS PR': 'PR ANTERIOR',
+      '{sec} seconds faster than your PR!':
+          '¡{sec} segundos más rápido que tu PR!',
+      '{sec} seconds behind your personal best.':
+          '{sec} segundos por detrás de tu récord.',
+      'CONTINUE RUN': 'CONTINUAR CARRERA',
+      'Claimed {name} ({area}) and stole {stolen} on Runcyra!':
+          '¡Conquistado {name} ({area}) y robados {stolen} en Runcyra!',
+      'My territory {name} ({area}) on Runcyra!':
+          '¡Mi territorio {name} ({area}) en Runcyra!',
+      'Could not prepare share card.':
+          'No se pudo preparar la tarjeta para compartir.',
+      'RUNCYRA • TERRITORY': 'RUNCYRA • TERRITORIO',
+      'Empire {count}× (+{pct}% bonus)': 'Imperio {count}× (+{pct}% bono)',
+      'Share card': 'Compartir tarjeta',
+      'Run relays with your teammates. Test your reaction time and precision on the baton handoff to beat your rivals!':
+          'Corre relevos con tu equipo. ¡Pon a prueba tu reacción y precisión en la entrega del testigo!',
+      'START RELAY': 'INICIAR RELEVO',
+      'Combined Events (Decathlon / Heptathlon)':
+          'Pruebas combinadas (Decatlón / Heptatlón)',
+      'Show your versatility across ten or seven track and field events. Test your reactions, speed, and technique to beat your rivals!':
+          'Demuestra tu versatilidad en diez o siete pruebas. ¡Pon a prueba tu velocidad y técnica!',
+      'START COMBINED': 'INICIAR COMBINADAS',
+      'Follow item': 'Seguir artículo',
+      'BONUSES': 'BONIFICACIONES',
+      'Reaction': 'Reacción',
+      'Protection': 'Protección',
+      'XP': 'XP',
+      'DIFFERENCE VS: {name}': 'DIFERENCIA CON: {name}',
+      'Collection complete — bonus is active.':
+          'Colección completa — el bono está activo.',
+      'With this item the collection is complete — bonus activates.':
+          'Con este artículo la colección se completa — el bono se activa.',
+      'Missing {count} for collection bonus.':
+          'Faltan {count} para el bono de colección.',
+      'UNLOCKS AT PRESTIGE {prestige}': 'SE DESBLOQUEA EN PRESTIGIO {prestige}',
+      'UNEQUIP': 'QUITAR',
+      'EQUIP (SPONSOR)': 'EQUIPAR (PATROCINADOR)',
+      'BUY & EQUIP · {cost}': 'COMPRAR Y EQUIPAR · {cost}',
+      'NEED {coins}': 'FALTAN {coins}',
+      'TRY ON': 'PROBAR',
+      'ESTIMATED IMPACT · {focus}': 'IMPACTO ESTIMADO · {focus}',
+      'Nothing equipped yet.': 'Aún no tienes nada equipado.',
+      'EQUIPPED LOADOUT': 'EQUIPO ACTUAL',
+      'power': 'poder',
+      'Equip best owned · +{gain} power':
+          'Equipar lo mejor que tienes · +{gain} poder',
+      'Loadout {n} — save current loadout': 'Conjunto {n} — guardar actual',
+      '{name} — equip loadout': '{name} — equipar conjunto',
+      'Loadout {n}': 'Conjunto {n}',
+      'save': 'guardar',
+      'Overwrite loadout {name} with current':
+          'Sobrescribir {name} con la actual',
+      'Collection: {owned} of {total}, {percent} percent':
+          'Colección: {owned} de {total}, {percent} por ciento',
+      'COLLECTION': 'COLECCIÓN',
+      'Search in {count}': 'Buscar en {count}',
+      'Search in {count}…': 'Buscar en {count}…',
+      'Affordable': 'Asequible',
+      'Owned': 'En propiedad',
+      'Watching': 'Siguiendo',
+      'Sort': 'Ordenar',
+      'Nothing matches this filter': 'Nada coincide con este filtro',
+      'Try another section, clear filters, or search differently.':
+          'Prueba otra sección, borra los filtros o busca de otro modo.',
+      'locked until prestige {prestige}':
+          'bloqueado hasta prestigio {prestige}',
+      'equipped': 'equipado',
+      'owned': 'en propiedad',
+      'price {coins}': 'precio {coins}',
+      'not enough coins, price {coins}':
+          'monedas insuficientes, precio {coins}',
+      'Bundle {name}, missing {count}, price {price} coins instead of {fullPrice}':
+          'Pack {name}, faltan {count}, precio {price} monedas en lugar de {fullPrice}',
+      '{name}, enough coins to buy': '{name}, monedas suficientes para comprar',
+      '{name}, need {missing} of {price}':
+          '{name}, faltan {missing} de {price}',
+      'BASE': 'BASE',
+      'Building the base. Every step counts.':
+          'Construyendo la base. Cada paso cuenta.',
+      'RAMP': 'ARRANQUE',
+      'Steady rhythm. Adaptation is progressing well.':
+          'Ritmo constante. La adaptación avanza bien.',
+      'High efficiency. Great training window.':
+          'Alta eficiencia. Gran ventana de entrenamiento.',
+      'OPTIMAL': 'ÓPTIMO',
+      'Peak readiness for maximum performance.':
+          'Máxima preparación para el mejor rendimiento.',
+      'Optimal adaptation • Ready for full load':
+          'Adaptación óptima • Listo para carga completa',
+      'Steady fitness • Keep a standard pace':
+          'Forma estable • Mantén un ritmo estándar',
+      'Active recovery • Rest recommended':
+          'Recuperación activa • Se recomienda descanso',
+      'READINESS TELEMETRY': 'TELEMETRÍA DE PREPARACIÓN',
+      'Sensors active': 'Sensores activos',
+      'Readiness index': 'Índice de preparación',
+      'Stadium track run history': 'Historial en pista de estadio',
+      'History of this route ({count}×)': 'Historial de esta ruta ({count}×)',
+      'Hide duel': 'Ocultar duelo',
+      'Show duel': 'Mostrar duelo',
+      'Today\'s run': 'Carrera de hoy',
+      'Best time': 'Mejor tiempo',
+      'ROUTE PROFILE & LIVE TELEMETRY': 'PERFIL DE RUTA Y TELEMETRÍA EN VIVO',
+      'ACTIVE INSPECTION': 'INSPECCIÓN ACTIVA',
+      'SCRUBBER ACTIVE': 'CONTROL ACTIVO',
+      'DIST.': 'DIST.',
+      'ELEV.': 'ALT.',
+      'Swipe to scrub the route': 'Desliza para recorrer la ruta',
+      'Cool-down': 'Enfriamiento',
+      'Daily Z2 endurance run': 'Carrera diaria de resistencia Z2',
+      'Base aerobic development driven by morning HRV.':
+          'Desarrollo aeróbico base guiado por la VFC matutina.',
+      'Zone 2 run (Aerobic base)': 'Carrera en zona 2 (Base aeróbica)',
+      'Added to followed athletes': 'Añadido a atletas seguidos',
+      'Removed from followed athletes': 'Eliminado de atletas seguidos',
+      'Interactive ghost duel on route':
+          'Duelo interactivo contra fantasma en la ruta',
+      '{delta} (Ahead)': '{delta} (Ventaja)',
+      '{delta} (Behind)': '{delta} (Desventaja)',
+      'Slide to simulate run': 'Desliza para simular la carrera',
+      'Javelin (800g)': 'Jabalina (800g)',
+      'Discus (2.0kg)': 'Disco (2.0kg)',
+      'Shot put (7.26kg)': 'Lanzamiento de peso (7.26kg)',
+      'L/D RATIO': 'RELACIÓN L/D',
+      'ANGLE OF ATTACK (α):': 'ÁNGULO DE ATAQUE (α):',
+      'WIND (HEAD/TAIL):': 'VIENTO (FRENTE/COLA):',
+      'Replacement needed': 'Reemplazo necesario',
+      'CUSHIONING': 'AMORTIGUACIÓN',
+      'Best efforts from this run': 'Mejores esfuerzos de esta carrera',
+      'Sliding window • Anti-Downhill Guard (-1.5%)':
+          'Ventana móvil • Protección de bajada (-1,5 %)',
+      'Segment {label}: {time} ({pace}) {grade}':
+          'Segmento {label}: {time} ({pace}) {grade}',
+      'Select a segment to highlight on the map':
+          'Selecciona un segmento para resaltarlo en el mapa',
+      'BRANCH RESONANCE': 'RESONANCIA DE RAMA',
+      'Branch fully resonates — all synergies are active.':
+          'La rama resuena por completo — todas las sinergias están activas.',
+      '{title} · {pct}% of branch to unlock':
+          '{title} · {pct} % de la rama para desbloquear',
+      'RESONANCE T{tier} ACTIVATED': 'RESONANCIA T{tier} ACTIVADA',
+      '{pts} Pt · unlock': '{pts} Pts · desbloquear',
+      '{pts} Pt · upgrade to {rank}': '{pts} Pts · mejorar a {rank}',
+      'Need points ({pts} Pt)': 'Faltan puntos ({pts} Pts)',
+      'Locked by previous node': 'Bloqueado por el nodo anterior',
+      'BRANCH CONVERGENCE': 'CONVERGENCIA DE RAMAS',
+      'All three constellations are maxed out.':
+          'Las tres constelaciones están al máximo.',
+      '{title} · weakest branch needs {target}% (now {now}%)':
+          '{title} · la rama más débil necesita {target} % (ahora {now} %)',
+      'Show a friend at the track to connect instantly':
+          'Muéstraselo a un amigo en la pista para conectar al instante',
+      'Add me on Runcyra: {name}\nID: {id}\nApp link: {link}':
+          'Agrégame en Runcyra: {name}\nID: {id}\nEnlace: {link}',
+      '{name} runner profile on Runcyra':
+          'Perfil de corredor de {name} en Runcyra',
+      'Share profile link': 'Compartir enlace de perfil',
+      '100 m privacy zone': 'Zona de privacidad de 100 m',
+      '{count} {zones} • 100 m radius': '{count} {zones} • Radio de 100 m',
+      'zone protected': 'zona protegida',
+      'zones protected': 'zonas protegidas',
+      'Set up home & work address masking':
+          'Configurar ocultación de casa y trabajo',
+      'GOAL': 'META',
+      'Goal reached for today! 🎉': '¡Objetivo de hoy cumplido! 🎉',
+      '{ml} ml left for daily goal': 'Faltan {ml} ml para el objetivo diario',
+      'Optimal hydration supports muscle tone and recovery.':
+          'Una hidratación óptima favorece el tono muscular y la recuperación.',
+      'LIVE MACRO PREVIEW': 'VISTA PREVIA DE MACROS EN VIVO',
+      'Auto conversion per 100g / 1 serving':
+          'Conversión automática por 100 g / 1 ración',
+      'Exchange gems?': '¿Canjear gemas?',
+      'Are you sure you want to exchange {gems} 💎 for 15,000 EC? This transaction is irreversible.':
+          '¿Seguro que quieres canjear {gems} 💎 por 15.000 EC? Esta transacción es irreversible.',
+      'Exchange': 'Canjear',
+      'Buy Streak Shield?': '¿Comprar escudo de racha?',
+      'Are you sure you want to spend {cost} 💎 on a Streak Shield? This transaction is irreversible.':
+          '¿Seguro que quieres gastar {cost} 💎 en un escudo de racha? Esta transacción es irreversible.',
+      'Buy': 'Comprar',
+      'Lineup is full. Remove one ticket before adding another athlete.':
+          'La alineación está llena. Quita un boleto antes de añadir otro atleta.',
+      'Removed from lineup': 'Eliminado de la alineación',
+      'Added to lineup': 'Añadido a la alineación',
+      'FEATURED TICKET': 'BOLETO DESTACADO',
+      'FOLLOWED ATHLETE': 'ATLETA SEGUIDO',
+      'TALENT NEXUS': 'NEXO DE TALENTOS',
+      'PTS': 'PTS',
+      'SAVED': 'GUARDADO',
+      'PACE • SPLIT': 'RITMO • PARCIAL',
+      'Z4 THRESHOLD': 'Z4 UMBRAL',
+      'ANAEROBIC ACIDOSIS (PURE GLYCOGEN)':
+          'ACIDOSIS ANAERÓBICA (GLUCÓGENO PURO)',
+      'TRANSITION ZONE (LACTATE BUFFERING)':
+          'ZONA DE TRANSICIÓN (AMORTIGUACIÓN DE LACTATO)',
+      'AEROBIC BASE (OPTIMAL FAT OXIDATION)':
+          'BASE AERÓBICA (OXIDACIÓN ÓPTIMA DE GRASAS)',
+      'Invalid or own athlete code.': 'Código de atleta inválido o propio.',
+      'You can now follow each other\'s live workouts on track and road.':
+          'Ahora pueden seguirse los entrenamientos en vivo en pista y ruta.',
+      'Point the camera at a QR code in the Runcyra app':
+          'Apunta la cámara a un código QR en la app Runcyra',
+      'Caution': 'Precaución',
+      'Muscle Atlas & Strength': 'Atlas muscular y fuerza',
+      'Anatomical muscle models, recovery, and strength prep for runners':
+          'Modelos anatómicos musculares, recuperación y fuerza para corredores',
+      'Fullscreen / Zoom': 'Pantalla completa / Zoom',
+      'World Athletics TR19: Timing is taken the instant any part of the torso crosses the vertical finish plane.':
+          'World Athletics TR19: El cronometraje se toma cuando cualquier parte del torso cruza el plano vertical de meta.',
+      'Mile': 'Milla',
+      'Kilometer': 'Kilómetro',
+      'pace': 'ritmo',
+      'delta {delta} vs average': 'diferencia {delta} frente al promedio',
+      'PERFORMANCE PROJECTION': 'PROYECCIÓN DE RENDIMIENTO',
+      'EXPLOSIVENESS': 'EXPLOSIVIDAD',
+      'LEADING THE RACE': 'LIDERAS LA CARRERA',
+      'PUSH FOR PR': 'ACELERA POR TU PR',
+      '{dist} m to finish': '{dist} m para la meta',
+      'Live Training ({count})': 'Entrenamiento en vivo ({count})',
+      'Friends on course': 'Amigos en la ruta',
+      'Scan athlete code': 'Escanear código de atleta',
+      'QR Code': 'Código QR',
+      'Daily start limit reached!': '¡Límite diario de salidas alcanzado!',
+      'Activate Runcyra PRO (Unlimited)': 'Activar Runcyra PRO (Ilimitado)',
+      'RECOMMENDED DAILY INTAKE': 'INGESTA DIARIA RECOMENDADA',
+      'Glucose & stability': 'Glucosa y estabilidad',
+      'readings today': 'mediciones hoy',
+      'trust': 'fiabilidad',
+      'No active duels': 'Sin duelos activos',
+      'Challenge another runner or wait for an incoming challenge.':
+          'Desafía a otro corredor o espera un reto entrante.',
+      'Recommended modules': 'Módulos recomendados',
+      'Launch modules directly for the current phase of your day':
+          'Inicia módulos directamente para la fase actual de tu día',
+      'Biometric telemetry & signals': 'Telemetría biométrica y señales',
+      'Sensor data, heart rate variability, and metabolic balance':
+          'Datos de sensores, variabilidad cardíaca y equilibrio metabólico',
+      'LOAD READINESS': 'PREPARACIÓN PARA CARGA',
+      'TECHNIQUE': 'TÉCNICA',
+      'ENDURANCE': 'RESISTENCIA',
+      'REACTION': 'REACCIÓN',
+      'MENTAL': 'MENTAL',
+      'RACE SLOTS': 'RANURAS DE CARRERA',
+      'Sprint!': '¡A tope!',
+      '3D world verification failed — switched to safe mode.':
+          'Falló la verificación del mundo 3D — cambio a modo seguro.',
+      'Clear MetricKit outbox?': '¿Vaciar bandeja de salida de MetricKit?',
+      'This action permanently deletes the local queue of telemetry records.':
+          'Esta acción elimina permanentemente la cola local de registros de telemetría.',
     },
   };
 

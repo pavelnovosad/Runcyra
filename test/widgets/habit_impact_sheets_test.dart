@@ -149,22 +149,22 @@ void main() {
         await tester.pumpAndSettle();
 
         // Header checks
-        expect(find.text('CYRA PULSE • DENÍK NÁVYKŮ'), findsOneWidget);
-        expect(find.text('Ranní Check-in návyků'), findsOneWidget);
+        expect(find.text('CYRA PULSE • HABIT JOURNAL'), findsOneWidget);
+        expect(find.text('Morning Habit Check-in'), findsOneWidget);
 
         // Check rapid switches exist
-        expect(find.text('Kofein po 14:00'), findsWidgets);
-        expect(find.text('Alkohol večer'), findsWidgets);
-        expect(find.text('Hořčík / Melatonin'), findsWidgets);
-        expect(find.text('Studená sprcha / Otužování'), findsWidgets);
-        expect(find.text('Modré světlo / Mobil v posteli'), findsWidgets);
+        expect(find.text('Caffeine after 2 PM'), findsWidgets);
+        expect(find.text('Evening alcohol'), findsWidgets);
+        expect(find.text('Magnesium / Melatonin'), findsWidgets);
+        expect(find.text('Cold shower / Plunge'), findsWidgets);
+        expect(find.text('Blue light / Phone in bed'), findsWidgets);
 
         // Check save button
-        expect(find.text('Uložit ranní návyky'), findsOneWidget);
+        expect(find.text('Save morning habits'), findsOneWidget);
 
         // Check correlation analysis section
-        expect(find.text('KORELAČNÍ ANALÝZA VLIVU NÁVYKŮ'), findsOneWidget);
-        expect(find.text('30denní graf →'), findsOneWidget);
+        expect(find.text('HABIT IMPACT CORRELATION ANALYSIS'), findsOneWidget);
+        expect(find.text('30-day chart →'), findsOneWidget);
 
         // Toggle one switch and verify interaction
         final switches = find.byType(Switch);
@@ -174,11 +174,11 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap save button
-        await tester.tap(find.text('Uložit ranní návyky'));
+        await tester.tap(find.text('Save morning habits'));
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Ranní návyky uloženy do biometrického deníku'),
+          find.text('Morning habits saved to biometric journal'),
           findsOneWidget,
         );
       },

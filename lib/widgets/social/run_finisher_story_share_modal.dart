@@ -27,9 +27,9 @@ extension StoryCardAspectX on StoryCardAspect {
   String get label {
     switch (this) {
       case StoryCardAspect.story9x16:
-        return 'Příběh 9:16 (IG / TikTok)';
+        return 'Story 9:16 (IG / TikTok)'.tr();
       case StoryCardAspect.square1x1:
-        return 'Čtverec 1:1 (Feed)';
+        return 'Square 1:1 (Feed)'.tr();
     }
   }
 
@@ -192,7 +192,7 @@ class _RunFinisherStoryShareModalState
         _cardRepaintKey.currentContext?.findRenderObject()
             as RenderRepaintBoundary?;
     if (boundary == null) {
-      throw Exception('Plátno karty ještě není připravené');
+      throw Exception('Card canvas is not ready yet'.tr());
     }
 
     // High-resolution Retina export (3.0x pixel ratio for crisp 1080px PNG / transparent sticker)
@@ -202,7 +202,7 @@ class _RunFinisherStoryShareModalState
     );
 
     if (byteData == null) {
-      throw Exception('Nepodařilo se zakódovat PNG');
+      throw Exception('Failed to encode PNG'.tr());
     }
     return byteData.buffer.asUint8List();
   }
@@ -228,7 +228,10 @@ class _RunFinisherStoryShareModalState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         CyraSnackBar.build(
-          message: 'Fotku se nepodařilo načíst: $e',
+          message: 'Failed to load photo: {error}'.tr().replaceAll(
+            '{error}',
+            '$e',
+          ),
           backgroundColor: const Color(0xFFFF453A),
         ),
       );
@@ -249,7 +252,7 @@ class _RunFinisherStoryShareModalState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         CyraSnackBar.build(
-          message: message ?? 'Karta byla uložena do Fotek.',
+          message: message ?? 'Card saved to Photos.'.tr(),
           backgroundColor: const Color(0xFF30D158),
         ),
       );
@@ -258,7 +261,8 @@ class _RunFinisherStoryShareModalState
       ScaffoldMessenger.of(context).showSnackBar(
         CyraSnackBar.build(
           message:
-              'Uložení do Fotek vyžaduje iOS/Android zařízení — použij Sdílet.',
+              'Saving to Photos requires an iOS/Android device — use Share.'
+                  .tr(),
           backgroundColor: const Color(0xFFFF9F0A),
         ),
       );
@@ -266,7 +270,10 @@ class _RunFinisherStoryShareModalState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         CyraSnackBar.build(
-          message: 'Chyba při ukládání do Fotek: $e',
+          message: 'Error saving to Photos: {error}'.tr().replaceAll(
+            '{error}',
+            '$e',
+          ),
           backgroundColor: const Color(0xFFFF453A),
         ),
       );
@@ -303,14 +310,21 @@ class _RunFinisherStoryShareModalState
             XFile.fromData(pngBytes, mimeType: 'image/png', name: fileName),
           ],
           text:
-              'Dnešní aktivita v RunCyra: ${units.formatDistance(widget.session.distance, decimals: 2)} za $durationStr (tempo $paceStr)',
+              'Today\'s activity on RunCyra: {dist} in {duration} (pace {pace})'
+                  .tr()
+                  .replaceAll(
+                    '{dist}',
+                    units.formatDistance(widget.session.distance, decimals: 2),
+                  )
+                  .replaceAll('{duration}', durationStr)
+                  .replaceAll('{pace}', paceStr),
         ),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           CyraSnackBar.build(
-            message: 'Chyba při sdílení: $e',
+            message: 'Share error: {error}'.tr().replaceAll('{error}', '$e'),
             backgroundColor: const Color(0xFFFF453A),
           ),
         );
@@ -360,11 +374,11 @@ class _RunFinisherStoryShareModalState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'SDÍLET PŘÍBĚH BĚHU',
+                      Text(
+                        'SHARE RUN STORY'.tr(context),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: Color(0xFF8E8E93),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
@@ -423,7 +437,7 @@ class _RunFinisherStoryShareModalState
                           ),
                           _buildAspectOption(
                             StoryCardAspect.square1x1,
-                            '1:1 Čtverec',
+                            '1:1 Square'.tr(context),
                           ),
                         ],
                       ),
@@ -435,7 +449,8 @@ class _RunFinisherStoryShareModalState
                   icon: _backgroundPhotoBytes != null
                       ? Icons.close_rounded
                       : Icons.photo_library_rounded,
-                  label: _backgroundPhotoBytes != null ? 'Bez fotky' : 'Fotka',
+                  label: (_backgroundPhotoBytes != null ? 'No photo' : 'Photo')
+                      .tr(context),
                   isActive: _backgroundPhotoBytes != null && !isSticker,
                   onTap: () {
                     if (_backgroundPhotoBytes != null) {
@@ -450,7 +465,7 @@ class _RunFinisherStoryShareModalState
                   const SizedBox(width: 6),
                   _buildSecondaryPill(
                     icon: Icons.route_rounded,
-                    label: 'Tempo',
+                    label: 'Pace'.tr(context),
                     isActive: _usePaceColors,
                     onTap: () {
                       HapticService.selection();
@@ -602,9 +617,9 @@ class _RunFinisherStoryShareModalState
                             ),
                           )
                         : const Icon(Icons.download_rounded, size: 19),
-                    label: const Text(
-                      'Uložit',
-                      style: TextStyle(
+                    label: Text(
+                      'Save'.tr(context),
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -647,11 +662,12 @@ class _RunFinisherStoryShareModalState
                             )
                           : const Icon(Icons.share_rounded, size: 19),
                       label: Text(
-                        _isSharing
-                            ? 'Připravuji PNG...'
-                            : (isSticker
-                                  ? 'Sdílet sticker'
-                                  : 'Sdílet příběh běhu'),
+                        (_isSharing
+                                ? 'Preparing PNG...'
+                                : (isSticker
+                                      ? 'Share sticker'
+                                      : 'Share run story'))
+                            .tr(context),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -976,7 +992,7 @@ class _RunFinisherStoryShareModalState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'VZDÁLENOST',
+                'DISTANCE'.tr(context),
                 style: TextStyle(
                   color: isSticker || hasPhoto
                       ? Colors.white.withValues(alpha: 0.8)
@@ -1028,7 +1044,7 @@ class _RunFinisherStoryShareModalState
                 children: [
                   Expanded(
                     child: _buildStoryMetric(
-                      'ČAS',
+                      'TIME'.tr(context),
                       _formatDuration(session.duration),
                       shadows: textShadows,
                       brightLabel: isSticker || hasPhoto,
@@ -1036,7 +1052,7 @@ class _RunFinisherStoryShareModalState
                   ),
                   Expanded(
                     child: _buildStoryMetric(
-                      'TEMPO',
+                      'PACE'.tr(context),
                       paceStr,
                       shadows: textShadows,
                       brightLabel: isSticker || hasPhoto,
@@ -1044,7 +1060,7 @@ class _RunFinisherStoryShareModalState
                   ),
                   Expanded(
                     child: _buildStoryMetric(
-                      'PŘEVÝŠENÍ',
+                      'ELEVATION'.tr(context),
                       '+${(session.elevationGain ?? 0).toStringAsFixed(0)} m',
                       shadows: textShadows,
                       brightLabel: isSticker || hasPhoto,
@@ -1052,7 +1068,7 @@ class _RunFinisherStoryShareModalState
                   ),
                   Expanded(
                     child: _buildStoryMetric(
-                      gapStr != null ? 'GAP' : 'TEP',
+                      gapStr != null ? 'GAP' : 'HR'.tr(context),
                       gapStr ??
                           (session.averageHeartRate != null
                               ? '${session.averageHeartRate!.round()} bpm'

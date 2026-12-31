@@ -49,7 +49,7 @@ void main() {
       expect(find.text('155 bpm'), findsNothing);
       expect(find.text('— bpm'), findsOneWidget);
       expect(find.text('Ranní Riegrovy sady'), findsOneWidget);
-      expect(find.text('Uložit'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -101,9 +101,9 @@ void main() {
 
       await tester.tap(find.text('Sticker'));
       await tester.pump();
-      expect(find.text('Sdílet sticker'), findsOneWidget);
+      expect(find.text('Share sticker'), findsOneWidget);
 
-      await tester.tap(find.text('1:1 Čtverec'));
+      await tester.tap(find.text('1:1 Square'));
       await tester.pump();
 
       expect(tester.takeException(), isNull);

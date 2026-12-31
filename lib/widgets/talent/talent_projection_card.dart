@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/talent_projection.dart';
 import 'talent_tree_theme.dart';
 import '../../theme/app_theme.dart';
@@ -40,7 +41,7 @@ class TalentProjectionCard extends StatelessWidget {
               Icon(Icons.timer_outlined, size: 13, color: palette.spark),
               const SizedBox(width: 7),
               Text(
-                'VÝKONNOSTNÍ PROJEKCE',
+                'PERFORMANCE PROJECTION'.tr(context),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.8),
                   fontSize: 9,
@@ -86,7 +87,7 @@ class TalentProjectionCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _IndexRail(
-            label: 'VÝBUŠNOST',
+            label: 'EXPLOSIVENESS'.tr(context),
             value: current.explosiveness,
             previewValue: preview?.explosiveness,
             color: const Color(0xFFF43F5E),

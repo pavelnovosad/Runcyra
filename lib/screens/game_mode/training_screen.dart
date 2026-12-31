@@ -421,9 +421,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 children: [
                   Row(
                     children: [
-                      const Text(
-                        'Svalový atlas & Posilování',
-                        style: TextStyle(
+                      Text(
+                        'Muscle Atlas & Strength'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellText,
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -449,7 +449,8 @@ class _TrainingScreenState extends State<TrainingScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Anatomické modely svalů, regenerace a silová příprava pro běžce',
+                    'Anatomical muscle models, recovery, and strength prep for runners'
+                        .tr(context),
                     style: const TextStyle(
                       color: AppTheme.shellMuted,
                       fontSize: 12,
@@ -633,7 +634,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Zavřít',
+                      tooltip: 'Close'.tr(ctx),
                       icon: const Icon(Icons.close, color: Colors.white70),
                       onPressed: () {
                         HapticService.selection();

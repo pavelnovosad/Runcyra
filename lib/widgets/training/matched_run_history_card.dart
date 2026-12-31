@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/matched_route_cluster.dart';
 import '../../services/haptic_service.dart';
 import 'matched_run_ghost_slider.dart';
@@ -83,8 +84,13 @@ class _MatchedRunHistoryCardState extends State<MatchedRunHistoryCard> {
                         const SizedBox(width: 8),
                         Text(
                           widget.cluster.isTrackWorkout
-                              ? 'Historie běhů na stadionu'
-                              : 'Historie této trasy (${widget.cluster.runCount}×)',
+                              ? 'Stadium track run history'.tr(context)
+                              : 'History of this route ({count}×)'
+                                    .tr(context)
+                                    .replaceAll(
+                                      '{count}',
+                                      '${widget.cluster.runCount}',
+                                    ),
                           style: const TextStyle(
                             fontFamily: 'SF Pro Display',
                             fontSize: 15,
@@ -102,7 +108,9 @@ class _MatchedRunHistoryCardState extends State<MatchedRunHistoryCard> {
                         setState(() => _isDuelExpanded = !_isDuelExpanded);
                       },
                       child: Text(
-                        _isDuelExpanded ? 'Skrýt duel' : 'Zobrazit duel',
+                        _isDuelExpanded
+                            ? 'Hide duel'.tr(context)
+                            : 'Show duel'.tr(context),
                         style: const TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 12,
@@ -162,7 +170,7 @@ class _MatchedRunHistoryCardState extends State<MatchedRunHistoryCard> {
                                 children: [
                                   Text(
                                     isToday
-                                        ? 'Dnešní běh'
+                                        ? 'Today\'s run'.tr(context)
                                         : '${effort.date.day}. ${effort.date.month}. ${effort.date.year}',
                                     style: TextStyle(
                                       fontFamily: 'SF Pro Text',
@@ -188,9 +196,9 @@ class _MatchedRunHistoryCardState extends State<MatchedRunHistoryCard> {
                                         ).withValues(alpha: 0.18),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
-                                      child: const Text(
-                                        'Nejlepší čas',
-                                        style: TextStyle(
+                                      child: Text(
+                                        'Best time'.tr(context),
+                                        style: const TextStyle(
                                           fontFamily: 'SF Pro Text',
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.w700,

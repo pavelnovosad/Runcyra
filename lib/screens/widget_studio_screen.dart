@@ -403,9 +403,11 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
 
     switch (_selectedLiveActivityTemplate) {
       case 'circadian_countdown':
-        mainTitle = 'CIRKADIÁNNÍ OKNO (LIGHT OKNO)';
-        mainMetric = 'Světelné okno za 42 min';
-        subText = 'Optimalizace Jet Lag • Doporučeno vystavení jasnému světlu';
+        mainTitle = 'CIRCADIAN WINDOW (LIGHT WINDOW)'.tr(context);
+        mainMetric = 'Light window in 42 min'.tr(context);
+        subText = 'Jet lag optimization • Bright light exposure recommended'.tr(
+          context,
+        );
         icon = Icons.wb_sunny_rounded;
         liveColor = const Color(0xFFFF9F0A);
         break;
@@ -416,22 +418,32 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         final paceB = units.formatPaceSecondsPerKm(261);
         final target = units.formatDistance(5.0, decimals: 1);
         mainTitle = 'GHOST PACER (RIVAL SIM)';
-        mainMetric = '$lead před rivalem';
-        subText = 'Tempo: $paceA vs $paceB • Cíl trasy: $target';
+        mainMetric = '{lead} ahead of rival'
+            .tr(context)
+            .replaceAll('{lead}', lead);
+        subText = 'Pace: {paceA} vs {paceB} • Route target: {target}'
+            .tr(context)
+            .replaceAll('{paceA}', paceA)
+            .replaceAll('{paceB}', paceB)
+            .replaceAll('{target}', target);
         icon = Icons.directions_run_rounded;
         liveColor = const Color(0xFF0A84FF);
         break;
       case 'siege_radar':
         mainTitle = 'TACTICAL SIEGE RADAR';
-        mainMetric = 'Stromovka: Cech drží 74%';
-        subText = 'Zóna 3 • Aktivní runners: 12 live • Dividendy +2450';
+        mainMetric = 'Stromovka: Guild holds 74%'.tr(context);
+        subText = 'Zone 3 • Active runners: 12 live • Dividends +2450'.tr(
+          context,
+        );
         icon = Icons.radar_rounded;
         liveColor = const Color(0xFFBF5AF2);
         break;
       case 'glucose_cgm_trend':
         mainTitle = 'LINGO CGM GLUCOSE TREND';
         mainMetric = '5.6 mmol/l ↗';
-        subText = 'Glukózová stabilita: 98% • Biochemická Fúze aktivní';
+        subText = 'Glucose stability: 98% • Biochemical Fusion active'.tr(
+          context,
+        );
         icon = Icons.biotech_rounded;
         liveColor = const Color(0xFFFF453A);
         break;
@@ -441,8 +453,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionHeader(
-          'Nativní Live Activity na uzamčené obrazovce (iOS Lockscreen)',
-          'Simulátor živých aktivit pro uzamčenou obrazovku. Vyberte šablonu, nastavte parametry a synchronizujte ji s vaším systémem přes exportní payload bridge.',
+          'Native Live Activity on Lock Screen (iOS Lockscreen)'.tr(context),
+          'Live Activity simulator for the Lock Screen. Pick a template, adjust parameters, and sync it with your system via the export payload bridge.'
+              .tr(context),
         ),
         const SizedBox(height: 12),
         Container(
@@ -528,18 +541,18 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       children: [
                         // Clock time representing iOS lockscreen
                         Column(
-                          children: const [
+                          children: [
                             Text(
-                              'PONDĚLÍ 1. ČERVNA',
-                              style: TextStyle(
+                              'MONDAY, JUNE 1'.tr(context),
+                              style: const TextStyle(
                                 color: Colors.white70,
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.0,
                               ),
                             ),
-                            SizedBox(height: 2),
-                            Text(
+                            const SizedBox(height: 2),
+                            const Text(
                               '17:42',
                               style: TextStyle(
                                 color: Colors.white,
@@ -773,7 +786,12 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
             CyraSnackBar.build(
               backgroundColor: neonGreen,
               message:
-                  '⚡ Synchronizace dokončena! Šablona ${_selectedLiveActivityTemplate.toUpperCase()} úspěšně exportována do nativních Live Activities.',
+                  '⚡ Sync complete! Template {template} exported to native Live Activities.'
+                      .tr(context)
+                      .replaceAll(
+                        '{template}',
+                        _selectedLiveActivityTemplate.toUpperCase(),
+                      ),
               textStyle: const TextStyle(fontWeight: FontWeight.bold),
             ),
           );
@@ -2122,7 +2140,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                       ),
                                       Text(
                                         secondaryController.text.isEmpty
-                                            ? 'Únava nízká • Spánek optimální'
+                                            ? 'Low fatigue • Optimal sleep'.tr(
+                                                context,
+                                              )
                                             : secondaryController.text,
                                         style: TextStyle(
                                           color: AppTheme.shellMuted,

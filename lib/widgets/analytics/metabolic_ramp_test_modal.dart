@@ -170,9 +170,10 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                 header: true,
                 headingLevel: 3,
                 child: Text(
-                  isDone
-                      ? 'TEST DOKONČEN • CERTIFIKÁT'
-                      : 'ŘÍZENÝ 15MIN RAMP TEST',
+                  (isDone
+                          ? 'TEST COMPLETE • CERTIFICATE'
+                          : 'GUIDED 15-MIN RAMP TEST')
+                      .tr(context),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -236,7 +237,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
   }
 
   Widget _buildLiveTestRunnerView(RampTestTickState? tick) {
-    final stageName = tick?.stageName ?? 'Zahřátí (Rozklus)';
+    final stageName = tick?.stageName ?? 'Warmup (Jog)'.tr(context);
     final remaining = tick?.stageRemainingSeconds ?? 180;
     final totalElapsed = tick?.totalElapsedSeconds ?? 0;
     final speed = tick?.currentTargetSpeedKmh ?? 7.5;
@@ -254,7 +255,8 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
     final fatPct = tick?.instantaneousFatPercent ?? 65.0;
     final choPct = tick?.instantaneousChoPercent ?? 35.0;
     final cue =
-        tick?.latestCoachCue ?? 'Drž uvolněný rytmus a dýchej zhluboka.';
+        tick?.latestCoachCue ??
+        'Keep a relaxed rhythm and breathe deeply.'.tr(context);
 
     final min = remaining ~/ 60;
     final sec = remaining % 60;
@@ -315,7 +317,9 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                 ),
               ),
               Text(
-                'Čas testu: $totalTimeStr / 15:00',
+                'Test time: {time} / 15:00'
+                    .tr(context)
+                    .replaceAll('{time}', totalTimeStr),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.6),
                   fontSize: 12,
@@ -345,7 +349,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
             child: Column(
               children: [
                 Text(
-                  'ZBÝVÁ V TOMTO STUPNI',
+                  'REMAINING IN STAGE'.tr(context),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.5),
                     fontSize: 10,
@@ -410,7 +414,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
             children: [
               Expanded(
                 child: _buildMetricMiniCard(
-                  title: 'SRDEČNÍ TEP',
+                  title: 'HEART RATE'.tr(context),
                   value: '${hr.round()} bpm',
                   icon: Icons.favorite_rounded,
                   accentColor: _vt2Coral,
@@ -419,7 +423,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildMetricMiniCard(
-                  title: 'VENTILACE (EDR)',
+                  title: 'VENTILATION (EDR)'.tr(context),
                   value: '${ve.toStringAsFixed(1)} L/m',
                   icon: Icons.air_rounded,
                   accentColor: _vt1Cyan,
@@ -428,7 +432,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildMetricMiniCard(
-                  title: 'DECH (Vt / BR)',
+                  title: 'BREATH (Vt / BR)'.tr(context),
                   value: '${vt.toStringAsFixed(1)}L • ${br.round()}/m',
                   icon: Icons.waves_rounded,
                   accentColor: _fatGold,
@@ -458,9 +462,9 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'SIMULACE TEPU:',
-                  style: TextStyle(
+                Text(
+                  'HR SIMULATION:'.tr(context),
+                  style: const TextStyle(
                     color: Colors.white54,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -500,9 +504,9 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                           AppTheme.controlBorder,
                         ),
                       ),
-                  child: const Text(
-                    'Zrušit',
-                    style: TextStyle(color: Colors.white70),
+                  child: Text(
+                    'Cancel'.tr(context),
+                    style: const TextStyle(color: Colors.white70),
                   ),
                 ),
               ),
@@ -524,14 +528,14 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.flag_rounded, size: 18),
-                      SizedBox(width: 6),
+                      const Icon(Icons.flag_rounded, size: 18),
+                      const SizedBox(width: 6),
                       Text(
-                        'Ukončit / Maximum',
-                        style: TextStyle(
+                        'Finish / Max'.tr(context),
+                        style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 14,
                         ),
@@ -566,9 +570,9 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'TEST ÚSPĚŠNĚ DOKONČEN',
-            style: TextStyle(
+          Text(
+            'TEST COMPLETED SUCCESSFULLY'.tr(context),
+            style: const TextStyle(
               color: _vt1Cyan,
               fontSize: 13,
               fontWeight: FontWeight.w900,
@@ -576,10 +580,11 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Vygenerovali jsme tvůj laboratorní certifikát ventilačních prahů.',
+          Text(
+            'We generated your laboratory ventilatory threshold certificate.'
+                .tr(context),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white70, fontSize: 12),
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
           ),
           const SizedBox(height: 20),
           MetabolicThresholdCard(profile: cert),
@@ -600,8 +605,8 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                 elevation: 12,
                 shadowColor: _vt1Cyan.withValues(alpha: 0.4),
               ),
-              child: const Text(
-                'Uložit a aplikovat prahy do tréninku',
+              child: Text(
+                'Save & apply thresholds to training'.tr(context),
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
               ),
             ),

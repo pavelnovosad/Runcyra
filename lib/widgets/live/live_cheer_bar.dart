@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/live/live_runner_state.dart';
 import '../../services/haptic_service.dart';
 import '../../services/live/live_spectator_service.dart';
@@ -146,7 +147,7 @@ class _LiveCheerBarState extends State<LiveCheerBar>
               Expanded(
                 child: _CheerButton(
                   emoji: '⚡',
-                  label: 'Finišuj!',
+                  label: 'Sprint!'.tr(context),
                   accentColor: const Color(0xFFB45309),
                   onTap: () => _triggerCheer(LiveCheerType.lightning),
                 ),

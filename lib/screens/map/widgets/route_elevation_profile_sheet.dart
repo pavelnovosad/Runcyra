@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../widgets/cyra/cyra_focusable_tap.dart';
 
+import '../../../localization/app_strings.dart';
 import '../../../models/map/route_planning_models.dart';
 import '../../../services/haptic_service.dart';
 import '../../../services/preferences/unit_preferences_service.dart';
@@ -119,10 +120,10 @@ class _RouteElevationProfileSheetState
                 const Spacer(),
                 // Circular close button (IMG_8085.PNG)
                 Tooltip(
-                  message: 'Zpět na itinerář',
+                  message: 'Back to itinerary'.tr(context),
                   child: CyraFocusableTap(
                     useMaterialInk: true,
-                    semanticLabel: 'Zpět na itinerář',
+                    semanticLabel: 'Back to itinerary'.tr(context),
                     onTap: () {
                       HapticService.selection();
                       widget.onBackToItinerary();
@@ -170,9 +171,9 @@ class _RouteElevationProfileSheetState
                         children: [
                           Row(
                             children: [
-                              const Text(
-                                'Práce s grafem',
-                                style: TextStyle(
+                              Text(
+                                'Working with the chart'.tr(context),
+                                style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.black,
@@ -180,7 +181,7 @@ class _RouteElevationProfileSheetState
                               ),
                               const Spacer(),
                               IconButton(
-                                tooltip: 'Skrýt nápovědu',
+                                tooltip: 'Hide tip'.tr(context),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(
                                   minWidth: 36,
@@ -197,8 +198,9 @@ class _RouteElevationProfileSheetState
                             ],
                           ),
                           const SizedBox(height: 6),
-                          const Text(
-                            'Přidržením prstu na grafu výškového profilu zjistíte informace pro daný bod. Graf lze také přibližovat a oddalovat gestem.',
+                          Text(
+                            'Press and hold on the elevation chart to inspect any point. Pinch to zoom in and out.'
+                                .tr(context),
                             style: TextStyle(
                               fontSize: 13,
                               color: Colors.black87,
@@ -362,22 +364,26 @@ class _RouteElevationProfileSheetState
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Runcyra Pro Odemčeno',
-                  style: TextStyle(
+                  'Runcyra Pro Unlocked'.tr(context),
+                  style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                     color: Color(0xFF1B5E20),
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Barevné převýšení, sklony a povrchy trvale odemčeny',
-                  style: TextStyle(fontSize: 11.5, color: Color(0xFF2E7D32)),
+                  'Color elevation, slopes, and surfaces permanently unlocked'
+                      .tr(context),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF2E7D32),
+                  ),
                 ),
               ],
             ),
@@ -591,20 +597,20 @@ class _RouteElevationProfileSheetState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Převýšení (Screenshot 4)
-        _buildSectionHeader('Převýšení'),
+        // 1. Elevation
+        _buildSectionHeader('Elevation'.tr(context)),
         const SizedBox(height: 8),
         _buildSlopeBreakdownTable(route.slopeStats),
         const SizedBox(height: 16),
 
-        // 2. Povrch komunikací
-        _buildSectionHeader('Povrch komunikací'),
+        // 2. Road surface
+        _buildSectionHeader('Road surface'.tr(context)),
         const SizedBox(height: 8),
         _buildSurfaceBreakdownTable(route.surfaceStats),
         const SizedBox(height: 16),
 
-        // 3. Druh komunikací
-        _buildSectionHeader('Druh komunikací'),
+        // 3. Road type
+        _buildSectionHeader('Road type'.tr(context)),
         const SizedBox(height: 8),
         _buildRoadTypeBreakdownTable(route.roadTypeStats),
       ],
@@ -645,7 +651,7 @@ class _RouteElevationProfileSheetState
                 Expanded(
                   flex: 3,
                   child: Text(
-                    'Stoupání',
+                    'Climb'.tr(context),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -654,7 +660,7 @@ class _RouteElevationProfileSheetState
                   ),
                 ),
                 Text(
-                  'Klesání',
+                  'Descent'.tr(context),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,

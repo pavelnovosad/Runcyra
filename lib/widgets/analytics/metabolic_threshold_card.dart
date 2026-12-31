@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
 
 /// Minimalist Apple/OLED style card presenting the athlete's metabolic thresholds (VT1 & VT2)
@@ -84,7 +85,7 @@ class MetabolicThresholdCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              'METABOLICKÝ CERTIFIKÁT',
+              'METABOLIC CERTIFICATE'.tr(context),
               style: TextStyle(
                 color: _textMuted,
                 fontSize: 11,
@@ -129,14 +130,14 @@ class MetabolicThresholdCard extends StatelessWidget {
         // VT1 Aerobic Ceiling
         Expanded(
           child: _buildThresholdColumn(
-            label: 'AEROBNÍ STROP',
-            subLabel: 'První práh (VT1)',
+            label: 'AEROBIC CEILING'.tr(context),
+            subLabel: 'First threshold (VT1)'.tr(context),
             pace: profile.vt1.paceMinPerKm,
             hrBpm: profile.vt1.heartRateBpm.round(),
             veLmin: profile.vt1.minuteVentilationLmin,
             color: _vt1Cyan,
-            zoneTag: 'Konec Zóny 2',
-            description: 'Konec čistého spalování tuků',
+            zoneTag: 'End of Zone 2'.tr(context),
+            description: 'End of pure fat burning'.tr(context),
           ),
         ),
         const SizedBox(width: 14),
@@ -160,14 +161,14 @@ class MetabolicThresholdCard extends StatelessWidget {
         // VT2 Anaerobic Threshold
         Expanded(
           child: _buildThresholdColumn(
-            label: 'ANAEROBNÍ PRÁH',
-            subLabel: 'Druhý práh (VT2 / RCP)',
+            label: 'ANAEROBIC THRESHOLD'.tr(context),
+            subLabel: 'Second threshold (VT2 / RCP)'.tr(context),
             pace: profile.vt2.paceMinPerKm,
             hrBpm: profile.vt2.heartRateBpm.round(),
             veLmin: profile.vt2.minuteVentilationLmin,
             color: _vt2Coral,
-            zoneTag: 'Laktátový zlom',
-            description: 'Metabolická acidóza (40-60 min)',
+            zoneTag: 'Lactate break'.tr(context),
+            description: 'Metabolic acidosis (40-60 min)'.tr(context),
           ),
         ),
       ],
@@ -197,15 +198,20 @@ class MetabolicThresholdCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
+              const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -307,9 +313,9 @@ class MetabolicThresholdCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'FATMAX (MAXIMÁLNÍ SPALOVÁNÍ TUKŮ)',
-                      style: TextStyle(
+                    Text(
+                      'FATMAX (PEAK FAT OXIDATION)'.tr(context),
+                      style: const TextStyle(
                         color: _fatGold,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
@@ -317,7 +323,13 @@ class MetabolicThresholdCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${profile.fatMax.fatOxidationGramsPerHour.toStringAsFixed(1)} g tuku/h',
+                      '{g} g fat/h'
+                          .tr(context)
+                          .replaceAll(
+                            '{g}',
+                            profile.fatMax.fatOxidationGramsPerHour
+                                .toStringAsFixed(1),
+                          ),
                       style: const TextStyle(
                         color: _fatGold,
                         fontSize: 12,
@@ -329,7 +341,13 @@ class MetabolicThresholdCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Optimální tempo pro objemové vytrvalostní běhy: ${profile.fatMax.paceMinPerKm} (${profile.fatMax.heartRateBpm.round()} bpm).',
+                  'Optimal endurance base pace: {pace} ({hr} bpm).'
+                      .tr(context)
+                      .replaceAll('{pace}', profile.fatMax.paceMinPerKm)
+                      .replaceAll(
+                        '{hr}',
+                        '${profile.fatMax.heartRateBpm.round()}',
+                      ),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 11,

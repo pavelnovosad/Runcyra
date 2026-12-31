@@ -125,9 +125,9 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                               ),
                             ),
                           ),
-                          const Text(
-                            'Palivový plán & hydratační itinerář',
-                            style: TextStyle(
+                          Text(
+                            'Fueling plan & hydration itinerary'.tr(context),
+                            style: const TextStyle(
                               color: Color(0xFF6C6C70),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
@@ -208,11 +208,11 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const SemanticHeading(
+                    SemanticHeading(
                       level: 2,
                       child: Text(
-                        'ZÁVODNÍ ITINERÁŘ OBČERSTVENÍ',
-                        style: TextStyle(
+                        'RACE AID STATION ITINERARY'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -221,7 +221,12 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                       ),
                     ),
                     Text(
-                      '${_strategy.checkpoints.length} zastávek',
+                      '{count} stops'
+                          .tr(context)
+                          .replaceAll(
+                            '{count}',
+                            '${_strategy.checkpoints.length}',
+                          ),
                       style: const TextStyle(
                         color: AppTheme.accessibleBlue,
                         fontSize: 11.5,
@@ -293,11 +298,11 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              const SemanticHeading(
+              SemanticHeading(
                 level: 2,
                 child: Text(
-                  'METABOLICKÁ PALIVOVÁ NÁLOŽ',
-                  style: TextStyle(
+                  'METABOLIC FUEL LOAD'.tr(context),
+                  style: const TextStyle(
                     color: Color(0xFF6C6C70),
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -312,7 +317,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
             children: [
               Expanded(
                 child: _buildMetricTile(
-                  title: 'Gely celkem',
+                  title: 'Total gels'.tr(context),
                   value: '${_strategy.totalGelsCount}x',
                   subtitle: '${_strategy.totalCarbsGrams.round()}g carbs',
                   accent: const Color(0xFFFF9F0A),
@@ -322,7 +327,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildMetricTile(
-                  title: 'Příjem/hod',
+                  title: 'Intake/hr'.tr(context),
                   value: '${_strategy.carbsPerHourGrams.round()} g/h',
                   subtitle: 'SGLT1 + GLUT5',
                   accent: const Color(0xFFFF5E3A),
@@ -336,10 +341,14 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
             children: [
               Expanded(
                 child: _buildMetricTile(
-                  title: 'Hydratace/hod',
+                  title: 'Hydration/hr'.tr(context),
                   value: '${_strategy.fluidPerHourMl.round()} ml',
-                  subtitle:
-                      'Celkem ${(_strategy.totalFluidMl / 1000.0).toStringAsFixed(1)} L',
+                  subtitle: 'Total {l} L'
+                      .tr(context)
+                      .replaceAll(
+                        '{l}',
+                        (_strategy.totalFluidMl / 1000.0).toStringAsFixed(1),
+                      ),
                   accent: const Color(0xFF38BDF8),
                   icon: Icons.water_drop_rounded,
                 ),
@@ -347,9 +356,9 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildMetricTile(
-                  title: 'Sodík/hod',
+                  title: 'Sodium/hr'.tr(context),
                   value: '${_strategy.sodiumPerHourMg.round()} mg',
-                  subtitle: 'Prevence křečí',
+                  subtitle: 'Cramp prevention'.tr(context),
                   accent: const Color(0xFF30D158),
                   icon: Icons.grain_rounded,
                 ),
@@ -443,9 +452,9 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
           Semantics(
             header: true,
             headingLevel: 2,
-            child: const Text(
-              'FYZIOLOGICKÁ KALIBRACE TRATI',
-              style: TextStyle(
+            child: Text(
+              'COURSE PHYSIOLOGY CALIBRATION'.tr(context),
+              style: const TextStyle(
                 color: Color(0xFF6C6C70),
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,
@@ -458,7 +467,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
             children: [
               Expanded(
                 child: _buildFilterChip(
-                  label: 'Vyšší pocení solí',
+                  label: 'Salty sweater'.tr(context),
                   active: _highSodiumSweater,
                   onTap: () {
                     HapticService.selection();
@@ -472,7 +481,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: _buildFilterChip(
-                  label: 'Citlivý žaludek',
+                  label: 'Sensitive stomach'.tr(context),
                   active: _sensitiveStomach,
                   onTap: () {
                     HapticService.selection();
@@ -569,11 +578,11 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SemanticHeading(
+                    SemanticHeading(
                       level: 2,
                       child: Text(
-                        'PŘEDZÁVODNÍ NAKARBOVÁNÍ',
-                        style: TextStyle(
+                        'PRE-RACE CARB LOADING'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.accessibleAmber,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -614,19 +623,19 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                     color: const Color(0xFFFF5E3A),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Recepty',
-                        style: TextStyle(
+                        'Recipes'.tr(context),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      SizedBox(width: 3),
-                      Icon(
+                      const SizedBox(width: 3),
+                      const Icon(
                         Icons.arrow_forward_ios_rounded,
                         color: Colors.white,
                         size: 9,
@@ -648,9 +657,11 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildSubNutrient(
-                  'Cíl / den',
+                  'Goal / day'.tr(context),
                   '${proto.targetDailyCarbsGrams.round()} g',
-                  '${proto.dailyCarbsPerKg}g na kg',
+                  '{g}g per kg'
+                      .tr(context)
+                      .replaceAll('{g}', '${proto.dailyCarbsPerKg}'),
                 ),
                 Container(
                   width: 1,
@@ -658,9 +669,9 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                   color: Colors.black.withValues(alpha: 0.08),
                 ),
                 _buildSubNutrient(
-                  'Snídaně (3h před)',
+                  'Breakfast (3h pre)'.tr(context),
                   '${proto.preRaceBreakfastCarbsGrams.round()} g',
-                  'lehké sacharidy',
+                  'simple carbs'.tr(context),
                 ),
               ],
             ),
@@ -898,18 +909,18 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
-              Icon(
+            children: [
+              const Icon(
                 Icons.lightbulb_outline_rounded,
                 color: Color(0xFF007AFF),
                 size: 16,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               SemanticHeading(
                 level: 2,
                 child: Text(
-                  'ZLATÁ PRAVIDLA ZÁVODNÍHO DNE',
-                  style: TextStyle(
+                  'RACE DAY GOLDEN RULES'.tr(context),
+                  style: const TextStyle(
                     color: AppTheme.accessibleBlue,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,

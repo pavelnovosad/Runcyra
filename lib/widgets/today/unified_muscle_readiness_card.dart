@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/nutrition/race_fueling_service.dart';
 import '../../theme/app_theme.dart';
@@ -73,15 +74,15 @@ class _UnifiedMuscleReadinessCardState
     if (lowerPct >= 70) {
       statusColor = const Color(0xFFB91C1C);
       statusIcon = Icons.warning_amber_rounded;
-      statusLabel = 'Vysoká';
+      statusLabel = 'High'.tr(context);
     } else if (lowerPct >= 50) {
       statusColor = const Color(0xFF92400E);
       statusIcon = Icons.info_outline_rounded;
-      statusLabel = 'Střední';
+      statusLabel = 'Medium'.tr(context);
     } else {
       statusColor = const Color(0xFF166534);
       statusIcon = Icons.check_circle_outline_rounded;
-      statusLabel = 'Nízká';
+      statusLabel = 'Low'.tr(context);
     }
 
     return CyraFocusableTap(
@@ -117,13 +118,13 @@ class _UnifiedMuscleReadinessCardState
                   child: Icon(statusIcon, color: statusColor, size: 18),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Svalová únava (Běh + Posilovna)',
-                        style: TextStyle(
+                        'Muscle fatigue (Run + Gym)'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellText,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -131,8 +132,8 @@ class _UnifiedMuscleReadinessCardState
                         ),
                       ),
                       Text(
-                        'Jednotný 72h atlas zatížení dolních končetin',
-                        style: TextStyle(
+                        'Unified 72h lower-body load atlas'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 11.5,
                         ),
@@ -169,9 +170,10 @@ class _UnifiedMuscleReadinessCardState
             ),
             const SizedBox(height: 10),
             if (topMuscles.isEmpty)
-              const Text(
-                'Žádná akumulovaná únava za posledních 72 h — nohy jsou plně připravené. Klepnutím otevřeš 3D svalový atlas.',
-                style: TextStyle(
+              Text(
+                'No accumulated fatigue over the last 72 h — legs are ready to go. Tap to open the 3D muscle atlas.'
+                    .tr(context),
+                style: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 12,
                   height: 1.38,
@@ -237,7 +239,16 @@ class _UnifiedMuscleReadinessCardState
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
-                        '+${fueling.extraCarbsGrams.toInt()} g sacharidů • +${fueling.extraFluidMl.toInt()} ml tekutin pro dnešní regeneraci',
+                        '+{carbs} g carbs • +{fluid} ml fluids for today\'s recovery'
+                            .tr(context)
+                            .replaceAll(
+                              '{carbs}',
+                              '${fueling.extraCarbsGrams.toInt()}',
+                            )
+                            .replaceAll(
+                              '{fluid}',
+                              '${fueling.extraFluidMl.toInt()}',
+                            ),
                         style: const TextStyle(
                           color: Color(0xFF1C1C1E),
                           fontSize: 11.5,

@@ -141,9 +141,9 @@ class _PaceAndSplitCalculatorModalState
                   Semantics(
                     header: true,
                     headingLevel: 2,
-                    child: const Text(
-                      'Kalkulačka tempa & mezičasů',
-                      style: TextStyle(
+                    child: Text(
+                      'Pace & Split Calculator'.tr(context),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -162,9 +162,11 @@ class _PaceAndSplitCalculatorModalState
                   ),
                 ],
               ),
-              const Text(
-                'Zvol cíl a okamžitě získej potřebné tempo a rozpis kilometrů',
-                style: TextStyle(color: _textSecondary, fontSize: 12),
+              Text(
+                'Pick a goal to instantly get required pace and split times'.tr(
+                  context,
+                ),
+                style: const TextStyle(color: _textSecondary, fontSize: 12),
               ),
               const SizedBox(height: 16),
 
@@ -202,8 +204,8 @@ class _PaceAndSplitCalculatorModalState
     final presets = [
       {'label': isImp ? '3.1 mi' : '5 km', 'dist': 5.0},
       {'label': isImp ? '6.2 mi' : '10 km', 'dist': 10.0},
-      {'label': 'Půlmaraton', 'dist': 21.0975},
-      {'label': 'Maraton', 'dist': 42.195},
+      {'label': 'Half Marathon'.tr(context), 'dist': 21.0975},
+      {'label': 'Marathon'.tr(context), 'dist': 42.195},
     ];
 
     return SingleChildScrollView(
@@ -292,9 +294,9 @@ class _PaceAndSplitCalculatorModalState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'CÍLOVÝ ČAS',
-            style: TextStyle(
+          Text(
+            'TARGET TIME'.tr(context),
+            style: const TextStyle(
               color: _textSecondary,
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
@@ -306,7 +308,7 @@ class _PaceAndSplitCalculatorModalState
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               _buildTimeUnitStepper(
-                label: 'HOD',
+                label: 'HRS'.tr(context),
                 value: _hours,
                 min: 0,
                 max: 23,
@@ -487,9 +489,9 @@ class _PaceAndSplitCalculatorModalState
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'POŽADOVANÉ PRŮMĚRNÉ TEMPO',
-                style: TextStyle(
+              Text(
+                'REQUIRED AVERAGE PACE'.tr(context),
+                style: const TextStyle(
                   color: _brandOrange,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
@@ -560,15 +562,18 @@ class _PaceAndSplitCalculatorModalState
       explicitChildNodes: true,
       child: Row(
         children: [
-          _buildStrategyChip(title: 'Rovnoměrné', strategy: SplitStrategy.even),
+          _buildStrategyChip(
+            title: 'Even splits'.tr(context),
+            strategy: SplitStrategy.even,
+          ),
           const SizedBox(width: 6),
           _buildStrategyChip(
-            title: 'Negativní (-1.5%)',
+            title: 'Negative (-1.5%)'.tr(context),
             strategy: SplitStrategy.negativeSplit,
           ),
           const SizedBox(width: 6),
           _buildStrategyChip(
-            title: 'Konzervativní',
+            title: 'Conservative'.tr(context),
             strategy: SplitStrategy.conservativeStart,
           ),
         ],
@@ -722,13 +727,13 @@ class _PaceAndSplitCalculatorModalState
             HapticFeedback.lightImpact();
             final units = UnitPreferencesService.instance;
             final summary =
-                'Cíl: ${units.formatDistance(_distanceKm, decimals: 1)} za ${_hours > 0 ? '$_hours h ' : ''}$_minutes min $_seconds s\n'
-                'Požadované tempo: ${units.formatPaceSecondsPerKm(_paceSecondsPerKm)} (${units.speedInPreferredUnit(_speedKmh).toStringAsFixed(1)} ${units.speedUnit})';
+                '${'Goal'.tr(context)}: ${units.formatDistance(_distanceKm, decimals: 1)} in ${_hours > 0 ? '$_hours h ' : ''}$_minutes min $_seconds s\n'
+                '${'Required pace'.tr(context)}: ${units.formatPaceSecondsPerKm(_paceSecondsPerKm)} (${units.speedInPreferredUnit(_speedKmh).toStringAsFixed(1)} ${units.speedUnit})';
             Clipboard.setData(ClipboardData(text: summary));
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                backgroundColor: Color(0xFF1E1E22),
-                content: Text('Rozpis tempa zkopírován do schránky'),
+              SnackBar(
+                backgroundColor: const Color(0xFF1E1E22),
+                content: Text('Pace splits copied to clipboard'.tr(context)),
               ),
             );
           },
@@ -762,9 +767,9 @@ class _PaceAndSplitCalculatorModalState
                 );
               },
               icon: const Icon(Icons.play_arrow_rounded, size: 22),
-              label: const Text(
-                'Běžet s tímto tempem',
-                style: TextStyle(
+              label: Text(
+                'Run at this pace'.tr(context),
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.2,

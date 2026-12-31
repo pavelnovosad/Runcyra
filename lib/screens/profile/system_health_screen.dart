@@ -108,9 +108,10 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        title: const Text('Vymazat MetricKit outbox?'),
-        content: const Text(
-          'Tato akce nevratně odstraní lokální frontu telemetrických záznamů.',
+        title: Text('Clear MetricKit outbox?'.tr(dlgCtx)),
+        content: Text(
+          'This action permanently deletes the local queue of telemetry records.'
+              .tr(dlgCtx),
         ),
         actions: [
           TextButton(
@@ -122,7 +123,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
             style: TextButton.styleFrom(
               foregroundColor: const Color(0xFFB91C1C),
             ),
-            child: const Text('Vymazat'),
+            child: Text('Clear'.tr(dlgCtx)),
           ),
         ],
       ),

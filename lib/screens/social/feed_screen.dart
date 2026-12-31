@@ -40,7 +40,7 @@ class _FeedScreenState extends State<FeedScreen> {
   List<FeedActivityEntry> _allActivities = const [];
   bool _isInitialLoading = true;
   String? _activeCommentActivityId;
-  int _selectedFilter = 0; // 0: Vše, 1: Běhy, 2: Oblíbené
+  int _selectedFilter = 0; // 0: All, 1: Runs, 2: Favorites
   bool _isRefreshing = false;
 
   @override
@@ -110,9 +110,9 @@ class _FeedScreenState extends State<FeedScreen> {
     required int favCount,
   }) {
     final filters = [
-      (label: 'Vše', count: totalCount),
-      (label: 'Běhy', count: runCount),
-      (label: 'Oblíbené', count: favCount),
+      (label: 'All'.tr(context), count: totalCount),
+      (label: 'Runs'.tr(context), count: runCount),
+      (label: 'Favorites'.tr(context), count: favCount),
     ];
 
     return Padding(
@@ -241,7 +241,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 liveRegion: true,
                 child: Text(
                   hasAnyActivities
-                      ? 'V tomto filtru zatím nic není'
+                      ? 'Nothing in this filter yet'.tr(context)
                       : 'No activities yet.'.tr(),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -253,9 +253,10 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                hasAnyActivities
-                    ? 'Zkus přepnout filtr nebo zobrazit všechny aktivity.'
-                    : 'Jakmile dokončíš trénink nebo propojíš přátele, aktivity se objeví zde.',
+                (hasAnyActivities
+                        ? 'Try switching the filter or showing all activities.'
+                        : 'Once you finish a workout or connect friends, activities will appear here.')
+                    .tr(context),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppTheme.shellMuted,
@@ -291,9 +292,10 @@ class _FeedScreenState extends State<FeedScreen> {
                         }
                       : (_isRefreshing ? null : _handleRefresh),
                   child: Text(
-                    hasAnyActivities
-                        ? 'Zobrazit vše'
-                        : (_isRefreshing ? 'Načítám...' : 'Obnovit feed'),
+                    (hasAnyActivities
+                            ? 'Show all'
+                            : (_isRefreshing ? 'Loading...' : 'Refresh feed'))
+                        .tr(context),
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -775,7 +777,7 @@ class _ActivityCard extends StatelessWidget {
                           children: [
                             if (hasTonnage)
                               _StatItem(
-                                label: 'Tonáž',
+                                label: 'Volume'.tr(context),
                                 value: units.formatWeight(
                                   activity.tonnageKg!,
                                   decimals: 0,
@@ -794,9 +796,11 @@ class _ActivityCard extends StatelessWidget {
                               value: _formatDuration(activity.duration),
                             ),
                             _StatItem(
-                              label: hasTonnage ? 'Typ' : 'Avg Pace'.tr(),
+                              label: hasTonnage
+                                  ? 'Type'.tr(context)
+                                  : 'Avg Pace'.tr(),
                               value: hasTonnage
-                                  ? 'Síla'
+                                  ? 'Strength'.tr(context)
                                   : (!isImperial &&
                                             activity.averagePaceLabel != null
                                         ? activity.averagePaceLabel!

@@ -169,11 +169,11 @@ void main() {
       expect(find.text('Pavel Novosad'), findsOneWidget);
       expect(find.text('SK Čtyři Dvory'), findsOneWidget);
       expect(
-        find.text('Ukaž kamarádovi na stadionu pro okamžité propojení'),
+        find.text('Show a friend at the track to connect instantly'),
         findsOneWidget,
       );
-      expect(find.text('Sdílet odkaz na profil'), findsOneWidget);
-      expect(find.text('Skenovat'), findsOneWidget);
+      expect(find.text('Share profile link'), findsOneWidget);
+      expect(find.text('Scan'), findsOneWidget);
     });
 
     testWidgets(
@@ -194,16 +194,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Sleduji'), findsOneWidget);
-        expect(find.text('Sledující'), findsOneWidget);
-        expect(find.text('Zatím nikoho nesledujete.'), findsOneWidget);
+        expect(find.text('Following'), findsOneWidget);
+        expect(find.text('Followers'), findsOneWidget);
+        expect(find.text('You are not following anyone yet.'), findsOneWidget);
         expect(find.text('Petr Svoboda'), findsNothing);
 
         // Switch to Followers tab (Sledující)
-        await tester.tap(find.text('Sledující'));
+        await tester.tap(find.text('Followers'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Zatím nemáte žádné sledující.'), findsOneWidget);
+        expect(find.text('You have no followers yet.'), findsOneWidget);
       },
     );
 
@@ -226,17 +226,17 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Sleduji'), findsOneWidget);
-        expect(find.text('Sledující'), findsOneWidget);
+        expect(find.text('Following'), findsOneWidget);
+        expect(find.text('Followers'), findsOneWidget);
         expect(find.text('Petr Svoboda'), findsOneWidget);
-        expect(find.text('Živé sledování'), findsWidgets);
+        expect(find.text('Live tracking'), findsWidgets);
 
         // Open menu and unfollow
         await tester.tap(find.byIcon(Icons.more_vert_rounded));
         await tester.pumpAndSettle();
 
-        expect(find.text('Zrušit sledování'), findsOneWidget);
-        await tester.tap(find.text('Zrušit sledování'));
+        expect(find.text('Unfollow'), findsOneWidget);
+        await tester.tap(find.text('Unfollow'));
         await tester.pumpAndSettle();
 
         expect(find.byType(AlertDialog), findsOneWidget);
@@ -251,7 +251,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Petr Svoboda'), findsNothing);
-        expect(find.text('Zatím nikoho nesledujete.'), findsOneWidget);
+        expect(find.text('You are not following anyone yet.'), findsOneWidget);
       },
     );
 
@@ -283,8 +283,8 @@ void main() {
         await tester.tap(find.byIcon(Icons.more_vert_rounded));
         await tester.pumpAndSettle();
 
-        expect(find.text('Odebrat sledujícího'), findsOneWidget);
-        await tester.tap(find.text('Odebrat sledujícího'));
+        expect(find.text('Remove follower'), findsOneWidget);
+        await tester.tap(find.text('Remove follower'));
         await tester.pumpAndSettle();
 
         expect(find.byType(AlertDialog), findsOneWidget);
@@ -299,7 +299,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Tereza Dvořáková'), findsNothing);
-        expect(find.text('Zatím nemáte žádné sledující.'), findsOneWidget);
+        expect(find.text('You have no followers yet.'), findsOneWidget);
       },
     );
   });

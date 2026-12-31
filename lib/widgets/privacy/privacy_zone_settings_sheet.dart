@@ -84,14 +84,14 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        throw Exception('Lokalizační služby jsou vypnuté.');
+        throw Exception('Location services are disabled.'.tr());
       }
 
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          throw Exception('Oprávnění k poloze bylo zamítnuto.');
+          throw Exception('Location permission was denied.'.tr());
         }
       }
 
@@ -122,7 +122,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
       HapticService.error();
       ScaffoldMessenger.of(context).showSnackBar(
         CyraSnackBar.build(
-          message: 'Můžete mít maximálně 3 bezpečné zóny.',
+          message: 'You can have at most 3 privacy zones.'.tr(context),
           backgroundColor: const Color(0xFFFF453A),
         ),
       );
@@ -149,7 +149,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
       HapticService.success();
       setState(() {
         // Reset form for potential next zone
-        _nameController.text = 'Práce';
+        _nameController.text = 'Work'.tr(context);
         _selectedType = PrivacyZoneType.work;
       });
     }
@@ -242,9 +242,9 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                             Semantics(
                               header: true,
                               headingLevel: 2,
-                              child: const Text(
-                                'Bezpečnostní zóna 100 m',
-                                style: TextStyle(
+                              child: Text(
+                                '100m Privacy Zone'.tr(context),
+                                style: const TextStyle(
                                   fontFamily: 'SF Pro Display',
                                   fontSize: 19,
                                   fontWeight: FontWeight.w700,
@@ -254,7 +254,16 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                               ),
                             ),
                             Text(
-                              '${_service.zones.length}/${PrivacyGeofenceService.maxZonesLimit} aktivních zón (Domov, Práce, Škola)',
+                              '{count}/{max} active zones (Home, Work, School)'
+                                  .tr(context)
+                                  .replaceAll(
+                                    '{count}',
+                                    '${_service.zones.length}',
+                                  )
+                                  .replaceAll(
+                                    '{max}',
+                                    '${PrivacyGeofenceService.maxZonesLimit}',
+                                  ),
                               style: TextStyle(
                                 fontFamily: 'SF Pro Text',
                                 fontSize: 13,
@@ -300,7 +309,8 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Dokud jste uvnitř zóny, živý stream nepřenáší GPS a při uložení se prvních i posledních 100 m trasy odmaže.',
+                            'While inside the zone, live tracking hides GPS and the first and last 100 m of saved routes are trimmed.'
+                                .tr(context),
                             style: TextStyle(
                               fontFamily: 'SF Pro Text',
                               fontSize: 12,
@@ -528,9 +538,10 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                               size: 18,
                             ),
                       label: Text(
-                        _isLoadingGps
-                            ? 'Zaměřuji satelity...'
-                            : '📍 Zde jsem doma (Nastavit z aktuální polohy)',
+                        (_isLoadingGps
+                                ? 'Acquiring satellites...'
+                                : '📍 I am home here (Use current location)')
+                            .tr(context),
                         style: const TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 14,
@@ -641,9 +652,9 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Velikost bezpečnostního okruhu',
-                        style: TextStyle(
+                      Text(
+                        'Privacy zone radius'.tr(context),
+                        style: const TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
@@ -660,7 +671,9 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${_radiusMeters.round()} metrů',
+                          '{m} meters'
+                              .tr(context)
+                              .replaceAll('{m}', '${_radiusMeters.round()}'),
                           style: const TextStyle(
                             fontFamily: 'SF Pro Display',
                             fontSize: 13,
@@ -720,7 +733,14 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                           size: 19,
                         ),
                         label: Text(
-                          'Uložit zónu (${_nameController.text.trim().isEmpty ? _selectedType.label : _nameController.text.trim()})',
+                          'Save zone ({name})'
+                              .tr(context)
+                              .replaceAll(
+                                '{name}',
+                                _nameController.text.trim().isEmpty
+                                    ? _selectedType.label
+                                    : _nameController.text.trim(),
+                              ),
                           style: const TextStyle(
                             fontFamily: 'SF Pro Text',
                             fontSize: 15,
@@ -744,9 +764,9 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                   const SizedBox(height: 22),
 
                   // Saved Zones List
-                  const Text(
-                    'Uložené bezpečné zóny',
-                    style: TextStyle(
+                  Text(
+                    'Saved privacy zones'.tr(context),
+                    style: const TextStyle(
                       fontFamily: 'SF Pro Display',
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -763,7 +783,8 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        'Zatím nemáte nastavenou žádnou bezpečnou zónu.\nKlikněte na „Zde jsem doma“ výše.',
+                        'No privacy zones set yet.\nTap "I am home here" above.'
+                            .tr(context),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: 'SF Pro Text',
@@ -827,7 +848,19 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Okruh ${zone.radiusMeters.round()} m • ${zone.isEnabled ? 'Aktivní ochrana' : 'Pozastaveno'}',
+                                    'Radius {m} m • {status}'
+                                        .tr(context)
+                                        .replaceAll(
+                                          '{m}',
+                                          '${zone.radiusMeters.round()}',
+                                        )
+                                        .replaceAll(
+                                          '{status}',
+                                          (zone.isEnabled
+                                                  ? 'Active protection'
+                                                  : 'Paused')
+                                              .tr(context),
+                                        ),
                                     style: TextStyle(
                                       fontFamily: 'SF Pro Text',
                                       fontSize: 12,

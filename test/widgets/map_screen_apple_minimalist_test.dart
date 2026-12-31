@@ -278,8 +278,8 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('ÚZEMÍ UKRADENO SOUPEŘI!'), findsOneWidget);
         expect(find.text('Letenské sady'), findsOneWidget);
-        expect(find.text('Impérium 2× (+10 % bonus)'), findsOneWidget);
-        expect(find.text('Sdílet kartu'), findsOneWidget);
+        expect(find.text('Empire 2× (+10% bonus)'), findsOneWidget);
+        expect(find.text('Share card'), findsOneWidget);
       },
     );
 

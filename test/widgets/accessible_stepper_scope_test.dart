@@ -98,7 +98,7 @@ void main() {
       );
       final hod = nodes
           .map((n) => n.getSemanticsData())
-          .where((d) => d.label == 'HOD')
+          .where((d) => d.label == 'HRS')
           .toList();
       expect(hod, isNotEmpty);
       expect(hod.first.hasAction(SemanticsAction.decrease), isFalse);

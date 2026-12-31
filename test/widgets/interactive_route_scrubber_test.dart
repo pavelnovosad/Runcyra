@@ -49,10 +49,10 @@ void main() {
         );
 
         // Verify UI elements are present
-        expect(find.text('PROFIL TRASY & OKAMŽITÁ TELEMETRIE'), findsOneWidget);
-        expect(find.text('VZDL.'), findsOneWidget);
-        expect(find.text('VÝŠKA'), findsOneWidget);
-        expect(find.text('TEMPO'), findsOneWidget);
+        expect(find.text('ROUTE PROFILE & LIVE TELEMETRY'), findsOneWidget);
+        expect(find.text('DIST.'), findsOneWidget);
+        expect(find.text('ELEV.'), findsOneWidget);
+        expect(find.text('PACE'), findsOneWidget);
         expect(find.text('GAP'), findsOneWidget);
 
         // Simulate dragging across the canvas

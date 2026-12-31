@@ -26,9 +26,9 @@ class BiofeedbackSystemHub extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Biometrická telemetrie & Signály',
-                style: TextStyle(
+              Text(
+                'Biometric telemetry & signals'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF1C1C1E),
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -36,9 +36,11 @@ class BiofeedbackSystemHub extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              const Text(
-                'Senzorická data, variabilita srdečního tepu a metabolická rovnováha',
-                style: TextStyle(
+              Text(
+                'Sensor data, heart rate variability, and metabolic balance'.tr(
+                  context,
+                ),
+                style: const TextStyle(
                   color: Color(0xFF6E6E73),
                   fontSize: 12,
                   height: 1.35,

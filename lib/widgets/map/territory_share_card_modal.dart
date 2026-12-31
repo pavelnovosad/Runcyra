@@ -109,8 +109,18 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
           final pngBytes = byteData.buffer.asUint8List();
           final t = widget.territory;
           final caption = widget.stolenAreaM2 > 0
-              ? 'Obsazeno ${t.name} (${t.formattedArea}) a ukradeno ${formatTerritoryArea(widget.stolenAreaM2)} v Runcyra!'
-              : 'Moje území ${t.name} (${t.formattedArea}) v Runcyra!';
+              ? 'Claimed {name} ({area}) and stole {stolen} on Runcyra!'
+                    .tr()
+                    .replaceAll('{name}', t.name)
+                    .replaceAll('{area}', t.formattedArea)
+                    .replaceAll(
+                      '{stolen}',
+                      formatTerritoryArea(widget.stolenAreaM2),
+                    )
+              : 'My territory {name} ({area}) on Runcyra!'
+                    .tr()
+                    .replaceAll('{name}', t.name)
+                    .replaceAll('{area}', t.formattedArea);
           await SharePlus.instance.share(
             ShareParams(
               files: [
@@ -128,8 +138,8 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(
-            content: Text('Sdílení karty se nepodařilo připravit.'),
+          SnackBar(
+            content: Text('Could not prepare share card.'.tr()),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -263,12 +273,12 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                                       size: 13,
                                     ),
                                     const SizedBox(width: 5),
-                                    const Flexible(
+                                    Flexible(
                                       child: Text(
-                                        'RUNCYRA • ÚZEMÍ',
+                                        'RUNCYRA • TERRITORY'.tr(context),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w800,
@@ -384,7 +394,13 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                               ),
                             ),
                             child: Text(
-                              'Impérium ${t.mergedZoneCount}× (+${t.empireBonusPercent} % bonus)',
+                              'Empire {count}× (+{pct}% bonus)'
+                                  .tr(context)
+                                  .replaceAll('{count}', '${t.mergedZoneCount}')
+                                  .replaceAll(
+                                    '{pct}',
+                                    '${t.empireBonusPercent}',
+                                  ),
                               style: const TextStyle(
                                 color: Color(0xFFFCD34D),
                                 fontSize: 11.5,
@@ -422,7 +438,7 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    'Ukradeno +${formatTerritoryArea(widget.stolenAreaM2)}${widget.affectedRivals.isNotEmpty ? ' (${widget.affectedRivals.join(', ')})' : ''}',
+                                    '${'Stolen +{area}'.tr(context).replaceAll('{area}', formatTerritoryArea(widget.stolenAreaM2))}${widget.affectedRivals.isNotEmpty ? ' (${widget.affectedRivals.join(', ')})' : ''}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -460,9 +476,9 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                             AppTheme.controlBorder,
                           ),
                         ),
-                    child: const Text(
-                      'Zavřít',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    child: Text(
+                      'Close'.tr(context),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -493,7 +509,7 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                           )
                         : const Icon(Icons.ios_share_rounded, size: 18),
                     label: Text(
-                      _isSharing ? 'Připravuji...' : 'Sdílet kartu',
+                      (_isSharing ? 'Preparing...' : 'Share card').tr(context),
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),

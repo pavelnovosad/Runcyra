@@ -123,8 +123,8 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                         explicitChildNodes: true,
                         child: Row(
                           children: [
-                            _buildTabItem(0, 'Sleduji'),
-                            _buildTabItem(1, 'Sledující'),
+                            _buildTabItem(0, 'Following'.tr(context)),
+                            _buildTabItem(1, 'Followers'.tr(context)),
                           ],
                         ),
                       ),
@@ -202,12 +202,12 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                   },
                   style: const TextStyle(color: Colors.white, fontSize: 13.5),
                   decoration: InputDecoration(
-                    labelText: 'Filtrovat kamarády',
+                    labelText: 'Filter friends'.tr(context),
                     labelStyle: TextStyle(
                       color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 11.5,
                     ),
-                    hintText: 'Filtrovat kamarády...',
+                    hintText: 'Filter friends...'.tr(context),
                     hintStyle: TextStyle(
                       color: AppTheme.textMuted,
                       fontSize: 13,
@@ -267,8 +267,9 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                           _filter.isNotEmpty
                               ? 'No results found'.tr(context)
                               : (_selectedTab == 0
-                                    ? 'Zatím nikoho nesledujete.'
-                                    : 'Zatím nemáte žádné sledující.'),
+                                        ? 'You are not following anyone yet.'
+                                        : 'You have no followers yet.')
+                                    .tr(context),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.5),
                             fontSize: 14,
@@ -426,7 +427,7 @@ class _FriendTile extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Živé sledování',
+                'Live tracking'.tr(context),
                 style: TextStyle(
                   color: athlete.canViewLiveTraining
                       ? const Color(0xFFFF5A36)
@@ -443,7 +444,9 @@ class _FriendTile extends StatelessWidget {
                   Transform.scale(
                     scale: 0.7,
                     child: Semantics(
-                      label: 'Živé sledování: ${athlete.name}',
+                      label: 'Live tracking: {name}'
+                          .tr(context)
+                          .replaceAll('{name}', athlete.name),
                       child: CupertinoSwitch(
                         value: athlete.canViewLiveTraining,
                         activeTrackColor: const Color(0xFFFF5A36),
@@ -477,9 +480,11 @@ class _FriendTile extends StatelessWidget {
                         final confirmed = await showDialog<bool>(
                           context: context,
                           builder: (dlgCtx) => AlertDialog(
-                            title: const Text('Přestat sledovat?'),
+                            title: Text('Unfollow?'.tr(dlgCtx)),
                             content: Text(
-                              'Opravdu chceš přestat sledovat uživatele ${athlete.name}?',
+                              'Are you sure you want to unfollow {name}?'
+                                  .tr(dlgCtx)
+                                  .replaceAll('{name}', athlete.name),
                             ),
                             actions: [
                               TextButton(
@@ -491,7 +496,7 @@ class _FriendTile extends StatelessWidget {
                                 style: TextButton.styleFrom(
                                   foregroundColor: const Color(0xFFB91C1C),
                                 ),
-                                child: const Text('Přestat sledovat'),
+                                child: Text('Unfollow'.tr(dlgCtx)),
                               ),
                             ],
                           ),
@@ -537,19 +542,19 @@ class _FriendTile extends StatelessWidget {
                     },
                     itemBuilder: (context) => [
                       if (!isFollowerTab)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'unfollow',
                           child: Row(
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.person_remove_rounded,
                                 size: 16,
                                 color: Colors.white70,
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Text(
-                                'Zrušit sledování',
-                                style: TextStyle(
+                                'Unfollow'.tr(context),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 13,
                                 ),
@@ -558,19 +563,19 @@ class _FriendTile extends StatelessWidget {
                           ),
                         )
                       else
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'remove_follower',
                           child: Row(
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.person_remove_rounded,
                                 size: 16,
                                 color: Colors.white70,
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Text(
-                                'Odebrat sledujícího',
-                                style: TextStyle(
+                                'Remove follower'.tr(context),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 13,
                                 ),

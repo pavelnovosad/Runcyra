@@ -19,7 +19,7 @@ class EventHubScreen extends StatefulWidget {
     super.key,
     this.entries = const [],
     this.scheduledSessions = const [],
-    this.discipline = 'Běh',
+    this.discipline = 'Running',
   });
 
   final List<TopListEntry> entries;

@@ -157,12 +157,16 @@ class ShopToolbar extends StatelessWidget {
                     cursorColor: ShopTokens.cyan,
                     decoration: InputDecoration(
                       isDense: true,
-                      labelText: 'Hledat v ${piecesLocative(resultCount)}',
+                      labelText: 'Search in {count}'
+                          .tr(context)
+                          .replaceAll('{count}', piecesLocative(resultCount)),
                       labelStyle: const TextStyle(
                         color: ShopTokens.sub,
                         fontSize: 12,
                       ),
-                      hintText: 'Hledat v ${piecesLocative(resultCount)}…',
+                      hintText: 'Search in {count}…'
+                          .tr(context)
+                          .replaceAll('{count}', piecesLocative(resultCount)),
                       hintStyle: const TextStyle(
                         color: ShopTokens.sub,
                         fontSize: 13,
@@ -175,7 +179,7 @@ class ShopToolbar extends StatelessWidget {
                       suffixIcon: controller.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Vymazat hledání',
+                              tooltip: 'Clear search'.tr(context),
                               icon: const Icon(
                                 Icons.close,
                                 color: ShopTokens.sub,
@@ -220,7 +224,7 @@ class ShopToolbar extends StatelessWidget {
           child: Row(
             children: [
               _Chip(
-                label: 'Na co mám',
+                label: 'Affordable'.tr(context),
                 icon: Icons.savings_outlined,
                 active: onlyAffordable,
                 isBooleanToggle: true,
@@ -228,7 +232,7 @@ class ShopToolbar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               _Chip(
-                label: 'Vlastněné',
+                label: 'Owned'.tr(context),
                 icon: Icons.inventory_2_outlined,
                 active: onlyOwned,
                 isBooleanToggle: true,
@@ -236,7 +240,7 @@ class ShopToolbar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               _Chip(
-                label: 'Sleduji',
+                label: 'Watching'.tr(context),
                 icon: Icons.bookmark_border,
                 active: onlyWishlist,
                 isBooleanToggle: true,
@@ -252,7 +256,7 @@ class ShopToolbar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _Chip(
-                        label: 'Vše',
+                        label: 'All'.tr(context),
                         active: activeCategory == null,
                         onTap: () => onCategorySelected(null),
                       ),
@@ -360,7 +364,7 @@ class _SortButton extends StatelessWidget {
     return PopupMenuButton<ShopSort>(
       onSelected: onChanged,
       color: const Color(0xFF0D1420),
-      tooltip: 'Řazení',
+      tooltip: 'Sort'.tr(context),
       itemBuilder: (context) => [
         for (final entry in kSortLabel.entries)
           PopupMenuItem(
@@ -487,23 +491,24 @@ class ShopEmptyState extends StatelessWidget {
           Semantics(
             liveRegion: true,
             container: true,
-            child: const Column(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Tomuhle filtru nic neodpovídá',
+                  'Nothing matches this filter'.tr(context),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: ShopTokens.text,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
-                  'Zkus jiný pult, zrušit filtry nebo hledat jinak.',
+                  'Try another section, clear filters, or search differently.'
+                      .tr(context),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: ShopTokens.sub,
                     fontSize: 12.5,
                     height: 1.5,
@@ -516,9 +521,9 @@ class ShopEmptyState extends StatelessWidget {
           TextButton.icon(
             onPressed: onReset,
             icon: const Icon(Icons.refresh, size: 16, color: ShopTokens.cyan),
-            label: const Text(
-              'Zrušit filtry',
-              style: TextStyle(color: ShopTokens.cyan),
+            label: Text(
+              'Clear filters'.tr(context),
+              style: const TextStyle(color: ShopTokens.cyan),
             ),
           ),
         ],

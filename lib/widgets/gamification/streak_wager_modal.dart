@@ -120,9 +120,9 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                       Semantics(
                         header: true,
                         headingLevel: 2,
-                        child: const Text(
-                          'Sázka na disciplínu',
-                          style: TextStyle(
+                        child: Text(
+                          'Discipline wager'.tr(context),
+                          style: const TextStyle(
                             fontFamily: 'SF Pro Display',
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -132,7 +132,9 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Zavaž se k tréninkům a zdvojnásob své XP',
+                        'Commit to your workouts and double your XP'.tr(
+                          context,
+                        ),
                         style: TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 12.5,
@@ -147,9 +149,9 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
             const SizedBox(height: 22),
 
             // Workouts Target Selector
-            const Text(
-              'Kolik tréninků tento týden dokončíš?',
-              style: TextStyle(
+            Text(
+              'How many workouts will you finish this week?'.tr(context),
+              style: const TextStyle(
                 fontFamily: 'SF Pro Display',
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
@@ -190,7 +192,9 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                         ),
                         child: Center(
                           child: Text(
-                            '$count běhy',
+                            '{count} runs'
+                                .tr(context)
+                                .replaceAll('{count}', '$count'),
                             style: TextStyle(
                               fontFamily: 'SF Pro Display',
                               fontSize: 13,
@@ -215,9 +219,9 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Výše sázky v XP',
-                  style: TextStyle(
+                Text(
+                  'XP wager amount'.tr(context),
+                  style: const TextStyle(
                     fontFamily: 'SF Pro Display',
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -225,7 +229,9 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                   ),
                 ),
                 Text(
-                  'Máš ${widget.profile.totalXp} XP',
+                  'You have {xp} XP'
+                      .tr(context)
+                      .replaceAll('{xp}', '${widget.profile.totalXp}'),
                   style: TextStyle(
                     fontFamily: 'SF Pro Text',
                     fontSize: 12,
@@ -318,7 +324,9 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Při splnění $_selectedWorkouts tréninků:',
+                        'If you finish {count} workouts:'
+                            .tr(context)
+                            .replaceAll('{count}', '$_selectedWorkouts'),
                         style: TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 13,
@@ -342,7 +350,7 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Při nesplnění cíle:',
+                        'If you miss the goal:'.tr(context),
                         style: TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 13,
@@ -372,7 +380,8 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Ztrátová averze zvyšuje úspěšnost udržení disciplíny o více než 35 %.',
+                          'Loss aversion boosts habit consistency by over 35%.'
+                              .tr(context),
                           style: TextStyle(
                             fontFamily: 'SF Pro Text',
                             fontSize: 11.5,
@@ -415,7 +424,10 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                       ),
                     )
                   : Text(
-                      'Vsadit $_selectedStake XP na $_selectedWorkouts tréninků',
+                      'Wager {xp} XP on {count} workouts'
+                          .tr(context)
+                          .replaceAll('{xp}', '$_selectedStake')
+                          .replaceAll('{count}', '$_selectedWorkouts'),
                       style: const TextStyle(
                         fontFamily: 'SF Pro Display',
                         fontSize: 15,
@@ -449,9 +461,11 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
       Navigator.of(context).pop();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nelze uzavřít sázku. Zkontroluj svůj stav XP.'),
-          backgroundColor: Color(0xFF1C1C1E),
+        SnackBar(
+          content: Text(
+            'Could not place wager. Check your XP balance.'.tr(context),
+          ),
+          backgroundColor: const Color(0xFF1C1C1E),
         ),
       );
     }

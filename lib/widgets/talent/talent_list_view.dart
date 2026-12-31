@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/talent_node.dart';
 import 'talent_glyph.dart';
 import 'talent_node_card.dart';
@@ -98,15 +99,18 @@ class _Row extends StatelessWidget {
       case TalentNodeState.unlocked:
         return node.maxRank > 1
             ? 'MAX ${node.rank}/${node.maxRank}'
-            : 'AKTIVNÍ';
+            : 'ACTIVE'.tr();
       case TalentNodeState.available:
-        return '${node.nextRankCost} Pt · odemknout';
+        return '{pts} Pt · unlock'.trWith({'pts': node.nextRankCost});
       case TalentNodeState.upgradable:
-        return '${node.nextRankCost} Pt · posílit na ${node.rank + 1}';
+        return '{pts} Pt · upgrade to {rank}'.trWith({
+          'pts': node.nextRankCost,
+          'rank': node.rank + 1,
+        });
       case TalentNodeState.tooExpensive:
-        return 'Chybí body (${node.nextRankCost} Pt)';
+        return 'Need points ({pts} Pt)'.trWith({'pts': node.nextRankCost});
       case TalentNodeState.locked:
-        return 'Zamčeno předchozím uzlem';
+        return 'Locked by previous node'.tr();
     }
   }
 

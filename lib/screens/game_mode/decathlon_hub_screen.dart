@@ -1242,7 +1242,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     ],
                   ),
                   IconButton(
-                    tooltip: 'Zavřít',
+                    tooltip: 'Close'.tr(ctx),
                     icon: const Icon(
                       Icons.close,
                       color: AppTheme.shellMuted,
@@ -1320,7 +1320,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 ListTile(
                   leading: const Icon(Icons.flash_on, color: Color(0xFF0284C7)),
                   title: const Text(
-                    'Ashton Eaton (Londýn 2012 / Eugene)',
+                    'Ashton Eaton (London 2012 / Eugene)',
                     style: TextStyle(color: AppTheme.shellText),
                   ),
                   subtitle: Text(

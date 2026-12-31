@@ -34,9 +34,9 @@ class PriorityLaunchesHub extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Doporučené moduly',
-                style: TextStyle(
+              Text(
+                'Recommended modules'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF1C1C1E),
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -44,9 +44,11 @@ class PriorityLaunchesHub extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              const Text(
-                'Přímé spuštění modulů pro aktuální fázi dne',
-                style: TextStyle(
+              Text(
+                'Launch modules directly for the current phase of your day'.tr(
+                  context,
+                ),
+                style: const TextStyle(
                   color: Color(0xFF6E6E73),
                   fontSize: 12.5,
                   height: 1.35,

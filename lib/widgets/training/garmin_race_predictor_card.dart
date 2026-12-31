@@ -79,19 +79,19 @@ class GarminRacePredictorCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'PŘEDPOVĚĎ ZÁVODNÍCH ČASŮ',
-                          style: TextStyle(
+                          'RACE TIME PREDICTIONS'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF8E8E93),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.6,
                           ),
                         ),
-                        Text(
+                        const Text(
                           'Garmin Race Predictor (VDOT)',
                           style: TextStyle(
                             color: Colors.white,
@@ -191,7 +191,15 @@ class GarminRacePredictorCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Objem: ${UnitPreferencesService.instance.formatDistance(summary.recentWeeklyMileageKm, decimals: 1)} / týden',
+                  'Volume: {dist} / week'
+                      .tr(context)
+                      .replaceAll(
+                        '{dist}',
+                        UnitPreferencesService.instance.formatDistance(
+                          summary.recentWeeklyMileageKm,
+                          decimals: 1,
+                        ),
+                      ),
                   style: const TextStyle(
                     color: Color(0xFF8E8E93),
                     fontSize: 11,
@@ -204,18 +212,18 @@ class GarminRacePredictorCard extends StatelessWidget {
                     HapticService.selection();
                     _showPredictorExplanationModal(context, summary);
                   },
-                  child: const Row(
+                  child: Row(
                     children: [
                       Text(
-                        'Detaily výpočtu',
-                        style: TextStyle(
+                        'Calculation details'.tr(context),
+                        style: const TextStyle(
                           color: Color(0xFF38BDF8),
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      SizedBox(width: 2),
-                      Icon(
+                      const SizedBox(width: 2),
+                      const Icon(
                         Icons.chevron_right_rounded,
                         size: 14,
                         color: Color(0xFF38BDF8),
@@ -359,7 +367,15 @@ class GarminRacePredictorCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Predikce časů je počítána kombinací fyziologické rovnice Jacka Danielse (VDOT) a výkonového zákona únavy Peta Riegela, kalibrovaného na váš reálný 4týdenní běžecký objem (${UnitPreferencesService.instance.formatDistance(summary.recentWeeklyMileageKm, decimals: 1)}/týden).',
+                'Race predictions combine Jack Daniels\' VDOT equation and Pete Riegel\'s fatigue power law, calibrated to your real 4-week running volume ({dist}/week).'
+                    .tr(ctx)
+                    .replaceAll(
+                      '{dist}',
+                      UnitPreferencesService.instance.formatDistance(
+                        summary.recentWeeklyMileageKm,
+                        decimals: 1,
+                      ),
+                    ),
                 style: const TextStyle(
                   color: Color(0xFF8E8E93),
                   fontSize: 13,
@@ -368,17 +384,25 @@ class GarminRacePredictorCard extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               _buildModalMetricRow(
-                'Odhadované VO2max',
+                'Estimated VO2max'.tr(ctx),
                 '${summary.effectiveVo2max.toStringAsFixed(1)} ml/kg/min',
               ),
               const SizedBox(height: 8),
               _buildModalMetricRow(
-                '4týdenní průměr',
-                '${UnitPreferencesService.instance.formatDistance(summary.recentWeeklyMileageKm, decimals: 1)} / týden',
+                '4-week average'.tr(ctx),
+                '{dist} / week'
+                    .tr(ctx)
+                    .replaceAll(
+                      '{dist}',
+                      UnitPreferencesService.instance.formatDistance(
+                        summary.recentWeeklyMileageKm,
+                        decimals: 1,
+                      ),
+                    ),
               ),
               const SizedBox(height: 8),
               _buildModalMetricRow(
-                'Spolehlivost modelu',
+                'Model confidence'.tr(ctx),
                 '${summary.fiveKm.confidencePercent}%',
               ),
               const SizedBox(height: 24),
@@ -393,8 +417,8 @@ class GarminRacePredictorCard extends StatelessWidget {
                     ),
                   ),
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text(
-                    'Rozumím',
+                  child: Text(
+                    'Got it'.tr(ctx),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15,

@@ -71,8 +71,8 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
       SnackBar(
         content: Text(
           _isFollowed
-              ? 'Přidáno do sledovaných atletů'
-              : 'Odebráno ze sledovaných atletů',
+              ? 'Added to followed athletes'.tr(context)
+              : 'Removed from followed athletes'.tr(context),
         ),
       ),
     );
@@ -121,7 +121,7 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Zavřít',
+                      tooltip: 'Close'.tr(context),
                       onPressed: () {
                         HapticService.selection();
                         Navigator.of(context).pop();
@@ -167,7 +167,9 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
                           )
                         : const Icon(Icons.ios_share_rounded),
                     label: Text(
-                      _isSharingCard ? 'Příprava...' : 'Sdílet kartu atleta',
+                      _isSharingCard
+                          ? 'Preparing...'.tr(context)
+                          : 'Share athlete card'.tr(context),
                     ),
                   ),
                 ),
@@ -283,7 +285,7 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
             child: IconButton(
               onPressed: _openAthleteCardStudio,
               icon: const Icon(Icons.ios_share_rounded),
-              tooltip: 'Sdílet kartu atleta',
+              tooltip: 'Share athlete card'.tr(context),
             ),
           ),
           Padding(

@@ -13,15 +13,34 @@ import 'package:athletics_app/widgets/game_mode/shop/equipment_item_art.dart';
 import 'package:athletics_app/widgets/game_mode/shop/shop_cards.dart';
 import 'package:athletics_app/widgets/game_mode/shop/shop_panels.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Widget _host(Widget child) => MaterialApp(theme: ThemeData.dark(), home: child);
+const _csDelegates = <LocalizationsDelegate<dynamic>>[
+  GlobalMaterialLocalizations.delegate,
+  GlobalWidgetsLocalizations.delegate,
+  GlobalCupertinoLocalizations.delegate,
+];
+
+Widget _host(Widget child) => MaterialApp(
+  locale: const Locale('cs'),
+  supportedLocales: AppLocaleController.supportedLocales,
+  localizationsDelegates: _csDelegates,
+  theme: ThemeData.dark(),
+  home: child,
+);
 
 /// Obchod v systémovém zvětšení písma — na tom se dřív rozpadal layout.
 Widget _scaled(Widget child, double scale) => MediaQuery(
   data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-  child: MaterialApp(theme: ThemeData.dark(), home: child),
+  child: MaterialApp(
+    locale: const Locale('cs'),
+    supportedLocales: AppLocaleController.supportedLocales,
+    localizationsDelegates: _csDelegates,
+    theme: ThemeData.dark(),
+    home: child,
+  ),
 );
 
 void main() {
