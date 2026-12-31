@@ -5784,7 +5784,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                  ),
+                  ).withFocusRingSide(),
                 ),
               ],
             ),

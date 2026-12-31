@@ -960,7 +960,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     minimumSize: const Size(double.infinity, 44),
-                  ),
+                  ).withDualContrastFocus().withFocusRingSide(),
                   child: Text(
                     'Calculate Zones'.tr().toUpperCase(),
                     style: const TextStyle(

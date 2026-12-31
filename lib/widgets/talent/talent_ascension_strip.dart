@@ -157,10 +157,14 @@ class _Tier extends StatelessWidget {
 
     return Tooltip(
       message: '${ascension.title}\n${ascension.description}',
+      excludeFromSemantics: true,
       child: CyraFocusableTap(
         useMaterialInk: true,
         expand: true,
-        semanticLabel: ascension.title,
+        semanticLabel: cyraJoinSemanticParts([
+          ascension.title,
+          ascension.description,
+        ]),
         excludeSemantics: true,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),

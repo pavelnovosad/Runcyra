@@ -121,6 +121,7 @@ class _RouteElevationProfileSheetState
                 // Circular close button (IMG_8085.PNG)
                 Tooltip(
                   message: 'Back to itinerary'.tr(context),
+                  excludeFromSemantics: true,
                   child: CyraFocusableTap(
                     useMaterialInk: true,
                     semanticLabel: 'Back to itinerary'.tr(context),

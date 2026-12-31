@@ -534,6 +534,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
                   // Back Button
                   Tooltip(
                     message: 'Back'.tr(context),
+                    excludeFromSemantics: true,
                     child: CyraFocusableTap(
                       semanticLabel: 'Back'.tr(context),
                       onTap: () {
@@ -845,6 +846,7 @@ class _GlassCircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: label,
+      excludeFromSemantics: true,
       child: CyraFocusableTap(
         semanticLabel: label,
         toggled: toggled,

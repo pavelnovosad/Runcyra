@@ -1546,6 +1546,22 @@ class ActivityMonthCalendar extends StatelessWidget {
     final primaryColor = hasTraining
         ? StravaSportPalette.colorFor(sessions.first.activityType)
         : null;
+    final Color cellSurface = isSelected
+        ? Color.alphaBlend(
+            AppTheme.blueAccent.withValues(alpha: 0.12),
+            AppTheme.shellSurface,
+          )
+        : (isToday
+              ? Color.alphaBlend(
+                  StravaSportPalette.runOrange.withValues(alpha: 0.10),
+                  AppTheme.shellSurface,
+                )
+              : (primaryColor != null
+                    ? Color.alphaBlend(
+                        primaryColor.withValues(alpha: 0.08),
+                        AppTheme.shellSurface,
+                      )
+                    : AppTheme.shellBackground));
 
     return CyraFocusableTap(
       selected: isSelected,
@@ -1561,7 +1577,7 @@ class ActivityMonthCalendar extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           color: isSelected
-              ? const Color(0xFF007AFF).withValues(alpha: 0.12)
+              ? AppTheme.blueAccent.withValues(alpha: 0.12)
               : (isToday
                     ? StravaSportPalette.runOrange.withValues(alpha: 0.10)
                     : (primaryColor != null
@@ -1569,7 +1585,7 @@ class ActivityMonthCalendar extends StatelessWidget {
                           : const Color(0xFFF2F2F7))),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF007AFF)
+                ? AppTheme.blueAccent
                 : (isToday
                       ? StravaSportPalette.runOrange.withValues(alpha: 0.75)
                       : (primaryColor != null
@@ -1679,20 +1695,23 @@ class ActivityMonthCalendar extends StatelessWidget {
                             shape: allPlannedDone
                                 ? VisualGlyphShape.checkCircle
                                 : VisualGlyphShape.hollowSquare,
+                            surface: cellSurface,
                           ),
                         if (hasMeals) ...[
                           if (hasPlanned) const SizedBox(width: 2.5),
-                          const _MicroDot(
-                            color: Color(0xFFF59E0B),
+                          _MicroDot(
+                            color: const Color(0xFFF59E0B),
                             shape: VisualGlyphShape.diamond,
+                            surface: cellSurface,
                           ),
                         ],
                         if (hasHydration) ...[
                           if (hasPlanned || hasMeals)
                             const SizedBox(width: 2.5),
-                          const _MicroDot(
-                            color: Color(0xFF38BDF8),
+                          _MicroDot(
+                            color: const Color(0xFF38BDF8),
                             shape: VisualGlyphShape.triangle,
+                            surface: cellSurface,
                           ),
                         ],
                       ],
@@ -1908,17 +1927,22 @@ class _WeekdayHeader extends StatelessWidget {
 class _MicroDot extends StatelessWidget {
   final Color color;
   final VisualGlyphShape shape;
-  const _MicroDot({required this.color, this.shape = VisualGlyphShape.circle});
+  final Color surface;
+  const _MicroDot({
+    required this.color,
+    this.shape = VisualGlyphShape.circle,
+    this.surface = AppTheme.shellBackground,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: VisualGlyphBadge(
         shape: shape,
-        color: AppTheme.resolveLightForeground(
+        color: AppTheme.resolveLightStatusTone(
           color,
-          AppTheme.shellBackground,
-          minRatio: 3.0,
+          surface: surface,
+          isNonText: true,
         ),
         size: 5.5,
         strokeWidth: 1.2,

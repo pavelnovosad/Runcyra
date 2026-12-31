@@ -580,7 +580,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-              ),
+              ).withDualContrastFocus(),
               icon: const Icon(Icons.diamond_rounded, size: 18),
               label: Text(
                 'GET VIP MEMBERSHIP'.tr(),
@@ -754,7 +754,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
-            ),
+            ).withDualContrastFocus(),
             onPressed: adsRemaining > 0 ? _watchRewardedAd : null,
             child: Text(
               adsRemaining > 0 ? 'WATCH'.tr() : 'EXHAUSTED'.tr(),
@@ -968,7 +968,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                ),
+                ).withDualContrastFocus(),
                 icon: _isProcessingPurchase
                     ? SizedBox(
                         width: 16,
@@ -1128,7 +1128,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
-                ),
+                ).withDualContrastFocus(),
                 icon: const Icon(Icons.add_moderator_rounded, size: 16),
                 label: Text(
                   'BUY FOR {gems} 💎'.trWith({'gems': '25'}),
@@ -1382,7 +1382,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   onPressed: wealth.diamondGems >= 10
                       ? _convertGemsToCredits
                       : null,

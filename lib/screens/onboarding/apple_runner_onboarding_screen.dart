@@ -348,7 +348,7 @@ class _AppleRunnerOnboardingScreenState
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   onPressed: _isFinishing ? null : _nextPage,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 180),
@@ -597,7 +597,7 @@ class _AppleRunnerOnboardingScreenState
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-              ),
+              ).withFocusRingSide(),
               onPressed: _isPairingHealth ? null : _pairAppleHealth,
               icon: Icon(
                 _healthPaired
@@ -1209,7 +1209,7 @@ class _AppleRunnerOnboardingScreenState
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                    ),
+                    ).withFocusRingSide(),
                     onPressed: _openProTrialSheet,
                     icon: const Icon(Icons.workspace_premium_rounded, size: 18),
                     label: Text(

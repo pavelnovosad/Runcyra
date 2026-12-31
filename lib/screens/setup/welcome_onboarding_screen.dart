@@ -954,7 +954,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   child: _isAppleSigningIn
                       ? Semantics(
                           liveRegion: true,
@@ -1016,7 +1016,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
-                ),
+                ).withFocusRingSide(),
                 child: _isGoogleSigningIn
                     ? Semantics(
                         liveRegion: true,

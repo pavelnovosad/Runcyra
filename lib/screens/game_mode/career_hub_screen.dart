@@ -537,77 +537,83 @@ class _CareerHubScreenState extends State<CareerHubScreen>
   }
 
   // ── Header ────────────────────────────────────────────────────────────────
-  SliverAppBar _buildHeader() => SliverAppBar(
-    backgroundColor: Colors.transparent,
-    expandedHeight: 80,
-    pinned: true,
-    scrolledUnderElevation: 0,
-    flexibleSpace: FlexibleSpaceBar(
-      background: const AppTopChromeVeil(tint: Color(0xFF08111D)),
-      titlePadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      title: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [_cyan, _cyan.withValues(alpha: 0.4)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+  SliverAppBar _buildHeader() {
+    final textScale = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 2.0);
+    return SliverAppBar(
+      backgroundColor: Colors.transparent,
+      expandedHeight: 80.0 * (1.0 + (textScale - 1.0) * 0.85),
+      pinned: true,
+      scrolledUnderElevation: 0,
+      flexibleSpace: FlexibleSpaceBar(
+        expandedTitleScale: textScale > 1.25 ? 1.0 : 1.5,
+        background: const AppTopChromeVeil(tint: Color(0xFF08111D)),
+        titlePadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        title: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [_cyan, _cyan.withValues(alpha: 0.4)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: const Icon(
+                Icons.directions_run,
+                color: Colors.white,
+                size: 18,
               ),
             ),
-            child: const Icon(
-              Icons.directions_run,
-              color: Colors.white,
-              size: 18,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  header: true,
-                  headingLevel: 1,
-                  child: Text(
-                    widget.athleteName,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    header: true,
+                    headingLevel: 1,
+                    child: Text(
+                      widget.athleteName,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  'Season {season} · Week {week}'.trWith({
-                    'season': _career.season,
-                    'week': _career.week,
-                  }),
-                  style: TextStyle(color: _muted, fontSize: 11),
-                ),
-              ],
+                  Text(
+                    'Season {season} · Week {week}'.trWith({
+                      'season': _career.season,
+                      'week': _career.week,
+                    }),
+                    style: TextStyle(color: _muted, fontSize: 11),
+                  ),
+                ],
+              ),
             ),
-          ),
-          // Fan counter
-          _StatChip(
-            icon: Icons.people,
-            value: _formatNumber(_career.fans),
-            color: _cyan,
-          ),
-          const SizedBox(width: 8),
-          _StatChip(
-            icon: Icons.monetization_on,
-            value: _formatNumber(_career.coins),
-            color: _gold,
-          ),
-        ],
+            // Fan counter
+            _StatChip(
+              icon: Icons.people,
+              value: _formatNumber(_career.fans),
+              color: _cyan,
+            ),
+            const SizedBox(width: 8),
+            _StatChip(
+              icon: Icons.monetization_on,
+              value: _formatNumber(_career.coins),
+              color: _gold,
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   // ── Season card ────────────────────────────────────────────────────────────
   Widget _buildSeasonCard() => CyraCard(
@@ -883,13 +889,16 @@ class _CareerHubScreenState extends State<CareerHubScreen>
       'season': _career.season,
       'seasonWeek': _career.week,
     };
+    final textScale = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 2.0);
     return GridView.count(
       crossAxisCount: 3,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisSpacing: 8,
       mainAxisSpacing: 8,
-      childAspectRatio: 2.3,
+      childAspectRatio: 2.3 / (1.0 + (textScale - 1.0) * 1.4),
       children: [
         _NavTile(
           icon: Icons.calendar_month_outlined,
@@ -1682,7 +1691,8 @@ class _NavTile extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
+              maxLines: 2,
+              softWrap: true,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppTheme.shellText.withValues(alpha: 0.9),

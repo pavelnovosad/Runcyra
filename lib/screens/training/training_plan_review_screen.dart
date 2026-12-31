@@ -598,7 +598,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                     onPressed: () {
                       HapticService.selection();
                       final updatedDay = day.copyWith(
@@ -845,7 +845,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                ),
+                ).withDualContrastFocus(),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text(
                   'Re-analyze and recalculate'.tr(ctx),
@@ -1095,7 +1095,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withFocusRingSide(),
                     icon: const Icon(
                       Icons.add_circle_outline_rounded,
                       size: 18,
@@ -1126,7 +1126,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
-                ),
+                ).withDualContrastFocus(),
                 onPressed: _isSaving ? null : _savePlanToCalendar,
                 child: _isSaving
                     ? SizedBox(

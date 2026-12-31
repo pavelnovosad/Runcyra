@@ -315,7 +315,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
-                      ),
+                      ).withDualContrastFocus(),
                       child: Ink(
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(

@@ -1198,7 +1198,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-        ),
+        ).withDualContrastFocus(),
         child: _isAppleLoading
             ? SizedBox(
                 width: 20,

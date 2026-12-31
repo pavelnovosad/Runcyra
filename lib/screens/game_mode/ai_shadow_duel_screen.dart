@@ -584,7 +584,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                     borderRadius: BorderRadius.circular(20),
                   ),
                   elevation: 8,
-                ),
+                ).withDualContrastFocus(),
                 onPressed: _toggleDuel,
                 icon: Icon(
                   _isDuelActive ? Icons.stop_rounded : Icons.flash_on_rounded,

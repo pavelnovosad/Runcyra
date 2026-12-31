@@ -726,6 +726,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                                     message:
                                                         'Remove hydration log'
                                                             .tr(context),
+                                                    excludeFromSemantics: true,
                                                     child: CyraFocusableTap(
                                                       semanticLabel:
                                                           'Remove hydration log'
@@ -1539,6 +1540,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 const SizedBox(width: 8),
                 Tooltip(
                   message: 'Add meal'.tr(context),
+                  excludeFromSemantics: true,
                   child: CyraFocusableTap(
                     useMaterialInk: true,
                     semanticLabel: 'Add meal'.tr(context),

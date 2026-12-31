@@ -383,7 +383,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                   ),
                 ),
               if (isRecording) ...[
@@ -412,7 +412,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withDualContrastFocus().withFocusRingSide(),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -440,7 +440,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                   ),
                 ),
               ],
@@ -464,7 +464,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -492,7 +492,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                   ),
                 ),
               ],

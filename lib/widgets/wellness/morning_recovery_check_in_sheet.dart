@@ -291,7 +291,7 @@ class _MorningRecoveryCheckInSheetState
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   child: Text('Save'.tr(context)),
                 ),
               ],

@@ -391,7 +391,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   child: _isConnectingHealth
                       ? SizedBox(
                           width: 18,

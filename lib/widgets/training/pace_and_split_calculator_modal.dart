@@ -787,7 +787,7 @@ class _PaceAndSplitCalculatorModalState
                   borderRadius: BorderRadius.circular(16),
                 ),
                 elevation: 0,
-              ),
+              ).withDualContrastFocus(),
             ),
           ),
         ),

@@ -181,6 +181,7 @@ class _OrbitIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: label,
+      excludeFromSemantics: true,
       child: CyraFocusableTap(
         semanticLabel: label,
         toggled: toggled,

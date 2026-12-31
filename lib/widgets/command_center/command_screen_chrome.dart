@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../common/apple_metric_score_card.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/cyra_refresh_scope.dart';
+import '../cyra/cyra_responsive_action_row.dart';
 
 /// Visual preset for [CommandScoreAccent] so intentional domain threshold and
 /// color differences remain explicit rather than drifting across copies.
@@ -266,31 +267,15 @@ class CommandTopBar extends StatelessWidget {
       onTap: onBack ?? () => Navigator.of(context).pop(),
     );
 
-    final titleWidget = Semantics(
-      header: true,
-      headingLevel: headingLevel,
-      child: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: titleColor,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final actions = trailingActions;
     Widget? rightAction;
     if (actions != null && actions.isNotEmpty) {
-      rightAction = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < actions.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            actions[i],
-          ],
-        ],
+      rightAction = CyraResponsiveActionRow(
+        spacing: 8,
+        runSpacing: 8,
+        alignment: WrapAlignment.end,
+        children: actions,
       );
     } else if (trailing != null) {
       rightAction = trailing;
@@ -298,40 +283,56 @@ class CommandTopBar extends StatelessWidget {
       rightAction = _buildRefreshControl();
     }
 
-    if (narrowStacked) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < 420) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [backButton, const Spacer(), ?rightAction]),
-                const SizedBox(height: 10),
-                titleWidget,
-              ],
-            );
-          }
-          return Row(
+    Widget buildTitle({required bool allowWrap}) => Semantics(
+      header: true,
+      headingLevel: headingLevel,
+      child: Text(
+        title,
+        maxLines: allowWrap ? null : 1,
+        overflow: allowWrap ? null : TextOverflow.ellipsis,
+        softWrap: allowWrap,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: titleColor,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stack =
+            (narrowStacked && constraints.maxWidth < 420) ||
+            constraints.maxWidth < 360 ||
+            textScale >= 1.35;
+        final allowWrap = stack || textScale > 1.3;
+        final titleWidget = buildTitle(allowWrap: allowWrap);
+
+        if (stack) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              backButton,
-              const SizedBox(width: 8),
-              Expanded(child: Center(child: titleWidget)),
-              const SizedBox(width: 8),
-              ?rightAction,
+              CyraResponsiveActionRow(
+                spaceBetween: true,
+                spacing: 8,
+                runSpacing: 8,
+                children: [backButton, ?rightAction],
+              ),
+              const SizedBox(height: 10),
+              titleWidget,
             ],
           );
-        },
-      );
-    }
+        }
 
-    return Row(
-      children: [
-        backButton,
-        const SizedBox(width: 8),
-        Expanded(child: Center(child: titleWidget)),
-        const SizedBox(width: 8),
-        ?rightAction,
-      ],
+        return Row(
+          children: [
+            backButton,
+            const SizedBox(width: 8),
+            Expanded(child: Center(child: titleWidget)),
+            const SizedBox(width: 8),
+            ?rightAction,
+          ],
+        );
+      },
     );
   }
 }
@@ -387,25 +388,43 @@ class CommandMetricCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.label,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Text(
-                item.status,
-                style: TextStyle(
-                  color: item.accent,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final labelStyle = Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800);
+              final statusStyle = TextStyle(
+                color: item.accent,
+                fontWeight: FontWeight.w800,
+              );
+              if (textScale >= 1.35 || constraints.maxWidth < 260) {
+                final maxW = constraints.hasBoundedWidth
+                    ? constraints.maxWidth
+                    : double.infinity;
+                return CyraResponsiveActionRow(
+                  spaceBetween: true,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxW),
+                      child: Text(item.label, style: labelStyle),
+                    ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxW),
+                      child: Text(item.status, style: statusStyle),
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: Text(item.label, style: labelStyle)),
+                  const SizedBox(width: 8),
+                  Text(item.status, style: statusStyle),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 10),
           Text(
@@ -512,15 +531,18 @@ class CommandInfoChip extends StatelessWidget {
             size: pill ? 16 : 13,
           ),
           SizedBox(width: pill ? 8 : 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: pill ? 0.88 : 0.85),
-              fontWeight: pill ? FontWeight.w700 : FontWeight.w600,
-              fontSize: pill ? 12 : 11.5,
-              fontFeatures: tabularFigures
-                  ? const <ui.FontFeature>[ui.FontFeature.tabularFigures()]
-                  : null,
+          Flexible(
+            child: Text(
+              label,
+              softWrap: true,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: pill ? 0.88 : 0.85),
+                fontWeight: pill ? FontWeight.w700 : FontWeight.w600,
+                fontSize: pill ? 12 : 11.5,
+                fontFeatures: tabularFigures
+                    ? const <ui.FontFeature>[ui.FontFeature.tabularFigures()]
+                    : null,
+              ),
             ),
           ),
         ],
@@ -565,42 +587,60 @@ class CommandHeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            height: 1.08,
-                          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final rawScale = MediaQuery.textScalerOf(context).scale(1);
+              final orbWidth = 78 * rawScale.clamp(1.0, 1.8);
+              final stackVertically =
+                  (constraints.maxWidth - orbWidth - 16) < 160 ||
+                  rawScale >= 1.35;
+              final copy = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      height: 1.08,
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      summary,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.76),
-                        height: summaryLineHeight,
-                      ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    summary,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.76),
+                      height: summaryLineHeight,
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              AppleScoreOrb(
+                  ),
+                ],
+              );
+              final orb = AppleScoreOrb(
                 score: score,
                 label: label,
                 accent: accent,
                 size: 78,
                 strokeWidth: 5.5,
-              ),
-            ],
+              );
+              if (stackVertically) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    copy,
+                    const SizedBox(height: 16),
+                    Center(child: orb),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: copy),
+                  const SizedBox(width: 16),
+                  orb,
+                ],
+              );
+            },
           ),
           if (trailingFooter != null) ...[
             const SizedBox(height: 14),

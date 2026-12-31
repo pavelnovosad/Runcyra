@@ -78,6 +78,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                 children: [
                   Tooltip(
                     message: 'Back'.tr(context),
+                    excludeFromSemantics: true,
                     child: CyraFocusableTap(
                       semanticLabel: 'Back'.tr(context),
                       onTap: () {
@@ -153,6 +154,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                           suffixIcon: _searchController.text.isNotEmpty
                               ? Tooltip(
                                   message: 'Clear search'.tr(context),
+                                  excludeFromSemantics: true,
                                   child: CyraFocusableTap(
                                     semanticLabel: 'Clear search'.tr(context),
                                     onTap: () {
@@ -183,6 +185,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                   // QR Scanner button
                   Tooltip(
                     message: 'Scan athlete QR code'.tr(context),
+                    excludeFromSemantics: true,
                     child: CyraFocusableTap(
                       semanticLabel: 'Scan athlete QR code'.tr(context),
                       onTap: () {
@@ -464,7 +467,7 @@ class _FollowButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-        ),
+        ).withFocusRingSide(),
         child: Text(
           'Following ✓'.tr(context),
           style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
@@ -513,7 +516,7 @@ class _FollowButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-        ),
+        ).withDualContrastFocus(),
         child: const Text(
           '+ Sledovat',
           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),

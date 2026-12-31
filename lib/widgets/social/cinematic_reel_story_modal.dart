@@ -1,3 +1,4 @@
+import '../../theme/app_theme.dart';
 import 'dart:io';
 import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
@@ -564,7 +565,7 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                     borderRadius: BorderRadius.circular(16),
                   ),
                   elevation: 0,
-                ),
+                ).withDualContrastFocus(),
                 icon: _isExporting
                     ? SizedBox(
                         width: 18,

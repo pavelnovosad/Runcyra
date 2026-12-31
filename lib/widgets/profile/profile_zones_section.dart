@@ -799,12 +799,12 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                     ),
                     decoration: BoxDecoration(
                       color: selected
-                          ? const Color(0xFF007AFF)
+                          ? AppTheme.accessibleBlue
                           : const Color(0xFFF2F2F7),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: selected
-                            ? const Color(0xFF007AFF)
+                            ? AppTheme.accessibleBlue
                             : Colors.black.withValues(alpha: 0.06),
                         width: 0.8,
                       ),
@@ -1126,9 +1126,11 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: isAutoCalibrate
-                              ? const Color(0xFF34C759)
-                              : accent,
+                          color: AppTheme.resolveLightStatusTone(
+                            isAutoCalibrate ? const Color(0xFF34C759) : accent,
+                            surface: AppTheme.shellSurface,
+                            tintAlpha: 0.12,
+                          ),
                           letterSpacing: 0.3,
                         ),
                         maxLines: 1,
@@ -1162,6 +1164,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
               ),
               Tooltip(
                 message: 'Edit zones',
+                excludeFromSemantics: true,
                 child: CyraFocusableTap(
                   semanticLabel: 'Edit zones',
                   excludeSemantics: true,
@@ -1208,12 +1211,12 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
         icon: const Icon(
           Icons.tune_rounded,
           size: 16,
-          color: Color(0xFF007AFF),
+          color: AppTheme.accessibleBlue,
         ),
         label: Text(
           label.tr(context),
           style: const TextStyle(
-            color: Color(0xFF007AFF),
+            color: AppTheme.accessibleBlue,
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),
@@ -1363,6 +1366,15 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   }
 
   Widget _buildEditPaceZoneRow(PaceZone zone, Function(PaceZone) onUpdate) {
+    final rowSurface = Color.alphaBlend(
+      zone.color.withValues(alpha: 0.1),
+      AppTheme.shellSurface,
+    );
+    final labelColor = AppTheme.ensureContrast(
+      AppTheme.shellMuted,
+      rowSurface,
+      minRatio: 4.5,
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -1386,8 +1398,11 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                 child: Center(
                   child: Text(
                     'Z${zone.zone}',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppTheme.onSurfaceForBackground(
+                        zone.color,
+                        minRatio: 4.5,
+                      ),
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
                     ),
@@ -1412,7 +1427,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                   children: [
                     Text(
                       'Min (faster)'.tr(context),
-                      style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                      style: TextStyle(fontSize: 11, color: labelColor),
                     ),
                     const SizedBox(height: 4),
                     _buildPaceInput(
@@ -1430,7 +1445,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                   children: [
                     Text(
                       'Max (slower)'.tr(context),
-                      style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                      style: TextStyle(fontSize: 11, color: labelColor),
                     ),
                     const SizedBox(height: 4),
                     _buildPaceInput(
@@ -1638,7 +1653,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.blue,
+                                  color: AppTheme.accessibleBlue,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -1670,9 +1685,16 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                                     child: Text(
                                       'Enter your result to auto-calculate Scientific 5-Zones.'
                                           .tr(),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
-                                        color: Colors.grey,
+                                        color: AppTheme.ensureContrast(
+                                          AppTheme.shellMuted,
+                                          Color.alphaBlend(
+                                            Colors.blue.withValues(alpha: 0.05),
+                                            AppTheme.shellSurface,
+                                          ),
+                                          minRatio: 4.5,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1705,7 +1727,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                          ),
+                          ).withDualContrastFocus(),
                           child: Text(
                             'Calculate'.tr(sheetContext),
                             style: const TextStyle(fontSize: 12),
@@ -1723,6 +1745,10 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                     itemCount: powerZones.length,
                     itemBuilder: (sheetContext, index) {
                       final zone = powerZones[index];
+                      final rowSurface = Color.alphaBlend(
+                        zone.color.withValues(alpha: 0.1),
+                        AppTheme.shellSurface,
+                      );
                       return Container(
                         margin: const EdgeInsets.only(bottom: 16),
                         padding: const EdgeInsets.all(16),
@@ -1753,6 +1779,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                                       minWatts: val,
                                     ),
                                   ),
+                                  surfaceColor: rowSurface,
                                 ),
                                 const SizedBox(width: 16),
                                 _buildZoneValueEdit(
@@ -1763,6 +1790,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                                       maxWatts: val,
                                     ),
                                   ),
+                                  surfaceColor: rowSurface,
                                 ),
                               ],
                             ),
@@ -1780,8 +1808,18 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     );
   }
 
-  Widget _buildZoneValueEdit(String label, int value, Function(int) onUpdate) {
+  Widget _buildZoneValueEdit(
+    String label,
+    int value,
+    Function(int) onUpdate, {
+    Color surfaceColor = AppTheme.shellSurface,
+  }) {
     final resolvedLabel = label.tr(context);
+    final labelColor = AppTheme.ensureContrast(
+      AppTheme.shellMuted,
+      surfaceColor,
+      minRatio: 4.5,
+    );
     return Expanded(
       child: AccessibleStepperScope(
         label: resolvedLabel,
@@ -1804,7 +1842,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
           children: [
             Text(
               resolvedLabel,
-              style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 11, color: labelColor),
             ),
             const SizedBox(height: 4),
             Row(
@@ -2026,7 +2064,7 @@ class _EditHeartRateDialogState extends State<_EditHeartRateDialog> {
           Text(
             'Formula: Max HR = 220 - Age is just an estimate. For accurate zones, do a max HR test.'
                 .tr(context),
-            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            style: const TextStyle(fontSize: 12, color: AppTheme.shellMuted),
           ),
         ],
       ),

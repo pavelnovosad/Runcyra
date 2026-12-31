@@ -314,7 +314,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   onPressed: () {
                     final err = NumericFormValidators.decathlonMark(
                       textController.text,

@@ -179,13 +179,14 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
             Text(sub, style: const TextStyle(color: _sub, fontSize: 14)),
             const SizedBox(height: 20),
             // Tier transition
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 8,
               children: [
                 _TierChip(label: _tierName(d.tier), active: false),
-                const SizedBox(width: 10),
                 Icon(Icons.arrow_forward_rounded, color: accent, size: 18),
-                const SizedBox(width: 10),
                 _TierChip(
                   label: _tierName(d.nextTier),
                   active: true,
@@ -201,18 +202,21 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
 
   // ── Stats grid ────────────────────────────────────────────────────────────────
   Widget _buildStatsGrid(SeasonEndData d) {
+    final textScale = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 2.0);
     return _Panel(
       child: Column(
         children: [
           _SectionLabel(text: 'SEASON STATS'.tr()),
           const SizedBox(height: 14),
           GridView.count(
-            crossAxisCount: 3,
+            crossAxisCount: textScale >= 1.5 ? 2 : 3,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             crossAxisSpacing: 8,
             mainAxisSpacing: 8,
-            childAspectRatio: 1.4,
+            childAspectRatio: 1.4 / (1.0 + (textScale - 1.0) * 1.35),
             children: [
               _StatCell(label: 'MEETS'.tr(), value: '${d.meetsCompleted}'),
               _StatCell(
@@ -364,7 +368,7 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
                 borderRadius: BorderRadius.circular(14),
               ),
               elevation: 0,
-            ),
+            ).withDualContrastFocus(),
             onPressed: () {
               HapticService.medium();
               Navigator.of(context).pop({'action': 'start_next_season'});

@@ -208,7 +208,7 @@ class _NutritionCommandCenterScreenState
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
-                ),
+                ).withDualContrastFocus(),
                 icon: const Icon(Icons.add_rounded, size: 20),
                 label: Text(
                   'Log Meal'.tr(context),
@@ -323,29 +323,33 @@ class _NutritionCommandCenterScreenState
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.water_drop_rounded,
-                                color: Color(0xFF007AFF),
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Semantics(
-                                header: true,
-                                headingLevel: 2,
-                                child: Text(
-                                  'Climate Hydration & Nutrition Plan'.tr(
-                                    context,
-                                  ),
-                                  style: const TextStyle(
-                                    color: AppTheme.shellText,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.water_drop_rounded,
+                                  color: AppTheme.accessibleBlue,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Semantics(
+                                    header: true,
+                                    headingLevel: 2,
+                                    child: Text(
+                                      'Climate Hydration & Nutrition Plan'.tr(
+                                        context,
+                                      ),
+                                      style: const TextStyle(
+                                        color: AppTheme.shellText,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                           IconButton(
                             tooltip: 'Close hydration'.tr(context),
@@ -395,8 +399,11 @@ class _NutritionCommandCenterScreenState
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: activeTabIndex == 0
-                                          ? const Color(0xFF007AFF)
-                                          : AppTheme.shellBorder,
+                                          ? AppTheme.accentBorderColor(
+                                              const Color(0xFF007AFF),
+                                              surface: AppTheme.shellSurface,
+                                            )
+                                          : AppTheme.inputBorderColor,
                                     ),
                                   ),
                                   child: Text(
@@ -404,7 +411,12 @@ class _NutritionCommandCenterScreenState
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: activeTabIndex == 0
-                                          ? const Color(0xFF007AFF)
+                                          ? AppTheme.resolveLightForeground(
+                                              const Color(0xFF007AFF),
+                                              AppTheme.shellSurface,
+                                              tintAlpha: 0.14,
+                                              minRatio: 4.5,
+                                            )
                                           : AppTheme.shellText,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -439,8 +451,11 @@ class _NutritionCommandCenterScreenState
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: activeTabIndex == 1
-                                          ? const Color(0xFFB45309)
-                                          : AppTheme.shellBorder,
+                                          ? AppTheme.accentBorderColor(
+                                              const Color(0xFFB45309),
+                                              surface: AppTheme.shellSurface,
+                                            )
+                                          : AppTheme.inputBorderColor,
                                     ),
                                   ),
                                   child: Text(
@@ -448,7 +463,12 @@ class _NutritionCommandCenterScreenState
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: activeTabIndex == 1
-                                          ? const Color(0xFFB45309)
+                                          ? AppTheme.resolveLightForeground(
+                                              const Color(0xFFB45309),
+                                              AppTheme.shellSurface,
+                                              tintAlpha: 0.14,
+                                              minRatio: 4.5,
+                                            )
                                           : AppTheme.shellText,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
@@ -487,13 +507,16 @@ class _NutritionCommandCenterScreenState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      'Ambient temperature:'.tr(context),
-                                      style: const TextStyle(
-                                        color: AppTheme.shellMuted,
-                                        fontSize: 11,
+                                    Expanded(
+                                      child: Text(
+                                        'Ambient temperature:'.tr(context),
+                                        style: const TextStyle(
+                                          color: AppTheme.shellMuted,
+                                          fontSize: 11,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     Text(
                                       UnitPreferencesService.instance
                                           .formatTemperature(
@@ -526,13 +549,16 @@ class _NutritionCommandCenterScreenState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      'Relative humidity:'.tr(context),
-                                      style: const TextStyle(
-                                        color: AppTheme.shellMuted,
-                                        fontSize: 11,
+                                    Expanded(
+                                      child: Text(
+                                        'Relative humidity:'.tr(context),
+                                        style: const TextStyle(
+                                          color: AppTheme.shellMuted,
+                                          fontSize: 11,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     Text(
                                       '${humidityPct.toStringAsFixed(0)} %',
                                       style: const TextStyle(
@@ -563,13 +589,16 @@ class _NutritionCommandCenterScreenState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      'Planned workout duration:'.tr(context),
-                                      style: const TextStyle(
-                                        color: AppTheme.shellMuted,
-                                        fontSize: 11,
+                                    Expanded(
+                                      child: Text(
+                                        'Planned workout duration:'.tr(context),
+                                        style: const TextStyle(
+                                          color: AppTheme.shellMuted,
+                                          fontSize: 11,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     Text(
                                       '{min} min'
                                           .tr(context)
@@ -722,14 +751,22 @@ class _NutritionCommandCenterScreenState
                                             size: 20,
                                           ),
                                           const SizedBox(width: 8),
-                                          Text(
-                                            'GLYCOGEN SUPERCOMPENSATION (ISSN)'
-                                                .tr(context),
-                                            style: const TextStyle(
-                                              color: Color(0xFFB45309),
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: 0.6,
+                                          Expanded(
+                                            child: Text(
+                                              'GLYCOGEN SUPERCOMPENSATION (ISSN)'
+                                                  .tr(context),
+                                              style: TextStyle(
+                                                color:
+                                                    AppTheme.resolveLightStatusTone(
+                                                      const Color(0xFFB45309),
+                                                      surface:
+                                                          AppTheme.shellSurface,
+                                                      tintAlpha: 0.10,
+                                                    ),
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: 0.6,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -816,10 +853,15 @@ class _NutritionCommandCenterScreenState
                                                   border: Border.all(
                                                     color:
                                                         targetRaceKm == dist.$1
-                                                        ? const Color(
-                                                            0xFFB45309,
+                                                        ? AppTheme.accentBorderColor(
+                                                            const Color(
+                                                              0xFFB45309,
+                                                            ),
+                                                            surface: AppTheme
+                                                                .shellSurface,
                                                           )
-                                                        : AppTheme.shellBorder,
+                                                        : AppTheme
+                                                              .inputBorderColor,
                                                   ),
                                                 ),
                                                 child: Text(
@@ -828,8 +870,14 @@ class _NutritionCommandCenterScreenState
                                                   style: TextStyle(
                                                     color:
                                                         targetRaceKm == dist.$1
-                                                        ? const Color(
-                                                            0xFFB45309,
+                                                        ? AppTheme.resolveLightForeground(
+                                                            const Color(
+                                                              0xFFB45309,
+                                                            ),
+                                                            AppTheme
+                                                                .shellSurface,
+                                                            tintAlpha: 0.14,
+                                                            minRatio: 4.5,
                                                           )
                                                         : AppTheme.shellText,
                                                     fontSize: 9.5,
@@ -848,13 +896,16 @@ class _NutritionCommandCenterScreenState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      'Runner body weight:'.tr(context),
-                                      style: const TextStyle(
-                                        color: AppTheme.shellMuted,
-                                        fontSize: 11,
+                                    Expanded(
+                                      child: Text(
+                                        'Runner body weight:'.tr(context),
+                                        style: const TextStyle(
+                                          color: AppTheme.shellMuted,
+                                          fontSize: 11,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     Text(
                                       UnitPreferencesService.instance
                                           .formatWeight(weightKg, decimals: 0),
@@ -1016,7 +1067,11 @@ class _NutritionCommandCenterScreenState
         Text(
           value,
           style: TextStyle(
-            color: color,
+            color: AppTheme.resolveLightForeground(
+              color,
+              AppTheme.shellBackground,
+              minRatio: 4.5,
+            ),
             fontSize: 13,
             fontWeight: FontWeight.w900,
           ),

@@ -2857,4 +2857,374 @@ void main() {
       },
     );
   });
+
+  group('Batch 931 light-surface contrast regression (0396b79a)', () {
+    test(
+      'GymAnatomyAtlas, Climate Hydration modal, and SocialHub pairings meet WCAG 2.2 AA',
+      () {
+        const white = AppTheme.shellSurface;
+        const grouped = AppTheme.shellBackground;
+
+        // Tab/HUD muted text on #F2F2F7 and 92% white
+        expect(
+          AppTheme.contrastRatio(AppTheme.shellMuted, grouped),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.shellMuted,
+            Color.alphaBlend(white.withValues(alpha: 0.92), grouped),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // GymAnatomyAtlas readiness/fatigue tones on #FFFFFF and #F2F2F7
+        for (final color in const <Color>[
+          Color(0xFF34C759),
+          Color(0xFFD97706),
+          Color(0xFFFF9500),
+          Color(0xFFFF9F0A),
+          Color(0xFFFF3B30),
+          Color(0xFFFF453A),
+          Color(0xFFFF5E3A),
+        ]) {
+          for (final surface in const <Color>[white, grouped]) {
+            expect(
+              AppTheme.contrastRatio(
+                AppTheme.resolveLightStatusTone(color, surface: surface),
+                surface,
+              ),
+              greaterThanOrEqualTo(4.5),
+            );
+            expect(
+              AppTheme.contrastRatio(
+                AppTheme.resolveLightStatusTone(
+                  color,
+                  surface: surface,
+                  isNonText: true,
+                ),
+                surface,
+              ),
+              greaterThanOrEqualTo(3.0),
+            );
+            final tinted = Color.alphaBlend(
+              color.withValues(alpha: 0.14),
+              surface,
+            );
+            expect(
+              AppTheme.contrastRatio(
+                AppTheme.resolveLightStatusTone(
+                  color,
+                  surface: surface,
+                  tintAlpha: 0.14,
+                ),
+                tinted,
+              ),
+              greaterThanOrEqualTo(4.5),
+            );
+            expect(
+              AppTheme.contrastRatio(
+                AppTheme.accentBorderColor(color, surface: surface),
+                surface,
+              ),
+              greaterThanOrEqualTo(3.0),
+            );
+          }
+        }
+
+        // Atlas legend swatches on #F2F2F7
+        for (final swatch in const <Color>[
+          Color(0xFF8E8E93),
+          Color(0xFFFB923C),
+          Color(0xFFEF4444),
+          Color(0xFFDC2626),
+        ]) {
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.resolveLightStatusTone(
+                swatch,
+                surface: grouped,
+                isNonText: true,
+              ),
+              grouped,
+            ),
+            greaterThanOrEqualTo(3.0),
+          );
+        }
+
+        // Hydration modal tabs/chips/banner/metrics
+        for (final accent in const <Color>[
+          Color(0xFF007AFF),
+          Color(0xFFB45309),
+        ]) {
+          final tinted14 = Color.alphaBlend(
+            accent.withValues(alpha: 0.14),
+            white,
+          );
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.resolveLightForeground(
+                accent,
+                white,
+                tintAlpha: 0.14,
+                minRatio: 4.5,
+              ),
+              tinted14,
+            ),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.accentBorderColor(accent, surface: white),
+              white,
+            ),
+            greaterThanOrEqualTo(3.0),
+          );
+        }
+        expect(
+          AppTheme.contrastRatio(AppTheme.inputBorderColor, white),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.resolveLightStatusTone(
+              const Color(0xFFB45309),
+              surface: white,
+              tintAlpha: 0.10,
+            ),
+            Color.alphaBlend(
+              const Color(0xFFB45309).withValues(alpha: 0.10),
+              white,
+            ),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // Hydration metrics & SocialHub inline metrics on #F2F2F7
+        for (final metricAccent in const <Color>[
+          Color(0xFF007AFF),
+          Color(0xFFAF52DE),
+          Color(0xFFB45309),
+          Color(0xFFF59E0B),
+          Color(0xFF38BDF8),
+          Color(0xFF22C55E),
+          Color(0xFFEF4444),
+        ]) {
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.resolveLightForeground(
+                metricAccent,
+                grouped,
+                minRatio: 4.5,
+              ),
+              grouped,
+            ),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleBlue, grouped),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleBlue, white),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleGreen, white),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // Source-level guards for Batch 931
+        final socialSrc = File(
+          'lib/screens/social_hub_screen.dart',
+        ).readAsStringSync();
+        expect(socialSrc, isNot(contains('indicatorColor: _accentBlue')));
+        expect(socialSrc, isNot(contains('labelColor: _accentBlue')));
+        expect(socialSrc, isNot(contains('_bodyStyle(alpha:')));
+        expect(socialSrc, isNot(contains('color: _accentBlue,')));
+
+        final hydrationSrc = File(
+          'lib/screens/nutrition/nutrition_command_center_screen.dart',
+        ).readAsStringSync();
+        expect(hydrationSrc, contains('AppTheme.inputBorderColor'));
+        expect(
+          hydrationSrc,
+          contains(
+            'AppTheme.resolveLightForeground(\n              color,\n              AppTheme.shellBackground,',
+          ),
+        );
+
+        final atlasSrc = File(
+          'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
+        ).readAsStringSync();
+        expect(atlasSrc, isNot(contains('thumbColor: Colors.white')));
+        expect(atlasSrc, isNot(contains('color: Color(0xFFFF5E3A)')));
+        expect(atlasSrc, isNot(contains('color: AppTheme.greenAccent')));
+      },
+    );
+  });
+
+  group('Batch 932 light-surface contrast regression (30cb4ade)', () {
+    test(
+      'ProfileZones, ActivityCalendar #E0EFFF _MicroDot, and Settings dialog meet WCAG 2.2 AA',
+      () {
+        const white = AppTheme.shellSurface;
+        const grouped = AppTheme.shellBackground;
+
+        // VO2 pill & inline edit action
+        expect(
+          AppTheme.contrastRatio(Colors.white, AppTheme.accessibleBlue),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleBlue, white),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // Status badges on 12%-tinted #FFFFFF
+        for (final accent in const <Color>[
+          Color(0xFF34C759),
+          Color(0xFFF97316),
+          Color(0xFFE53935),
+          Color(0xFF2563EB),
+          Color(0xFF7C3AED),
+        ]) {
+          final tinted = Color.alphaBlend(
+            accent.withValues(alpha: 0.12),
+            white,
+          );
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.resolveLightStatusTone(
+                accent,
+                surface: white,
+                tintAlpha: 0.12,
+              ),
+              tinted,
+            ),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+
+        // Default Z1-Z5 pace/power zone badges & 10%-tinted row labels
+        for (final zoneColor in const <Color>[
+          Color(0xFF2196F3),
+          Color(0xFF4CAF50),
+          Color(0xFFFF9800),
+          Color(0xFFF44336),
+          Color(0xFF9C27B0),
+        ]) {
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.onSurfaceForBackground(zoneColor, minRatio: 4.5),
+              zoneColor,
+            ),
+            greaterThanOrEqualTo(4.5),
+          );
+          final rowSurface = Color.alphaBlend(
+            zoneColor.withValues(alpha: 0.1),
+            white,
+          );
+          expect(
+            AppTheme.contrastRatio(
+              AppTheme.ensureContrast(
+                AppTheme.shellMuted,
+                rowSurface,
+                minRatio: 4.5,
+              ),
+              rowSurface,
+            ),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+
+        // 5%-blue FTP/CP callout
+        final calloutSurface = Color.alphaBlend(
+          Colors.blue.withValues(alpha: 0.05),
+          white,
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleBlue, calloutSurface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            AppTheme.ensureContrast(
+              AppTheme.shellMuted,
+              calloutSurface,
+              minRatio: 4.5,
+            ),
+            calloutSurface,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // ActivityCalendar _MicroDot on selected month day (#E0EFFF) and #F2F2F7
+        final selectedSurface = Color.alphaBlend(
+          const Color(0xFF007AFF).withValues(alpha: 0.12),
+          white,
+        );
+        final todaySurface = Color.alphaBlend(
+          StravaSportPalette.runOrange.withValues(alpha: 0.10),
+          white,
+        );
+        for (final dotColor in const <Color>[
+          Color(0xFF34C759),
+          StravaSportPalette.runOrange,
+          Color(0xFFF59E0B),
+          Color(0xFF38BDF8),
+        ]) {
+          for (final surface in <Color>[
+            selectedSurface,
+            todaySurface,
+            grouped,
+          ]) {
+            expect(
+              AppTheme.contrastRatio(
+                AppTheme.resolveLightStatusTone(
+                  dotColor,
+                  surface: surface,
+                  isNonText: true,
+                ),
+                surface,
+              ),
+              greaterThanOrEqualTo(3.0),
+            );
+          }
+        }
+
+        // Settings Garmin authorization dialog step 3
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleGreen, white),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        final settingsSrc = File(
+          'lib/screens/profile/settings_screen.dart',
+        ).readAsStringSync();
+        expect(
+          settingsSrc,
+          isNot(
+            contains(
+              'style: const TextStyle(fontSize: 13, color: Colors.green)',
+            ),
+          ),
+        );
+        expect(settingsSrc, contains('color: AppTheme.accessibleGreen'));
+
+        final zonesSrc = File(
+          'lib/widgets/profile/profile_zones_section.dart',
+        ).readAsStringSync();
+        expect(zonesSrc, isNot(contains('color: Colors.grey[600]')));
+        expect(zonesSrc, isNot(contains('color: Colors.grey,')));
+
+        final calendarSrc = File(
+          'lib/widgets/calendar/activity_calendar.dart',
+        ).readAsStringSync();
+        expect(calendarSrc, contains('surface: cellSurface'));
+        expect(calendarSrc, contains('isNonText: true'));
+      },
+    );
+  });
 }

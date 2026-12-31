@@ -1322,7 +1322,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
             letterSpacing: 0.5,
           ),
           elevation: 0,
-        ),
+        ).withDualContrastFocus(),
       ),
     );
   }

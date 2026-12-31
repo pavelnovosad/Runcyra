@@ -1206,7 +1206,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                            ),
+                            ).withDualContrastFocus(),
                           ),
                         ),
                       ),

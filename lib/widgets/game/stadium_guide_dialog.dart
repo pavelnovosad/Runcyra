@@ -1,3 +1,4 @@
+import '../../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 import '../../localization/app_strings.dart';
@@ -217,7 +218,7 @@ class StadiumGuideDialog extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                         ),
                         elevation: 0,
-                      ),
+                      ).withDualContrastFocus(),
                       child: Text(
                         'GOT IT, PLAY NOW'.tr(context),
                         style: TextStyle(

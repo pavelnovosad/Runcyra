@@ -253,6 +253,7 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
                   // Reset Orbit Button
                   Tooltip(
                     message: 'Reset orbit',
+                    excludeFromSemantics: true,
                     child: CyraFocusableTap(
                       semanticLabel: 'Reset orbit',
                       excludeSemantics: true,

@@ -504,7 +504,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   elevation: 0,
-                ),
+                ).withDualContrastFocus(),
                 icon: const Icon(Icons.add_rounded, size: 20),
                 label: Text(
                   'Add gear'.tr(),
@@ -2170,7 +2170,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-              ),
+              ).withDualContrastFocus(),
               icon: const Icon(Icons.add_circle_outline_rounded),
               label: Text(
                 'Add first shoes'.tr(),
@@ -3501,7 +3501,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
-                            ),
+                            ).withDualContrastFocus(),
                             child: Text(
                               isEditing
                                   ? 'Save Changes'.tr(sheetContext)

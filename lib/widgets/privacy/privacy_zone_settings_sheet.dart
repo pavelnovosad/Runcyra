@@ -504,7 +504,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF30D158),
                         side: const BorderSide(color: Color(0xFF30D158)),
-                      ),
+                      ).withFocusRingSide(),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -561,7 +561,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
-                      ),
+                      ).withFocusRingSide(),
                     ),
                   ),
                   if (_errorMessage != null) ...[
@@ -758,7 +758,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
-                        ),
+                        ).withDualContrastFocus(),
                       ),
                     ),
                   const SizedBox(height: 22),

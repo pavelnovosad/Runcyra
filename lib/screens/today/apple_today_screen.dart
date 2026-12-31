@@ -1051,7 +1051,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
-                        ),
+                        ).withDualContrastFocus(),
                         onPressed: () {
                           HapticFeedback.heavyImpact();
                           launchedWorkout = true;
@@ -1471,7 +1471,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               width: 0.8,
                             ),
                           ),
-                        ),
+                        ).withDualContrastFocus(),
                         onPressed: isSpeaking
                             ? null
                             : () async {

@@ -845,7 +845,7 @@ class _AthleteHolographicTrophyScreenState
           ),
           elevation: 5,
           shadowColor: _neonCyan.withValues(alpha: 0.4),
-        ),
+        ).withDualContrastFocus(),
       ),
     );
   }

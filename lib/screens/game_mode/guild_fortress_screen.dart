@@ -574,7 +574,7 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                               horizontal: 16,
                               vertical: 10,
                             ),
-                          ),
+                          ).withDualContrastFocus(),
                           onPressed: _upgradeSelected,
                           icon: const Icon(Icons.upgrade_rounded, size: 16),
                           label: Text(

@@ -1289,6 +1289,7 @@ class _MapScreenState extends State<MapScreen> {
   }) {
     return Tooltip(
       message: tooltip,
+      excludeFromSemantics: true,
       child: CyraFocusableTap(
         semanticLabel: tooltip,
         toggled: toggled,

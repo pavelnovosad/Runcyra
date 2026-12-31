@@ -112,6 +112,7 @@ class Spatial3DPauseToggleButton extends StatelessWidget {
 
     return Tooltip(
       message: label,
+      excludeFromSemantics: true,
       child: CyraFocusableTap(
         semanticLabel: label,
         toggled: isPaused,

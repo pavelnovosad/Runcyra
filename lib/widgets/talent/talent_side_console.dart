@@ -245,6 +245,7 @@ class TalentCameraButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
+      excludeFromSemantics: true,
       child: CyraFocusableTap(
         useMaterialInk: true,
         semanticLabel: tooltip,

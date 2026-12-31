@@ -413,52 +413,67 @@ class _StatsScreenState extends State<StatsScreen> {
         children: [
           _SectionLabel(text: 'CAREER TOTALS'.tr()),
           const SizedBox(height: 14),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            childAspectRatio: 1.5,
-            children: [
-              _TotalCell(label: 'Races'.tr(), value: '${data.racesRun}'),
-              _TotalCell(
-                label: 'Wins'.tr(),
-                value: '${data.raceWins}',
-                colour: _gold,
-              ),
-              _TotalCell(
-                label: 'Podiums'.tr(),
-                value: '${data.podiumFinishes}',
-                colour: _cyan,
-              ),
-              _TotalCell(
-                label: '🥇',
-                semanticLabel: 'Gold medals'.tr(),
-                value: '${data.goldMedals}',
-                colour: _gold,
-              ),
-              _TotalCell(
-                label: '🥈',
-                semanticLabel: 'Silver medals'.tr(),
-                value: '${data.silverMedals}',
-              ),
-              _TotalCell(
-                label: '🥉',
-                semanticLabel: 'Bronze medals'.tr(),
-                value: '${data.bronzeMedals}',
-                colour: const Color(0xFFCD7F32),
-              ),
-            ],
+          Builder(
+            builder: (context) {
+              final textScale = MediaQuery.textScalerOf(
+                context,
+              ).scale(1.0).clamp(1.0, 2.0);
+              return GridView.count(
+                crossAxisCount: textScale >= 1.5 ? 2 : 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 1.5 / (1.0 + (textScale - 1.0) * 1.15),
+                children: [
+                  _TotalCell(label: 'Races'.tr(), value: '${data.racesRun}'),
+                  _TotalCell(
+                    label: 'Wins'.tr(),
+                    value: '${data.raceWins}',
+                    colour: _gold,
+                  ),
+                  _TotalCell(
+                    label: 'Podiums'.tr(),
+                    value: '${data.podiumFinishes}',
+                    colour: _cyan,
+                  ),
+                  _TotalCell(
+                    label: '🥇',
+                    semanticLabel: 'Gold medals'.tr(),
+                    value: '${data.goldMedals}',
+                    colour: _gold,
+                  ),
+                  _TotalCell(
+                    label: '🥈',
+                    semanticLabel: 'Silver medals'.tr(),
+                    value: '${data.silverMedals}',
+                  ),
+                  _TotalCell(
+                    label: '🥉',
+                    semanticLabel: 'Bronze medals'.tr(),
+                    value: '${data.bronzeMedals}',
+                    colour: const Color(0xFFCD7F32),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _InfoChip(label: 'National'.tr(), value: '#${data.nationalRank}'),
-              _InfoChip(label: 'World'.tr(), value: '#${data.worldRank}'),
-              _InfoChip(label: 'Fans'.tr(), value: _fmtFans(data.fans)),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceAround,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                _InfoChip(
+                  label: 'National'.tr(),
+                  value: '#${data.nationalRank}',
+                ),
+                _InfoChip(label: 'World'.tr(), value: '#${data.worldRank}'),
+                _InfoChip(label: 'Fans'.tr(), value: _fmtFans(data.fans)),
+              ],
+            ),
           ),
         ],
       ),
@@ -539,15 +554,17 @@ class _XPBar extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: Color(0xFFE8EDF4),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      color: Color(0xFFE8EDF4),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,

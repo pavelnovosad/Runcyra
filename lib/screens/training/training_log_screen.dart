@@ -1792,6 +1792,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   }) {
     return Tooltip(
       message: tooltip,
+      excludeFromSemantics: true,
       child: CyraFocusableTap(
         useMaterialInk: true,
         exposeDisabledSemantics: true,
@@ -2283,7 +2284,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
+                  ).withFocusRingSide(),
                   child: Text('Clear filter'.tr(context)),
                 ),
               ],
@@ -3282,7 +3283,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                     onPressed: _saving
                         ? null
                         : () {

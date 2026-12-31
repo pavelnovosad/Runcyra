@@ -1301,7 +1301,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             elevation: 0,
-                          ),
+                          ).withDualContrastFocus(),
                         ),
                       ),
                     ),

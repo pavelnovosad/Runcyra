@@ -351,7 +351,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                            ),
+                            ).withDualContrastFocus(),
                             onPressed: _loadProfile,
                             child: Text(
                               'Retry'.tr(context),
@@ -396,7 +396,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   color: Colors.black.withValues(alpha: 0.06),
                                 ),
                                 shape: const CircleBorder(),
-                              ),
+                              ).withFocusRingSide(focusedWidth: 2.0),
                               tooltip: 'My training QR code'.tr(context),
                               onPressed: () {
                                 final myUserId =
@@ -422,7 +422,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 color: Colors.black.withValues(alpha: 0.06),
                               ),
                               shape: const CircleBorder(),
-                            ),
+                            ).withFocusRingSide(focusedWidth: 2.0),
                             tooltip: 'Settings'.tr(context),
                             onPressed: () {
                               Navigator.push(
@@ -914,6 +914,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Tooltip(
                   message: 'Change profile photo'.tr(context),
+                  excludeFromSemantics: true,
                   child: CyraFocusableTap(
                     semanticLabel: 'Change profile photo'.tr(context),
                     onTap: _pickImage,

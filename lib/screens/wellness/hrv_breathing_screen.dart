@@ -419,7 +419,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                   ),
                   shadowColor: _neonCyan.withValues(alpha: 0.25),
                   elevation: 6,
-                ),
+                ).withFocusRingSide(),
                 onPressed: () {
                   widget.onSessionCompleted?.call(
                     _hrvIndex,

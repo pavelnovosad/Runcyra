@@ -266,7 +266,7 @@ class _PresetTile extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(11),
               ),
-            ),
+            ).withDualContrastFocus(),
             child: Text(
               (plan.isNoOp ? 'ACTIVE' : 'LOAD').tr(context),
               style: TextStyle(

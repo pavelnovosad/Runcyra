@@ -1311,7 +1311,7 @@ class TerritoryDetailSheet extends StatelessWidget {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
                         ),
-                      ),
+                      ).withFocusRingSide(),
                       icon: const Icon(Icons.ios_share_rounded, size: 17),
                       label: Text(
                         'Share'.tr(context),
@@ -1338,7 +1338,7 @@ class TerritoryDetailSheet extends StatelessWidget {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
                         ),
-                      ),
+                      ).withFocusRingSide(),
                       icon: const Icon(Icons.route_outlined, size: 17),
                       label: Text(
                         'Plan'.tr(context),

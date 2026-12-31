@@ -264,7 +264,7 @@ class _WorkoutIngestionPickerSheetState
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
-              ),
+              ).withDualContrastFocus(),
               onPressed: () {
                 final raw = textController.text.trim();
                 if (raw.isEmpty) {

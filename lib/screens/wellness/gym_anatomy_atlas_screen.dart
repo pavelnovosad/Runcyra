@@ -2324,7 +2324,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     style: TextStyle(
                       color: isSelected
                           ? const Color(0xFF111111)
-                          : const Color(0xFF8E8E93),
+                          : AppTheme.shellMuted,
                       fontSize: 14,
                       fontWeight: isSelected
                           ? FontWeight.w700
@@ -3476,7 +3476,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                   size: 11,
                                                   color: _showHudHotspots
                                                       ? const Color(0xFF111111)
-                                                      : const Color(0xFF8E8E93),
+                                                      : AppTheme.shellMuted,
                                                 ),
                                                 const SizedBox(width: 4),
                                                 Text(
@@ -3486,9 +3486,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                         ? const Color(
                                                             0xFF111111,
                                                           )
-                                                        : const Color(
-                                                            0xFF8E8E93,
-                                                          ),
+                                                        : AppTheme.shellMuted,
                                                     fontSize: 9.5,
                                                     fontWeight: _showHudHotspots
                                                         ? FontWeight.w600
@@ -3612,13 +3610,16 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                         Container(
                                                           width: 7,
                                                           height: 7,
-                                                          decoration:
-                                                              BoxDecoration(
-                                                                shape: BoxShape
-                                                                    .circle,
-                                                                color:
-                                                                    liveColor,
-                                                              ),
+                                                          decoration: BoxDecoration(
+                                                            shape:
+                                                                BoxShape.circle,
+                                                            color: AppTheme.resolveLightStatusTone(
+                                                              liveColor,
+                                                              surface: AppTheme
+                                                                  .shellSurface,
+                                                              isNonText: true,
+                                                            ),
+                                                          ),
                                                         ),
                                                         const SizedBox(
                                                           width: 8,
@@ -3648,7 +3649,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                                 ),
                                                           }, context),
                                                           style: TextStyle(
-                                                            color: liveColor,
+                                                            color: AppTheme.resolveLightStatusTone(
+                                                              liveColor,
+                                                              surface: AppTheme
+                                                                  .shellSurface,
+                                                            ),
                                                             fontSize: 11,
                                                             fontWeight:
                                                                 FontWeight.w600,
@@ -3801,7 +3806,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             Icon(
                               Icons.tune_rounded,
                               size: 13,
-                              color: liveFatigueColor,
+                              color: AppTheme.resolveLightStatusTone(
+                                liveFatigueColor,
+                                surface: AppTheme.shellBackground,
+                                isNonText: true,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -3847,13 +3856,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         ),
                         activeTrackColor: AppTheme.resolveLightStatusTone(
                           liveFatigueColor,
-                          surface: AppTheme.shellSurface,
+                          surface: AppTheme.shellBackground,
                           isNonText: true,
                         ),
                         inactiveTrackColor: AppTheme.shellSurfaceAlt,
                         thumbColor: AppTheme.resolveLightStatusTone(
                           liveFatigueColor,
-                          surface: AppTheme.shellSurface,
+                          surface: AppTheme.shellBackground,
                           isNonText: true,
                         ),
                         overlayColor: liveFatigueColor.withValues(alpha: 0.2),
@@ -4054,7 +4063,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                 ),
               ],
             ),
@@ -4962,7 +4971,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                           ),
-                        ),
+                        ).withDualContrastFocus(),
                       ),
                     ],
                   ),
@@ -5055,7 +5064,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       color: liveStatusColor.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: liveStatusColor.withValues(alpha: 0.5),
+                        color: AppTheme.accentBorderColor(
+                          liveStatusColor,
+                          surface: AppTheme.shellSurface,
+                        ),
                         width: 0.8,
                       ),
                     ),
@@ -5064,7 +5076,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         'pct': liveReadiness.toStringAsFixed(0),
                       }, context),
                       style: TextStyle(
-                        color: liveStatusColor,
+                        color: AppTheme.resolveLightStatusTone(
+                          liveStatusColor,
+                          surface: AppTheme.shellSurface,
+                          tintAlpha: 0.14,
+                        ),
                         fontSize: 9.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -5089,16 +5105,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               children: [
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.directions_run_rounded,
                       size: 15,
-                      color: Color(0xFFFF5E3A),
+                      color: AppTheme.resolveLightStatusTone(
+                        const Color(0xFFFF5E3A),
+                        surface: AppTheme.shellBackground,
+                        isNonText: true,
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'RUNNING & BIOMECHANICS BENEFIT'.tr(context),
-                      style: const TextStyle(
-                        color: Color(0xFFFF5E3A),
+                      style: TextStyle(
+                        color: AppTheme.resolveLightStatusTone(
+                          const Color(0xFFFF5E3A),
+                          surface: AppTheme.shellBackground,
+                        ),
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
@@ -5327,7 +5350,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                         ? Icons.battery_alert_rounded
                                         : Icons.warning_amber_rounded),
                               size: 15,
-                              color: statusColor,
+                              color: AppTheme.resolveLightStatusTone(
+                                statusColor,
+                                surface: AppTheme.shellBackground,
+                                isNonText: true,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -5349,14 +5376,24 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           decoration: BoxDecoration(
                             color: statusColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: statusColor, width: 0.7),
+                            border: Border.all(
+                              color: AppTheme.accentBorderColor(
+                                statusColor,
+                                surface: AppTheme.shellBackground,
+                              ),
+                              width: 0.7,
+                            ),
                           ),
                           child: Text(
                             '{pct} % STATE'.trWith({
                               'pct': readinessPct.toStringAsFixed(0),
                             }, context),
                             style: TextStyle(
-                              color: statusColor,
+                              color: AppTheme.resolveLightStatusTone(
+                                statusColor,
+                                surface: AppTheme.shellBackground,
+                                tintAlpha: 0.14,
+                              ),
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -5428,9 +5465,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         overlayShape: const RoundSliderOverlayShape(
                           overlayRadius: 14,
                         ),
-                        activeTrackColor: statusColor,
+                        activeTrackColor: AppTheme.resolveLightStatusTone(
+                          statusColor,
+                          surface: AppTheme.shellBackground,
+                          isNonText: true,
+                        ),
                         inactiveTrackColor: AppTheme.shellSurfaceAlt,
-                        thumbColor: Colors.white,
+                        thumbColor: AppTheme.resolveLightStatusTone(
+                          statusColor,
+                          surface: AppTheme.shellBackground,
+                          isNonText: true,
+                        ),
                         overlayColor: statusColor.withValues(alpha: 0.2),
                       ),
                       child: Semantics(
@@ -5477,7 +5522,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                       ? Icons.info_outline_rounded
                                       : Icons.report_problem_rounded),
                             size: 14,
-                            color: statusColor,
+                            color: AppTheme.resolveLightStatusTone(
+                              statusColor,
+                              surface: AppTheme.shellBackground,
+                              tintAlpha: 0.08,
+                              isNonText: true,
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -5514,16 +5564,20 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           if (details['rehab'] != null) ...[
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.health_and_safety_rounded,
                   size: 14,
-                  color: AppTheme.greenAccent,
+                  color: AppTheme.resolveLightStatusTone(
+                    AppTheme.greenAccent,
+                    surface: AppTheme.shellSurface,
+                    isNonText: true,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   'INJURY PREVENTION & RECOVERY'.tr(context),
                   style: const TextStyle(
-                    color: AppTheme.greenAccent,
+                    color: AppTheme.accessibleGreen,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
@@ -5586,7 +5640,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                 ),
-              ),
+              ).withDualContrastFocus(),
             ),
           ),
         ],
@@ -5624,8 +5678,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected
-                ? activeColor
-                : Colors.black.withValues(alpha: 0.08),
+                ? AppTheme.accentBorderColor(
+                    activeColor,
+                    surface: AppTheme.shellBackground,
+                  )
+                : AppTheme.inputBorderColor,
             width: isSelected ? 1.2 : 0.8,
           ),
         ),
@@ -5635,7 +5692,14 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             Icon(
               isSelected ? Icons.check_circle_rounded : icon,
               size: 12,
-              color: isSelected ? activeColor : AppTheme.shellMuted,
+              color: isSelected
+                  ? AppTheme.resolveLightForeground(
+                      activeColor,
+                      AppTheme.shellBackground,
+                      tintAlpha: 0.14,
+                      minRatio: 3.0,
+                    )
+                  : AppTheme.shellMuted,
             ),
             const SizedBox(width: 5),
             Text(
@@ -5999,28 +6063,44 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             label: 'Fresh'.tr(context),
             style: AccessibleChartSeriesStyle.forIndex(
               0,
-              color: const Color(0xFF8E8E93),
+              color: AppTheme.resolveLightStatusTone(
+                const Color(0xFF8E8E93),
+                surface: AppTheme.shellBackground,
+                isNonText: true,
+              ),
             ),
           ),
           AccessibleLegendEntry(
             label: 'Active'.tr(context),
             style: AccessibleChartSeriesStyle.forIndex(
               1,
-              color: const Color(0xFFFB923C),
+              color: AppTheme.resolveLightStatusTone(
+                const Color(0xFFFB923C),
+                surface: AppTheme.shellBackground,
+                isNonText: true,
+              ),
             ),
           ),
           AccessibleLegendEntry(
             label: 'Loaded'.tr(context),
             style: AccessibleChartSeriesStyle.forIndex(
               2,
-              color: const Color(0xFFEF4444),
+              color: AppTheme.resolveLightStatusTone(
+                const Color(0xFFEF4444),
+                surface: AppTheme.shellBackground,
+                isNonText: true,
+              ),
             ),
           ),
           AccessibleLegendEntry(
             label: 'Heavy DOMS'.tr(context),
             style: AccessibleChartSeriesStyle.forIndex(
               3,
-              color: const Color(0xFFDC2626),
+              color: AppTheme.resolveLightStatusTone(
+                const Color(0xFFDC2626),
+                surface: AppTheme.shellBackground,
+                isNonText: true,
+              ),
             ),
           ),
         ],

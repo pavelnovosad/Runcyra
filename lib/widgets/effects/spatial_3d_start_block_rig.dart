@@ -1,3 +1,4 @@
+import '../../theme/app_theme.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -295,7 +296,7 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
                           borderRadius: BorderRadius.circular(12),
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                      ),
+                      ).withDualContrastFocus(),
                     ),
                   ),
                   const SizedBox(height: 6),

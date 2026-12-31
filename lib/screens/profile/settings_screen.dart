@@ -1080,7 +1080,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 8),
             Text(
               '3. Connection will complete automatically.'.tr(context),
-              style: const TextStyle(fontSize: 13, color: Colors.green),
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppTheme.accessibleGreen,
+              ),
             ),
           ],
         ),

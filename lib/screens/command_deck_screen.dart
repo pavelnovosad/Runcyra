@@ -863,6 +863,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
               if (value.text.trim().isNotEmpty) {
                 return Tooltip(
                   message: 'Clear search'.tr(context),
+                  excludeFromSemantics: true,
                   child: CyraFocusableTap(
                     semanticLabel: 'Clear search'.tr(context),
                     onTap: () {
@@ -929,11 +930,14 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   List<Widget> _buildPinnedAndFrequentSlivers(double horizontalPad) {
     final pinnedItems = _pinnedItems;
     final topFrequent = _topFrequentItems;
-    const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+    final textScale = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 2.0);
+    final gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
       maxCrossAxisExtent: 320,
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
-      mainAxisExtent: 64,
+      mainAxisExtent: 64.0 * (1.0 + (textScale - 1.0) * 0.6),
     );
 
     return <Widget>[
@@ -1101,11 +1105,18 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       SliverPadding(
         padding: EdgeInsets.symmetric(horizontal: horizontalPad),
         sliver: SliverGrid.builder(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 320,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            mainAxisExtent: 64,
+            mainAxisExtent:
+                64.0 *
+                (1.0 +
+                    (MediaQuery.textScalerOf(
+                              context,
+                            ).scale(1.0).clamp(1.0, 2.0) -
+                            1.0) *
+                        0.6),
           ),
           itemCount: items.length,
           itemBuilder: (context, index) =>

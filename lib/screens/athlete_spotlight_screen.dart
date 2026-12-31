@@ -301,7 +301,7 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                   ),
-                ),
+                ).withFocusRingSide(focusedWidth: 2.0),
                 icon: Icon(
                   _isFollowed
                       ? Icons.favorite_rounded

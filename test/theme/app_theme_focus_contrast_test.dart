@@ -197,4 +197,110 @@ void main() {
       expect(side.resolve(<WidgetState>{}).color, AppTheme.controlBorder);
     },
   );
+
+  group(
+    'FocusPreservingButtonStyle extension & AppTheme helpers (4409ba36)',
+    () {
+      const focused = <WidgetState>{WidgetState.focused};
+      const resting = <WidgetState>{};
+      const disabled = <WidgetState>{WidgetState.disabled};
+
+      test(
+        'withDualContrastFocus preserves resting shapes and upgrades focus',
+        () {
+          const rounded = RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            side: BorderSide(color: Color(0xFF334155), width: 1.5),
+          );
+          final roundedStyle = ElevatedButton.styleFrom(
+            shape: rounded,
+          ).withDualContrastFocus();
+          expect(roundedStyle.shape!.resolve(resting), equals(rounded));
+          final focusedRounded = roundedStyle.shape!.resolve(focused);
+          expect(focusedRounded, isA<RoundedRectangleBorder>());
+          expect(
+            (focusedRounded! as RoundedRectangleBorder).borderRadius,
+            BorderRadius.circular(14),
+          );
+          expect(focusedRounded, isNot(equals(rounded)));
+
+          final stadiumStyle = FilledButton.styleFrom(
+            shape: const StadiumBorder(),
+          ).withDualContrastFocus();
+          expect(stadiumStyle.shape!.resolve(resting), isA<StadiumBorder>());
+          expect(
+            (stadiumStyle.shape!.resolve(focused)! as RoundedRectangleBorder)
+                .borderRadius,
+            BorderRadius.circular(9999),
+          );
+
+          final circleStyle = ElevatedButton.styleFrom(
+            shape: const CircleBorder(),
+          ).withDualContrastFocus();
+          expect(circleStyle.shape!.resolve(resting), isA<CircleBorder>());
+          expect(
+            (circleStyle.shape!.resolve(focused)! as RoundedRectangleBorder)
+                .borderRadius,
+            BorderRadius.circular(9999),
+          );
+        },
+      );
+
+      test('withFocusRingSide preserves resting & disabled sides', () {
+        const restingSide = BorderSide(color: Color(0xFF475569), width: 1.0);
+        final style = OutlinedButton.styleFrom(
+          side: restingSide,
+        ).withFocusRingSide(focusedWidth: 2.0);
+        expect(style.side!.resolve(resting), restingSide);
+        expect(style.side!.resolve(disabled), restingSide);
+        final focusedSide = style.side!.resolve(focused)!;
+        expect(focusedSide.color, AppTheme.focusRingColor);
+        expect(focusedSide.width, 2.0);
+      });
+
+      test(
+        'elevatedButtonStyleFor and filledButtonStyleFor keep focus rings',
+        () {
+          const customShape = RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(16)),
+          );
+          const customSide = BorderSide(color: Color(0xFF64748B), width: 1.2);
+
+          for (final style in <ButtonStyle>[
+            AppTheme.elevatedButtonStyleFor(
+              AppTheme.accessibleBlue,
+              shape: customShape,
+              side: customSide,
+            ),
+            AppTheme.filledButtonStyleFor(
+              AppTheme.accessibleGreen,
+              shape: customShape,
+              side: customSide,
+            ),
+          ]) {
+            expect(style.shape!.resolve(resting), equals(customShape));
+            final focusedShape = style.shape!.resolve(focused)!;
+            expect(focusedShape, isNot(equals(customShape)));
+            expect(
+              (focusedShape as RoundedRectangleBorder).borderRadius,
+              BorderRadius.circular(16),
+            );
+            expect(style.side!.resolve(resting), customSide);
+            expect(
+              style.side!.resolve(focused)!.color,
+              AppTheme.focusRingColor,
+            );
+            expect(style.side!.resolve(focused)!.width, 2.5);
+          }
+
+          // Null shape/side stay null so base ThemeData resolvers remain intact.
+          final plain = AppTheme.elevatedButtonStyleFor(
+            AppTheme.accessibleBlue,
+          );
+          expect(plain.shape, isNull);
+          expect(plain.side, isNull);
+        },
+      );
+    },
+  );
 }

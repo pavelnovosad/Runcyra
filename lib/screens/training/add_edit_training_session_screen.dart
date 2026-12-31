@@ -1922,7 +1922,7 @@ class _AddEditTrainingSessionScreenState
                             ),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: Colors.redAccent),
-                            ),
+                            ).withFocusRingSide(),
                           ),
                         ),
                         const SizedBox(width: 12),

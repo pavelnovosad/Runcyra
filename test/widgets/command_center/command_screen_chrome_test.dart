@@ -1,4 +1,5 @@
 import 'package:athletics_app/widgets/command_center/command_screen_chrome.dart';
+import 'package:athletics_app/widgets/common/apple_metric_score_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -198,4 +199,129 @@ void main() {
     expect(bars[0].value, 1.0);
     expect(bars[1].value, 0.0);
   });
+
+  testWidgets(
+    'Command chrome and AppleScoreHeroCard reflow without overflow at 320px and 2.0x text scale',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 900),
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: Scaffold(
+              backgroundColor: Colors.black,
+              body: SizedBox(
+                width: 320,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CommandTopBar(
+                        title: 'Supercompensation & Taper Readiness Command',
+                        onBack: () {},
+                        trailingActions: [
+                          CommandGhostButton(
+                            icon: Icons.tune_rounded,
+                            label: 'Configure',
+                            onTap: () {},
+                          ),
+                          CommandGhostButton(
+                            icon: Icons.refresh_rounded,
+                            label: 'Refresh',
+                            onTap: () {},
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      CommandHeroCard(
+                        title: 'Weekly Adaptation Score',
+                        summary:
+                            'Recovery signals indicate steady aerobic adaptation with mild fatigue carryover.',
+                        score: 84,
+                        label: 'Readiness',
+                        accent: const Color(0xFF22C55E),
+                        trailingFooter: const Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            CommandInfoChip(
+                              icon: Icons.schedule_rounded,
+                              label: 'Updated 12 minutes ago on device',
+                              pill: true,
+                              tabularFigures: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const CommandMetricCard(
+                        item: CommandMetricItem(
+                          label: 'Neuromuscular Recovery Index',
+                          status: 'Optimal Window',
+                          formattedValue: '88 %',
+                          progress: 0.88,
+                          accent: Color(0xFF22C55E),
+                          summary: 'High sprint readiness today.',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const AppleScoreHeroCard(
+                        score: 91,
+                        title: 'Posterior Chain Muscle Readiness',
+                        subtitle:
+                            'Hamstrings and glutes are fully replenished for speed work.',
+                        accent: Color(0xFF22C55E),
+                        actionPrompt:
+                            'Inspect muscle group breakdown and warm-up protocol',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final titleText = tester.widget<Text>(
+        find.text('Supercompensation & Taper Readiness Command'),
+      );
+      expect(titleText.maxLines, isNull);
+      expect(titleText.overflow, isNull);
+      expect(find.text('Updated 12 minutes ago on device'), findsOneWidget);
+      expect(find.text('Neuromuscular Recovery Index'), findsOneWidget);
+      expect(find.text('Optimal Window'), findsOneWidget);
+      expect(find.text('Posterior Chain Muscle Readiness'), findsOneWidget);
+      expect(
+        find.text('Inspect muscle group breakdown and warm-up protocol'),
+        findsOneWidget,
+      );
+      final heroTextTop = tester
+          .getTopLeft(find.text('Weekly Adaptation Score'))
+          .dy;
+      final heroOrbTop = tester
+          .getTopLeft(
+            find.descendant(
+              of: find.byType(CommandHeroCard),
+              matching: find.byType(AppleScoreOrb),
+            ),
+          )
+          .dy;
+      expect(heroOrbTop, greaterThan(heroTextTop));
+      final appleOrbBottom = tester
+          .getBottomLeft(
+            find.descendant(
+              of: find.byType(AppleScoreHeroCard),
+              matching: find.byType(AppleScoreOrb),
+            ),
+          )
+          .dy;
+      final appleTitleTop = tester
+          .getTopLeft(find.text('Posterior Chain Muscle Readiness'))
+          .dy;
+      expect(appleTitleTop, greaterThanOrEqualTo(appleOrbBottom));
+    },
+  );
 }

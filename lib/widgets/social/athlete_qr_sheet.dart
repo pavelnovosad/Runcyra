@@ -254,7 +254,7 @@ class AthleteQrSheet extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                   ),
                 ),
               ],

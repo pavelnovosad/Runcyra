@@ -1680,7 +1680,7 @@ class RouteItinerarySheet extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
-            ),
+            ).withFocusRingSide(),
             icon: const Icon(Icons.star_border_rounded, size: 18),
             label: Text(
               'Save'.tr(context),
@@ -1709,7 +1709,7 @@ class RouteItinerarySheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 elevation: 2,
-              ),
+              ).withDualContrastFocus(),
               icon: const Icon(Icons.navigation_rounded, size: 18),
               label: Text(
                 '▲ ${'Navigate'.tr(context)}',
@@ -1740,7 +1740,7 @@ class RouteItinerarySheet extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-              ),
+              ).withFocusRingSide(),
               child: const Icon(Icons.ios_share_rounded, size: 18),
             ),
           ),

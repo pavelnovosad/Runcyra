@@ -1427,7 +1427,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 14,
                                         ),
-                                      ),
+                                      ).withFocusRingSide(),
                                       onPressed: isSharingFromSheet
                                           ? null
                                           : () async {

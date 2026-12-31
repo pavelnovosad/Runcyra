@@ -304,7 +304,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
                           borderRadius: BorderRadius.circular(16),
                         ),
                         elevation: 8,
-                      ),
+                      ).withDualContrastFocus(),
                       onPressed: _performManualStrike,
                       icon: const Icon(Icons.fitness_center_rounded),
                       label: Text(

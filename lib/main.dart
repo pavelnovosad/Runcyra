@@ -1727,7 +1727,7 @@ class _PrivacyShieldOverlayState extends State<_PrivacyShieldOverlay>
                                         0xFF00FF66,
                                       ).withValues(alpha: 0.45),
                               ),
-                            ),
+                            ).withFocusRingSide(),
                             icon: const Icon(Icons.lock_open_rounded, size: 18),
                             label: Text(
                               isLockedOut

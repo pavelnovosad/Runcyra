@@ -242,7 +242,7 @@ class _TodayWatchEcosystemCardState extends State<TodayWatchEcosystemCard> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   onPressed: () {
                     HapticService.selection();
                     final wearable = _buildWearableWorkout(workout);

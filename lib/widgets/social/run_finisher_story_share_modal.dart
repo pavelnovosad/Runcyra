@@ -653,7 +653,7 @@ class _RunFinisherStoryShareModalState
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
-                      ),
+                      ).withDualContrastFocus(),
                       onPressed: (_isSharing || _isSavingToGallery)
                           ? null
                           : _shareCard,

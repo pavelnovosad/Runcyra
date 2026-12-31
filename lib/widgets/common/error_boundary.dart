@@ -362,7 +362,7 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
-                      ),
+                      ).withDualContrastFocus(),
                     ),
                   ],
                   if (widget.onReport != null) ...[
@@ -399,7 +399,7 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
-                      ),
+                      ).withFocusRingSide(),
                     ),
                   ],
                 ],

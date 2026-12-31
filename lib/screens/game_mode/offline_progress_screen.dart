@@ -386,7 +386,7 @@ class _OfflineProgressScreenState extends State<OfflineProgressScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-        ),
+        ).withDualContrastFocus(),
         onPressed: () {
           HapticService.selection();
           Navigator.of(context).pop();

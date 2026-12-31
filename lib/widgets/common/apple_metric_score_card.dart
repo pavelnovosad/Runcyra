@@ -80,7 +80,8 @@ class AppleScoreOrb extends StatelessWidget {
     final semanticLabel = trimmedLabel.isEmpty
         ? '$clampedScore / 100 (${tier.stageBadge})'
         : '$trimmedLabel: $clampedScore / 100 (${tier.stageBadge})';
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8);
+    final rawScale = MediaQuery.textScalerOf(context).scale(1);
+    final scale = rawScale.clamp(1.0, 2.0);
     final effectiveSize = size * scale;
 
     return Semantics(
@@ -131,36 +132,64 @@ class AppleScoreOrb extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '$clampedScore',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: size > 100 ? 24 : 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                    if (rawScale >= 1.5 && size < 105)
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$clampedScore',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              height: 1.0,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                        Text(
-                          '/100',
-                          style: TextStyle(
-                            color: AppTheme.textTertiary,
-                            fontSize: size > 100 ? 10.5 : 9,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                          Text(
+                            '/100',
+                            style: const TextStyle(
+                              color: AppTheme.textTertiary,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
+                              height: 1.05,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      )
+                    else
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '$clampedScore',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: size > 100 ? 24 : 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '/100',
+                            style: TextStyle(
+                              color: AppTheme.textTertiary,
+                              fontSize: size > 100 ? 10.5 : 9,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 1),
                     Text(
                       label,
@@ -266,99 +295,120 @@ class AppleScoreHeroCard extends StatelessWidget {
             ),
           ],
         ),
-        child: Row(
-          children: [
-            // Left: Apple Metric Ring
-            AppleScoreOrb(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final rawScale = MediaQuery.textScalerOf(context).scale(1);
+            final orbWidth = 96 * rawScale.clamp(1.0, 1.8);
+            final stackVertically =
+                (constraints.maxWidth - orbWidth - 16) < 160 ||
+                rawScale >= 1.35;
+            final orb = AppleScoreOrb(
               score: clampedScore,
               label: '',
               accent: accent,
               size: 96,
               strokeWidth: 6.5,
               showMotivationBadge: false,
-            ),
-            const SizedBox(width: 16),
-
-            // Right: Content & Motivation
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            );
+            final content = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tier.stageColor.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: tier.stageColor.withValues(alpha: 0.35),
+                          width: 0.5,
+                        ),
+                      ),
+                      child: Text(
+                        tier.stageBadge,
+                        style: TextStyle(
+                          color: tier.stageColor,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      title,
+                      softWrap: true,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  subtitle ?? tier.motivationalCopy,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
+                if (actionPrompt != null) ...[
+                  const SizedBox(height: 8),
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tier.stageColor.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: tier.stageColor.withValues(alpha: 0.35),
-                            width: 0.5,
-                          ),
-                        ),
+                      Flexible(
                         child: Text(
-                          tier.stageBadge,
-                          style: TextStyle(
-                            color: tier.stageColor,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle ?? tier.motivationalCopy,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.75),
-                      fontSize: 12,
-                      height: 1.35,
-                    ),
-                  ),
-                  if (actionPrompt != null) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Text(
                           actionPrompt!,
+                          softWrap: true,
                           style: TextStyle(
                             color: accent,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 10,
-                          color: accent,
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 10,
+                        color: accent,
+                      ),
+                    ],
+                  ),
                 ],
-              ),
-            ),
-          ],
+              ],
+            );
+            if (stackVertically) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(child: orb),
+                  const SizedBox(height: 16),
+                  content,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                // Left: Apple Metric Ring
+                orb,
+                const SizedBox(width: 16),
+
+                // Right: Content & Motivation
+                Expanded(child: content),
+              ],
+            );
+          },
         ),
       ),
     );

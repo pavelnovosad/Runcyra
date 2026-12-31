@@ -551,7 +551,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
-          ),
+          ).withDualContrastFocus(),
           onPressed: () {
             HapticService.success();
             setState(() {
@@ -703,7 +703,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   onPressed: () {
                     HapticService.selection();
                     _startAntiCheatVerification(duel);

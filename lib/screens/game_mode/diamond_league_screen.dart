@@ -332,7 +332,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                   horizontal: 28,
                   vertical: 12,
                 ),
-              ),
+              ).withDualContrastFocus(),
               child: Text(
                 'Dismiss'.tr(),
                 style: const TextStyle(fontWeight: FontWeight.bold),
@@ -543,7 +543,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                      ),
+                      ).withDualContrastFocus(),
                     ),
                   ),
               ],

@@ -603,7 +603,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

@@ -1386,6 +1386,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         shape: const CircleBorder(),
         child: Tooltip(
           message: tooltip,
+          excludeFromSemantics: true,
           child: CyraFocusableTap(
             useMaterialInk: true,
             semanticLabel: tooltip,
@@ -1421,6 +1422,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         shape: const CircleBorder(),
         child: Tooltip(
           message: 'Align north'.tr(context),
+          excludeFromSemantics: true,
           child: CyraFocusableTap(
             useMaterialInk: true,
             semanticLabel: 'Align north'.tr(context),
@@ -2031,7 +2033,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-              ),
+              ).withDualContrastFocus(),
               child: const Text(
                 'Hotovo',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
@@ -2289,6 +2291,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     final isSelected = _selectedTransportMode == mode;
                     return Tooltip(
                       message: mode.label,
+                      excludeFromSemantics: true,
                       child: CyraFocusableTap(
                         checked: isSelected,
                         selected: isSelected,
@@ -3032,7 +3035,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 borderRadius: BorderRadius.circular(14),
               ),
               elevation: 2,
-            ),
+            ).withDualContrastFocus(),
             icon: const Icon(Icons.navigation_rounded, size: 18),
             label: const Text(
               '▲ Navigovat',
@@ -3151,7 +3154,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                      ),
+                      ).withDualContrastFocus(),
                       icon: const Icon(Icons.flag_rounded, size: 16),
                       label: Text(
                         'Change destination'.tr(context),
@@ -3212,7 +3215,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                      ),
+                      ).withDualContrastFocus(),
                       icon: const Icon(Icons.add_rounded, size: 16),
                       label: Text(
                         'Add stop'.tr(context),
@@ -4196,7 +4199,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
-                        ),
+                        ).withDualContrastFocus(),
                         child: Text('Got it'.tr(context)),
                       ),
                     ),
@@ -4524,7 +4527,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                            ),
+                            ).withDualContrastFocus(),
                             child: const Text(
                               'Vygenerovat okruh',
                               style: TextStyle(

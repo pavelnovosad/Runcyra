@@ -327,7 +327,7 @@ class AppTheme {
       minimumSize: minimumSize,
       textStyle: textStyle,
       side: side,
-    );
+    ).withDualContrastFocus().withFocusRingSide();
   }
 
   /// Builds a [FilledButton] style whose text and icons automatically meet
@@ -353,7 +353,7 @@ class AppTheme {
       minimumSize: minimumSize,
       textStyle: textStyle,
       side: side,
-    );
+    ).withDualContrastFocus().withFocusRingSide();
   }
 
   /// Dark-surface button theme scoped to [SpaceCommandScaffold] (`#1C1C1E`
@@ -854,6 +854,52 @@ class AppTheme {
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
+    );
+  }
+}
+
+/// Composable focus-ring preservation helpers for `*.styleFrom(...)` button
+/// styles so static `shape:` or `side:` overrides never erase WCAG 2.2 AA
+/// keyboard focus indicators (`SC 2.4.7`, `SC 1.4.11`, Failure `F78`).
+extension FocusPreservingButtonStyle on ButtonStyle {
+  /// Wraps a non-null [shape] property so [WidgetState.focused] resolves to
+  /// [_DualContrastFocusBorder] matching the resting corner radius while
+  /// delegating all non-focused states to the original resolver.
+  ButtonStyle withDualContrastFocus() {
+    final originalShape = shape;
+    if (originalShape == null) return this;
+    return copyWith(
+      shape: WidgetStateProperty.resolveWith<OutlinedBorder?>((states) {
+        final resolved = originalShape.resolve(states);
+        if (states.contains(WidgetState.focused)) {
+          final radius = switch (resolved) {
+            RoundedRectangleBorder(:final borderRadius) => borderRadius,
+            StadiumBorder() || CircleBorder() => BorderRadius.circular(9999),
+            _ => BorderRadius.circular(12),
+          };
+          return _DualContrastFocusBorder(borderRadius: radius);
+        }
+        return resolved;
+      }),
+    );
+  }
+
+  /// Wraps a non-null [side] property so [WidgetState.focused] resolves to
+  /// [AppTheme.focusRingColor] while delegating all non-focused states to the
+  /// original resolver.
+  ButtonStyle withFocusRingSide({double focusedWidth = 2.5}) {
+    final originalSide = side;
+    if (originalSide == null) return this;
+    return copyWith(
+      side: WidgetStateProperty.resolveWith<BorderSide?>((states) {
+        if (states.contains(WidgetState.focused)) {
+          return BorderSide(
+            color: AppTheme.focusRingColor,
+            width: focusedWidth,
+          );
+        }
+        return originalSide.resolve(states);
+      }),
     );
   }
 }

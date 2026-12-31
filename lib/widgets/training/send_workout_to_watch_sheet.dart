@@ -581,7 +581,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                  ),
+                  ).withFocusRingSide(),
                 ),
               ),
               const SizedBox(width: 10),

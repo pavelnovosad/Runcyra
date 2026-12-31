@@ -214,7 +214,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
-                      ),
+                      ).withDualContrastFocus(),
                       child: const Text(
                         'Hotovo',
                         style: TextStyle(

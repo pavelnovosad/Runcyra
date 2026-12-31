@@ -161,11 +161,16 @@ class _ResonanceSegment extends StatelessWidget {
 
     return Tooltip(
       message: '${resonance.title}\n${resonance.description}',
+      excludeFromSemantics: true,
       child: CyraFocusableTap(
         useMaterialInk: true,
         expand: true,
-        semanticLabel:
-            '${resonance.title}, ${(fill.clamp(0.0, 1.0) * 100).round()}%${achieved ? ', achieved' : ''}',
+        semanticLabel: cyraJoinSemanticParts([
+          resonance.title,
+          resonance.description,
+          '${(fill.clamp(0.0, 1.0) * 100).round()}%',
+          if (achieved) 'achieved',
+        ]),
         excludeSemantics: true,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),

@@ -223,6 +223,7 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
                   // Reset Orbit Button
                   Tooltip(
                     message: 'Reset orbit',
+                    excludeFromSemantics: true,
                     child: CyraFocusableTap(
                       semanticLabel: 'Reset orbit',
                       excludeSemantics: true,

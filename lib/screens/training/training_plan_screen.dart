@@ -2353,7 +2353,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-              ),
+              ).withDualContrastFocus(),
               icon: const Icon(Icons.upload_outlined, size: 18),
               label: Text(
                 'Export week to calendar'.tr(context),
@@ -3481,7 +3481,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     foregroundColor: const Color(0xFF06364D),
                     side: const BorderSide(color: Color(0xFF06364D)),
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
+                  ).withFocusRingSide(),
                   icon: const Icon(Icons.calendar_month_outlined, size: 18),
                   label: Text(
                     'Sync to calendar'.tr(context),
@@ -5493,7 +5493,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withFocusRingSide(),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -5515,7 +5515,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                   ),
                 ),
               ],

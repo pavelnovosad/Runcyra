@@ -776,7 +776,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.6,
               ),
-            ),
+            ).withDualContrastFocus(),
           ),
         ],
       ),
@@ -902,7 +902,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                       borderRadius: BorderRadius.circular(16),
                     ),
                     disabledBackgroundColor: Colors.white12,
-                  ),
+                  ).withDualContrastFocus(),
                   child: Text(
                     _measure == 'TrackSeconds'
                         ? 'Submit Performance'.tr(context).toUpperCase()
@@ -1108,7 +1108,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-            ),
+            ).withDualContrastFocus(),
             child: Text(
               'Dismiss'.tr(context).toUpperCase(),
               style: const TextStyle(

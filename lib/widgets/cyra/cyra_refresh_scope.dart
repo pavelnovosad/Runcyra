@@ -103,7 +103,7 @@ class _CyraRefreshButtonState extends State<CyraRefreshButton> {
         shape: const CircleBorder(),
         fixedSize: Size.square(widget.visualSize),
         tapTargetSize: MaterialTapTargetSize.padded,
-      ),
+      ).withFocusRingSide(focusedWidth: 2.0),
       icon: refreshing
           ? SizedBox(
               width: 16,

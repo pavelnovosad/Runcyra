@@ -87,8 +87,8 @@ class SocialHubScreen extends StatelessWidget {
               Tab(text: 'Command Center'.tr()),
               Tab(text: 'Activity Feed'.tr()),
             ],
-            indicatorColor: _accentBlue,
-            labelColor: _accentBlue,
+            indicatorColor: AppTheme.accessibleBlue,
+            labelColor: AppTheme.accessibleBlue,
             unselectedLabelColor: _inkSecondary,
             dividerColor: Colors.black.withValues(alpha: 0.06),
             labelStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -483,7 +483,7 @@ class _ClubCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             '${battle.title} • ${battle.progressLabel} • ${battle.targetLabel}',
-            style: _bodyStyle(alpha: 0.7),
+            style: _bodyStyle(),
           ),
         ],
       ),
@@ -532,10 +532,10 @@ class _MissionCard extends StatelessWidget {
                 'target': forge!.target,
                 'participants': forge!.participants,
               }),
-              style: _bodyStyle(alpha: 0.72),
+              style: _bodyStyle(),
             ),
             const SizedBox(height: 6),
-            Text(forge!.consistencyRule.tr(), style: _bodyStyle(alpha: 0.68)),
+            Text(forge!.consistencyRule.tr(), style: _bodyStyle()),
             const SizedBox(height: 12),
           ],
           Wrap(
@@ -687,7 +687,7 @@ class _ProofChip extends StatelessWidget {
           Text(
             item.badge.tr(),
             style: const TextStyle(
-              color: _accentBlue,
+              color: AppTheme.accessibleBlue,
               fontWeight: FontWeight.w800,
               fontSize: 11.5,
             ),
@@ -826,7 +826,11 @@ class _InlineMetric extends StatelessWidget {
           Text(
             value.tr(),
             style: TextStyle(
-              color: accent,
+              color: AppTheme.resolveLightForeground(
+                accent,
+                AppTheme.shellBackground,
+                minRatio: 4.5,
+              ),
               fontSize: 16,
               fontWeight: FontWeight.w800,
               fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -973,7 +977,7 @@ class _RelayRaceCard extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
-            ),
+            ).withDualContrastFocus(),
           ),
         ],
       ),
@@ -1029,7 +1033,7 @@ class _CombinedEventsCard extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
-            ),
+            ).withDualContrastFocus(),
           ),
         ],
       ),

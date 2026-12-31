@@ -221,6 +221,7 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
                   // Reset Orbit Button
                   Tooltip(
                     message: 'Reset orbit',
+                    excludeFromSemantics: true,
                     child: CyraFocusableTap(
                       semanticLabel: 'Reset orbit',
                       excludeSemantics: true,

@@ -409,7 +409,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
-                      ),
+                      ).withDualContrastFocus(),
                       onPressed: _exercises.isNotEmpty ? _saveAndFinish : null,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,

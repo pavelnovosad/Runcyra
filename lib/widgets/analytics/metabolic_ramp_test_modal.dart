@@ -527,7 +527,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -604,7 +604,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                 ),
                 elevation: 12,
                 shadowColor: _vt1Cyan.withValues(alpha: 0.4),
-              ),
+              ).withDualContrastFocus(),
               child: Text(
                 'Save & apply thresholds to training'.tr(context),
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),

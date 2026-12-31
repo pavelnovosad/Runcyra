@@ -246,7 +246,12 @@ class _ShellNavItemState extends State<_ShellNavItem> {
             ),
             curve: AppMotion.applePress,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.textScalerOf(context).scale(1.0) > 1.25
+                    ? 2
+                    : 6,
+                vertical: 5,
+              ),
               decoration: _focused
                   ? BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
@@ -281,7 +286,9 @@ class _ShellNavItemState extends State<_ShellNavItem> {
                   const SizedBox(height: 3),
                   Text(
                     widget.destination.label,
-                    maxLines: 1,
+                    maxLines: 2,
+                    softWrap: true,
+                    textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
                     style: labelStyle,
                   ),

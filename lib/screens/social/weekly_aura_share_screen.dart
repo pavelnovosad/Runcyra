@@ -841,7 +841,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                         ),
                         elevation: 10,
                         shadowColor: activeColor.withValues(alpha: 0.4),
-                      ),
+                      ).withDualContrastFocus(),
                       onPressed: _isExporting ? null : _triggerExport,
                       icon: const Icon(Icons.star_rounded, size: 20),
                       label: Text(
@@ -1004,7 +1004,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
-                          ),
+                          ).withDualContrastFocus(),
                           onPressed: () {
                             HapticService.selection();
                             setState(() {

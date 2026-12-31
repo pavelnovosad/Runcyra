@@ -409,7 +409,7 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
-              ),
+              ).withDualContrastFocus(),
               child: _isSubmitting
                   ? SizedBox(
                       height: 20,

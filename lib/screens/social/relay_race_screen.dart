@@ -666,7 +666,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
-            ),
+            ).withDualContrastFocus(),
           ),
         ],
       ),
@@ -871,7 +871,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   child: Text(
                     'Submit Baton Pass'.tr(context).toUpperCase(),
                     style: const TextStyle(

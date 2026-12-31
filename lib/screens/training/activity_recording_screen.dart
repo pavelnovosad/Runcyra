@@ -1789,7 +1789,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                              ),
+                              ).withDualContrastFocus(),
                               child: Text('Save'.tr(ctx)),
                             ),
                           ),
@@ -1889,7 +1889,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
-                        ),
+                        ).withDualContrastFocus(),
                         child: Text(
                           'Yes, finish & save'.tr(ctx),
                           style: const TextStyle(
@@ -2488,7 +2488,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                                                   0xFFB91C1C,
                                                                 ),
                                                               ),
-                                                        ),
+                                                        ).withFocusRingSide(),
                                                     icon: const Icon(
                                                       Icons
                                                           .stop_circle_outlined,
@@ -2997,7 +2997,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                     child: Text(
                       'Resume'.tr(context),
                       maxLines: 1,
@@ -3629,7 +3629,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                            ),
+                            ).withFocusRingSide(),
                             onPressed: () {
                               Navigator.of(ctx).pop();
                               unawaited(_importGpxAsGuidedRoute());
@@ -6016,7 +6016,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
-                  ),
+                  ).withDualContrastFocus(),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -6129,7 +6129,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                          ),
+                          ).withFocusRingSide(),
                         ),
                       ),
                     ],
@@ -6235,7 +6235,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
-                        ),
+                        ).withFocusRingSide(),
                       ),
                     ),
                   ],
@@ -6827,7 +6827,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
-                          ),
+                          ).withDualContrastFocus(),
                           onPressed: () {
                             setState(() {
                               _selectedGhostPace = plan.averagePaceSecondsPerKm;
@@ -7893,7 +7893,7 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
-                ),
+                ).withDualContrastFocus(),
                 onPressed: _isSaving ? null : _submit,
                 child: Text(
                   (_isSaving ? 'Saving...' : 'Save gear').tr(context),

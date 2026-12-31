@@ -371,7 +371,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-              ),
+              ).withDualContrastFocus(),
               onPressed: _saveCheckIn,
               icon: const Icon(Icons.favorite_rounded),
               label: Text('Save today\'s check-in'.tr()),
@@ -605,7 +605,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-              ),
+              ).withFocusRingSide(),
               icon: const Icon(Icons.add_task_rounded),
               label: Text('Create custom habit'.tr()),
             ),

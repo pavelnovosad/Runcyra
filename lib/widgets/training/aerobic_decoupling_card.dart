@@ -1,3 +1,4 @@
+import '../../theme/app_theme.dart';
 import 'dart:ui' as ui;
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
@@ -508,7 +509,7 @@ class AerobicDecouplingCard extends StatelessWidget {
                           width: 0.8,
                         ),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                     child: Text('Got it'.tr(ctx)),
                   ),
                 ),

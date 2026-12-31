@@ -688,7 +688,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
-              ),
+              ).withDualContrastFocus(),
             ),
           ],
         ],

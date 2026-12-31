@@ -261,7 +261,7 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
+                    ).withDualContrastFocus(),
                     onPressed: () {
                       HapticService.selection();
                       Navigator.of(context).pop();
