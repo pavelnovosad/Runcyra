@@ -351,6 +351,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
       semanticLabel: meet.city.trim().isNotEmpty
           ? meet.city.trim()
           : 'Meet details'.tr(context),
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(22),
@@ -362,189 +363,191 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
           ),
         ),
         child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        meet.isFinal ? Icons.diamond : Icons.location_on,
-                        color: meet.isFinal ? goldAccent : primaryCyan,
-                        size: 26,
-                      ),
-                      const SizedBox(width: 10),
-                      Semantics(
-                        header: true,
-                        headingLevel: 2,
-                        child: Text(
-                          meet.city,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.shellText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    meet.date,
-                    style: const TextStyle(
-                      color: AppTheme.shellMuted,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                meet.stadium,
-                style: const TextStyle(
-                  color: AppTheme.shellMuted,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.shellBackground,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.shellBorder),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
+                    Row(
                       children: [
-                        Text(
-                          'Prize Purse'.tr(),
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 11,
-                          ),
+                        Icon(
+                          meet.isFinal ? Icons.diamond : Icons.location_on,
+                          color: meet.isFinal ? goldAccent : primaryCyan,
+                          size: 26,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          meet.prize,
-                          style: const TextStyle(
-                            color: goldAccent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                        const SizedBox(width: 10),
+                        Semantics(
+                          header: true,
+                          headingLevel: 2,
+                          child: Text(
+                            meet.city,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.shellText,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    Column(
-                      children: [
-                        Text(
-                          'Points Table'.tr(),
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          meet.isFinal ? '16 / 12 / 8' : '8 / 7 / 6',
-                          style: const TextStyle(
-                            color: primaryCyan,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        Text(
-                          'Current Event'.tr(),
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          '100m Dash',
-                          style: TextStyle(
-                            color: AppTheme.shellText,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              if (meet.done)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    color: successEmerald.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: successEmerald.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      'Finish: {place} ({pts} pts, {prize})'.trWith({
-                        'place': meet.finishPlace,
-                        'pts': '${meet.pts}',
-                        'prize': meet.prize,
-                      }),
+                    Text(
+                      meet.date,
                       style: const TextStyle(
-                        color: successEmerald,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                        color: AppTheme.shellMuted,
+                        fontWeight: FontWeight.w600,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
                     ),
-                  ),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: double.infinity,
-                    minHeight: 48,
-                  ),
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      _simulateMeet(meet);
-                    },
-                    icon: const Icon(Icons.flash_on),
-                    label: Text(
-                      'Simulate Meet'.tr(),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryCyan,
-                      foregroundColor: AppTheme.onSurfaceForBackground(
-                        primaryCyan,
-                      ),
-                      iconColor: AppTheme.onSurfaceForBackground(primaryCyan),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  meet.stadium,
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 13,
                   ),
                 ),
-            ],
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.shellBackground,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.shellBorder),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Column(
+                        children: [
+                          Text(
+                            'Prize Purse'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            meet.prize,
+                            style: const TextStyle(
+                              color: goldAccent,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        children: [
+                          Text(
+                            'Points Table'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            meet.isFinal ? '16 / 12 / 8' : '8 / 7 / 6',
+                            style: const TextStyle(
+                              color: primaryCyan,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        children: [
+                          Text(
+                            'Current Event'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            '100m Dash',
+                            style: TextStyle(
+                              color: AppTheme.shellText,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (meet.done)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: successEmerald.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: successEmerald.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        'Finish: {place} ({pts} pts, {prize})'.trWith({
+                          'place': meet.finishPlace,
+                          'pts': '${meet.pts}',
+                          'prize': meet.prize,
+                        }),
+                        style: const TextStyle(
+                          color: successEmerald,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 48,
+                    ),
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        _simulateMeet(meet);
+                      },
+                      icon: const Icon(Icons.flash_on),
+                      label: Text(
+                        'Simulate Meet'.tr(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryCyan,
+                        foregroundColor: AppTheme.onSurfaceForBackground(
+                          primaryCyan,
+                        ),
+                        iconColor: AppTheme.onSurfaceForBackground(primaryCyan),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

@@ -1746,6 +1746,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     showCyraModalBottomSheet<void>(
       context: context,
       semanticLabel: 'Running tools'.tr(context),
+      isScrollControlled: true,
       backgroundColor: AppTheme.shellSurface,
       barrierColor: Colors.black.withValues(alpha: 0.35),
       shape: const RoundedRectangleBorder(
@@ -1753,7 +1754,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       ),
       builder: (sheetCtx) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,

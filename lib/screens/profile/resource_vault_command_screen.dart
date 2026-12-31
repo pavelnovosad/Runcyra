@@ -385,9 +385,10 @@ class _ResourceVaultCommandScreenState
       semanticLabel: item.title.trim().isNotEmpty
           ? item.title.trim()
           : 'Education module'.tr(context),
+      isScrollControlled: true,
       backgroundColor: AppTheme.primaryLightGray,
       builder: (context) {
-        return Padding(
+        return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,

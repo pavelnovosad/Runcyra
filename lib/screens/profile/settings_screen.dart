@@ -2909,37 +2909,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 final selected = await showCyraModalBottomSheet<int>(
                   context: context,
                   semanticLabel: 'Session timeout'.tr(context),
+                  isScrollControlled: true,
                   builder: (sheetCtx) => SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Semantics(
-                            header: true,
-                            headingLevel: 2,
-                            child: Text(
-                              'Session timeout'.tr(sheetCtx),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Semantics(
+                              header: true,
+                              headingLevel: 2,
+                              child: Text(
+                                'Session timeout'.tr(sheetCtx),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        for (final option in const <int>[0, 30, 60, 120])
-                          ListTile(
-                            title: Text(
-                              option == 0 ? 'Off'.tr(sheetCtx) : '$option min',
+                          for (final option in const <int>[0, 30, 60, 120])
+                            ListTile(
+                              title: Text(
+                                option == 0
+                                    ? 'Off'.tr(sheetCtx)
+                                    : '$option min',
+                              ),
+                              trailing:
+                                  (option == 0 && timeoutMinutes == null) ||
+                                      timeoutMinutes == option
+                                  ? const Icon(Icons.check_rounded)
+                                  : null,
+                              onTap: () => Navigator.of(sheetCtx).pop(option),
                             ),
-                            trailing:
-                                (option == 0 && timeoutMinutes == null) ||
-                                    timeoutMinutes == option
-                                ? const Icon(Icons.check_rounded)
-                                : null,
-                            onTap: () => Navigator.of(sheetCtx).pop(option),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );

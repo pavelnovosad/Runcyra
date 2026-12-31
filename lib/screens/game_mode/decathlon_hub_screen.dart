@@ -1268,13 +1268,14 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
     showCyraModalBottomSheet(
       context: context,
       semanticLabel: 'Historic Profiles & Combined Benchmarks'.tr(context),
+      isScrollControlled: true,
       backgroundColor: AppTheme.shellSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,

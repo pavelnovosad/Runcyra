@@ -791,78 +791,81 @@ class RouteItinerarySheet extends StatelessWidget {
     showCyraModalBottomSheet(
       context: context,
       semanticLabel: 'Sport and bike type'.tr(context),
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                child: Semantics(
-                  header: true,
-                  headingLevel: 2,
-                  child: Text(
-                    'Sport and bike type'.tr(ctx),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-              ),
-              const Divider(),
-              ...BikeSubtype.values.map((subtype) {
-                final isSelected = subtype == route.bikeSubtype;
-                return ListTile(
-                  leading: Icon(
-                    subtype.icon,
-                    color: isSelected
-                        ? AppTheme.accessibleGreen
-                        : Colors.black87,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
                   ),
-                  title: Text(
-                    subtype.label,
-                    style: TextStyle(
-                      fontWeight: isSelected
-                          ? FontWeight.w800
-                          : FontWeight.w600,
+                  child: Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: Text(
+                      'Sport and bike type'.tr(ctx),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const Divider(),
+                ...BikeSubtype.values.map((subtype) {
+                  final isSelected = subtype == route.bikeSubtype;
+                  return ListTile(
+                    leading: Icon(
+                      subtype.icon,
                       color: isSelected
                           ? AppTheme.accessibleGreen
                           : Colors.black87,
                     ),
-                  ),
-                  trailing: isSelected
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: AppTheme.accessibleGreen,
-                        )
-                      : null,
-                  onTap: () {
-                    HapticService.selection();
-                    Navigator.pop(ctx);
-                    onBikeSubtypeChanged(subtype);
-                  },
-                );
-              }),
-              const SizedBox(height: 12),
-            ],
+                    title: Text(
+                      subtype.label,
+                      style: TextStyle(
+                        fontWeight: isSelected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: isSelected
+                            ? AppTheme.accessibleGreen
+                            : Colors.black87,
+                      ),
+                    ),
+                    trailing: isSelected
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: AppTheme.accessibleGreen,
+                          )
+                        : null,
+                    onTap: () {
+                      HapticService.selection();
+                      Navigator.pop(ctx);
+                      onBikeSubtypeChanged(subtype);
+                    },
+                  );
+                }),
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         );
       },
@@ -880,72 +883,75 @@ class RouteItinerarySheet extends StatelessWidget {
     showCyraModalBottomSheet(
       context: context,
       semanticLabel: 'Departure time'.tr(context),
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                child: Semantics(
-                  header: true,
-                  headingLevel: 2,
-                  child: Text(
-                    'Departure time'.tr(ctx),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-              ),
-              const Divider(),
-              ...times.map((t) {
-                final isSelected = t == route.departureTime;
-                return ListTile(
-                  title: Text(
-                    t,
-                    style: TextStyle(
-                      fontWeight: isSelected
-                          ? FontWeight.w800
-                          : FontWeight.w600,
-                      color: isSelected
-                          ? AppTheme.accessibleGreen
-                          : Colors.black87,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  child: Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: Text(
+                      'Departure time'.tr(ctx),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  trailing: isSelected
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: AppTheme.accessibleGreen,
-                        )
-                      : null,
-                  onTap: () {
-                    HapticService.selection();
-                    Navigator.pop(ctx);
-                    onDepartureTimeChanged(t);
-                  },
-                );
-              }),
-              const SizedBox(height: 12),
-            ],
+                ),
+                const Divider(),
+                ...times.map((t) {
+                  final isSelected = t == route.departureTime;
+                  return ListTile(
+                    title: Text(
+                      t,
+                      style: TextStyle(
+                        fontWeight: isSelected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: isSelected
+                            ? AppTheme.accessibleGreen
+                            : Colors.black87,
+                      ),
+                    ),
+                    trailing: isSelected
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: AppTheme.accessibleGreen,
+                          )
+                        : null,
+                    onTap: () {
+                      HapticService.selection();
+                      Navigator.pop(ctx);
+                      onDepartureTimeChanged(t);
+                    },
+                  );
+                }),
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         );
       },
@@ -1502,79 +1508,82 @@ class RouteItinerarySheet extends StatelessWidget {
     showCyraModalBottomSheet(
       context: context,
       semanticLabel: 'Route export options'.tr(context),
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                child: Semantics(
-                  header: true,
-                  headingLevel: 2,
-                  child: Text(
-                    'Route export options'.tr(ctx),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(
-                  Icons.file_download_rounded,
-                  color: Color(0xFF0066FF),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  child: Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: Text(
+                      'Route export options'.tr(ctx),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                 ),
-                title: Text(
-                  'Export as GPX'.tr(ctx),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(
+                    Icons.file_download_rounded,
+                    color: Color(0xFF0066FF),
+                  ),
+                  title: Text(
+                    'Export as GPX'.tr(ctx),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    'Compatible with all sports apps and GPS devices'.tr(ctx),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onExportGpx();
+                  },
                 ),
-                subtitle: Text(
-                  'Compatible with all sports apps and GPS devices'.tr(ctx),
+                ListTile(
+                  leading: const Icon(
+                    Icons.watch_rounded,
+                    color: Color(0xFF00A300),
+                  ),
+                  title: Text(
+                    'Send to watch (Garmin / Apple Watch)'.tr(ctx),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    'Generates a .FIT Course with turn-by-turn alerts'.tr(ctx),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onExportFitCourse();
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onExportGpx();
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.watch_rounded,
-                  color: Color(0xFF00A300),
-                ),
-                title: Text(
-                  'Send to watch (Garmin / Apple Watch)'.tr(ctx),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  'Generates a .FIT Course with turn-by-turn alerts'.tr(ctx),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onExportFitCourse();
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         );
       },

@@ -115,6 +115,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
       semanticLabel: athlete.name.trim().isNotEmpty
           ? '${'Athlete connected'.tr(context)}: ${athlete.name}'
           : 'Athlete connected'.tr(context),
+      isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
       backgroundColor: Colors.transparent,
@@ -133,93 +134,98 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                 width: 1,
               ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF34D399).withValues(alpha: 0.15),
-                    border: Border.all(
-                      color: const Color(0xFF34D399),
-                      width: 2,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF34D399).withValues(alpha: 0.15),
+                      border: Border.all(
+                        color: const Color(0xFF34D399),
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 32,
+                      color: Color(0xFF34D399),
                     ),
                   ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    size: 32,
-                    color: Color(0xFF34D399),
+                  const SizedBox(height: 16),
+                  Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: Text(
+                      'Spojeno s: ${athlete.name} ✓',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Semantics(
-                  header: true,
-                  headingLevel: 2,
-                  child: Text(
-                    'Spojeno s: ${athlete.name} ✓',
+                  const SizedBox(height: 6),
+                  Text(
+                    athlete.club != null
+                        ? '${athlete.handle} • ${athlete.club}'
+                        : athlete.handle,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.6),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You can now follow each other\'s live workouts on track and road.'
+                        .tr(context),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.4,
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 12,
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  athlete.club != null
-                      ? '${athlete.handle} • ${athlete.club}'
-                      : athlete.handle,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'You can now follow each other\'s live workouts on track and road.'
-                      .tr(context),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-                ),
-                const SizedBox(height: 24),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: double.infinity,
-                    minHeight: 48,
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () {
-                      HapticService.selection();
-                      Navigator.of(ctx).pop();
-                      Navigator.of(context).pop(athlete);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF5A36),
-                      foregroundColor: AppTheme.onSurfaceForBackground(
-                        const Color(0xFFFF5A36),
-                      ),
-                      iconColor: AppTheme.onSurfaceForBackground(
-                        const Color(0xFFFF5A36),
-                      ),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                  const SizedBox(height: 24),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 48,
                     ),
-                    child: const Text(
-                      'Hotovo',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        HapticService.selection();
+                        Navigator.of(ctx).pop();
+                        Navigator.of(context).pop(athlete);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF5A36),
+                        foregroundColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFFFF5A36),
+                        ),
+                        iconColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFFFF5A36),
+                        ),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        'Hotovo',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

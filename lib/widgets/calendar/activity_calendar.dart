@@ -363,10 +363,10 @@ class StravaActivityBubble extends StatelessWidget {
     final bubbleFill = AppTheme.resolveLightForeground(
       sportColor,
       AppTheme.shellSurface,
-      minRatio: 4.5,
+      minRatio: 4.8,
     );
     final bubbleEdge = Color.alphaBlend(
-      bubbleFill.withValues(alpha: 0.78),
+      bubbleFill.withValues(alpha: 0.98),
       AppTheme.shellSurface,
     );
     final bubbleFg = AppTheme.onSurfaceForBackground(bubbleEdge, minRatio: 4.5);
@@ -387,10 +387,7 @@ class StravaActivityBubble extends StatelessWidget {
           gradient: RadialGradient(
             center: const Alignment(-0.25, -0.35),
             radius: 0.85,
-            colors: [
-              bubbleFill.withValues(alpha: 0.98),
-              bubbleFill.withValues(alpha: 0.78),
-            ],
+            colors: [bubbleFill, bubbleFill.withValues(alpha: 0.98)],
           ),
           border: Border.all(
             color: isRace
@@ -1650,7 +1647,7 @@ class ActivityMonthCalendar extends StatelessWidget {
                                   allPlannedDone
                                       ? const Color(0xFF34C759)
                                       : StravaSportPalette.runOrange,
-                                  AppTheme.shellSurface,
+                                  AppTheme.shellBackground,
                                   tintAlpha: 0.14,
                                   minRatio: 3.0,
                                 ),

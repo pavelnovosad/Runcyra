@@ -1780,10 +1780,10 @@ void main() {
           final bubbleFill = AppTheme.resolveLightForeground(
             sport,
             white,
-            minRatio: 4.5,
+            minRatio: 4.8,
           );
           final bubbleEdge = Color.alphaBlend(
-            bubbleFill.withValues(alpha: 0.78),
+            bubbleFill.withValues(alpha: 0.98),
             white,
           );
           final bubbleFg = AppTheme.onSurfaceForBackground(
@@ -1796,7 +1796,7 @@ void main() {
           );
           expect(
             AppTheme.contrastRatio(bubbleFg, bubbleFill),
-            greaterThanOrEqualTo(3.0),
+            greaterThanOrEqualTo(4.5),
           );
 
           final miniFill = AppTheme.resolveLightForeground(

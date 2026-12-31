@@ -361,6 +361,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     showCyraModalBottomSheet(
       context: context,
       semanticLabel: 'Plate calculator'.tr(context),
+      isScrollControlled: true,
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -372,7 +373,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
               target,
               barWeightKg: bar,
             );
-            return Padding(
+            return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1093,12 +1094,13 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
       semanticLabel: ex.displayName.trim().isNotEmpty
           ? ex.displayName.trim()
           : 'Exercise progress'.tr(context),
+      isScrollControlled: true,
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) {
-        return Padding(
+        return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
