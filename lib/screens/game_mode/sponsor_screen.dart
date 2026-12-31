@@ -384,6 +384,7 @@ class _SponsorCard extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text('Sign sponsor contract?'.tr(dialogContext)),
         content: Text(
           'Commit to "{name}" under the listed contract terms?'.trWith({

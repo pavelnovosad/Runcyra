@@ -140,6 +140,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: cs.surface,
         title: Text(
           'Delete account & data?'.tr(ctx),
@@ -198,6 +199,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         final shouldRetry = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
+            scrollable: true,
             backgroundColor: cs.surface,
             title: Text(
               'Cloud data deletion failed'.tr(ctx),
@@ -302,6 +304,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          scrollable: true,
           backgroundColor: cs.surface,
           title: Text(
             'Restore data from backup?'.tr(ctx),

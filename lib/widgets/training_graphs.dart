@@ -410,14 +410,14 @@ class _TrainingGraphState extends State<TrainingGraph> {
                 UnitPreferencesService.instance.isImperial
                     ? '0 mi'
                     : '0 km'.tr(),
-                style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                style: const TextStyle(fontSize: 9, color: AppTheme.shellMuted),
               ),
               Text(
                 UnitPreferencesService.instance.formatDistance(
                   maxX,
                   decimals: 1,
                 ),
-                style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                style: const TextStyle(fontSize: 9, color: AppTheme.shellMuted),
               ),
             ],
           ),

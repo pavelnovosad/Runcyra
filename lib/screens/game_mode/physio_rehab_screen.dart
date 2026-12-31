@@ -11,6 +11,7 @@ import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_responsive_action_row.dart';
 
 class MuscleZone {
   final String id;
@@ -269,11 +270,34 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
               children: [
                 _buildHeaderHud(),
                 Expanded(
-                  child: Row(
-                    children: [
-                      Expanded(flex: 4, child: _buildAnatomicalModelView()),
-                      Expanded(flex: 5, child: _buildPhysioTreatmentPanel()),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final textScale = MediaQuery.textScalerOf(
+                        context,
+                      ).scale(1);
+                      if (constraints.maxWidth < 600 || textScale >= 1.35) {
+                        return SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildAnatomicalModelView(compact: true),
+                              _buildPhysioTreatmentPanel(
+                                expandTreatment: false,
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(flex: 4, child: _buildAnatomicalModelView()),
+                          Expanded(
+                            flex: 5,
+                            child: _buildPhysioTreatmentPanel(),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
@@ -285,76 +309,141 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
   }
 
   Widget _buildHeaderHud() {
+    final backButton = IconButton(
+      tooltip: 'Back'.tr(),
+      icon: const Icon(
+        Icons.arrow_back_ios_new_rounded,
+        color: AppTheme.shellText,
+      ),
+      onPressed: () {
+        HapticService.selection();
+        _breathTimer?.cancel();
+        Navigator.of(context).pop();
+      },
+    );
+    final titleWidget = Semantics(
+      header: true,
+      headingLevel: 1,
+      child: Text(
+        'PHYSIO REHAB CENTER'.tr(),
+        style: const TextStyle(
+          color: AppTheme.shellText,
+          fontSize: 16,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+    final riskPill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.shellBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.shield_rounded,
+            color: _injuryRisk > 50
+                ? const Color(0xFFB91C1C)
+                : const Color(0xFF15803D),
+            size: 16,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              'Vulnerability: {risk}%'.trWith({
+                'risk': _injuryRisk.toStringAsFixed(1),
+              }),
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                fontFeatures: [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
     return SafeArea(
       bottom: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            IconButton(
-              tooltip: 'Back'.tr(),
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: AppTheme.shellText,
-              ),
-              onPressed: () {
-                HapticService.selection();
-                _breathTimer?.cancel();
-                Navigator.of(context).pop();
-              },
-            ),
-            Semantics(
-              header: true,
-              headingLevel: 1,
-              child: Text(
-                'PHYSIO REHAB CENTER'.tr(),
-                style: const TextStyle(
-                  color: AppTheme.shellText,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppTheme.shellSurface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.shellBorder),
-              ),
-              child: Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(1);
+            if (constraints.maxWidth < 360 || textScale >= 1.35) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.shield_rounded,
-                    color: _injuryRisk > 50
-                        ? const Color(0xFFB91C1C)
-                        : const Color(0xFF15803D),
-                    size: 16,
+                  CyraResponsiveActionRow(
+                    spaceBetween: true,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [backButton, riskPill],
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Vulnerability: {risk}%'.trWith({
-                      'risk': _injuryRisk.toStringAsFixed(1),
-                    }),
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
+                  const SizedBox(height: 8),
+                  titleWidget,
                 ],
-              ),
-            ),
-          ],
+              );
+            }
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                backButton,
+                Expanded(child: Center(child: titleWidget)),
+                riskPill,
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildAnatomicalModelView() {
+  Widget _buildAnatomicalModelView({bool compact = false}) {
+    final mapArea = Stack(
+      alignment: Alignment.center,
+      children: [
+        // Vector Anatomical Silhouette Placeholder
+        Opacity(
+          opacity: 0.14,
+          child: Icon(
+            Icons.accessibility_new_rounded,
+            size: math.min(MediaQuery.of(context).size.height * 0.45, 180.0),
+            color: AppTheme.shellText,
+          ),
+        ),
+        // Hotspot 1: Quads (Upper Thighs)
+        _buildMuscleHotspot(
+          muscle: _muscles[0],
+          topOffset: -60.0,
+          leftOffset: -20.0,
+        ),
+        // Hotspot 2: Hamstrings (Back Thighs)
+        _buildMuscleHotspot(
+          muscle: _muscles[1],
+          topOffset: -20.0,
+          leftOffset: 25.0,
+        ),
+        // Hotspot 3: Calves (Lower Legs)
+        _buildMuscleHotspot(
+          muscle: _muscles[2],
+          topOffset: 50.0,
+          leftOffset: 15.0,
+        ),
+        // Hotspot 4: Achilles (Ankles)
+        _buildMuscleHotspot(
+          muscle: _muscles[3],
+          topOffset: 110.0,
+          leftOffset: -10.0,
+        ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Container(
@@ -365,12 +454,14 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
           border: Border.all(color: AppTheme.shellBorder),
         ),
         child: Column(
+          mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
           children: [
             Semantics(
               header: true,
               headingLevel: 2,
               child: Text(
                 'ATHLETE ANATOMICAL MAP'.tr(),
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFFB91C1C),
                   fontSize: 10,
@@ -380,46 +471,10 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
               ),
             ),
             const SizedBox(height: 14),
-            Expanded(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Vector Anatomical Silhouette Placeholder
-                  Opacity(
-                    opacity: 0.14,
-                    child: Icon(
-                      Icons.accessibility_new_rounded,
-                      size: MediaQuery.of(context).size.height * 0.45,
-                      color: AppTheme.shellText,
-                    ),
-                  ),
-                  // Hotspot 1: Quads (Upper Thighs)
-                  _buildMuscleHotspot(
-                    muscle: _muscles[0],
-                    topOffset: -60.0,
-                    leftOffset: -20.0,
-                  ),
-                  // Hotspot 2: Hamstrings (Back Thighs)
-                  _buildMuscleHotspot(
-                    muscle: _muscles[1],
-                    topOffset: -20.0,
-                    leftOffset: 25.0,
-                  ),
-                  // Hotspot 3: Calves (Lower Legs)
-                  _buildMuscleHotspot(
-                    muscle: _muscles[2],
-                    topOffset: 50.0,
-                    leftOffset: 15.0,
-                  ),
-                  // Hotspot 4: Achilles (Ankles)
-                  _buildMuscleHotspot(
-                    muscle: _muscles[3],
-                    topOffset: 110.0,
-                    leftOffset: -10.0,
-                  ),
-                ],
-              ),
-            ),
+            if (compact)
+              SizedBox(height: 260, child: mapArea)
+            else
+              Expanded(child: mapArea),
             const SizedBox(height: 10),
             Text(
               'Tap any muscle zone above to begin targeted massage therapy.'
@@ -489,7 +544,10 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
     );
   }
 
-  Widget _buildPhysioTreatmentPanel() {
+  Widget _buildPhysioTreatmentPanel({bool expandTreatment = true}) {
+    final treatmentContent = _isRehabActive
+        ? _buildBreathingGameInterface()
+        : _buildRehabStartPrompt();
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Container(
@@ -501,6 +559,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: expandTreatment ? MainAxisSize.max : MainAxisSize.min,
           children: [
             Row(
               children: [
@@ -555,11 +614,10 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             const SizedBox(height: 16),
             _buildTensionMetricsCard(),
             const SizedBox(height: 20),
-            Expanded(
-              child: _isRehabActive
-                  ? _buildBreathingGameInterface()
-                  : _buildRehabStartPrompt(),
-            ),
+            if (expandTreatment)
+              Expanded(child: treatmentContent)
+            else
+              treatmentContent,
           ],
         ),
       ),
@@ -580,14 +638,17 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Acute muscle tension:'.tr(),
-                style: const TextStyle(
-                  color: AppTheme.shellMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'Acute muscle tension:'.tr(),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '$pct%',
                 style: TextStyle(

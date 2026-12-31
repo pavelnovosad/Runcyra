@@ -408,6 +408,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
@@ -558,20 +559,24 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                 ),
               ),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Semantics(
-                    header: true,
-                    headingLevel: 2,
-                    child: Text(
-                      'Cloud backup diagnostics'.tr(ctx),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      headingLevel: 2,
+                      child: Text(
+                        'Cloud backup diagnostics'.tr(ctx),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Refresh diagnostics',
                     icon: const Icon(

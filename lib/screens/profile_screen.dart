@@ -1338,6 +1338,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          scrollable: true,
           title: Text('Add Record'.tr()),
           content: DropdownButtonFormField<String>(
             initialValue: selectedDiscipline,
@@ -1582,6 +1583,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text('Delete Record'.tr()),
         content: Text(
           'Delete "{performance}" from {discipline}?'.trWith({

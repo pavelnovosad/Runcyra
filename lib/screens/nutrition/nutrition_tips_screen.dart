@@ -293,7 +293,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                         advice['insight'],
                         style: const TextStyle(
                           fontSize: 12,
-                          color: _accentBlue,
+                          color: AppTheme.accessibleBlue,
                         ),
                       ),
                     ),
@@ -323,7 +323,11 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lightbulb_outline, size: 16, color: _accentAmber),
+          const Icon(
+            Icons.lightbulb_outline,
+            size: 16,
+            color: AppTheme.accessibleAmber,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -335,7 +339,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.4,
-                    color: _accentAmber,
+                    color: AppTheme.accessibleAmber,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -689,7 +693,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.blue,
+                                  color: AppTheme.accessibleBlue,
                                 ),
                               ),
                             ),
@@ -849,7 +853,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                               'PRO TIP: ${s['pro_tip']}',
                               style: const TextStyle(
                                 fontSize: 11,
-                                color: _accentBlue,
+                                color: AppTheme.accessibleBlue,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -1077,7 +1081,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 10,
-              color: _accentBlue,
+              color: AppTheme.accessibleBlue,
             ),
           ),
           const SizedBox(height: 4),

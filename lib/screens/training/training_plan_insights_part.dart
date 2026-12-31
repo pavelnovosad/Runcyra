@@ -1944,7 +1944,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                           Text(
                             item.role,
                             style: const TextStyle(
-                              color: Color(0xFF00A7C2),
+                              color: AppTheme.accessibleCyan,
                               height: 1.35,
                             ),
                           ),
@@ -2056,7 +2056,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                       child: Text(
                         item.label,
                         style: const TextStyle(
-                          color: Color(0xFF00A7C2),
+                          color: AppTheme.accessibleCyan,
                           fontWeight: FontWeight.w800,
                           fontSize: 11,
                         ),
@@ -2946,8 +2946,12 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                       ),
                       child: Text(
                         item.label,
-                        style: const TextStyle(
-                          color: Color(0xFFFF7A45),
+                        style: TextStyle(
+                          color: AppTheme.resolveLightStatusTone(
+                            const Color(0xFFFF7A45),
+                            surface: AppTheme.shellBackground,
+                            tintAlpha: 0.12,
+                          ),
                           fontWeight: FontWeight.w800,
                           fontSize: 11,
                         ),
@@ -3133,8 +3137,12 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                       ),
                       child: Text(
                         item.label,
-                        style: const TextStyle(
-                          color: Color(0xFFFF7A45),
+                        style: TextStyle(
+                          color: AppTheme.resolveLightStatusTone(
+                            const Color(0xFFFF7A45),
+                            surface: AppTheme.shellBackground,
+                            tintAlpha: 0.12,
+                          ),
                           fontWeight: FontWeight.w800,
                           fontSize: 11,
                         ),
@@ -3220,8 +3228,12 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                       ),
                       child: Text(
                         item.label,
-                        style: const TextStyle(
-                          color: Color(0xFFFF7A45),
+                        style: TextStyle(
+                          color: AppTheme.resolveLightStatusTone(
+                            const Color(0xFFFF7A45),
+                            surface: AppTheme.shellBackground,
+                            tintAlpha: 0.12,
+                          ),
                           fontWeight: FontWeight.w800,
                           fontSize: 11,
                         ),
@@ -3574,15 +3586,18 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                         'definition': marker.successDefinition,
                       }),
                       style: const TextStyle(
-                        color: Color(0xFF00A7C2),
+                        color: AppTheme.accessibleCyan,
                         height: 1.35,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Trap: {trap}'.trWith({'trap': marker.failureTrap}),
-                      style: const TextStyle(
-                        color: Color(0xFFFF7A45),
+                      style: TextStyle(
+                        color: AppTheme.resolveLightStatusTone(
+                          const Color(0xFFFF7A45),
+                          surface: AppTheme.shellBackground,
+                        ),
                         height: 1.35,
                       ),
                     ),
@@ -4635,7 +4650,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                     child: Icon(
                       Icons.auto_awesome,
                       size: 12,
-                      color: Color(0xFF00A7C2),
+                      color: AppTheme.accessibleCyan,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -5107,7 +5122,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
               Text(
                 value.round().toString(),
                 style: const TextStyle(
-                  color: Color(0xFF00A7C2),
+                  color: AppTheme.accessibleCyan,
                   fontWeight: FontWeight.w800,
                   fontFeatures: [ui.FontFeature.tabularFigures()],
                 ),
@@ -5180,7 +5195,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                       )
                     : '${value.toStringAsFixed(0)} $suffix',
                 style: const TextStyle(
-                  color: Color(0xFF00A7C2),
+                  color: AppTheme.accessibleCyan,
                   fontWeight: FontWeight.w800,
                   fontFeatures: [ui.FontFeature.tabularFigures()],
                 ),
@@ -5660,7 +5675,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                               child: Icon(
                                 Icons.check_circle_outline,
                                 size: 16,
-                                color: Color(0xFF00A7C2),
+                                color: AppTheme.accessibleCyan,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -7289,6 +7304,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (dialogCtx) => AlertDialog(
+                      scrollable: true,
                       title: Semantics(
                         header: true,
                         headingLevel: 2,

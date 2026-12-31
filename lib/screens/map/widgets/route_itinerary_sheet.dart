@@ -387,6 +387,7 @@ class RouteItinerarySheet extends StatelessWidget {
                                 final confirmed = await showDialog<bool>(
                                   context: context,
                                   builder: (dialogContext) => AlertDialog(
+                                    scrollable: true,
                                     title: Text(
                                       'Remove route stop?'.tr(dialogContext),
                                     ),
@@ -529,13 +530,16 @@ class RouteItinerarySheet extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: const Color(0xFFE53935), width: 2.5),
         ),
-        child: const Center(
+        child: Center(
           child: Text(
             'A',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w900,
-              color: Color(0xFFE53935),
+              color: AppTheme.resolveLightStatusTone(
+                const Color(0xFFE53935),
+                surface: AppTheme.shellSurface,
+              ),
             ),
           ),
         ),
@@ -568,10 +572,13 @@ class RouteItinerarySheet extends StatelessWidget {
       child: Center(
         child: Text(
           '${index + 1}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w900,
-            color: Color(0xFFE53935),
+            color: AppTheme.resolveLightStatusTone(
+              const Color(0xFFE53935),
+              surface: AppTheme.shellSurface,
+            ),
           ),
         ),
       ),

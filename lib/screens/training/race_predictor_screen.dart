@@ -1002,35 +1002,39 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 12, 12, 10),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'RACE TACTICS & GHOST RUNNER'.tr(context),
-                                style: const TextStyle(
-                                  color: AppTheme.shellMuted,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Semantics(
-                                header: true,
-                                headingLevel: 2,
-                                child: Text(
-                                  distanceLabel,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'RACE TACTICS & GHOST RUNNER'.tr(context),
                                   style: const TextStyle(
-                                    color: AppTheme.shellText,
-                                    fontSize: 16,
+                                    color: AppTheme.shellMuted,
+                                    fontSize: 10,
                                     fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.5,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 2),
+                                Semantics(
+                                  header: true,
+                                  headingLevel: 2,
+                                  child: Text(
+                                    distanceLabel,
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           IconButton(
                             tooltip: 'Close tactics'.tr(),
                             icon: const Icon(

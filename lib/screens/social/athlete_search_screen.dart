@@ -431,6 +431,7 @@ class _FollowButton extends StatelessWidget {
           final confirmed = await showDialog<bool>(
             context: context,
             builder: (dlgCtx) => AlertDialog(
+              scrollable: true,
               title: Text('Unfollow?'.tr(dlgCtx)),
               content: Text(
                 'Are you sure you want to unfollow {name}?'

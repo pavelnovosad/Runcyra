@@ -38,6 +38,7 @@ class FoodEntryTile extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text('Delete meal?'.tr(dialogContext)),
         content: Text(entry.food.name),
         actions: [

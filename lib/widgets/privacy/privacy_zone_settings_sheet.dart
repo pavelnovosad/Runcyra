@@ -898,6 +898,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                                 final confirmed = await showDialog<bool>(
                                   context: context,
                                   builder: (dialogContext) => AlertDialog(
+                                    scrollable: true,
                                     title: Text(
                                       'Delete privacy zone?'.tr(dialogContext),
                                     ),

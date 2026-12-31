@@ -69,6 +69,7 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text('Upgrade structure?'.tr(dialogContext)),
           content: Text(
             'Upgrade {name} to Level {level} for {cost} stamina points?'

@@ -3241,6 +3241,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                             final confirmed = await showDialog<bool>(
                               context: context,
                               builder: (dlgCtx) => AlertDialog(
+                                scrollable: true,
                                 title: Text('Delete goal?'.tr(context)),
                                 content: Text(
                                   'Are you sure you want to remove the saved volume goal?'

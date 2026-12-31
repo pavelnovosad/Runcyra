@@ -108,6 +108,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
+        scrollable: true,
         title: Text('Clear MetricKit outbox?'.tr(dlgCtx)),
         content: Text(
           'This action permanently deletes the local queue of telemetry records.'

@@ -306,7 +306,7 @@ class _AppleRunnerOnboardingScreenState
                       child: Text(
                         'Skip'.tr(context),
                         style: const TextStyle(
-                          color: _appleBlue,
+                          color: AppTheme.accessibleBlue,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -394,10 +394,13 @@ class _AppleRunnerOnboardingScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'RUNCYRA ATHLETICS',
             style: TextStyle(
-              color: _trackOrange,
+              color: AppTheme.resolveLightStatusTone(
+                _trackOrange,
+                surface: AppTheme.shellBackground,
+              ),
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 2.0,
@@ -511,7 +514,7 @@ class _AppleRunnerOnboardingScreenState
           Text(
             'PRIVACY & DATA'.tr(context),
             style: const TextStyle(
-              color: _appleBlue,
+              color: AppTheme.accessibleBlue,
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 2.0,
@@ -632,7 +635,7 @@ class _AppleRunnerOnboardingScreenState
           Text(
             'PHYSIOLOGICAL CALIBRATION'.tr(context),
             style: const TextStyle(
-              color: _appleBlue,
+              color: AppTheme.accessibleBlue,
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 2.0,
@@ -1105,7 +1108,7 @@ class _AppleRunnerOnboardingScreenState
                             'goal': _selectedGoal.title.tr(context),
                           }, context),
                           style: const TextStyle(
-                            color: _appleBlue,
+                            color: AppTheme.accessibleBlue,
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1172,10 +1175,14 @@ class _AppleRunnerOnboardingScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'RUNCYRA PRO',
                   style: TextStyle(
-                    color: _trackOrange,
+                    color: AppTheme.resolveLightStatusTone(
+                      _trackOrange,
+                      surface: AppTheme.shellBackground,
+                      tintAlpha: 0.08,
+                    ),
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.1,

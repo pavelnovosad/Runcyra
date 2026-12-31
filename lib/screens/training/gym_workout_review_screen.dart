@@ -90,6 +90,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text('Delete set?'.tr(dialogContext)),
         content: Text(
           'Remove set #{number} from {exercise}?'.trWith({

@@ -1043,7 +1043,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                 Text(
                   meet.name,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
                   ),
@@ -1060,8 +1060,8 @@ class _EventHubScreenState extends State<EventHubScreen> {
                 const SizedBox(height: 4),
                 Text(
                   dateStr,
-                  style: TextStyle(
-                    color: AppTheme.shellMuted.withValues(alpha: 0.7),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
                     fontSize: 12.5,
                     fontWeight: FontWeight.bold,
                   ),

@@ -54,8 +54,8 @@ class _RivalItem {
 }
 
 class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
-  static const primaryCyan = Color(0xFF0284C7);
-  static const goldAccent = Color(0xFFB45309);
+  static const primaryCyan = AppTheme.accessibleCyan;
+  static const goldAccent = AppTheme.accessibleAmber;
   static const successEmerald = Color(0xFF059669);
   static final RegExp _nonDigitRe = RegExp(r'[^0-9]');
 

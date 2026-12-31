@@ -136,21 +136,25 @@ class _PaceAndSplitCalculatorModalState
 
               // Header
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Semantics(
-                    header: true,
-                    headingLevel: 2,
-                    child: Text(
-                      'Pace & Split Calculator'.tr(context),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      headingLevel: 2,
+                      child: Text(
+                        'Pace & Split Calculator'.tr(context),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Close',
                     icon: const Icon(
@@ -304,8 +308,11 @@ class _PaceAndSplitCalculatorModalState
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 8,
             children: [
               _buildTimeUnitStepper(
                 label: 'HRS'.tr(context),
@@ -483,11 +490,15 @@ class _PaceAndSplitCalculatorModalState
           width: 0.8,
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        spacing: 12,
+        runSpacing: 8,
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'REQUIRED AVERAGE PACE'.tr(context),
@@ -499,9 +510,10 @@ class _PaceAndSplitCalculatorModalState
                 ),
               ),
               const SizedBox(height: 4),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 4,
+                runSpacing: 2,
                 children: [
                   Text(
                     primaryPaceStr,
@@ -513,7 +525,6 @@ class _PaceAndSplitCalculatorModalState
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(width: 4),
                   Text(
                     primaryPaceUnit,
                     style: const TextStyle(
@@ -681,8 +692,10 @@ class _PaceAndSplitCalculatorModalState
 
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 2,
               children: [
                 Text(
                   '${isImp ? 'Mi' : 'Km'} ${index + 1}',

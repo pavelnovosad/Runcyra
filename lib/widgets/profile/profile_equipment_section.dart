@@ -3906,6 +3906,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         backgroundColor: const Color(0xFF1E2330),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),

@@ -850,10 +850,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           child: Center(
             child: Text(
               '$index',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFFE53935),
+                color: AppTheme.resolveLightStatusTone(
+                  const Color(0xFFE53935),
+                  surface: AppTheme.shellSurface,
+                ),
               ),
             ),
           ),
@@ -2158,13 +2161,16 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                               width: 2.2,
                             ),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
                               'A',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFFE53935),
+                                color: AppTheme.resolveLightStatusTone(
+                                  const Color(0xFFE53935),
+                                  surface: AppTheme.shellSurface,
+                                ),
                               ),
                             ),
                           ),

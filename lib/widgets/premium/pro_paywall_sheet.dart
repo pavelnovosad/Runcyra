@@ -534,6 +534,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           backgroundColor: const Color(0xFF141416),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),

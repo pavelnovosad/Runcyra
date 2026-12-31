@@ -3463,4 +3463,160 @@ void main() {
       },
     );
   });
+
+  group(
+    'Batch 941 Game Mode & light-surface contrast (7da8154a, c7412244)',
+    () {
+      test('all remediated tokens meet WCAG 2.2 SC 1.4.3 / SC 1.4.11 AA', () {
+        const white = AppTheme.shellSurface;
+        const bg = AppTheme.shellBackground;
+        const iceBg = Color(0xFFEAFBFF);
+        const quickTakeBg = Color(0xFFFCF4EB);
+        const proTipBg = Color(0xFFDFE8F8);
+        final coralBadgeBg = Color.alphaBlend(
+          const Color(0xFFFF7A45).withValues(alpha: 0.12),
+          iceBg,
+        );
+        final cyanBadgeBg = Color.alphaBlend(
+          const Color(0xFF00A7C2).withValues(alpha: 0.12),
+          iceBg,
+        );
+        final coralTone = AppTheme.resolveLightStatusTone(
+          const Color(0xFFFF7A45),
+          surface: bg,
+          tintAlpha: 0.12,
+        );
+        final orangeTone = AppTheme.resolveLightStatusTone(
+          const Color(0xFFFF5E3A),
+          surface: bg,
+          tintAlpha: 0.08,
+        );
+        final redPinTone = AppTheme.resolveLightStatusTone(
+          const Color(0xFFE53935),
+          surface: white,
+        );
+        final recTone = AppTheme.resolveLightStatusTone(
+          const Color(0xFFEE6C4D),
+          surface: white,
+          tintAlpha: 0.14,
+        );
+        final recPillBg = Color.alphaBlend(
+          const Color(0xFFEE6C4D).withValues(alpha: 0.14),
+          white,
+        );
+        final deleteTone = AppTheme.resolveLightStatusTone(
+          Colors.red,
+          surface: white,
+        );
+
+        final textPairings = <(String, Color, Color)>[
+          ('Game Mode cyan on white', AppTheme.accessibleCyan, white),
+          ('Game Mode cyan on bg', AppTheme.accessibleCyan, bg),
+          (
+            'Game Mode cyan on @0.12 white',
+            AppTheme.accessibleCyan,
+            Color.alphaBlend(
+              AppTheme.accessibleCyan.withValues(alpha: 0.12),
+              white,
+            ),
+          ),
+          (
+            'Game Mode cyan on @0.08 bg',
+            AppTheme.accessibleCyan,
+            Color.alphaBlend(
+              AppTheme.accessibleCyan.withValues(alpha: 0.08),
+              bg,
+            ),
+          ),
+          ('Game Mode amber on white', AppTheme.accessibleAmber, white),
+          (
+            'Game Mode amber on @0.12 white',
+            AppTheme.accessibleAmber,
+            Color.alphaBlend(
+              AppTheme.accessibleAmber.withValues(alpha: 0.12),
+              white,
+            ),
+          ),
+          ('Insights cyan on ice', AppTheme.accessibleCyan, iceBg),
+          ('Insights cyan badge', AppTheme.accessibleCyan, cyanBadgeBg),
+          ('Insights coral badge', coralTone, coralBadgeBg),
+          ('Insights coral on ice', coralTone, iceBg),
+          ('Onboarding blue on bg', AppTheme.accessibleBlue, bg),
+          ('Onboarding blue on white', AppTheme.accessibleBlue, white),
+          ('Onboarding orange on bg', orangeTone, bg),
+          ('Map pin red on white', redPinTone, white),
+          ('Nutrition tips blue on pro tip', AppTheme.accessibleBlue, proTipBg),
+          ('Nutrition tips blue on bg', AppTheme.accessibleBlue, bg),
+          ('Nutrition quick take amber', AppTheme.accessibleAmber, quickTakeBg),
+          ('Recommendation coral on pill', recTone, recPillBg),
+          ('Event hub meet title', AppTheme.shellText, white),
+          ('Event hub date', AppTheme.shellMuted, white),
+          ('Training graphs axis', AppTheme.shellMuted, white),
+          ('PB discipline blue', AppTheme.accessibleBlue, white),
+          ('PB delete red', deleteTone, white),
+        ];
+        for (final (name, fg, surface) in textPairings) {
+          expect(
+            AppTheme.contrastRatio(fg, surface),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name failed WCAG 2.2 SC 1.4.3 (>= 4.5:1)',
+          );
+        }
+
+        // Source guards for 7da8154a
+        for (final path in const <String>[
+          'lib/screens/game_mode/currency_vault_screen.dart',
+          'lib/screens/game_mode/diamond_league_screen.dart',
+          'lib/screens/game_mode/decathlon_hub_screen.dart',
+        ]) {
+          final src = File(path).readAsStringSync();
+          expect(src, isNot(contains('Color(0xFF0284C7)')));
+          expect(src, isNot(contains('Color(0xFFB45309)')));
+          expect(src, contains('AppTheme.accessibleCyan'));
+          expect(src, contains('AppTheme.accessibleAmber'));
+        }
+
+        // Source guards for c7412244
+        final insightsSrc = File(
+          'lib/screens/training/training_plan_insights_part.dart',
+        ).readAsStringSync();
+        expect(insightsSrc, contains('AppTheme.accessibleCyan'));
+        expect(insightsSrc, isNot(contains('color: Color(0xFF00A7C2)')));
+        expect(insightsSrc, isNot(contains('color: Color(0xFFFF7A45)')));
+
+        final onboardingSrc = File(
+          'lib/screens/onboarding/apple_runner_onboarding_screen.dart',
+        ).readAsStringSync();
+        expect(onboardingSrc, isNot(contains('color: _appleBlue')));
+        expect(onboardingSrc, contains('AppTheme.accessibleBlue'));
+
+        final eventHubSrc = File(
+          'lib/screens/event_hub_screen.dart',
+        ).readAsStringSync();
+        expect(
+          eventHubSrc,
+          isNot(contains('AppTheme.shellMuted.withValues(alpha: 0.7)')),
+        );
+
+        final tipsSrc = File(
+          'lib/screens/nutrition/nutrition_tips_screen.dart',
+        ).readAsStringSync();
+        expect(tipsSrc, contains('AppTheme.accessibleAmber'));
+        expect(tipsSrc, contains('AppTheme.accessibleBlue'));
+        expect(tipsSrc, isNot(contains('color: Colors.blue,')));
+
+        final graphsSrc = File(
+          'lib/widgets/training_graphs.dart',
+        ).readAsStringSync();
+        expect(graphsSrc, isNot(contains('color: Colors.grey[500]')));
+        expect(graphsSrc, contains('AppTheme.shellMuted'));
+
+        final pbSrc = File(
+          'lib/widgets/personal_bests/personal_bests_progression_hub.dart',
+        ).readAsStringSync();
+        expect(pbSrc, contains('AppTheme.accessibleBlue'));
+        expect(pbSrc, isNot(contains('color: Colors.red')));
+      });
+    },
+  );
 }

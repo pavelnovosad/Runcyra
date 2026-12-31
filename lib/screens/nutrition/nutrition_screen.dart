@@ -435,6 +435,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
           final confirmed = await showDialog<bool>(
             context: ctx,
             builder: (dialogCtx) => AlertDialog(
+              scrollable: true,
               title: Semantics(
                 header: true,
                 headingLevel: 2,

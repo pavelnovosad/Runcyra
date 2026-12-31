@@ -377,6 +377,7 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text('Refund talent rank?'.tr(dialogContext)),
         content: Text(
           'Refund {points} from "{name}" for {coins}?'.trWith({
@@ -455,6 +456,7 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: Text('Delete preset?'.tr(dialogContext)),
             content: Text(preset.name),
             actions: [
@@ -487,6 +489,7 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text('Load talent preset?'.tr(dialogContext)),
           content: Text(
             plan.coinCost > 0

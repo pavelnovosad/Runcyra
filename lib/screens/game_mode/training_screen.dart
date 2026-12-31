@@ -1019,6 +1019,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text('Confirm training purchase?'.tr(dialogContext)),
           content: Text(
             'Start "{name}" for {cost} coins?'.trWith({

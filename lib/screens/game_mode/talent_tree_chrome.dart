@@ -124,6 +124,7 @@ Future<bool?> showTalentDialog(
   return showDialog<bool>(
     context: context,
     builder: (BuildContext context) => AlertDialog(
+      scrollable: true,
       backgroundColor: const Color(0xFF0A1120),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),

@@ -157,6 +157,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
+        scrollable: true,
         title: Text('Exchange gems?'.tr(dlgCtx)),
         content: Text(
           'Are you sure you want to exchange {gems} 💎 for 15,000 EC? This transaction is irreversible.'
@@ -251,6 +252,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
+        scrollable: true,
         title: Text('Buy Streak Shield?'.tr(dlgCtx)),
         content: Text(
           'Are you sure you want to spend {cost} 💎 on a Streak Shield? This transaction is irreversible.'
@@ -292,6 +294,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: AppTheme.shellSurface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -300,7 +303,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         ),
         title: Row(
           children: [
-            const Icon(Icons.stars_rounded, color: Color(0xFFB45309), size: 28),
+            const Icon(
+              Icons.stars_rounded,
+              color: AppTheme.accessibleAmber,
+              size: 28,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -342,8 +349,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryCyan = Color(0xFF0284C7);
-    const goldAccent = Color(0xFFB45309);
+    const primaryCyan = AppTheme.accessibleCyan;
+    const goldAccent = AppTheme.accessibleAmber;
 
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,

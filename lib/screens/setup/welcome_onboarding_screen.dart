@@ -879,6 +879,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     final confirmed = await showDialog<bool>(
                       context: context,
                       builder: (dlgCtx) => AlertDialog(
+                        scrollable: true,
                         title: Text('Sign out?'.tr()),
                         content: Text(
                           'Are you sure you want to sign out and clear local credentials?'

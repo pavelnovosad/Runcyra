@@ -486,6 +486,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         context: dialogContext,
         barrierDismissible: true,
         builder: (ctx) => AlertDialog(
+          scrollable: true,
           title: Semantics(
             header: true,
             headingLevel: 2,

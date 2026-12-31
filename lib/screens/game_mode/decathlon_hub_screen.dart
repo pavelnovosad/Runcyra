@@ -162,7 +162,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 children: [
                   LightSurfaceAccentPill(
                     label: discipline.code,
-                    accent: const Color(0xFF0284C7),
+                    accent: AppTheme.accessibleCyan,
                     surface: AppTheme.shellSurface,
                     tintAlpha: 0.12,
                     borderRadius: 6,
@@ -230,7 +230,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                       suffixText: discipline.unit,
                       suffixStyle: TextStyle(
                         color: AppTheme.resolveLightStatusTone(
-                          const Color(0xFF0284C7),
+                          AppTheme.accessibleCyan,
                           surface: AppTheme.shellBackground,
                         ),
                       ),
@@ -304,12 +304,12 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0284C7),
+                    backgroundColor: AppTheme.accessibleCyan,
                     foregroundColor: AppTheme.onSurfaceForBackground(
-                      const Color(0xFF0284C7),
+                      AppTheme.accessibleCyan,
                     ),
                     iconColor: AppTheme.onSurfaceForBackground(
-                      const Color(0xFF0284C7),
+                      AppTheme.accessibleCyan,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -356,9 +356,9 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryCyan = Color(0xFF0284C7);
+    const primaryCyan = AppTheme.accessibleCyan;
     const emeraldGreen = Color(0xFF059669);
-    const amberGold = Color(0xFFB45309);
+    const amberGold = AppTheme.accessibleAmber;
 
     final report = _scoringService.evaluateScorecard(
       type: _selectedType,
@@ -928,7 +928,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
             children: [
               const Icon(
                 Icons.analytics_outlined,
-                color: Color(0xFF0284C7),
+                color: AppTheme.accessibleCyan,
                 size: 18,
               ),
               const SizedBox(width: 8),
@@ -949,7 +949,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               _buildCategoryPill(
                 'Track & Hurdles'.tr(),
                 '{pts} pts'.trWith({'pts': '$track'}),
-                const Color(0xFF0284C7),
+                AppTheme.accessibleCyan,
               ),
               const SizedBox(width: 8),
               _buildCategoryPill(
@@ -1105,7 +1105,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   icon: const Icon(
                     Icons.view_in_ar,
                     size: 18,
-                    color: Color(0xFF0284C7),
+                    color: AppTheme.accessibleCyan,
                   ),
                   tooltip: '3D Event Biomechanics'.tr(),
                   constraints: const BoxConstraints(
@@ -1214,33 +1214,40 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               ),
               const SizedBox(height: 12),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.view_in_ar,
-                        color: Color(0xFF0284C7),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        header: true,
-                        headingLevel: 3,
-                        child: Text(
-                          '3D BALLISTIC TRAJECTORY: {event}'.trWith({
-                            'event': entry.discipline.code,
-                          }),
-                          style: const TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.view_in_ar,
+                          color: AppTheme.accessibleCyan,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            headingLevel: 3,
+                            child: Text(
+                              '3D BALLISTIC TRAJECTORY: {event}'.trWith({
+                                'event': entry.discipline.code,
+                              }),
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Close'.tr(ctx),
                     icon: const Icon(
@@ -1297,7 +1304,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 ListTile(
                   leading: const Icon(
                     Icons.emoji_events,
-                    color: Color(0xFFB45309),
+                    color: AppTheme.accessibleAmber,
                   ),
                   title: const Text(
                     'Roman Šebrle (Götzis 2001)',
@@ -1319,7 +1326,10 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.flash_on, color: Color(0xFF0284C7)),
+                  leading: const Icon(
+                    Icons.flash_on,
+                    color: AppTheme.accessibleCyan,
+                  ),
                   title: const Text(
                     'Ashton Eaton (London 2012 / Eugene)',
                     style: TextStyle(color: AppTheme.shellText),

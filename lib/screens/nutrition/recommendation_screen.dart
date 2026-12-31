@@ -375,11 +375,14 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
             ),
             Text(
               '${val.toStringAsFixed(0)} $unit',
-              style: const TextStyle(
-                color: _accent,
+              style: TextStyle(
+                color: AppTheme.resolveLightStatusTone(
+                  _accent,
+                  surface: AppTheme.shellSurface,
+                ),
                 fontWeight: FontWeight.w800,
                 fontSize: 15,
-                fontFeatures: [ui.FontFeature.tabularFigures()],
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -534,11 +537,15 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                   children: [
                     Text(
                       '${cals.toStringAsFixed(0)} kcal',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: _accent,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                        color: AppTheme.resolveLightStatusTone(
+                          _accent,
+                          surface: AppTheme.shellSurface,
+                          tintAlpha: 0.14,
+                        ),
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                   ],

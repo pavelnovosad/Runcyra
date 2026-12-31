@@ -6232,6 +6232,7 @@ class _TrainingSessionDetailScreenState
       final linkAll = await showDialog<bool>(
         context: context,
         builder: (dialogCtx) => AlertDialog(
+          scrollable: true,
           title: Text('Link Strava gear'.tr(dialogCtx)),
           content: Text(
             'Link "{gear}" to this shoe for all matching runs?'.trWith({
