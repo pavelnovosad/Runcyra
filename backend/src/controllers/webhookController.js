@@ -223,7 +223,23 @@ const handleRevenueCatWebhook = async (req, res) => {
         entitlementIds.some((e) => e.includes('elite')) ||
         singleEntitlement.includes('elite') ||
         productId.includes('elite');
-      targetTier = isElite ? 'elite' : 'pro';
+      const isPro =
+        entitlementIds.some((e) => e.includes('pro')) ||
+        singleEntitlement.includes('pro') ||
+        productId.includes('pro');
+      const isPlus =
+        entitlementIds.some((e) => e.includes('plus')) ||
+        singleEntitlement.includes('plus') ||
+        productId.includes('plus');
+      if (isElite) {
+        targetTier = 'elite';
+      } else if (isPro) {
+        targetTier = 'pro';
+      } else if (isPlus) {
+        targetTier = 'plus';
+      } else {
+        targetTier = 'pro';
+      }
     } else if (TERMINAL_REVENUECAT_EVENTS.has(eventType)) {
       targetTier = 'free';
     } else {

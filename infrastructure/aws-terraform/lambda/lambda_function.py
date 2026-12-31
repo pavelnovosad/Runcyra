@@ -2081,13 +2081,27 @@ def lambda_handler(event, context):
                 return reply(400, {'error': 'Malformed RevenueCat event payload'})
 
             rc_env = str(rc_event.get('environment') or '').strip().upper()
-            allow_sandbox = os.environ.get('ALLOW_REVENUECAT_SANDBOX', '').strip().lower() == 'true'
+            runtime_env = (
+                os.environ.get('ENVIRONMENT') or os.environ.get('NODE_ENV') or 'prod'
+            ).strip().lower()
+            is_local_dev = runtime_env in ('local', 'dev', 'development', 'test')
+            allow_sandbox = (
+                is_local_dev
+                and os.environ.get('ALLOW_REVENUECAT_SANDBOX', '').strip().lower() == 'true'
+            )
             if rc_env != 'PRODUCTION' and not (allow_sandbox and rc_env == 'SANDBOX'):
                 return reply(200, {'status': 'ignored', 'reason': 'non_production_environment'})
 
             event_type = str(rc_event.get('type') or '').strip().upper()
             user_id = str(rc_event.get('app_user_id') or '').strip()
+            raw_entitlement_ids = rc_event.get('entitlement_ids')
+            entitlement_ids = (
+                [str(item).strip().lower() for item in raw_entitlement_ids if str(item).strip()]
+                if isinstance(raw_entitlement_ids, list)
+                else []
+            )
             entitlement_id = str(rc_event.get('entitlement_id') or '').strip().lower()
+            product_id = str(rc_event.get('product_id') or '').strip().lower()
             event_id = str(rc_event.get('id') or '').strip()
             try:
                 event_ts = int(rc_event.get('event_timestamp_ms') or 0)
@@ -2099,7 +2113,8 @@ def lambda_handler(event, context):
             if not user_id or not event_type or not event_id or event_ts <= 0:
                 return reply(400, {'error': 'Missing event id, type, app_user_id, or event_timestamp_ms'})
 
-            # Map explicit active/terminal lifecycle events; ignore unhandled types without downgrading
+            # Map explicit active/terminal lifecycle events in parity with Node webhookController
+            # (SubscriptionTier enum: free=0, plus=1, pro=2, elite=3)
             active_events = {
                 'INITIAL_PURCHASE',
                 'RENEWAL',
@@ -2109,12 +2124,30 @@ def lambda_handler(event, context):
             }
             terminal_events = {'EXPIRATION', 'BILLING_ISSUE', 'SUBSCRIPTION_PAUSED'}
             if event_type in active_events:
-                if not entitlement_id:
+                if not entitlement_id and not entitlement_ids and not product_id:
                     return reply(400, {'error': 'Missing entitlement_id for active purchase event'})
-                if entitlement_id == 'pro':
+                is_elite = (
+                    any('elite' in e for e in entitlement_ids)
+                    or 'elite' in entitlement_id
+                    or 'elite' in product_id
+                )
+                is_pro_ent = (
+                    any('pro' in e for e in entitlement_ids)
+                    or 'pro' in entitlement_id
+                    or 'pro' in product_id
+                )
+                is_plus = (
+                    any('plus' in e for e in entitlement_ids)
+                    or 'plus' in entitlement_id
+                    or 'plus' in product_id
+                )
+                if is_elite:
+                    tier_index = 3
+                    is_pro = 1
+                elif is_pro_ent:
                     tier_index = 2
                     is_pro = 1
-                elif entitlement_id == 'plus':
+                elif is_plus:
                     tier_index = 1
                     is_pro = 0
                 else:
